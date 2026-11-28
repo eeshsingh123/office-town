@@ -276,7 +276,7 @@ Say in a few lines where things stand. If you keep a todo list, write it again f
     const reason = error instanceof Error ? error.message : String(error);
     await registry.tell(old.id, {
       text: `The new session could not start (${reason}). Carry on here.`,
-      origin: { kind: "notice", summary: "The new session could not start" },
+      origin: { kind: "notice", summary: "The new chat could not start" },
     });
     return undefined;
   }

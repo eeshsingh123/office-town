@@ -259,7 +259,7 @@ export class HarnessSession implements Session {
       return { ...this.#options, blockedApps };
     } catch (error) {
       forgetVersion(adapter.harness, this.#options.environment);
-      const message = `Its apps are off for this run: ${errorMessage(error)}`;
+      const message = `Connectors from ${adapter.name} are off for this chat: ${errorMessage(error)}`;
       this.#emit({ type: "error", payload: { message, fatal: false } });
       return { ...this.#options, vendorApps: [] };
     }
@@ -270,7 +270,7 @@ export class HarnessSession implements Session {
       throw new SessionStateError(`Cannot start a session that is ${this.#state}.`);
     }
     if (this.#options.resumeSessionId !== undefined && !this.capabilities.resume) {
-      const message = `The "${this.#adapter.harness}" harness cannot resume a session.`;
+      const message = `${this.#adapter.name} can't continue an earlier chat.`;
       this.#emit({ type: "error", payload: { message, fatal: true } });
       this.#end("failed", null);
       return;
@@ -306,7 +306,7 @@ export class HarnessSession implements Session {
 
   #reportIgnoredEffort(): void {
     if (this.#options.effort === undefined || this.capabilities.effort) return;
-    const message = `The "${this.#adapter.harness}" harness has no effort setting, so "${this.#options.effort}" was ignored.`;
+    const message = `${this.#adapter.name} has no thinking levels, so "${this.#options.effort}" was ignored.`;
     this.#emit({ type: "error", payload: { message, fatal: false } });
   }
 
@@ -422,7 +422,7 @@ export class HarnessSession implements Session {
       this.#emit({
         type: "error",
         payload: {
-          message: `Could not read harness output: ${errorMessage(error)}`,
+          message: `Could not read ${this.#adapter.name}'s output: ${errorMessage(error)}`,
           detail: line.slice(0, UNREADABLE_LINE_CHARS),
           fatal: false,
         },
@@ -535,7 +535,7 @@ export class HarnessSession implements Session {
     }
     this.#pendingQuestions.clear();
     for (const actionId of this.#openActions.keys()) {
-      const result = "The harness stopped before this action finished.";
+      const result = `${this.#adapter.name} stopped before this action finished.`;
       this.#emit({ type: "action.ended", payload: { actionId, outcome: "failed", result } });
     }
     this.#openActions.clear();
@@ -547,7 +547,7 @@ export class HarnessSession implements Session {
     this.#emit({
       type: "error",
       payload: {
-        message: `The harness exited unexpectedly (${exit.signal ?? `code ${exit.code}`}).`,
+        message: `${this.#adapter.name} stopped unexpectedly (${exit.signal ?? `code ${exit.code}`}).`,
         ...(stderrTail === "" ? {} : { detail: stderrTail }),
         fatal: true,
       },

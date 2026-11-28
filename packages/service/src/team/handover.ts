@@ -70,7 +70,7 @@ const NOTE_FOR: Record<HandoverRole, string> = {
 function askToWrite(role: HandoverRole, contextTokens: number): Message {
   return {
     text: `Your conversation is ${Math.round(contextTokens / 1000)}k tokens long, and each of your steps reads all of it again. Finish the step you are on, then call hand_over with everything a new session needs to carry on, including ${NOTE_FOR[role]}, and end your turn. Your folders and files stay as they are.`,
-    origin: { kind: "notice", summary: "Asked to carry on in a new session" },
+    origin: { kind: "notice", summary: "Asked to move to a new chat" },
   };
 }
 
@@ -175,7 +175,7 @@ export class Handovers {
         if (role === undefined || session === undefined) throw new ToolError("Not available.");
         const cleared = this.#cleared.has(session.id) || userAsked(store, session);
         if (!cleared) {
-          this.#askUser(session, `${this.#nameOf(session)} asks to carry on in a new session`);
+          this.#askUser(session, `${this.#nameOf(session)} asks to move to a new chat`);
           return "The user decides in Needs you. Carry on with your work meanwhile; if they agree, you will be asked to write it again.";
         }
         const { files = [], steps: written = [], progress: told, ...rest } = input;
@@ -320,7 +320,7 @@ export class Handovers {
     this.#offered.add(conversation);
     this.#askUser(
       session,
-      `${this.#nameOf(session)}'s conversation is ${Math.round(tokens / 1000)}k tokens long, and each of its steps reads all of it. Carry on in a new session with a complete handover?`,
+      `${this.#nameOf(session)}'s chat is long (${Math.round(tokens / 1000)}k tokens), so each step uses more tokens. Move to a new chat with the work so far carried over?`,
     );
   }
 
@@ -343,8 +343,8 @@ export class Handovers {
           title,
           input: {},
           options: [
-            { optionId: "approve", label: "Start a new session", kind: "allow_once" },
-            { optionId: "decline", label: "Keep this session", kind: "reject_once" },
+            { optionId: "approve", label: "Start a new chat", kind: "allow_once" },
+            { optionId: "decline", label: "Keep this chat", kind: "reject_once" },
           ],
         },
       },
@@ -369,11 +369,11 @@ export class Handovers {
               approved
                 ? {
                     text: "The user wants you to carry on in a new session. Call hand_over now with everything it needs, then end your turn.",
-                    origin: { kind: "notice", summary: "You chose a new session" },
+                    origin: { kind: "notice", summary: "You started a new chat" },
                   }
                 : {
                     text: "The user wants you to keep this session. Carry on here.",
-                    origin: { kind: "notice", summary: "You kept this session" },
+                    origin: { kind: "notice", summary: "You kept this chat" },
                   },
             );
           },

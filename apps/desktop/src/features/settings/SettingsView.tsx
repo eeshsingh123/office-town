@@ -159,7 +159,7 @@ function Feed() {
       />
       <SwitchRow
         label="Progress updates for new tasks"
-        hint="The agent in charge posts on its task's card when real progress is made. Tasks in Efficient mode start without them."
+        hint="The agent leading a task posts its progress to Feed. Off by default in Efficient mode."
         on={updates}
         onChange={(next) => saveTaskDefault("updates", next)}
       />
@@ -242,7 +242,7 @@ function Desktop() {
       />
       {preferences.canOpenAtLogin ? (
         <SwitchRow
-          label="Open at login"
+          label="Open at sign-in"
           hint={
             preferences.openAtLoginNeedsApproval
               ? "Allow Office Town in System Settings > General > Login Items."

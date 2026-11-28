@@ -328,7 +328,7 @@ Tests pass.`,
     worker?.emit({ type: "context.measured", payload: { contextTokens: 1700 } });
     await settle();
     expect(worker?.sent.at(-1)).toMatchObject({
-      origin: { kind: "notice", summary: "Asked to carry on in a new session" },
+      origin: { kind: "notice", summary: "Asked to move to a new chat" },
     });
     const written = await core.callTool(worker, "hand_over", {
       ...note,

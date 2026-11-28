@@ -1,4 +1,4 @@
-import { Gauge, Inbox, type LucideIcon, Rss, Wrench } from "lucide-react";
+import { Gauge, Inbox, type LucideIcon, Rss, Type, Wrench } from "lucide-react";
 
 export interface Release {
   // YYYY-MM-DD, newest first.
@@ -10,13 +10,24 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    date: "2026-11-29",
+    title: "Clearer wording",
+    icon: Type,
+    changes: [
+      "Settings, automations, connectors, chats and error messages say what they mean in plainer words",
+      "When a provider stops unexpectedly, the error names it, such as Claude Code",
+      "Continue on a stopped or failed task is now called Resume",
+      "Open at login in Settings is now called Open at sign-in",
+    ],
+  },
+  {
     date: "2026-11-28",
     title: "Pictures in Feed",
     icon: Rss,
     changes: [
       "A result that made a page, site or image shows its picture on its Feed post. Click it to open it in Outputs",
-      "Feed marks where it starts with Latest at the top, instead of a You're caught up line that could land between posts",
-      "Coming back to Feed from a task or an output lands on the post you left, not at the top",
+      "The newest Feed posts now sit under a Latest heading",
+      "Going back to Feed from a task or an output returns you to the post you left",
       "Empty pages show their message in the middle of the page",
     ],
   },
@@ -35,9 +46,9 @@ export const RELEASES: Release[] = [
     title: "Clearer empty pages",
     icon: Inbox,
     changes: [
-      "A page with nothing to show has an icon and a short line on what lands there, instead of a bare sentence",
-      "When search or filters match nothing, Clear filters sits beside the filters only, no longer also in the list. Picking a Feed tab no longer counts as a filter",
-      "Automations with none yet says so under its guide, and New automation stays at the top",
+      "Empty pages show an icon and say what will appear there",
+      "When nothing matches your filters, Clear filters shows once, beside the filters",
+      "With no automations yet, the Automations page says so under its guide",
       "When Feed or Tasks cannot load, Try again shows under the message",
     ],
   },
@@ -58,7 +69,7 @@ export const RELEASES: Release[] = [
     title: "Progress updates in Feed",
     icon: Rss,
     changes: [
-      "Turn on Progress updates in a task's Options or on its run card, and the agent in charge posts what it found on the task's Feed card, with a chart or a picture",
+      "Turn on Progress updates in a task's Options or on its run card, and the agent leading the task posts its progress to Feed, with a chart or a picture",
       "Updates come at most every 30 minutes, each after a milestone, part or step. Settings > Feed sets whether new tasks start with them",
       "A card with updates stays in Feed for 30 days, and Show all opens every earlier update",
       "The step bar on a working card fits any number of steps",

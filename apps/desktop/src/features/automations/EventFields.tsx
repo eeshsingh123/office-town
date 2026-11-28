@@ -227,7 +227,7 @@ function FeedFields({ value, set }: { value: EventForm; set: Set }) {
 const NOTES: Record<EventSourceKind, string> = {
   folder: "Only new files start a run. Files this automation's runs make don't.",
   check:
-    "Whoever does the task looks through their apps. A run starts only when something is new. Each look uses their plan.",
+    "The agent checks its apps and starts a run only when it finds something new. Each check uses its plan's usage.",
   github: "Checked every 5 minutes. Issues and pull requests already there don't start a run.",
   feed: "RSS or Atom, checked every 15 minutes. Posts already there don't start a run.",
 };

@@ -183,7 +183,7 @@ export function ModelChip({
                       onChange={(effort) => chooseEffort(effort === "" ? undefined : effort)}
                     />
                   ) : (
-                    <span className={styles.oneSetting}>This model has one setting</span>
+                    <span className={styles.oneSetting}>This model has no thinking levels</span>
                   )}
                 </div>
               )}

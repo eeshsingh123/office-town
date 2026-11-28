@@ -141,5 +141,5 @@ export async function continueElsewhere(stop: LimitStop): Promise<void> {
       settings: { ...record.settings, accountId: next.id },
     });
   }
-  await api.messageAgent(record.id, "Carry on where you stopped.", agent.taskId);
+  await api.messageAgent(record.id, "Continue where you stopped.", agent.taskId);
 }

@@ -460,11 +460,11 @@ export class AcpTranslator implements Translator {
   #failure(method: string, message: string): Translation {
     if (method === STEERING) return this.#steeringAnswered(false);
     if (method === SET_OPTION) {
-      const error = `The harness did not apply the chosen settings: ${message}`;
+      const error = `The provider did not apply the chosen settings: ${message}`;
       return this.#configured([{ type: "error", payload: { message: error, fatal: false } }]);
     }
     if (method !== "session/prompt") {
-      const error = `The harness rejected "${method}": ${message}`;
+      const error = `The provider refused "${method}": ${message}`;
       return {
         events: [{ type: "error", payload: { message: error, fatal: true } }],
         outgoing: [],
@@ -583,8 +583,8 @@ export class AcpTranslator implements Translator {
     if (setting === undefined || !offered.includes(this.#effort)) {
       const reason =
         offered.length === 0
-          ? "This model has no effort setting"
-          : `This model's effort can be ${offered.join(", ")}`;
+          ? "This model has no thinking levels"
+          : `This model's thinking can be ${offered.join(", ")}`;
       const message = `${reason}, so "${this.#effort}" was ignored.`;
       return { events: [{ type: "error", payload: { message, fatal: false } }], outgoing: [] };
     }
@@ -613,7 +613,7 @@ export class AcpTranslator implements Translator {
     const events = this.#flush();
     const failed = stopReason !== "end_turn" && stopReason !== "cancelled";
     if (failed) {
-      const message = `The turn stopped early (${stopReason}).`;
+      const message = `The reply ended early (${stopReason}).`;
       events.push({ type: "error", payload: { message, fatal: false } });
     }
     events.push({

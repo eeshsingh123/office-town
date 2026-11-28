@@ -127,7 +127,7 @@ export function FilesSection({
                 </span>
                 <span className={styles.from}>
                   {direct
-                    ? "Given here"
+                    ? "Added here"
                     : item.givenTo.everyone
                       ? "Everyone"
                       : `From ${departments[holder.departmentId]?.name ?? "the team"}`}
@@ -137,7 +137,9 @@ export function FilesSection({
                     icon
                     variant="ghost"
                     disabled={last}
-                    title={last ? "Given only here. Remove it in the Library." : undefined}
+                    title={
+                      last ? "No one else has this file. Remove it in the Library." : undefined
+                    }
                     aria-label={`Stop giving ${item.file.name} to ${name}`}
                     onClick={() => void give(item, holder, false)}
                   >

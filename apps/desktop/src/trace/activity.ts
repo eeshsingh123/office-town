@@ -38,7 +38,7 @@ function finish(group: Open, now: boolean): ActivityGroup {
 const TASK_LINE = /(?:^|\n)Your task:\n/;
 
 // Where a session that carries on from a handover starts: one quiet line, never "You asked" (owner).
-export const CONTINUED_LINE = "Continued in a new session with complete handover";
+export const CONTINUED_LINE = "Continued in a new chat with the work so far carried over";
 
 // A message that starts new work: the user's own, a brief, or another agent's message.
 function startTitle(message: TraceMessage): string | undefined {

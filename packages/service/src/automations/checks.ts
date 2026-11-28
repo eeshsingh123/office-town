@@ -138,7 +138,7 @@ export function warningFor(
         whoOf(other.task) === whoOf(task) &&
         JSON.stringify(other.trigger.schedule) === JSON.stringify(trigger.schedule),
     );
-  return same === undefined ? undefined : `Same team and schedule as ${same.name}.`;
+  return same === undefined ? undefined : `${same.name} has the same team and schedule.`;
 }
 
 export function preview(store: Store, request: AutomationPreviewRequest): AutomationPreview {

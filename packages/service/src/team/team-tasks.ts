@@ -420,10 +420,10 @@ export async function stopTeam({ store, registry }: TeamContext, taskId: string)
 export type CutOffBy = "restart" | "pause";
 
 const CUT_OFF: Record<CutOffBy, { opening: string; summary: string }> = {
-  restart: { opening: "Office Town was closed", summary: "Work cut off by a restart" },
+  restart: { opening: "Office Town was closed", summary: "Work stopped when Office Town closed" },
   pause: {
     opening: "The user's plan passed 95% of a usage window, so your team was paused",
-    summary: "Work cut off by a pause",
+    summary: "Work stopped by the usage pause",
   },
 };
 

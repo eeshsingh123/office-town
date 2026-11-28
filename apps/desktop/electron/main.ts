@@ -154,7 +154,7 @@ async function offerMoveToApplications(): Promise<boolean> {
     type: "question",
     message: "Move Office Town to your Applications folder?",
     detail:
-      "Run from a download or a disk image, macOS may forget its permissions. It opens again once moved.",
+      "Outside Applications, macOS may ask for permissions again. Office Town reopens after the move.",
     buttons: ["Move to Applications", "Not now"],
     defaultId: 0,
     cancelId: 1,
@@ -261,11 +261,11 @@ function quitQuestion(open: number | undefined): string {
 
 const STOP_QUESTIONS = {
   quit: {
-    detail: "Quitting stops your working agents. You can continue their work later.",
+    detail: "Quitting stops your working agents. You can resume their tasks later.",
     button: "Quit",
   },
   update: {
-    detail: "Restarting stops your working agents. You can continue their work after the update.",
+    detail: "Restarting stops your working agents. You can resume their tasks after the update.",
     button: "Restart",
   },
 };

@@ -107,7 +107,7 @@ const ON_A_MAC: { topic: string; answer: string }[] = [
   {
     topic: "Claude usage",
     answer:
-      "Claude keeps its sign-in in your Keychain. Office Town reads it, never changes it, only when you choose Refresh on Usage. macOS may ask whether “security” can use it: that is the tool Claude itself reads it with. Allow shows your usage; Deny only skips it.",
+      "macOS may ask to let “security” read your Keychain. Allow it to see your Claude usage. Office Town only reads the sign-in when you press Refresh on Usage.",
   },
   {
     topic: "Updates",

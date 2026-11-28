@@ -62,11 +62,11 @@ export const DEPARTMENT_STEPS: GuideStep[] = [
   },
   {
     title: "The lead splits it",
-    text: "The lead reads its instructions and hands each member a piece that fits their role.",
+    text: "The lead reads its instructions and gives each member a part that fits their role.",
     picture: <Avatar name="Lead" colour={BLUE} size={34} />,
   },
   {
-    title: "Members do their pieces",
+    title: "Members do their parts",
     text: "Each member follows their own instructions and the team rules, on their own model.",
     picture: (
       <span className={guideParts.row}>
@@ -78,7 +78,7 @@ export const DEPARTMENT_STEPS: GuideStep[] = [
   },
   {
     title: "The lead hands it back",
-    text: "The lead checks and joins the pieces, then the task comes back to you to review.",
+    text: "The lead checks and joins the parts, then the task comes back to you to review.",
     picture: (
       <span className={guideParts.chip}>
         <FileText size={12} aria-hidden />

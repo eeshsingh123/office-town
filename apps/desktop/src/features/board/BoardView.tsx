@@ -74,7 +74,7 @@ function StatusLine({ item, outputs }: { item: Item; outputs: number }): ReactNo
           )
         }
       >
-        Continue
+        Resume
       </button>
     );
   switch (item.status) {

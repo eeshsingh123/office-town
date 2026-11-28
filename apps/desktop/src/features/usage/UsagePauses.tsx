@@ -90,7 +90,7 @@ function Paused({ paused, now }: { paused: PausedAccount; now: number }) {
         <Button
           variant={resumeAt === undefined && resetsAt !== undefined ? "secondary" : "primary"}
           disabled={busy}
-          onClick={() => void resume(undefined, "Continuing now")}
+          onClick={() => void resume(undefined, "Resuming now")}
         >
           Resume now
         </Button>

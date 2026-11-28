@@ -315,7 +315,7 @@ function resolutionText(request: TraceRequest): string | undefined {
     );
     if (resolution.outcome === "allowed") {
       if ("answeredBy" in resolution && resolution.answeredBy === "app") {
-        return "Allowed by the app's setting";
+        return "Allowed by the connector's permission";
       }
       // An automation lets this app act without asking (D-129).
       if ("answeredBy" in resolution && resolution.answeredBy === "automation_app") {
@@ -325,7 +325,7 @@ function resolutionText(request: TraceRequest): string | undefined {
     }
     if (resolution.outcome !== "denied") return "Cancelled";
     return "answeredBy" in resolution && resolution.answeredBy === "app"
-      ? "Refused by the app's setting"
+      ? "Blocked by the connector's permission"
       : "Denied";
   }
   if (resolution.outcome !== "answered" || !("answers" in resolution)) return "Not answered";
@@ -406,7 +406,7 @@ function noteOf(item: TraceMessage, live: boolean): string | undefined {
   if (item.unread !== true) return undefined;
   return live
     ? "Waiting for its current step to finish"
-    : "Not read before it stopped. It gets this when it carries on.";
+    : "Not read yet. The agent will read it when you resume the task.";
 }
 
 function UserMessage({ item, place }: { item: TraceMessage; place: Place }) {

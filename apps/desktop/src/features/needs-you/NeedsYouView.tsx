@@ -64,7 +64,7 @@ const TYPES: { value: TypeFilter; label: string }[] = [
 
 // A tab with nothing in it and no other filter on is good news, not a failed search.
 const EMPTY_TYPE: Record<TypeFilter, string> = {
-  all: "You're caught up",
+  all: "You're all caught up",
   decisions: "No plans or teams to approve",
   question: "No questions are waiting for you",
   approval: "No approvals are waiting for you",
@@ -499,7 +499,7 @@ export function NeedsYouView() {
         {asks.length === 0 ? (
           <EmptyState
             icon={CheckCheck}
-            title="You're caught up"
+            title="You're all caught up"
             hint="Questions and approvals from your agents show up here."
             tone="good"
           />

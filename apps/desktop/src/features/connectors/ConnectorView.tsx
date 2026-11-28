@@ -501,7 +501,9 @@ export function ConnectorView({ connectorId }: { connectorId: string }) {
                     ))}
                   </fieldset>
                   {permission === "mixed" ? (
-                    <p className={styles.hint}>Mixed: each provider's is under Providers.</p>
+                    <p className={styles.hint}>
+                      Providers have different settings. See Providers below.
+                    </p>
                   ) : onlyOpenCode ? (
                     <p className={styles.hint}>
                       OpenCode can't tell reads from changes, so Ask me first asks before every

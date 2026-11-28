@@ -388,11 +388,11 @@ function Setup({
             {step === REVIEW ? null : (
               <p className={page.lead}>
                 {step === 0
-                  ? "Say what each run does, who does it and when. It fills in every later step."
+                  ? "Say what each run does, who does it and when. The next steps are filled in for you."
                   : step === TASK
                     ? recipe?.asks === "project"
                       ? "Choose the project folder it tests."
-                      : "The same box as New task. Type @ for who does it, an app, or a fill-in such as today's date."
+                      : "Write the task. Type @ to choose who does it, tag an app or add today's date."
                     : step === WHEN
                       ? recipe?.asks === "folder"
                         ? "Choose the folder to watch. A run starts each time a file is added."
@@ -667,7 +667,7 @@ function Review({
       {note}
       {warning === undefined ? null : (
         <p className={styles.warning} role="status">
-          {warning} Both can be saved.
+          {warning} You can still save this one.
         </p>
       )}
       <div className={styles.block}>
@@ -707,8 +707,8 @@ function Review({
           <li>Waits up to {hours(rules.waitHours)} for a busy team</li>
           <li>
             {rules.catchUpHours === 0
-              ? "Skips a run missed while closed"
-              : `Catches up within ${hours(rules.catchUpHours)} after a close`}
+              ? "Skips runs missed while Office Town is closed"
+              : `Runs a missed run if Office Town opens within ${hours(rules.catchUpHours)}`}
           </li>
           <li>
             {answer === null
@@ -725,7 +725,7 @@ function Review({
               Sends results to <PlaceTags places={sendTo} />
             </li>
           )}
-          <li>{rules.review ? "You review each run" : "A finished run counts as Done"}</li>
+          <li>{rules.review ? "You review each run" : "Finished runs are marked Done"}</li>
           {rules.saveResult && task?.kind !== "chief" ? (
             <li>Saves each result to the Library</li>
           ) : null}

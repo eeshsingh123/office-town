@@ -48,8 +48,7 @@ export class AdmissionQueue {
     registry.subscribe(({ event }) => {
       if (event.type !== "session.started") return;
       const taskId = store.getSession(event.sessionId)?.taskId;
-      if (taskId !== undefined)
-        this.cancel({ kind: "resume", taskId }, "You continued it yourself.");
+      if (taskId !== undefined) this.cancel({ kind: "resume", taskId }, "You resumed it yourself.");
     });
     this.#timer = setInterval(() => this.#wake(), TICK_MS);
     this.#timer.unref();
