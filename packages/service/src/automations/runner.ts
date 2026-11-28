@@ -218,7 +218,7 @@ export class Runner {
     const past = pastShare(this.#context.store, automation);
     if (past !== undefined) return past;
     if (depth > CHAIN_DEPTH) {
-      return `Chain stopped: ${CHAIN_DEPTH} runs in a row is the most.`;
+      return `At most ${CHAIN_DEPTH} automations can run one after another.`;
     }
     const open = automations.openRuns(automation.id);
     const waiting = open.find((run) => run.status === "waiting");
@@ -413,7 +413,7 @@ export class Runner {
         if (until <= now) {
           store.automations.updateRun(run.id, {
             status: "skipped",
-            reason: "Office Town was closed longer than it could wait.",
+            reason: "Its wait ran out while Office Town was closed.",
             endedAt: new Date().toISOString(),
           });
         } else this.#queue?.add({ kind: "run", runId: run.id }, new Date(until));

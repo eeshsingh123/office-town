@@ -396,7 +396,7 @@ export function PlanRows({ rows, onChange, kept, defaultLead, milestones }: Plan
           }
         >
           <Plus size={14} aria-hidden />
-          Add a piece
+          Add a part
         </Button>
       </div>
     </>

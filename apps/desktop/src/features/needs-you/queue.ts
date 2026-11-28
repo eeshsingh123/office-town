@@ -144,7 +144,7 @@ function describe(event: UserRequestEvent): { title: string; detail: string | un
     case "plan.requested": {
       const { pieces } = event.payload;
       return {
-        title: `Plan with ${pieces.length} ${pieces.length === 1 ? "piece" : "pieces"}`,
+        title: `Plan with ${pieces.length} ${pieces.length === 1 ? "part" : "parts"}`,
         detail: pieces.map((piece) => piece.title).join(", "),
       };
     }

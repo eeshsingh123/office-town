@@ -61,7 +61,8 @@ function AppsRule({
   return (
     <div className={styles.switches}>
       <p className={styles.rule}>
-        Changes in these apps wait for you. Let them go through in its runs:
+        Agents ask before changing anything in these apps. Turn one on to skip asking in this
+        automation:
       </p>
       {apps.map(({ key, name }) => (
         <SwitchRow
@@ -138,9 +139,9 @@ export function RulesStep({
         </p>
         {value.decisions === "auto" ? (
           <p className={styles.note}>
-            Auto runs it end to end: plans, new departments, questions, changes and stopping workers
-            are decided without you, and each decision shows in the task. Permission asks still
-            follow its level.
+            Auto approves plans, new departments, team changes and stopping workers, and answers
+            questions, without asking you. Each decision shows in the task. The Permissions setting
+            still applies.
           </p>
         ) : null}
         <p className={styles.rule}>
@@ -227,14 +228,14 @@ export function RulesStep({
       <div className={styles.switches}>
         <SwitchRow
           label="Let me review each run"
-          hint="Off: a finished run counts as Done."
+          hint="When off, finished runs are marked Done."
           on={value.review}
           onChange={(review) => set({ review })}
         />
         {savesResult ? (
           <SwitchRow
             label="Save each result to the Library"
-            hint="In its workspace, given to everyone there."
+            hint="Everyone in the workspace can use it."
             on={value.saveResult}
             onChange={(saveResult) => set({ saveResult })}
           />

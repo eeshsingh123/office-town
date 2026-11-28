@@ -18,7 +18,7 @@ export async function readCatalog(
 ): Promise<HarnessCatalog> {
   const query = adapter.catalog;
   if (query === undefined) {
-    throw new CatalogError(`The "${adapter.harness}" harness cannot list its models.`);
+    throw new CatalogError(`${adapter.name} can't list its models.`);
   }
   const options = { timeoutMs: CATALOG_TIMEOUT_MS };
   const asked =
@@ -27,9 +27,7 @@ export async function readCatalog(
       : runQuery(environment, query, options);
   const catalog = await asked.catch((error: unknown) => {
     if (!(error instanceof QueryError)) throw error;
-    throw new CatalogError(
-      `The "${adapter.harness}" harness did not list its models. ${error.message}`,
-    );
+    throw new CatalogError(`${adapter.name} did not list its models. ${error.message}`);
   });
   return harnessCatalogSchema.parse(catalog);
 }

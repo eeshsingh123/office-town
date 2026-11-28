@@ -151,8 +151,10 @@ function Head({ post, author, now }: { post: FeedPost; author: Author; now: numb
 // A finished card with progress updates stays 30 days; the user can delete it sooner, after a
 // confirm (D-141).
 function DeleteCard({ post }: { post: FeedPost }) {
-  const count =
-    post.updates === 1 ? "Its progress update goes" : `Its ${post.updates} progress updates go`;
+  const what =
+    post.updates === 1
+      ? "its progress update and any picture in it"
+      : `its ${post.updates} progress updates and their pictures`;
   return (
     <ConfirmButton
       variant="ghost"
@@ -162,7 +164,7 @@ function DeleteCard({ post }: { post: FeedPost }) {
       title="Delete this card"
       ask={{
         title: "Delete this card?",
-        description: `${count} with it, pictures included. The task and its chat stay.`,
+        description: `This also deletes ${what}. The task and its chat are kept.`,
         confirmLabel: "Delete",
         run: () => api.deleteFeedCard(post.id),
       }}

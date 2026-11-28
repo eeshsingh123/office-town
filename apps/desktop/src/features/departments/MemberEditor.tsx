@@ -415,9 +415,7 @@ export function MemberEditor({
                     onChange={(settings) => update({ settings, modelGuessed: false })}
                     note={
                       person.modelGuessed ? (
-                        <span className={styles.guessed}>
-                          Picked for you. Make sure it fits the job.
-                        </span>
+                        <span className={styles.guessed}>Suggested model. You can change it.</span>
                       ) : undefined
                     }
                   />

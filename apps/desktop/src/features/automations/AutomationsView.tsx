@@ -152,7 +152,7 @@ export function AutomationsView() {
           <Guide
             id="automations-guide"
             title="How automations work"
-            intro="An automation is a task you would start yourself, saved with when it runs."
+            intro="An automation is a task that Office Town starts for you."
             steps={STEPS}
             onHide={() => setHideGuide(true)}
           />
@@ -161,7 +161,7 @@ export function AutomationsView() {
           <EmptyState
             icon={CalendarClock}
             title="No automations yet"
-            hint="Save a task with when it runs, and it shows up here."
+            hint="Automations you create show up here."
           />
         ) : null}
         {all.length === 0 ? null : (

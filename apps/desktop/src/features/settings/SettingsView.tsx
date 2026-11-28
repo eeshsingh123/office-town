@@ -242,7 +242,7 @@ function Desktop() {
       />
       {preferences.canOpenAtLogin ? (
         <SwitchRow
-          label="Open at login"
+          label="Open at sign-in"
           hint={
             preferences.openAtLoginNeedsApproval
               ? "Allow Office Town in System Settings > General > Login Items."

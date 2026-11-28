@@ -12,7 +12,7 @@ const MOST_ATTEMPTS = 2;
 
 const RESUMED = {
   text: "Office Town closed while you worked. Carry on where you left off.",
-  origin: { kind: "notice" as const, summary: "Work cut off by a restart" },
+  origin: { kind: "notice" as const, summary: "Work stopped when Office Town closed" },
 };
 
 // The queue's start for a task a close or crash cut off: a team through its lead, told what was

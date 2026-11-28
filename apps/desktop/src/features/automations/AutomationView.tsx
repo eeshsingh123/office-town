@@ -261,14 +261,14 @@ function Chips({ automation }: { automation: AutomationRecord }) {
         </span>
       )}
       {automation.lastLook === undefined ? null : (
-        <span className={styles.chip} title="Its last look for something new">
+        <span className={styles.chip} title="Its last check for something new">
           <Eye size={13} aria-hidden />
-          Looked {runTime(automation.lastLook.at).toLowerCase()}:{" "}
+          Checked {runTime(automation.lastLook.at).toLowerCase()}:{" "}
           {automation.lastLook.found === 0 ? "nothing new" : `${automation.lastLook.found} new`}
         </span>
       )}
       {automation.rules.decisions === "auto" ? (
-        <span className={styles.chip} title="Decides on its own, end to end">
+        <span className={styles.chip} title="Auto makes decisions without asking you">
           <Sparkles size={13} aria-hidden />
           Decisions: Auto
         </span>
@@ -306,7 +306,7 @@ function Notes({ automation }: { automation: AutomationRecord }) {
           Notes
         </h2>
         <span className={page.hint}>
-          Kept by its runs for the next one. Runs read them as information, not instructions.
+          What each run writes down for the next run. Agents don't treat notes as instructions.
         </span>
       </div>
       <textarea

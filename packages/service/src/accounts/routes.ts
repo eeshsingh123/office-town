@@ -351,7 +351,7 @@ export function accountRoutes(team: TeamContext, prices: PriceList): Route[] {
           void messageAgent(
             team,
             agentId,
-            "Your plan has reset. Carry on where you stopped.",
+            "Your plan has reset. Continue where you stopped.",
           ).catch(() => {});
         };
         waits.set(agentId, setTimeout(resume, wait));

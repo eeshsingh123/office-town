@@ -5,7 +5,7 @@ Last updated: 2026-11-28
 ## State
 
 - Merged to `main`: M1 to M12, M15, M16 Feed with progress updates, the store audit (D-142), empty states, OpenCode 2.4's model list and Feed pictures (PR #116 last).
-- Open: `fix/option-wording`, awaiting review: plainer hints for Efficient mode, Milestones and Progress updates.
+- Open: `fix/option-wording` (PR #117), awaiting review: plainer wording across the app, "Resume" for stopped tasks, "part" for a plan's pieces.
 - Next (owner, 2026-11-27): agent memory across tasks, which then feeds Feed suggestions (D-139). M13 and M14 wait until real users ask.
 - Parked: OpenCode's own automations. OpenCode 2.4's HTTP API lists, pauses, resumes and deletes them (`/api/experimental/automation`, via `opencode api --standalone`); its event stream has no automation events.
 - No CI until the public release (D-135); nothing tests the Mac now. Before the release, bring back CI and the Mac smoke job (`.github/workflows/ci.yml` in git history).

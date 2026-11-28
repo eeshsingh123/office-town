@@ -92,7 +92,7 @@ function sourceText(source: EventSourceConfig): string {
     case "folder":
       return `When a file lands in ${folderName(source.path)}`;
     case "check":
-      return `Looks ${everyText(source.everyMinutes)} for ${lowerFirst(source.look)}`;
+      return `Checks ${everyText(source.everyMinutes)} for ${lowerFirst(source.look)}`;
     case "github":
       return `When ${source.repo} gets a new ${WATCH_NOUNS[source.watch]}`;
     case "feed":

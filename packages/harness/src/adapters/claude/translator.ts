@@ -585,7 +585,7 @@ export class ClaudeTranslator implements Translator {
     const failed = result.is_error && !interrupted;
     const events: AdapterEvent[] = [];
     if (failed) {
-      const text = result.result ?? `The turn ended with "${result.subtype}".`;
+      const text = result.result ?? `The reply ended early (${result.subtype}).`;
       events.push({ type: "error", payload: { message: text, fatal: false } });
     }
     const { usage } = result;

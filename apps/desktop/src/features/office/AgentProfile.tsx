@@ -169,8 +169,8 @@ export function AgentProfile({
           <span className={form.label}>Colour</span>
           <span className={form.hint}>
             {leads && team !== undefined
-              ? `In the office and in chats. Also the colour of ${team}.`
-              : "In the office and in chats."}
+              ? `Shown in the Office and in chats. ${team} uses the same colour.`
+              : "Shown in the Office and in chats."}
           </span>
           <div className={styles.colourRow}>
             <ColourPicker

@@ -87,7 +87,7 @@ describe("session", () => {
       [
         "error",
         {
-          message: "The harness exited unexpectedly (code 1).",
+          message: "Replayed stopped unexpectedly (code 1).",
           detail: "fatal: boom",
           fatal: true,
         },

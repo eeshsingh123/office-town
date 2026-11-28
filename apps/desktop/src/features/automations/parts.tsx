@@ -124,7 +124,8 @@ export function automationMenu(automation: AutomationRecord, onPage: boolean): M
         { label: "Delete", icon: Trash2 },
         {
           title: `Delete ${automation.name}?`,
-          description: "It stops running. Its past runs stay in Tasks. A run at work now finishes.",
+          description:
+            "It stops running. Its past runs stay in Tasks. A run in progress will finish.",
           confirmLabel: "Delete",
           run: async () => {
             await api.deleteAutomation(automation.id);

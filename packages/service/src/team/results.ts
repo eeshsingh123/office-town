@@ -171,7 +171,7 @@ export function reportResults(
         kind: "interim",
         delegationId: delegation.id,
         agentId: delegation.workerAgentId,
-        summary: `${name} is waiting on ${count}; its result follows`,
+        summary: `${name} is waiting for ${count} to finish`,
       },
     }).catch((error: unknown) => {
       console.error(`Could not tell the lead that ${name} waits on its sub-agents.`, error);

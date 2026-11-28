@@ -85,7 +85,7 @@ export function ChiefWork({ chiefId }: { chiefId: string }) {
             Started {clockTime(current.createdAt)}
             {plan.length === 0
               ? " · no plan approved yet"
-              : ` · ${done} of ${plan.length} pieces done`}
+              : ` · ${done} of ${plan.length} parts done`}
           </p>
           <ul className={styles.list}>
             {plan.map((piece) => (
@@ -137,7 +137,7 @@ function PieceOfGoal({ piece, department }: { piece: PlanPiece; department: Depa
   return (
     <>
       <p className={styles.meta}>
-        Piece {index + 1} of {plan.length}
+        Part {index + 1} of {plan.length}
         {goal === undefined ? "" : ` in ${taskName(goal)}`} · from {chief?.name ?? "the chief"}
       </p>
       {direct.map((one) => (

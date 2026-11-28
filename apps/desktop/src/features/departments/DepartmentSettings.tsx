@@ -94,7 +94,7 @@ function RemoveDepartment({ department }: { department: DepartmentRecord }) {
   return (
     <div className={styles.danger}>
       <span className={page.hint}>
-        Once its task is done. You choose what happens to its agents.
+        You can remove it once its task is done, and choose what happens to its agents.
       </span>
       <Button variant="danger" onClick={() => setOpen(true)}>
         Remove department
@@ -103,7 +103,7 @@ function RemoveDepartment({ department }: { department: DepartmentRecord }) {
         open={open}
         onOpenChange={setOpen}
         title={`Remove ${department.name}?`}
-        description="Its room leaves the office and the chief stops planning for it. This cannot be undone."
+        description="It is removed from the Office, and the chief stops giving it work. This cannot be undone."
         confirmLabel="Remove"
         onConfirm={async () => {
           await api.removeDepartment(department.id, withHistory);

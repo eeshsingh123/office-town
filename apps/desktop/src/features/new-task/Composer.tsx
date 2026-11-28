@@ -106,13 +106,13 @@ const FILL_OPTIONS: Option[] = [
   {
     id: "fill:last",
     name: "Last run's result",
-    note: "What the last finished run ended with",
+    note: "The result of the last finished run",
     fill: FILL_INS.lastResult,
   },
   {
     id: "fill:event",
     name: "What started this run",
-    note: "What arrived, for a run started by an event",
+    note: "The file, post or issue that started the run",
     fill: FILL_INS.event,
   },
 ];
@@ -640,7 +640,7 @@ export function Composer({ home = false, automation }: ComposerProps) {
             placeholder={
               automation === undefined
                 ? "Describe the task. Type @ to choose who does it or tag an app."
-                : "The task each run starts with. Type @ to choose who does it, tag an app or add a fill-in."
+                : "The task each run starts with. Type @ to choose who does it, tag an app or add today's date."
             }
             // biome-ignore lint/a11y/noAutofocus: New task exists to take this text
             autoFocus={!home}

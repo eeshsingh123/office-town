@@ -63,7 +63,7 @@ export function taskMenu(taskId: string, followUp?: () => void): MenuContent | u
   }
   if ((status === "stopped" || status === "failed") && lead !== undefined) {
     actions.push({
-      label: "Continue",
+      label: "Resume",
       icon: Play,
       run: () => continueWork(taskId),
     });
