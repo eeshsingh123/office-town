@@ -12,17 +12,17 @@ export const TASK_OPTIONS: { key: TaskOption; label: string; hint: string }[] = 
   {
     key: "efficient",
     label: "Efficient mode",
-    hint: "A long chat carries on fresh with a complete handover, so it uses fewer tokens.",
+    hint: "Saves tokens by moving a long chat to a new one, with the work so far carried over.",
   },
   {
     key: "milestones",
     label: "Milestones",
-    hint: "The team writes down what you'll get, checks each part against it, and shows progress.",
+    hint: "Agents list the task's milestones first, then mark each one as it is met.",
   },
   {
     key: "updates",
     label: "Progress updates",
-    hint: "The agent in charge posts on the task's Feed card when real progress is made.",
+    hint: "The agent leading the task posts its progress to Feed.",
   },
 ];
 
