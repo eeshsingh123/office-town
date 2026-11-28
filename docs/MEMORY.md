@@ -27,7 +27,7 @@ Last updated: 2026-11-28
 
 ## How to run
 
-- `pnpm check`: lint, typecheck, tests, with no subscription needed. Read the test count from vitest; the repo sits at the cap of 50.
+- `pnpm check`: lint, typecheck, tests, with no subscription needed. Read the test count from vitest; the repo sits at the cap of 51.
 - `pnpm dev:app`: "Office Town Dev" beside the installed app, on the `OfficeTown Dev` data folder unless given `--data-folder`.
 - `pnpm dev:web [--data-folder path]`: browser mode at http://localhost:5173; folder pickers need the app.
 - `pnpm package [--beta n | --stable]`: installers in `apps/desktop/out/package/installers`. Install silently with `<setup>.exe /S`.

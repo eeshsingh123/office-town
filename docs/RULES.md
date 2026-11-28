@@ -17,7 +17,7 @@
 - Small functions, early returns, no dead code, no commented-out code.
 - Types on every public boundary. Validate data at the edges, trust it inside.
 - Errors are handled where something can be done about them; otherwise they propagate. No silent catches.
-- At most 50 tests in the repo (owner): end-to-end core flows and breakage that would be silent and costly. To add one at the cap, extend a flow test or remove a weaker one. One test per rule, not per example. No tests for what the type checker or the schema library already proves, and none added only for coverage.
+- At most 51 tests in the repo (owner): end-to-end core flows and breakage that would be silent and costly. To add one at the cap, extend a flow test or remove a weaker one. One test per rule, not per example. No tests for what the type checker or the schema library already proves, and none added only for coverage.
 
 ## Git
 
