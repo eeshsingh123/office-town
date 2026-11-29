@@ -1,0 +1,870 @@
+/* The setup page (D-143): sections down the page, the summary card in the side column. In the
+   spacing scale of Page.module.css. */
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.sectionHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.aside {
+  top: 24px;
+}
+
+.link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent-text);
+  font: inherit;
+  font-size: var(--size-meta);
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.link:hover {
+  text-decoration: underline;
+}
+
+/* The Describe box and recipes, then the line they fold into. */
+.start {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+
+.startFoot {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+.startFoot > .link {
+  flex: none;
+  white-space: nowrap;
+}
+
+.filled {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: var(--radius-card);
+  background: var(--accent-soft);
+  color: var(--text-2);
+  font-size: var(--size-meta);
+}
+
+.filledText {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The instructions, with their files and options inside the same box. */
+.promptBox {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+}
+
+.promptBox:focus-within {
+  border-color: var(--accent);
+  box-shadow: var(--ring);
+}
+
+.promptInput {
+  min-height: 96px;
+  padding: 10px 14px 4px;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  line-height: 1.5;
+  resize: none;
+  field-sizing: content;
+}
+
+.promptInput:focus {
+  outline: 0;
+}
+
+.promptFiles {
+  padding: 0 10px;
+}
+
+.promptBar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+}
+
+/* Two fields side by side, one under the other when narrow. */
+.fieldPair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.threeUp > fieldset {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.twoUp > fieldset {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+/* A full-width choice that looks like a field. */
+.select {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 42px;
+  padding: 8px 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.select:focus-visible,
+.inline:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+/* The model and workspace pickers draw their own insides; their arrow goes to the right edge. */
+.select > svg:last-child {
+  margin-left: auto;
+}
+
+.selectText {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chevron {
+  flex: none;
+  color: var(--text-3);
+}
+
+/* A value inside a sentence. */
+.inline {
+  display: inline-flex;
+  vertical-align: middle;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* Inside a sentence the value keeps its own width. */
+.inline .selectText {
+  flex: none;
+}
+
+/* The six ways a run starts. */
+.modes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.mode {
+  /* Keeps the card's hidden radio inside it. */
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  cursor: pointer;
+  transition: border-color var(--motion);
+}
+
+.mode:hover {
+  border-color: var(--border-strong);
+}
+
+.mode[data-selected] {
+  border-color: var(--accent);
+  box-shadow: var(--ring);
+}
+
+.mode:has(input:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.modeIcon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: var(--radius-control);
+  background: var(--hover);
+  color: var(--text-2);
+}
+
+.mode[data-selected] .modeIcon {
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+
+.modeText {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  text-align: left;
+}
+
+.modeText > span {
+  color: var(--text-3);
+  font-size: var(--size-meta);
+  line-height: 1.45;
+}
+
+/* The chosen way's fields, under the cards. */
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+
+.panelHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.panelFoot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+  color: var(--text-3);
+  font-size: var(--size-meta);
+}
+
+/* A sentence with its values inline: "Every [week] on [Mo] at [09:00]". */
+.sentenceLine {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: var(--text-2);
+}
+
+.day {
+  min-width: 36px;
+  height: 34px;
+  padding: 0 8px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--text-2);
+  font: inherit;
+  font-size: var(--size-meta);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.day[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.count {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.count input {
+  width: 72px;
+  height: 34px;
+  padding: 0 8px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+}
+
+.nextRuns {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.nextRuns:empty {
+  display: none;
+}
+
+.runDays {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.runChip {
+  padding: 4px 10px;
+  border-radius: var(--radius-small);
+  background: var(--hover);
+  color: var(--text-2);
+  font-size: var(--size-meta);
+  font-variant-numeric: tabular-nums;
+}
+
+.runChip b {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.problem {
+  margin: 0;
+  color: var(--bad);
+  font-size: var(--size-meta);
+}
+
+/* After another automation: the order the two run in. */
+.chain {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-3);
+}
+
+.chainStep {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  color: var(--text-3);
+  font-size: var(--size-meta);
+}
+
+.chainStep b {
+  color: var(--text);
+  font-size: var(--size-ui);
+}
+
+.chainThis {
+  border-color: var(--accent);
+}
+
+/* The app watch: apps by logo, then what Check now found. */
+.apps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.appChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.appChip[aria-pressed="true"] {
+  border-color: var(--accent);
+  box-shadow: var(--ring);
+}
+
+.addChip {
+  border-style: dashed;
+  color: var(--text-2);
+}
+
+.found {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--bg);
+}
+
+.foundHead,
+.foundFoot,
+.foundItem {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 16px;
+}
+
+.foundTitle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+}
+
+.foundList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--border);
+}
+
+.foundItem + .foundItem {
+  border-top: 1px solid var(--border);
+}
+
+.foundText {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.foundText > span {
+  color: var(--text-3);
+  font-size: var(--size-meta);
+}
+
+.foundFoot {
+  border-top: 1px solid var(--border);
+  color: var(--text-2);
+  font-size: var(--size-meta);
+}
+
+/* Apps it can change without asking. */
+.appRows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+
+.appRows:empty {
+  display: none;
+}
+
+.appRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+}
+
+.appRow + .appRow {
+  border-top: 1px solid var(--border);
+}
+
+.appText {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.appText > span {
+  color: var(--text-3);
+  font-size: var(--size-meta);
+}
+
+/* If something gets in the way: one row, opened into sentences. */
+.timing {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+
+.timingHead {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 16px;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.timingHead[aria-expanded="true"] .chevron {
+  transform: rotate(180deg);
+}
+
+.timingRules {
+  display: flex;
+  flex-direction: column;
+}
+
+.timingRules > p {
+  padding: 12px 16px;
+  border-top: 1px solid var(--border);
+}
+
+/* What you'll get. */
+.summary {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 20px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+
+.summaryHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.summaryTitle {
+  margin: 0;
+  font-size: var(--size-title);
+  font-weight: 700;
+}
+
+.sentence {
+  margin: 0;
+  font-size: var(--size-title);
+  font-weight: 600;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.summaryPrompt {
+  display: -webkit-box;
+  margin: 0;
+  overflow: hidden;
+  color: var(--text-3);
+  font-size: var(--size-meta);
+  line-height: 1.55;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+.facts {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--size-meta);
+  color: var(--text-2);
+}
+
+.fact {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.fact b {
+  color: var(--text);
+}
+
+.factIcon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  color: var(--text-3);
+}
+
+.factNote {
+  display: block;
+  color: var(--text-3);
+}
+
+.summaryActions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+
+.summaryActions > button {
+  justify-content: center;
+}
+
+.missing {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding-left: 18px;
+  color: var(--text-3);
+}
+
+.warning {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 10px 14px;
+  border: 1px solid var(--warn-border);
+  border-radius: var(--radius-card);
+  background: var(--warn-soft);
+  font-size: var(--size-meta);
+}
+
+/* The time and date pickers. */
+.picker {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 300px;
+  max-width: 300px;
+  padding: 12px;
+}
+
+.pickerInput {
+  width: 100%;
+  height: 38px;
+  padding: 0 12px;
+  border: 1px solid var(--accent);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  box-shadow: var(--ring);
+}
+
+.pickerInput:focus {
+  outline: 0;
+}
+
+.pickerNote {
+  margin: 0;
+  color: var(--text-3);
+  font-size: var(--size-meta);
+}
+
+.pickerNote b {
+  color: var(--text);
+}
+
+.clock {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
+
+.clock[data-twelve] {
+  grid-template-columns: repeat(2, minmax(0, 1fr)) 64px;
+}
+
+.clockColumn {
+  /* The choice is centred from offsetTop, which this makes the column's own. */
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: 196px;
+  overflow-y: auto;
+  /* A wheel, as on an alarm clock: the cut-off numbers at each end show it scrolls. */
+  scrollbar-width: none;
+}
+
+.clockOption {
+  flex: none;
+  min-height: 32px;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: none;
+  color: var(--text-2);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.clockOption:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+
+.clockOption[aria-selected="true"] {
+  background: var(--accent-soft);
+  color: var(--text);
+  font-weight: 600;
+}
+
+.quick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border);
+}
+
+.quickPick {
+  padding: 4px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-chip);
+  background: var(--surface);
+  color: var(--text-2);
+  font: inherit;
+  font-size: var(--size-meta);
+  cursor: pointer;
+}
+
+.quickPick[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+
+.quickPick:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.calendarHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-weight: 600;
+}
+
+.calendarStep {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: none;
+  color: var(--text-2);
+  cursor: pointer;
+}
+
+.calendarStep:hover,
+.calendarCell:hover:not(:disabled) {
+  background: var(--hover);
+}
+
+.calendarGrid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 2px;
+}
+
+.calendarDay {
+  display: grid;
+  place-items: center;
+  height: 24px;
+  color: var(--text-3);
+  font-size: var(--size-meta);
+}
+
+.calendarCell {
+  height: 34px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.calendarCell[aria-current="date"] {
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+.calendarCell[aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.calendarCell:disabled {
+  color: var(--text-3);
+  opacity: 0.45;
+  cursor: default;
+}
+
+@media (max-width: 760px) {
+  .fieldPair,
+  .modes,
+  .threeUp > fieldset,
+  .twoUp > fieldset {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

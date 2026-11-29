@@ -116,6 +116,8 @@ export const folderSource: EventSource<"folder"> = {
           key: keyOf(name, stats.birthtimeMs),
           at: noted.get(path) ?? Date.now(),
           text: `A file in ${root}: ${name} (${sizeText(stats.size)}). Full path: ${path}`,
+          title: name.slice(0, 200),
+          from: sizeText(stats.size),
           ...(writer === undefined ? {} : { depth: writer.depth + 1 }),
         });
       }

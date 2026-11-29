@@ -8,6 +8,7 @@
 - Abstract only at real seams: an external boundary (harness, connector, storage, shell) or a second concrete implementation. No speculative interfaces, options or config.
 - Reuse before writing. Delete before adding.
 - A page, pane or list with nothing to show uses `ui/EmptyState` (`NoMatch` when search or filters find nothing). No buttons in it: creating sits in the page header, Clear filters beside the filters; only Try again after a failure goes inside.
+- Every page keeps its scroll: going back to it opens it where it was left. The app frame does this (`ui/kept-scroll.ts`) for anything that scrolls inside a page, so a new page needs nothing; keep a page's DOM order stable between visits.
 
 ## Code
 

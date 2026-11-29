@@ -1,5 +1,5 @@
 import { Tooltip } from "radix-ui";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import styles from "./App.module.css";
 import { AutomationsView } from "./features/automations/AutomationsView.tsx";
 import { AutomationView } from "./features/automations/AutomationView.tsx";
@@ -45,6 +45,7 @@ import { YouView } from "./features/you/YouView.tsx";
 import { shell } from "./shell.ts";
 import { navigate, useApp, type View } from "./store/app-store.ts";
 import { useDraftRound } from "./store/drafts.ts";
+import { useKeptScroll } from "./ui/kept-scroll.ts";
 import { Toaster } from "./ui/Toast.tsx";
 
 function Main({ view }: { view: View }) {
@@ -86,9 +87,10 @@ function Main({ view }: { view: View }) {
     case "new-automation":
       return (
         <NewAutomationView
-          key={`${view.edit ?? ""}|${view.describe ?? ""}`}
+          key={`${view.edit ?? ""}|${view.describe ?? ""}|${view.suggestion ?? ""}`}
           {...(view.edit === undefined ? {} : { edit: view.edit })}
           {...(view.describe === undefined ? {} : { describe: view.describe })}
+          {...(view.suggestion === undefined ? {} : { suggestion: view.suggestion })}
         />
       );
     case "templates":
@@ -136,6 +138,17 @@ function Main({ view }: { view: View }) {
     case "task":
       return <TaskView key={view.taskId} taskId={view.taskId} />;
   }
+}
+
+// The page on screen, which keeps each page's scroll (RULES.md, Design).
+function ViewArea({ view, round }: { view: View; round: number }) {
+  const area = useRef<HTMLDivElement>(null);
+  useKeptScroll(area, JSON.stringify(view));
+  return (
+    <div ref={area} className={styles.view}>
+      <Main key={round} view={view} />
+    </div>
+  );
 }
 
 export function App() {
@@ -187,9 +200,7 @@ export function App() {
         <Sidebar />
         <main className={styles.main}>
           <HistoryRow />
-          <div className={styles.view}>
-            <Main key={draftRound} view={view} />
-          </div>
+          <ViewArea view={view} round={draftRound} />
           <PinnedStrip />
         </main>
         <Toaster />

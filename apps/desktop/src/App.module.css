@@ -18,5 +18,7 @@
   position: relative;
   flex: 1;
   min-height: 0;
-  overflow: hidden;
+  /* Clip, not hidden: focusing a hidden radio would otherwise scroll this frame and leave the
+     page out of sight. Pages scroll inside it. */
+  overflow: clip;
 }

@@ -1,11 +1,11 @@
 # Memory
 
-Last updated: 2026-11-28
+Last updated: 2026-11-29
 
 ## State
 
-- Merged to `main`: M1 to M12, M15, M16 Feed with progress updates, the store audit (D-142), empty states, OpenCode 2.4's model list and Feed pictures (PR #116 last).
-- Open: `fix/option-wording` (PR #117), awaiting review: plainer wording across the app, "Resume" for stopped tasks, "part" for a plan's pieces.
+- Merged to `main`: M1 to M12, M15, M16 Feed with progress updates, the store audit (D-142), empty states, OpenCode 2.4's model list, Feed pictures and plainer wording (PR #117 last).
+- Open: `feat/automations-revamp`, awaiting review: the Automations revamp in four parts (D-143 to D-146), one commit series per part, then the owner's first test round (blank page on When it runs, alarm-clock times, a week of next runs, kept scroll on every page, folded Tasks newest first). Its mockup's source is local in `docs/briefs/automations-revamp/`; delete it once merged.
 - Next (owner, 2026-11-27): agent memory across tasks, which then feeds Feed suggestions (D-139). M13 and M14 wait until real users ask.
 - Parked: OpenCode's own automations. OpenCode 2.4's HTTP API lists, pauses, resumes and deletes them (`/api/experimental/automation`, via `opencode api --standalone`); its event stream has no automation events.
 - No CI until the public release (D-135); nothing tests the Mac now. Before the release, bring back CI and the Mac smoke job (`.github/workflows/ci.yml` in git history).

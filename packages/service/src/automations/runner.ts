@@ -5,6 +5,7 @@ import {
   type Change,
   EVENTS_A_RUN,
   type TaskRecord,
+  type TrialItem,
 } from "@office-town/contract";
 import { isChiefTask } from "../chief/chief.ts";
 import { stopChiefGoal } from "../chief/goals.ts";
@@ -153,13 +154,57 @@ export class Runner {
     });
   }
 
-  // Undefined when that slot already fired.
+  // Retry or Run now on things it found: one run with just them. Refused while one of them is in a
+  // run still open, so a thing never runs twice at once (D-145).
+  runFound(automationId: string, keys: readonly string[]): AutomationRun | string {
+    const { automations, automationEvents } = this.#context.store;
+    const automation = automations.get(automationId);
+    if (automation === undefined) return "Its automation was deleted.";
+    const open = automationEvents.openRunOf(automationId, keys);
+    if (open !== undefined) return `It is already in run ${open}.`;
+    if (automationEvents.runnable(automationId, keys) === 0) {
+      return "Its details are no longer kept, so it can't run again.";
+    }
+    return (
+      this.fire(automation, new Date(), "now", 0, undefined, keys) ?? "It is already running now."
+    );
+  }
+
+  // What Check now found before saving: already seen, so only newer things start runs; or run at
+  // once when the user asks (D-144).
+  takeSeen(
+    automationId: string,
+    seen: { at: string; items: readonly TrialItem[] },
+    run: boolean,
+  ): AutomationRun | string | undefined {
+    const { automations, automationEvents } = this.#context.store;
+    automationEvents.take(
+      automationId,
+      seen.items.map(({ key, title, from, text, at }) => ({
+        key,
+        title,
+        from,
+        text,
+        at: Date.parse(at),
+      })),
+      true,
+    );
+    automations.setLastLook(automationId, { at: seen.at, found: seen.items.length });
+    if (!run || seen.items.length === 0) return undefined;
+    return this.runFound(
+      automationId,
+      seen.items.map((item) => item.key),
+    );
+  }
+
+  // Undefined when that slot already fired. `keys` are found things this run takes.
   fire(
     automation: AutomationRecord,
     slot: Date,
     by: FireBy,
     depth: number,
     note?: { reason: string; missed?: number },
+    keys?: readonly string[],
   ): AutomationRun | undefined {
     const { automations } = this.#context.store;
     const skipped = this.#skipReason(automation, depth);
@@ -176,10 +221,13 @@ export class Runner {
     });
     if (run === undefined) return undefined;
     // Before the queue sees it, which may start it at once: its prompt is filled in at start.
+    const { automationEvents } = this.#context.store;
     const events =
-      by === "event"
-        ? this.#context.store.automationEvents.attach(automation.id, run.id, EVENTS_A_RUN)
-        : 0;
+      keys !== undefined
+        ? automationEvents.attachKeys(automation.id, run.id, keys)
+        : by === "event"
+          ? automationEvents.attach(automation.id, run.id, EVENTS_A_RUN)
+          : 0;
     const written = events > 0 ? (automations.updateRun(run.id, { events }) ?? run) : run;
     if (written.status === "waiting") this.#queue?.add({ kind: "run", runId: run.id }, waitUntil);
     return written;
@@ -205,8 +253,6 @@ export class Runner {
       throw new Error(gone.reason);
     }
     const taskId = await startRunTask(this.#context, automation, run, this.#nameTask);
-    // Its prompt holds what started it now; only the keys are kept.
-    store.automationEvents.clearText(runId);
     const entry = this.#queue?.entryOf({ kind: "run", runId });
     if (entry !== undefined) store.queue.setTask(entry.id, taskId);
     const task = store.getTask(taskId);
@@ -362,6 +408,8 @@ export class Runner {
       store.automations.setFailures(automation.id, 0);
     }
     if (finished) {
+      // Its prompt held what started it; a finished run keeps only what lists it (D-145).
+      store.automationEvents.forget(run.id);
       if (automation.rules.saveResult && !quiet) {
         saveResult(store, automation, run, resultOf(store, task));
       }

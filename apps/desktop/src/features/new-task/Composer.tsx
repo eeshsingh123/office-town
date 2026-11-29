@@ -1,12 +1,10 @@
-import {
-  type AutomationTask,
-  type Autonomy,
-  FILL_INS,
-  type ProfileRecord,
-  type RoleSettings,
-  type StartTaskRequest,
+import type {
+  Autonomy,
+  ProfileRecord,
+  RoleSettings,
+  StartTaskRequest,
 } from "@office-town/contract";
-import { Braces, CornerDownLeft, LayoutTemplate, ShieldCheck, X } from "lucide-react";
+import { CornerDownLeft, LayoutTemplate, ShieldCheck, X } from "lucide-react";
 import {
   Fragment,
   type KeyboardEvent,
@@ -92,37 +90,6 @@ interface Option {
   note: string;
   // An app to tag in the text, listed under "@" after who does it.
   app?: true;
-  // A fill-in an automation's run writes in, such as today's date.
-  fill?: string;
-}
-
-const FILL_OPTIONS: Option[] = [
-  {
-    id: "fill:date",
-    name: "Today's date",
-    note: "Filled in when each run starts",
-    fill: FILL_INS.date,
-  },
-  {
-    id: "fill:last",
-    name: "Last run's result",
-    note: "The result of the last finished run",
-    fill: FILL_INS.lastResult,
-  },
-  {
-    id: "fill:event",
-    name: "What started this run",
-    note: "The file, post or issue that started the run",
-    fill: FILL_INS.event,
-  },
-];
-const FILL_TEXTS = FILL_OPTIONS.flatMap((option) => option.fill ?? []);
-
-// The box as an automation's task (D-125): nothing starts, the task it would start is handed back.
-export interface AutomationBox {
-  // Where the box keeps what is typed.
-  draft: string;
-  onChange: (task: AutomationTask | undefined, missing: string | undefined) => void;
 }
 
 const LIST_NAMES: Record<Mention["kind"], string> = {
@@ -134,70 +101,68 @@ const LIST_NAMES: Record<Mention["kind"], string> = {
 interface ComposerProps {
   // Home lists its own recent tasks, so the box comes alone there.
   home?: boolean;
-  automation?: AutomationBox;
 }
 
 // The one box a task starts from, on New task and on Home. Every choice is a chip filled with
 // the last one used, so most tasks need only the text.
-export function Composer({ home = false, automation }: ComposerProps) {
-  const DRAFT = automation?.draft ?? TASK_DRAFT;
+export function Composer({ home = false }: ComposerProps) {
   const harnesses = useApp((state) => state.harnesses);
   const departments = useApp((state) => state.departments);
-  const handed = useApp((state) =>
-    state.view.name === "new-task" && automation === undefined ? state.view : undefined,
-  );
+  const handed = useApp((state) => (state.view.name === "new-task" ? state.view : undefined));
   const [remembered] = useState(loadRemembered);
   // What another page handed over wins over what was left in the box.
   const handedTo = handedTarget(handed);
   const [chosen, setChosen] = useDraft(
-    automation === undefined ? TARGET_DRAFT : `${DRAFT}.target`,
+    TARGET_DRAFT,
     handedTo ?? remembered.target ?? SOLO,
     handedTo === undefined ? undefined : ignoreDraft,
   );
-  const [harness, setHarness] = useDraft(`${DRAFT}.harness`, remembered.harness);
+  const [harness, setHarness] = useDraft(`${TASK_DRAFT}.harness`, remembered.harness);
   const [profileId, setProfileId] = useDraft(
-    `${DRAFT}.profileId`,
+    `${TASK_DRAFT}.profileId`,
     handed?.templateId ?? remembered.profileId,
   );
   const [choices, setChoices] = useDraft<HarnessChoices>(
-    `${DRAFT}.choices`,
+    `${TASK_DRAFT}.choices`,
     (remembered.harness && keptChoices(remembered.byHarness[remembered.harness])) ||
       DEFAULT_CHOICES,
     keptChoices,
   );
   // Only when the user picked one for this task; otherwise Settings' default (D-111).
   const [pickedLevel, setPickedLevel] = useDraft<Autonomy | undefined>(
-    `${DRAFT}.level`,
+    `${TASK_DRAFT}.level`,
     undefined,
     (saved) => (typeof saved === "string" ? keptLevel(saved as Autonomy) : undefined),
   );
   const defaultLevel = useDefaultLevel();
   const [prompt, setPrompt] = useDraft(
-    `${DRAFT}.prompt`,
+    `${TASK_DRAFT}.prompt`,
     handed?.prompt ?? "",
     handed?.prompt === undefined ? undefined : ignoreDraft,
   );
-  const [workspaceId, setWorkspaceId] = useDraft(`${DRAFT}.workspaceId`, remembered.workspaceId);
+  const [workspaceId, setWorkspaceId] = useDraft(
+    `${TASK_DRAFT}.workspaceId`,
+    remembered.workspaceId,
+  );
   const [departmentWorkspaceId, setDepartmentWorkspaceId] = useDraft<string | undefined>(
-    `${DRAFT}.departmentWorkspaceId`,
+    `${TASK_DRAFT}.departmentWorkspaceId`,
     undefined,
   );
   // Only what the user changed for this task; the rest follows Settings.
   const [changedOptions, setChangedOptions] = useDraft<Partial<TaskOptions>>(
-    `${DRAFT}.options`,
+    `${TASK_DRAFT}.options`,
     {},
   );
   const defaults = useTaskDefaults();
   const options = startingOptions(defaults, changedOptions);
-  // A task's own, never an automation's: its Rules say where its results go.
-  const [sendResult, setSendResult] = useDraft(`${DRAFT}.sendResult`, false);
+  const [sendResult, setSendResult] = useDraft(`${TASK_DRAFT}.sendResult`, false);
   const started = { ...options, ...(sendResult ? { sendResult: true } : {}) };
   const [mention, setMention] = useState<Mention>();
   const [highlight, setHighlight] = useState(0);
   const [starting, setStarting] = useState(false);
   const [error, setError] = useState<string>();
   const box = useRef<HTMLTextAreaElement>(null);
-  const attached = useAttachments(`${DRAFT}.files`);
+  const attached = useAttachments(`${TASK_DRAFT}.files`);
   const agents = useApp((state) => state.agents);
 
   const chief = useChief();
@@ -207,12 +172,8 @@ export function Composer({ home = false, automation }: ComposerProps) {
   const workspaces = loaded ?? [];
 
   // A department removed since it was last chosen falls back to an assistant.
-  // An automation runs for a team that stands, never one proposed anew each run.
   const target =
-    chosen === SOLO ||
-    chosen === CHIEF ||
-    (chosen === PROPOSE && automation === undefined) ||
-    departments[chosen] !== undefined
+    chosen === SOLO || chosen === CHIEF || chosen === PROPOSE || departments[chosen] !== undefined
       ? chosen
       : SOLO;
   const department = departments[target];
@@ -283,7 +244,7 @@ export function Composer({ home = false, automation }: ComposerProps) {
         ? "Add a chief first."
         : undefined
       : department !== undefined
-        ? busy.has(department.id) && automation === undefined
+        ? busy.has(department.id)
           ? `${department.name} is busy with another task. It takes one at a time.`
           : undefined
         : workspace === undefined && loaded !== undefined
@@ -298,42 +259,6 @@ export function Composer({ home = false, automation }: ComposerProps) {
       (workspace !== undefined && description !== undefined)) &&
     !starting &&
     !attached.adding;
-
-  // What an automation would start each run; undefined until it could start.
-  const built = ((): AutomationTask | undefined => {
-    if (automation === undefined || goal === "" || attached.adding) return undefined;
-    const files = attached.ids.length === 0 ? {} : { attachments: attached.ids };
-    if (target === CHIEF) {
-      return chief === undefined
-        ? undefined
-        : { kind: "chief", request: { goal, ...files, ...options } };
-    }
-    if (department !== undefined) {
-      const team = {
-        departmentId: department.id,
-        ...(goalWorkspaceId === undefined ? {} : { workspaceId: goalWorkspaceId }),
-      };
-      return { kind: "department", request: { goal, team, ...files, ...options } };
-    }
-    if (workspace === undefined || settings === undefined) return undefined;
-    return {
-      kind: "assistant",
-      request: {
-        prompt: goal,
-        agent: { settings, ...(profile === undefined ? {} : { profileId: profile.id }) },
-        autonomy: level,
-        workspaceId: workspace.id,
-        ...files,
-        ...options,
-      },
-    };
-  })();
-  const builtKey = JSON.stringify(built ?? null);
-  const unready = missing ?? (goal === "" ? "Write the task each run starts with." : undefined);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: told again only when the task changes
-  useEffect(() => {
-    automation?.onChange(built, unready);
-  }, [builtKey, unready]);
 
   // The box grows with the text instead of showing a resize handle.
   // biome-ignore lint/correctness/useExhaustiveDependencies: measured again whenever the text changes
@@ -350,7 +275,7 @@ export function Composer({ home = false, automation }: ComposerProps) {
     setError(undefined);
     try {
       const keep = () => {
-        clearDrafts(DRAFT);
+        clearDrafts(TASK_DRAFT);
         if (description === undefined) return;
         remember({
           harness: description.harness,
@@ -455,12 +380,10 @@ export function Composer({ home = false, automation }: ComposerProps) {
   const people: Option[] = [
     { id: SOLO, name: "Assistant", note: "One agent" },
     ...Object.values(departments)
-      .filter((known) => automation !== undefined || !busy.has(known.id))
+      .filter((known) => !busy.has(known.id))
       .toSorted((a, b) => a.name.localeCompare(b.name))
       .map((known) => ({ id: known.id, name: known.name, note: "Department" })),
-    ...(automation === undefined
-      ? [{ id: PROPOSE, name: "A new department", note: "Propose a new department for this task" }]
-      : []),
+    { id: PROPOSE, name: "A new department", note: "Propose a new department for this task" },
     ...(chief === undefined
       ? []
       : [
@@ -484,7 +407,7 @@ export function Composer({ home = false, automation }: ComposerProps) {
   }));
   const optionsOf = (kind: Mention["kind"]): Option[] =>
     kind === "@"
-      ? [...people, ...appOptions, ...(automation === undefined ? [] : FILL_OPTIONS)]
+      ? [...people, ...appOptions]
       : kind === "#"
         ? libraryOptions
         : (templates ?? []).map((known) => ({ id: known.id, name: known.name, note: known.role }));
@@ -499,8 +422,8 @@ export function Composer({ home = false, automation }: ComposerProps) {
     const { id } = option;
     const element = box.current;
     if (mention === undefined || element === null) return;
-    if (option.app || option.fill !== undefined) {
-      const written = `${option.fill ?? tagOf(option.name)} `;
+    if (option.app) {
+      const written = `${tagOf(option.name)} `;
       const at = mention.start + written.length;
       setPrompt(prompt.slice(0, mention.start) + written + prompt.slice(element.selectionStart));
       setMention(undefined);
@@ -549,12 +472,7 @@ export function Composer({ home = false, automation }: ComposerProps) {
         return;
       }
     }
-    if (
-      automation === undefined &&
-      event.key === "Enter" &&
-      !event.shiftKey &&
-      !event.nativeEvent.isComposing
-    ) {
+    if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
       event.preventDefault();
       void start();
     }
@@ -608,12 +526,7 @@ export function Composer({ home = false, automation }: ComposerProps) {
           <label htmlFor="task-prompt" className="visually-hidden">
             Your task
           </label>
-          <TagLayer
-            field={box}
-            text={prompt}
-            names={apps}
-            {...(automation === undefined ? {} : { fills: FILL_TEXTS })}
-          />
+          <TagLayer field={box} text={prompt} names={apps} />
           <textarea
             ref={box}
             id="task-prompt"
@@ -637,11 +550,7 @@ export function Composer({ home = false, automation }: ComposerProps) {
             onKeyDown={onKeyDown}
             onBlur={() => setMention(undefined)}
             onPaste={attached.onPaste}
-            placeholder={
-              automation === undefined
-                ? "Describe the task. Type @ to choose who does it or tag an app."
-                : "The task each run starts with. Type @ to choose who does it, tag an app or add today's date."
-            }
+            placeholder="Describe the task. Type @ to choose who does it or tag an app."
             // biome-ignore lint/a11y/noAutofocus: New task exists to take this text
             autoFocus={!home}
           />
@@ -681,11 +590,6 @@ export function Composer({ home = false, automation }: ComposerProps) {
                       Apps
                     </div>
                   ) : null}
-                  {option.fill !== undefined && listed[index - 1]?.fill === undefined ? (
-                    <div className={styles.menuHeading} role="presentation">
-                      Fill-ins
-                    </div>
-                  ) : null}
                   <button
                     id={`${listId}-${index}`}
                     type="button"
@@ -698,9 +602,7 @@ export function Composer({ home = false, automation }: ComposerProps) {
                     onClick={() => pickMention(option)}
                   >
                     <span className={styles.itemIcon}>
-                      {option.fill !== undefined ? (
-                        <Braces size={14} aria-hidden />
-                      ) : option.app ? (
+                      {option.app ? (
                         <AppLogo app={option.name} size="sm" />
                       ) : mention.kind === "@" ? (
                         targetIcon(option.id)
@@ -787,34 +689,30 @@ export function Composer({ home = false, automation }: ComposerProps) {
             <OptionsChip
               value={options}
               onChange={(key, on) => setChangedOptions({ ...changedOptions, [key]: on })}
-              {...(automation === undefined
-                ? { sendResult: { on: sendResult, onChange: setSendResult } }
-                : {})}
+              sendResult={{ on: sendResult, onChange: setSendResult }}
             />
           </div>
-          {automation === undefined ? (
-            <Button
-              variant="primary"
-              className={styles.start}
-              disabled={!ready}
-              busy={starting}
-              onClick={start}
-              title={
-                noProvider
-                  ? NO_PROVIDER
-                  : "Enter starts, Shift+Enter adds a line. # adds a Library file, / a template."
-              }
-            >
-              Start
-              {starting ? null : <CornerDownLeft size={14} aria-hidden />}
-            </Button>
-          ) : null}
+          <Button
+            variant="primary"
+            className={styles.start}
+            disabled={!ready}
+            busy={starting}
+            onClick={start}
+            title={
+              noProvider
+                ? NO_PROVIDER
+                : "Enter starts, Shift+Enter adds a line. # adds a Library file, / a template."
+            }
+          >
+            Start
+            {starting ? null : <CornerDownLeft size={14} aria-hidden />}
+          </Button>
         </div>
       </div>
-      {missing === undefined && (plan === null || automation !== undefined) ? null : (
+      {missing === undefined && plan === null ? null : (
         <div className={styles.below}>
           {missing === undefined ? (
-            <span>{automation === undefined ? plan : null}</span>
+            <span>{plan}</span>
           ) : (
             <span className={styles.missing}>
               {missing}
@@ -836,7 +734,7 @@ export function Composer({ home = false, automation }: ComposerProps) {
           {error}
         </p>
       )}
-      {home || automation !== undefined ? null : <SamplePrompts onUse={fill} />}
+      {home ? null : <SamplePrompts onUse={fill} />}
       {gate.confirm}
     </div>
   );

@@ -1,4 +1,4 @@
-import { Gauge, Inbox, type LucideIcon, Rss, Type, Wrench } from "lucide-react";
+import { CalendarClock, type LucideIcon, Rss, ScrollText, Type, Wrench } from "lucide-react";
 
 export interface Release {
   // YYYY-MM-DD, newest first.
@@ -9,6 +9,29 @@ export interface Release {
 }
 
 export const RELEASES: Release[] = [
+  {
+    date: "2026-11-29",
+    title: "Automations on one page",
+    icon: CalendarClock,
+    changes: [
+      "Setting up an automation is one page, with a summary of what you'll get beside it",
+      "Each run is given today's date, what started it and the last result, so instructions need no placeholders",
+      "When an app has something new: pick the app and what to look for, then Check now to see what it finds before saving",
+      "An automation's page lists everything it found. Retry a failed one, or run one that never ran, from its menu",
+      "Schedules your agents suggest show on Automations with their reason, ready to set up or dismiss",
+      "An automation that runs after another sits under it in the list, joined by a line, and names the one it follows",
+      "Each automation shows when it runs next, or last ran, in its own column",
+    ],
+  },
+  {
+    date: "2026-11-29",
+    title: "Pages keep their place",
+    icon: ScrollText,
+    changes: [
+      "Going back to a page opens it where you left it, scrolled to the same spot",
+      "A folded team in Tasks lists its open tasks and those to review, then its newest finished ones; Show older tasks reveals the rest",
+    ],
+  },
   {
     date: "2026-11-29",
     title: "Clearer wording",
@@ -39,41 +62,6 @@ export const RELEASES: Release[] = [
       "The model picker lists OpenCode's models again with OpenCode 2.4, which had left the list empty",
       "The model picker shows each provider by name only, without notes or usage under it",
       "OpenCode agents can no longer set up OpenCode's own automations, which would run outside Office Town. Use Automations instead",
-    ],
-  },
-  {
-    date: "2026-11-28",
-    title: "Clearer empty pages",
-    icon: Inbox,
-    changes: [
-      "Empty pages show an icon and say what will appear there",
-      "When nothing matches your filters, Clear filters shows once, beside the filters",
-      "With no automations yet, the Automations page says so under its guide",
-      "When Feed or Tasks cannot load, Try again shows under the message",
-    ],
-  },
-  {
-    date: "2026-11-28",
-    title: "Lighter and faster with long histories",
-    icon: Gauge,
-    changes: [
-      "Your data takes far less disk space",
-      "Searching Tasks stays quick with thousands of tasks, and agents no longer pause while you type",
-      "The window stays smooth while agents stream, even when left open for days",
-      "What agents did in your apps stays in Connectors for 90 days, even after you delete the task, and an app's Recent use reaches back that far",
-      "Removing a place from Updates also takes it off every automation that sent there",
-    ],
-  },
-  {
-    date: "2026-11-28",
-    title: "Progress updates in Feed",
-    icon: Rss,
-    changes: [
-      "Turn on Progress updates in a task's Options or on its run card, and the agent leading the task posts its progress to Feed, with a chart or a picture",
-      "Updates come at most every 30 minutes, each after a milestone, part or step. Settings > Feed sets whether new tasks start with them",
-      "A card with updates stays in Feed for 30 days, and Show all opens every earlier update",
-      "The step bar on a working card fits any number of steps",
-      "Feed never shows the same heads-up or milestone twice, even after a restart",
     ],
   },
 ];

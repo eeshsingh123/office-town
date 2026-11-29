@@ -309,6 +309,8 @@ export interface Store {
   setTaskSendResult(taskId: string, on: boolean): TaskRecord;
   setTaskDelivery(taskId: string, delivery: Delivery): TaskRecord;
   getTask(id: string): TaskRecord | undefined;
+  // The tasks of agent checks, with the automation each looked for.
+  listCheckTasks(): { taskId: string; automationId: string }[];
   // Newest first.
   listTasks(query: TaskQuery): TaskPage;
   listActiveTasks(): TaskSummary[];

@@ -5,7 +5,7 @@ import { deliverySchema } from "./destinations.ts";
 import { chiefTaskRequestSchema } from "./plans.ts";
 import { startTeamTaskRequestSchema } from "./team.ts";
 
-// Fill-ins written in a prompt, filled in when each run starts (D-125).
+// Fill-ins older prompts may hold, still filled in; every run is given these anyway (D-143).
 export const FILL_INS = {
   date: "{date}",
   lastResult: "{last result}",
@@ -68,9 +68,11 @@ export const eventSourceSchema = z.discriminatedUnion("kind", [
     path: z.string().trim().min(1),
     subfolders: z.boolean().default(true),
   }),
-  // A short agent turn looks, through its apps, and says what is new.
+  // A short agent turn looks in one app and says what is new (D-144). Saved before the app was
+  // named, a check reads only its words.
   z.object({
     kind: z.literal("check"),
+    app: z.object({ key: z.string().min(1), name: z.string().min(1) }).optional(),
     look: z.string().trim().min(1).max(2_000),
     everyMinutes: z
       .number()
@@ -285,7 +287,7 @@ export const automationPreviewRequestSchema = z.object({
 export type AutomationPreviewRequest = z.input<typeof automationPreviewRequestSchema>;
 
 export const automationPreviewSchema = z.object({
-  nextRuns: z.array(z.iso.datetime()).max(3),
+  nextRuns: z.array(z.iso.datetime()).max(7),
   // Save is refused: a chain that would loop or run too deep.
   problem: z.string().min(1).optional(),
   // Saving is allowed: "Same team and schedule as Weekly report".
@@ -306,13 +308,110 @@ export const automationDraftSchema = z.object({
 export type AutomationDraft = z.infer<typeof automationDraftSchema>;
 
 // What an agent check found (D-128): nothing, or new items, each with a key that stays the same
-// when it is seen again, so it is never reported twice.
+// when it is seen again, so it is never reported twice. The title and sender name it in a list.
 export const foundItemSchema = z.object({
   key: z.string().trim().min(1).max(200),
+  title: z.string().trim().min(1).max(200),
+  from: z.string().trim().min(1).max(200).optional(),
+  // When it arrived, as the app says; read loosely, only to show it.
+  when: z.string().trim().max(60).optional(),
   text: z.string().trim().min(1).max(8_000),
 });
+export type FoundItem = z.infer<typeof foundItemSchema>;
 export const checkFindingsSchema = z.object({
   found: z.boolean(),
   items: z.array(foundItemSchema).max(EVENTS_A_RUN).default([]),
 });
 export type CheckFindings = z.infer<typeof checkFindingsSchema>;
+
+// Check now, before saving: one real look that starts no run (D-144).
+export const checkTrialRequestSchema = z.object({
+  // The name typed so far, so the check's task reads as this automation's.
+  name: z.string().trim().max(80).optional(),
+  task: automationTaskSchema,
+  source: eventSourceSchema,
+});
+export type CheckTrialRequest = z.input<typeof checkTrialRequestSchema>;
+
+export const checkTrialSchema = z.object({
+  at: z.iso.datetime(),
+  seconds: z.number().int().nonnegative(),
+  items: z
+    .array(foundItemSchema.omit({ when: true }).extend({ at: z.iso.datetime() }))
+    .max(EVENTS_A_RUN),
+});
+export type CheckTrial = z.infer<typeof checkTrialSchema>;
+export type TrialItem = CheckTrial["items"][number];
+
+// Saving a new one: what Check now found is kept as already seen, or run at once; a suggestion it
+// came from is answered (D-144, D-146).
+export const newAutomationRequestSchema = automationRequestSchema.extend({
+  seen: checkTrialSchema.pick({ at: true, items: true }).optional(),
+  runSeen: z.boolean().optional(),
+  suggestionId: z.string().min(1).optional(),
+});
+export type NewAutomationRequest = z.input<typeof newAutomationRequestSchema>;
+
+// One thing a source found, with the run it went into (D-145).
+// Running covers waiting to start; Not run is skipped, or found before saving.
+export const foundStatusSchema = z.enum(["ran", "failed", "not-run", "running"]);
+export type FoundStatus = z.infer<typeof foundStatusSchema>;
+
+export const foundEntrySchema = z.object({
+  key: z.string().min(1),
+  title: z.string().min(1),
+  from: z.string().min(1).optional(),
+  at: z.iso.datetime(),
+  status: foundStatusSchema,
+  run: z
+    .object({
+      id: z.string().min(1),
+      number: z.number().int().positive(),
+      status: runStatusSchema,
+      reason: z.string().min(1).optional(),
+      taskId: z.string().min(1).optional(),
+    })
+    .optional(),
+});
+export type FoundEntry = z.infer<typeof foundEntrySchema>;
+
+export const foundTabSchema = z.enum(["all", "ran", "failed", "not-run"]);
+export type FoundTab = z.infer<typeof foundTabSchema>;
+
+export const foundPageQuerySchema = z.object({
+  tab: foundTabSchema.default("all"),
+  text: z.string().trim().max(200).default(""),
+  limit: z.coerce.number().int().min(1).max(100).default(50),
+  // How many to skip, for the page after.
+  after: z.coerce.number().int().nonnegative().default(0),
+});
+export type FoundPageQuery = z.input<typeof foundPageQuerySchema>;
+
+export const foundPageSchema = z.object({
+  items: z.array(foundEntrySchema),
+  next: z.number().int().positive().optional(),
+  counts: z.record(foundTabSchema, z.number().int().nonnegative()),
+});
+export type FoundPage = z.infer<typeof foundPageSchema>;
+
+// Retry or Run now on found things: one run with just them.
+export const runFoundRequestSchema = z.object({
+  keys: z.array(z.string().min(1)).min(1).max(EVENTS_A_RUN),
+});
+export type RunFoundRequest = z.infer<typeof runFoundRequestSchema>;
+
+// A schedule an agent proposed, waiting in Needs you and on Automations until the user acts (D-146).
+export const automationSuggestionSchema = z.object({
+  id: z.string().min(1),
+  agentId: z.string().min(1),
+  taskId: z.string().min(1),
+  why: z.string().min(1),
+  automation: automationRequestSchema,
+  createdAt: z.iso.datetime(),
+});
+export type AutomationSuggestion = z.infer<typeof automationSuggestionSchema>;
+
+export const automationSuggestionListSchema = z.object({
+  suggestions: z.array(automationSuggestionSchema),
+});
+export type AutomationSuggestionList = z.infer<typeof automationSuggestionListSchema>;

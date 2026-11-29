@@ -8,13 +8,14 @@ import { defineTool } from "./tools.ts";
 export const AUTO_ANSWER =
   "No one is asked in this run: it is an automation on Auto. Decide yourself, carry on, and say in your result what you decided and why.";
 
-// Puts a question in Needs you; the agent hears `reply` of the answer as a message.
+// Puts a question in Needs you; the agent hears `reply` of the answer as a message. Returns the
+// question's id.
 export function putQuestion(
   registry: SessionRegistry,
   sessionId: string,
   asked: Omit<Question, "questionId">,
   reply: (selected: string[]) => string,
-): void {
+): string {
   const requestId = `ask-${randomUUID()}`;
   registry.ask(
     sessionId,
@@ -38,6 +39,7 @@ export function putQuestion(
       };
     },
   );
+  return requestId;
 }
 
 const inputSchema = z.object({

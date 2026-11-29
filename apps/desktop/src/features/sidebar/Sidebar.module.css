@@ -282,13 +282,8 @@
 }
 
 .count {
+  display: inline-flex;
   margin-left: auto;
-  padding: 1px 7px;
-  border-radius: var(--radius-chip);
-  background: var(--attention);
-  color: var(--on-attention);
-  font-size: var(--size-small);
-  font-weight: 600;
 }
 
 .usageDot {

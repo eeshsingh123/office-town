@@ -12,10 +12,17 @@ interface AskChipProps {
   align?: "start" | "end";
   // Under the levels, such as who a change reaches.
   note?: string;
+  triggerClassName?: string | undefined;
 }
 
 // How much it may do without asking; the harness's bypass sits last, apart, with its warning.
-export function AskChip({ value, onChoose, align = "start", note }: AskChipProps) {
+export function AskChip({
+  value,
+  onChoose,
+  align = "start",
+  note,
+  triggerClassName = styles.chip,
+}: AskChipProps) {
   const item = (level: Autonomy) => (
     <DropdownMenu.RadioItem value={level} className={menu.item}>
       <span className={menu.itemText}>
@@ -30,7 +37,7 @@ export function AskChip({ value, onChoose, align = "start", note }: AskChipProps
   return (
     <DropdownMenu.Root>
       <DropdownMenu.Trigger
-        className={styles.chip}
+        className={triggerClassName}
         aria-label={`Permissions: ${AUTONOMY[value].label}`}
         title="Permissions"
       >

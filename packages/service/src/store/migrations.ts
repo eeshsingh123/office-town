@@ -752,6 +752,18 @@ function addAutomationDelivery(db: DatabaseSync): void {
   `);
 }
 
+// What a source found is listed on its automation's page with its title and sender (D-145).
+function listFoundItems(db: DatabaseSync): void {
+  if (!hasColumn(db, "automation_events", "title")) {
+    db.exec("ALTER TABLE automation_events ADD COLUMN title TEXT");
+    db.exec("ALTER TABLE automation_events ADD COLUMN sender TEXT");
+  }
+  db.exec(`
+  CREATE INDEX IF NOT EXISTS automation_events_listed ON automation_events (automation_ref, at)
+    WHERE title IS NOT NULL;
+  `);
+}
+
 // A call outlives its task and session (kept 90 days), so it names them by id too.
 function keepConnectorCalls(db: DatabaseSync): void {
   if (hasColumn(db, "connector_calls", "task_id")) return;
@@ -1290,4 +1302,5 @@ export const migrations: readonly Migration[] = [
   CREATE INDEX IF NOT EXISTS tasks_by_created ON tasks (created_at);
   `,
   keepConnectorCalls,
+  listFoundItems,
 ];

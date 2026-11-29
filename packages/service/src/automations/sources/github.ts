@@ -72,6 +72,8 @@ export const githubSource: EventSource<"github"> = {
           return {
             key: String(issue.id),
             at: Date.parse(issue.created_at),
+            title: `#${issue.number} ${issue.title}`.slice(0, 200),
+            from: issue.user?.login ?? config.repo,
             text: [
               `${kind} #${issue.number}${by}: ${issue.title}`,
               issue.html_url,

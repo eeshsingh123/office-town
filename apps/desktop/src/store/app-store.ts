@@ -55,7 +55,7 @@ export type View =
   | { name: "automations" }
   | { name: "automation"; automationId: string }
   // `edit` opens an automation's steps; `describe` is drafted at once.
-  | { name: "new-automation"; edit?: string; describe?: string }
+  | { name: "new-automation"; edit?: string; describe?: string; suggestion?: string }
   | { name: "templates" }
   | { name: "workspaces" }
   | { name: "providers" }

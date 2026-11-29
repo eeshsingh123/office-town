@@ -1,4 +1,4 @@
-import { type AgentColour, FILL_INS } from "@office-town/contract";
+import type { AgentColour } from "@office-town/contract";
 import {
   CalendarClock,
   FileText,
@@ -7,8 +7,7 @@ import {
   type LucideIcon,
   Newspaper,
 } from "lucide-react";
-import { blankEvent } from "../automations/EventFields.tsx";
-import type { WhenForm } from "../automations/WhenStep.tsx";
+import type { WhenForm } from "../automations/when-form.ts";
 
 export interface Recipe {
   id: string;
@@ -38,7 +37,7 @@ export const RECIPES: Recipe[] = [
     youGet: "The five news stories that matter on your topics, with links",
     when: "Weekdays at 8:00",
     prompt: [
-      `Write the morning brief for ${FILL_INS.date} on these topics: AI, software and tech startups.`,
+      "Write today's morning brief on these topics: AI, software and tech startups.",
       "Search the web for the most important news from the last 24 hours. If you cannot search, read the front pages of well-known news sites.",
       "Pick the five stories that matter most. For each: a short headline, two sentences on what happened and why it matters, and the link.",
       "Keep the whole brief under 300 words.",
@@ -87,11 +86,10 @@ export const RECIPES: Recipe[] = [
     youGet: "A short summary of every file that lands in a folder",
     when: "When a file is added to a folder you pick",
     prompt: [
-      `A new file arrived: ${FILL_INS.event}`,
-      "Read it and write a short summary: what it is, its key points in three to five bullets, and any dates, numbers or actions it mentions.",
+      "Read each new file that started this run and write a short summary: what it is, its key points in three to five bullets, and any dates, numbers or actions it mentions.",
       "If it cannot be read, say so in one line.",
     ].join("\n"),
-    schedule: { mode: "event", event: { ...blankEvent(), source: "folder" } },
+    schedule: { mode: "folder" },
     asks: "folder",
   },
   {

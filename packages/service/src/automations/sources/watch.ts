@@ -109,8 +109,10 @@ export class EventWatch {
       },
       seen: (events, options) => {
         if (stopped()) return 0;
+        // What was there before it started is only remembered, never listed (D-145).
         if (options?.startPoint === true) {
-          store.automationEvents.take(id, events, true);
+          const unlisted = events.map(({ title: _, from: __, ...event }) => event);
+          store.automationEvents.take(id, unlisted, true);
           return 0;
         }
         // Things from before this start, older than its catch-up window, are only counted.

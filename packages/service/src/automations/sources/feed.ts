@@ -110,6 +110,8 @@ export const feedSource: EventSource<"feed"> = {
           key: item.key,
           at: Math.min(item.at ?? now, now),
           text: [item.title, item.link, item.summary].filter((part) => part !== "").join("\n"),
+          title: (item.title || item.link || item.key).slice(0, 200),
+          from: new URL(config.url).host,
         }));
       const found = context.seen(events, { startPoint: state === undefined });
       context.looked(found);

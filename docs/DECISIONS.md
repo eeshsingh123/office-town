@@ -100,6 +100,10 @@ Decisions that still shape the work, grouped by topic. Code cites them as `D-n`;
 - **D-130** Updates: results and alerts go one way to Slack, Discord, Telegram, email or a webhook, connected once in Connectors by a pasted link or key (no sign-ins). Alerts use the core's words; a result goes only where asked. Every message goes through a stored outbox, and a failed send never fails the task.
 - **D-131** A run with nothing new (`report_nothing_new`) sends nothing, makes no notice and skips review.
 - **D-133** An automation keeps notes across runs, written by the agent in charge with `keep_notes`; the user reads, edits and clears them.
+- **D-143** Setting one up is one page with a summary built from its own parts. No fill-ins: the core gives every run the date, what started it, the last result and its notes; old fill-ins are still filled.
+- **D-144** The agent check is "When an app has something new": it stores its app, and Check now runs one real look before saving. What it finds counts as seen; Run on these now saves and runs them. Look-for suggestions are data per app.
+- **D-145** A source's finds are listed with a title and sender while their run is kept; a find keeps its text until its run finishes well, so Retry and Run now start one run with just it, never while it is in an open run.
+- **D-146** A schedule an agent proposes shows on Automations and in Needs you; it is the question itself, so acting in either place clears both. Set it up opens the setup page filled in, and saving answers the agent.
 
 ## Feed
 

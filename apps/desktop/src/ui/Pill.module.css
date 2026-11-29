@@ -30,3 +30,13 @@
   background: var(--hover);
   color: var(--text-2);
 }
+
+.accent {
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+
+.review {
+  background: var(--review-soft);
+  color: var(--review);
+}

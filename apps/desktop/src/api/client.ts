@@ -20,6 +20,7 @@ import {
   type AutomationRecord,
   type AutomationRequest,
   type AutomationRun,
+  type AutomationSuggestion,
   accountLimitsSchema,
   accountLoginSchema,
   accountSchema,
@@ -34,8 +35,11 @@ import {
   automationPreviewSchema,
   automationRecordSchema,
   automationRunSchema,
+  automationSuggestionListSchema,
   type CheckRecord,
   type CheckRequest,
+  type CheckTrial,
+  type CheckTrialRequest,
   type ChiefDraftReply,
   type ChiefDraftRequest,
   type ConnectorAction,
@@ -46,6 +50,7 @@ import {
   type ConnectorRecord,
   type ConnectorTestRequest,
   checkRecordSchema,
+  checkTrialSchema,
   chiefDraftReplySchema,
   connectorActivitySchema,
   connectorCatalogSchema,
@@ -72,7 +77,10 @@ import {
   environmentListSchema,
   type FeedPage,
   type FeedQuery,
+  type FoundPage,
+  type FoundPageQuery,
   feedPageSchema,
+  foundPageSchema,
   type HarnessCatalog,
   type HarnessDescription,
   type HarnessInstall,
@@ -88,6 +96,7 @@ import {
   type MilestoneText,
   milestoneRecordSchema,
   type NewAccountRequest,
+  type NewAutomationRequest,
   type NewConnectorRequest,
   type NewDepartmentRequest,
   type NewLibraryItemRequest,
@@ -213,6 +222,14 @@ async function send(method: string, path: string, body?: unknown): Promise<void>
 }
 
 const id = encodeURIComponent;
+
+// A query's values as URL parameters, leaving out the unset ones.
+const paramsOf = (query: Record<string, unknown>) =>
+  new URLSearchParams(
+    Object.entries(query).flatMap(([key, value]) =>
+      value === undefined ? [] : [[key, String(value)]],
+    ),
+  );
 
 function environmentQuery(environment: EnvironmentSpec): string {
   return environment.kind === "wsl"
@@ -453,8 +470,20 @@ export const api = {
   closeStoppedTasks: (): Promise<void> => send("POST", "/stopped-tasks/close"),
   listAutomations: async (): Promise<AutomationRecord[]> =>
     (await read("/automations", automationListSchema)).automations,
-  createAutomation: (request: AutomationRequest): Promise<AutomationRecord> =>
+  createAutomation: (request: NewAutomationRequest): Promise<AutomationRecord> =>
     write("POST", "/automations", request, automationRecordSchema),
+  checkAutomation: (automationId: string): Promise<void> =>
+    send("POST", `/automations/${id(automationId)}/check`),
+  checkNow: (request: CheckTrialRequest): Promise<CheckTrial> =>
+    write("POST", "/automations/check-now", request, checkTrialSchema),
+  listFound: (automationId: string, query: FoundPageQuery): Promise<FoundPage> =>
+    read(`/automations/${id(automationId)}/found?${paramsOf(query)}`, foundPageSchema),
+  runFound: (automationId: string, keys: string[]): Promise<AutomationRun> =>
+    write("POST", `/automations/${id(automationId)}/found/run`, { keys }, automationRunSchema),
+  listAutomationSuggestions: async (): Promise<AutomationSuggestion[]> =>
+    (await read("/automation-suggestions", automationSuggestionListSchema)).suggestions,
+  dismissAutomationSuggestion: (suggestionId: string): Promise<void> =>
+    send("POST", `/automation-suggestions/${id(suggestionId)}/dismiss`),
   updateAutomation: (automationId: string, request: AutomationRequest): Promise<AutomationRecord> =>
     write("PUT", `/automations/${id(automationId)}`, request, automationRecordSchema),
   turnAutomation: (automationId: string, enabled: boolean): Promise<AutomationRecord> =>
@@ -484,14 +513,8 @@ export const api = {
   setNotes: (automationId: string, notes: string): Promise<AutomationRecord> =>
     write("PUT", `/automations/${id(automationId)}/notes`, { notes }, automationRecordSchema),
   cancelRun: (runId: string): Promise<void> => send("POST", `/automation-runs/${id(runId)}/cancel`),
-  listRuns: (automationId: string, query: RunPageQuery): Promise<RunPage> => {
-    const params = new URLSearchParams(
-      Object.entries(query).flatMap(([key, value]) =>
-        value === undefined ? [] : [[key, String(value)]],
-      ),
-    );
-    return read(`/automations/${id(automationId)}/runs?${params}`, runPageSchema);
-  },
+  listRuns: (automationId: string, query: RunPageQuery): Promise<RunPage> =>
+    read(`/automations/${id(automationId)}/runs?${paramsOf(query)}`, runPageSchema),
   previewAutomation: (request: AutomationPreviewRequest): Promise<AutomationPreview> =>
     write("POST", "/automations/preview", request, automationPreviewSchema),
   draftAutomation: (request: AutomationDraftRequest): Promise<AutomationDraftReply> =>

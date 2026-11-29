@@ -33,7 +33,7 @@ Merged: M1 to M12, M15, M16. Where each lives:
 - Files, connectors, outputs: `attachments`, `library`, `connectors`, `outputs`.
 - Packaging: `apps/desktop/packaging`, betas on every merge (D-75, D-116, D-135).
 - M11 Unattended runs: `service/src/queue`, `notify`; Home's stopped-tasks card.
-- M12 Automations: `service/src/automations` (sources in `automations/sources/`), Updates in `notify/` and `features/updates/`. Parked: OpenCode 2.4's own automations, MCP events as a source.
+- M12 Automations: `service/src/automations` (sources in `automations/sources/`), Updates in `notify/` and `features/updates/`; the one-page setup, app watch, found items and agent suggestions (D-143 to D-146). Parked: OpenCode 2.4's own automations, MCP events as a source.
 - M15 Ready-made teams and recipes: `features/ready-made/`, as data.
 - M16 Feed and progress updates: `service/src/feed`, `store/feed-store.ts`, `features/feed/`.
 

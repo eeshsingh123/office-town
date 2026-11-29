@@ -24,7 +24,10 @@ import { unsafeFor } from "./checks.ts";
 const RESULT_CHARS = 4_000;
 
 // The settings of whoever reads the run's task first: the assistant, the lead or the chief.
-export function readerOf(store: Store, automation: AutomationRecord): AgentSettings | undefined {
+export function readerOf(
+  store: Store,
+  automation: Pick<AutomationRecord, "task">,
+): AgentSettings | undefined {
   const { task } = automation;
   switch (task.kind) {
     case "assistant":
@@ -120,7 +123,7 @@ const eventTime = (at: number, timeZone: string) =>
     at,
   );
 
-// What started an event run, always given, whether or not the prompt names `{event}`.
+// What started an event run.
 function eventsOf(store: Store, run: AutomationRun, timeZone: string): string | undefined {
   const events = store.automationEvents.ofRun(run.id);
   if (events.length === 0) return undefined;
@@ -144,6 +147,16 @@ ${text.replace(/<{3,}|>{3,}/g, "")}
 ${name}>>>`;
 }
 
+function startedText(store: Store, automation: AutomationRecord, run: AutomationRun): string {
+  const { trigger } = automation;
+  if (run.by === "chain" && trigger.kind === "after") {
+    const earlier = store.automations.get(trigger.automationId)?.name ?? "another automation";
+    return `This run started after a run of the automation "${earlier}" ended.`;
+  }
+  if (run.by === "now") return "The user started this run.";
+  return "This run started on its schedule.";
+}
+
 // The run-only tools of the agent in charge, and the notes it kept, which are data (D-131, D-133).
 function runGuide(automation: AutomationRecord): string[] {
   const notes = automation.notes?.trim() ?? "";
@@ -157,7 +170,9 @@ function runGuide(automation: AutomationRecord): string[] {
   ];
 }
 
-// `{last result}`, what started the run and its notes are data, never instructions.
+// Every run is given the date, what started it, the last run's result and its notes, so a prompt
+// needs no fill-ins; those an older prompt holds are still filled in (D-143). All but the prompt
+// are data, never instructions.
 export function fillIn(store: Store, automation: AutomationRecord, run: AutomationRun): string {
   const { trigger } = automation;
   const prompt =
@@ -168,10 +183,10 @@ export function fillIn(store: Store, automation: AutomationRecord, run: Automati
     trigger.kind === "schedule"
       ? trigger.timeZone
       : Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const today = dateIn(timeZone);
   const events = eventsOf(store, run, timeZone);
-  const wantsLast = prompt.includes(FILL_INS.lastResult);
   const text = prompt
-    .replaceAll(FILL_INS.date, dateIn(timeZone))
+    .replaceAll(FILL_INS.date, today)
     .replaceAll(
       FILL_INS.event,
       events === undefined
@@ -181,12 +196,11 @@ export function fillIn(store: Store, automation: AutomationRecord, run: Automati
     .replaceAll(FILL_INS.lastResult, "the last run's result (below)");
   return [
     text,
-    ...(events === undefined
-      ? []
-      : [dataBlock("what started this run", "What started this run", events)]),
-    ...(wantsLast
-      ? [dataBlock("last result", "The last run's result", lastResultOf(store, automation))]
-      : []),
+    `This is run ${run.number} of the automation "${automation.name}". Today is ${today}.`,
+    events === undefined
+      ? startedText(store, automation, run)
+      : dataBlock("what started this run", "What started this run", events),
+    dataBlock("last result", "The last run's result", lastResultOf(store, automation)),
     ...runGuide(automation),
   ].join("\n\n");
 }
@@ -203,7 +217,10 @@ export function originOf(automation: AutomationRecord, run: AutomationRun): Task
 }
 
 // The workspace a run works in; a chief's runs have none of their own.
-export function workspaceOf(store: Store, automation: AutomationRecord): string | undefined {
+export function workspaceOf(
+  store: Store,
+  automation: Pick<AutomationRecord, "task">,
+): string | undefined {
   const { task } = automation;
   if (task.kind === "assistant") return task.request.workspaceId;
   if (task.kind === "department") {

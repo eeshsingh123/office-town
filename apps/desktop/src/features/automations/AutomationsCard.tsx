@@ -3,8 +3,8 @@ import { navigate } from "../../store/app-store.ts";
 import { useAutomations } from "../../store/automations.ts";
 import { Button } from "../../ui/Button.tsx";
 import home from "../home/Home.module.css";
-import styles from "./Automations.module.css";
-import { AutomationStatus, useWhenText, WhoAvatar } from "./parts.tsx";
+import { useWhenText, WhoAvatar } from "./parts.tsx";
+import { AutomationPill } from "./status.tsx";
 import { stateOf } from "./words.ts";
 
 const SHOWN = 4;
@@ -34,9 +34,7 @@ function Row({ automation }: { automation: AutomationRecord }) {
               : (automation.paused?.reason ?? when)}
           </span>
         </span>
-        <span className={styles.status}>
-          <AutomationStatus automation={automation} />
-        </span>
+        <AutomationPill automation={automation} />
       </button>
     </li>
   );

@@ -14,6 +14,7 @@ import { folderSource } from "./sources/folder.ts";
 import { githubSource } from "./sources/github.ts";
 import type { Writer } from "./sources/source.ts";
 import { EventWatch } from "./sources/watch.ts";
+import { AutomationSuggestions } from "./suggestions.ts";
 
 type FileChanges = Pick<SharedFiles, "lastChange">;
 
@@ -40,7 +41,13 @@ export function startAutomations(
   nameTask: NameTask,
   launch: string,
   files: { shared: FileChanges; keysOf: (connectorId: string) => Record<string, string> },
-): { runner: Runner; queue: AdmissionQueue; watch: EventWatch; checks: AgentChecks } {
+): {
+  runner: Runner;
+  queue: AdmissionQueue;
+  watch: EventWatch;
+  checks: AgentChecks;
+  suggestions: AutomationSuggestions;
+} {
   const { store, registry } = context;
   const runner = new Runner(context, notifier, nameTask);
   const resumeWaits = resumeWait(store);
@@ -59,5 +66,5 @@ export function startAutomations(
     { writerOf: (path) => writerOf(store, files.shared, path), keysOf: files.keysOf },
   );
   watch.start();
-  return { runner, queue, watch, checks };
+  return { runner, queue, watch, checks, suggestions: new AutomationSuggestions(context) };
 }
