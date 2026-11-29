@@ -1,5 +1,5 @@
-import type { AutomationRecord, AutomationRun } from "@office-town/contract";
-import { useEffect } from "react";
+import type { AutomationRecord, AutomationRun, AutomationSuggestion } from "@office-town/contract";
+import { useEffect, useState } from "react";
 import { create } from "zustand";
 import { api } from "../api/client.ts";
 import { useApp } from "./app-store.ts";
@@ -77,4 +77,25 @@ export function useAutomation(id: string): AutomationRecord | undefined {
 export function keepAutomation(automation: AutomationRecord): void {
   const { byId } = useAutomationStore.getState();
   useAutomationStore.setState({ byId: { ...byId, [automation.id]: automation } });
+}
+
+// Schedules agents proposed, read again whenever what waits in Needs you changes, so acting on one
+// in either place clears both (D-146).
+export function useAutomationSuggestions(): AutomationSuggestion[] | undefined {
+  const waiting = useApp((state) => Object.keys(state.waiting).toSorted().join("|"));
+  const [list, setList] = useState<AutomationSuggestion[]>();
+  // biome-ignore lint/correctness/useExhaustiveDependencies: read again as the waiting list changes
+  useEffect(() => {
+    let current = true;
+    api
+      .listAutomationSuggestions()
+      .then((suggestions) => {
+        if (current) setList(suggestions);
+      })
+      .catch((failure: unknown) => console.error("Could not read the suggestions.", failure));
+    return () => {
+      current = false;
+    };
+  }, [waiting]);
+  return list;
 }
