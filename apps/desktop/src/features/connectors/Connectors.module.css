@@ -165,6 +165,55 @@
   box-shadow: var(--shadow-raised);
 }
 
+/* The sheet eases in from the right over a fading dim, and slides out a little faster. The close
+   time matches CLOSE_MS in SheetParts.tsx. */
+.dim[data-state="open"] {
+  animation: fade-in 260ms ease-out;
+}
+
+.dim[data-state="closed"] {
+  animation: fade-out 180ms ease-in forwards;
+}
+
+.sheet[data-state="open"] {
+  animation: sheet-in 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.sheet[data-state="closed"] {
+  animation: sheet-out 180ms cubic-bezier(0.4, 0, 1, 1) forwards;
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes sheet-in {
+  from {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes sheet-out {
+  to {
+    transform: translateX(100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dim[data-state],
+  .sheet[data-state] {
+    animation: none;
+  }
+}
+
 .sheetHead {
   display: flex;
   align-items: center;
@@ -1053,13 +1102,6 @@
   background: var(--hover);
 }
 
-.staticTile,
-.staticTile:hover {
-  border-color: var(--border);
-  background: var(--surface);
-  cursor: default;
-}
-
 .tileText {
   display: flex;
   flex-direction: column;
@@ -1072,10 +1114,6 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-}
-
-.tileAction {
-  margin-top: 8px;
 }
 
 /* A provider chip inside a sentence: exactly one 20px line tall, so lines stay evenly spaced. */
