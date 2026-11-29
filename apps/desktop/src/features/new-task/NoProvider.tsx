@@ -38,10 +38,9 @@ export function NoProvider() {
           </>
         }
       >
-        Agents need a provider to run tasks.{" "}
         {free === undefined
-          ? "Set one up in Providers."
-          : `${free.name} has free models and needs no account, or pick another in Providers.`}
+          ? "Agents need one to run tasks."
+          : `Agents need one to run tasks. ${free.name} has free models and needs no account.`}
       </Notice>
       {free === undefined || !installing ? null : (
         <InstallSheet

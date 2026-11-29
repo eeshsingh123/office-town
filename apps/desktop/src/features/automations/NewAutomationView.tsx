@@ -756,7 +756,7 @@ function Setup({
               title={
                 appRoute === undefined
                   ? `${appMissing.name} is not in your Claude account`
-                  : `${appMissing.name} is not set up yet`
+                  : `${appMissing.name} is not signed in`
               }
               actions={
                 <Button onClick={setUpApp}>
@@ -764,15 +764,10 @@ function Setup({
                 </Button>
               }
             >
-              <p>
-                This automation reads {appMissing.name} through <ProviderTags tags={["claude"]} />,
-                using the {appMissing.name} connector in your Claude account.
-              </p>
-              <p>
-                {appRoute === undefined
-                  ? `Add ${appMissing.name} there, then come back. It shows in Connectors.`
-                  : `Sign in once on claude.ai. Your agents use it from then on.`}
-              </p>
+              <ProviderTags tags={["claude"]} inline /> reads it through your Claude account.{" "}
+              {appRoute === undefined
+                ? "Add it on claude.ai and it shows in Connectors."
+                : "Sign in once on claude.ai."}
             </Notice>
           ) : null}
           {claudeMissing === undefined ? null : (
@@ -780,8 +775,8 @@ function Setup({
               title={`${claudeMissing} is not set up yet`}
               actions={<Button onClick={setUpClaude}>Set up {claudeMissing}</Button>}
             >
-              This automation reads {recipe?.app?.name} through {claudeMissing}, so it needs{" "}
-              {claudeMissing} signed in first.
+              <ProviderTags tags={["claude"]} inline /> reads {recipe?.app?.name} for this
+              automation.
             </Notice>
           )}
         </aside>

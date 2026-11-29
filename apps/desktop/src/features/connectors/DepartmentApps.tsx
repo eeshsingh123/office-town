@@ -128,7 +128,7 @@ function Unreachable({ group, harnesses }: { group: AppGroup; harnesses: string[
             ),
           })}
     >
-      No one in this team uses {only}, so its agents cannot reach this app.
+      No one in this team uses {only}.
     </Notice>
   );
 }

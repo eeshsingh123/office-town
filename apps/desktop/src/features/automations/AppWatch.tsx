@@ -194,7 +194,7 @@ export function AppWatch({
             <Button onClick={() => navigate({ name: "connectors" })}>Open Connectors</Button>
           }
         >
-          Its checks fail until you connect it in Connectors.
+          Checks fail until you connect it.
         </Notice>
       )}
       <label className={form.field}>
