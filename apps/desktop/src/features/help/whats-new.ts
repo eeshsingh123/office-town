@@ -18,7 +18,7 @@ export const RELEASES: Release[] = [
       "Add an app lists the apps you already have first, then the best-known: Slack, Discord and Telegram, then Gmail, GitHub, Notion and others",
       "Picking an app to add opens its setup in a side panel, the same one every other connection uses, and that panel is wider",
       "Every app in Add an app works the same way: Gmail, Google Calendar and Google Drive open the side panel too, with the sign-in button inside",
-      "Apps you already have show a green Added pill",
+      "Apps you already have show a green Connected pill",
       "Side panels slide in and out smoothly instead of appearing at once",
       "On a ready-made automation that reads Gmail or Google Calendar, Set up now opens the sign-in through Claude instead of scrolling the page",
       "Warnings across the app share one look: what is wrong, what it means, and a button that fixes it",

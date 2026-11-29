@@ -274,7 +274,7 @@ function AppTile(props: {
             {props.added === true ? (
               <Pill tone="ok">
                 <Check size={12} aria-hidden />
-                Added
+                Connected
               </Pill>
             ) : null}
           </span>
