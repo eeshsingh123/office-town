@@ -159,7 +159,7 @@
   z-index: 21;
   display: flex;
   flex-direction: column;
-  width: min(460px, 100vw);
+  width: min(600px, 100vw);
   border-left: 1px solid var(--border);
   background: var(--surface);
   box-shadow: var(--shadow-raised);
@@ -1076,28 +1076,6 @@
 
 .tileAction {
   margin-top: 8px;
-}
-
-/* The picked app's setup, in the fold where the list was. */
-.addSetup {
-  display: flex;
-  flex-direction: column;
-  gap: 28px;
-  max-width: 600px;
-}
-
-.setupHead {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-}
-
-.setupFoot {
-  display: flex;
-  justify-content: flex-end;
-  gap: 8px;
-  padding-top: 20px;
-  border-top: 1px solid var(--border);
 }
 
 /* A provider chip inside a sentence: exactly one 20px line tall, so lines stay evenly spaced. */

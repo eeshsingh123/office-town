@@ -14,7 +14,9 @@ export const RELEASES: Release[] = [
     title: "Adding apps in Connectors",
     icon: Plug,
     changes: [
-      "Add an app now sits under your apps on the Connectors page, with every app in a grid, instead of in a narrow side panel",
+      "Add an app now sits under your apps on the Connectors page, with every app in a grid",
+      "Add an app lists the apps you already have first, then the best-known: Slack, Discord and Telegram, then Gmail, GitHub, Notion and others",
+      "Picking an app to add opens its setup in a side panel, the same one every other connection uses, and that panel is wider",
       "On a ready-made automation that reads Gmail or Google Calendar, Set up now opens the sign-in through Claude instead of scrolling the page",
       "Warnings across the app share one look: what is wrong, what it means, and a button that fixes it",
     ],

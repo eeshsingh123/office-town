@@ -31,6 +31,37 @@ export const CATEGORIES: { value: ConnectorCategory; label: string }[] = [
   { value: "design", label: "Design" },
 ];
 
+// Add an app lists these first, best known first, by logo slug; the rest follow in the catalog's
+// order, so the apps most people look for are seen without searching.
+const POPULAR = [
+  "slack",
+  "discord",
+  "telegram",
+  "gmail",
+  "google-calendar",
+  "google-drive",
+  "github",
+  "notion",
+  "atlassian",
+  "linear",
+  "stripe",
+  "canva",
+  "zapier",
+  "paypal",
+  "airtable",
+  "monday",
+  "clickup",
+  "miro",
+  "vercel",
+  "supabase",
+  "email",
+];
+
+export const popularity = (slug: string) => {
+  const rank = POPULAR.indexOf(slug);
+  return rank === -1 ? POPULAR.length : rank;
+};
+
 export function useConnectors(): ConnectorRecord[] {
   const connectors = useApp((state) => state.connectors);
   return useMemo(

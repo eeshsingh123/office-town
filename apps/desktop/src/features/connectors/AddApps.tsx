@@ -8,7 +8,7 @@ import type {
   ConnectorSetup,
 } from "@office-town/contract";
 import { providerOf } from "@office-town/contract";
-import { ArrowLeft, BadgeCheck, Check, ChevronDown, ChevronRight, Plug, Plus } from "lucide-react";
+import { BadgeCheck, Check, ChevronDown, ChevronRight, Plug, Plus } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { api } from "../../api/client.ts";
 import { navigate, useApp } from "../../store/app-store.ts";
@@ -24,10 +24,10 @@ import { openConnect } from "../updates/places.ts";
 import { ActionGroups } from "./ActionGroups.tsx";
 import { AppLogo } from "./AppLogo.tsx";
 import styles from "./Connectors.module.css";
-import { type AppGroup, CATEGORIES, isOffer, setUpThrough } from "./connectors.ts";
+import { type AppGroup, CATEGORIES, isOffer, popularity, setUpThrough } from "./connectors.ts";
 import { ProviderTags } from "./ProviderTags.tsx";
 import { RenewAction } from "./RenewAction.tsx";
-import { Field, KeyFields, PermissionField, WhoField } from "./SheetParts.tsx";
+import { ConnectorSheet, Field, KeyFields, PermissionField, WhoField } from "./SheetParts.tsx";
 
 interface AddAppsProps {
   keysAt: ConnectorCatalog["keys"];
@@ -286,8 +286,8 @@ function AppTile(props: {
   );
 }
 
-// Add app, folded under the user's apps: the checked list to pick from, then the picked app's
-// setup in the same place, so the page uses its width instead of a narrow side sheet.
+// Add app, folded under the user's apps: the checked list to pick from in the page's width, and
+// the picked app's setup in the side sheet every other connector opens in.
 export function AddApps({
   keysAt,
   entries,
@@ -373,7 +373,7 @@ export function AddApps({
       inCategory(group.entry) &&
       `${group.name} ${group.entry?.description ?? ""}`.toLowerCase().includes(words),
   );
-  // An app the user already has opens its page; listed first, so what is set up is seen first.
+  // An app the user already has opens its page.
   const added = new Map(
     groups
       .filter((group) => !group.routes.every(isOffer))
@@ -381,16 +381,80 @@ export function AddApps({
         group.entry === undefined ? [] : [[group.entry.setup.slug, group] as const],
       ),
   );
-  const found = entries
-    .filter(
-      (candidate) =>
-        !offers.some((group) => group.entry?.setup.slug === candidate.setup.slug) &&
-        inCategory(candidate) &&
-        `${candidate.setup.name} ${candidate.setup.maker ?? ""} ${candidate.description}`
-          .toLowerCase()
-          .includes(words),
-    )
-    .toSorted((a, b) => Number(added.has(b.setup.slug)) - Number(added.has(a.setup.slug)));
+  const found = entries.filter(
+    (candidate) =>
+      !offers.some((group) => group.entry?.setup.slug === candidate.setup.slug) &&
+      inCategory(candidate) &&
+      `${candidate.setup.name} ${candidate.setup.maker ?? ""} ${candidate.description}`
+        .toLowerCase()
+        .includes(words),
+  );
+  // One grid: the apps already added first, so what is set up is seen first, then the best-known.
+  const tiles: { slug: string; added: boolean; tile: ReactNode }[] = [
+    ...offered.flatMap((group) => {
+      const [route] = group.routes;
+      if (route === undefined) return [];
+      const provider = providerOf(route.setup.kind);
+      return [
+        {
+          slug: group.logo,
+          added: false,
+          tile: (
+            <AppTile
+              key={group.key}
+              logo={<AppLogo app={group.logo} />}
+              name={group.name}
+              description={group.entry?.description}
+              action={
+                <RenewAction
+                  route={route}
+                  label={`Set up in ${provider === undefined ? "the provider" : nameOf(provider)}`}
+                />
+              }
+            />
+          ),
+        },
+      ];
+    }),
+    ...found.map((candidate) => {
+      const [first] = added.get(candidate.setup.slug)?.routes ?? [];
+      return {
+        slug: candidate.setup.slug,
+        added: first !== undefined,
+        tile: (
+          <AppTile
+            key={candidate.setup.slug}
+            logo={<AppLogo app={candidate.setup.slug} />}
+            name={candidate.setup.name}
+            description={candidate.description}
+            line={waysIn(candidate, nameOf)}
+            added={first !== undefined}
+            onPick={() =>
+              first === undefined
+                ? pick(candidate)
+                : navigate({ name: "connector", connectorId: first.id })
+            }
+          />
+        ),
+      };
+    }),
+    ...services.map((one) => ({
+      slug: one.kind,
+      added: false,
+      tile: (
+        <AppTile
+          key={one.kind}
+          logo={<ServiceLogo kind={one.kind} size="md" />}
+          name={one.label}
+          description="Results and alerts from your team."
+          line="Updates"
+          onPick={() => openConnect({ kind: one.kind })}
+        />
+      ),
+    })),
+  ].toSorted(
+    (a, b) => Number(b.added) - Number(a.added) || popularity(a.slug) - popularity(b.slug),
+  );
 
   const choosing = entry === undefined && !advanced;
   const total = entries.length + offers.length;
@@ -415,7 +479,7 @@ export function AddApps({
         </span>
         <span className={styles.sub}>{total} apps checked by us, or add your own</span>
       </button>
-      {!open ? null : choosing ? (
+      {!open ? null : (
         <div className={styles.addBody}>
           <div className={styles.addTools}>
             <SearchBox value={query} onChange={setQuery} label="Search apps" autoFocus={focus} />
@@ -451,124 +515,37 @@ export function AddApps({
                 onPick={() => setAdvanced(true)}
               />
             )}
-            {offered.map((group) => {
-              const [route] = group.routes;
-              if (route === undefined) return null;
-              const provider = providerOf(route.setup.kind);
-              return (
-                <AppTile
-                  key={group.key}
-                  logo={<AppLogo app={group.logo} />}
-                  name={group.name}
-                  description={group.entry?.description}
-                  action={
-                    <RenewAction
-                      route={route}
-                      label={`Set up in ${provider === undefined ? "the provider" : nameOf(provider)}`}
-                    />
-                  }
-                />
-              );
-            })}
-            {found.map((candidate) => {
-              const [first] = added.get(candidate.setup.slug)?.routes ?? [];
-              return (
-                <AppTile
-                  key={candidate.setup.slug}
-                  logo={<AppLogo app={candidate.setup.slug} />}
-                  name={candidate.setup.name}
-                  description={candidate.description}
-                  line={waysIn(candidate, nameOf)}
-                  added={first !== undefined}
-                  onPick={() =>
-                    first === undefined
-                      ? pick(candidate)
-                      : navigate({ name: "connector", connectorId: first.id })
-                  }
-                />
-              );
-            })}
-            {services.map((one) => (
-              <AppTile
-                key={one.kind}
-                logo={<ServiceLogo kind={one.kind} size="md" />}
-                name={one.label}
-                description="Results and alerts from your team."
-                line="Updates"
-                onPick={() => openConnect({ kind: one.kind })}
-              />
-            ))}
+            {tiles.map(({ tile }) => tile)}
           </ul>
-          {found.length + offered.length + services.length === 0 ? (
-            <p className={styles.empty}>No app matches.</p>
-          ) : null}
+          {tiles.length === 0 ? <p className={styles.empty}>No app matches.</p> : null}
         </div>
-      ) : (
-        <div className={styles.addBody}>
-          <div className={styles.addSetup}>
-            <div className={styles.setupHead}>
-              <Button variant="ghost" icon aria-label="Back to the list" onClick={back}>
-                <ArrowLeft size={16} aria-hidden />
-              </Button>
-              {entry === undefined ? (
-                <span className={`${styles.logo} ${styles.md}`} aria-hidden>
-                  <Plug size={16} />
-                </span>
-              ) : (
-                <AppLogo app={entry.setup.slug} />
-              )}
-              <span className={styles.sheetHeadText}>
-                <h3 className={styles.sheetTitle}>{`Add ${setup?.name || "your own app"}`}</h3>
-                <span className={styles.by}>
-                  {entry === undefined ? (
-                    "Not on our checked list"
-                  ) : (
-                    <>
-                      <BadgeCheck size={13} aria-hidden />
-                      By {entry.setup.maker} · Checked {checkedOn(entry.checked)}
-                    </>
-                  )}
-                </span>
+      )}
+      {choosing ? null : (
+        <ConnectorSheet
+          logo={
+            entry === undefined ? (
+              <span className={`${styles.logo} ${styles.md}`} aria-hidden>
+                <Plug size={16} />
               </span>
-            </div>
-            {entry === undefined ? (
-              <OwnFields own={own} change={(next) => setOwn({ ...own, ...next })} />
-            ) : null}
-            {shared && setup !== undefined ? (
+            ) : (
+              <AppLogo app={entry.setup.slug} />
+            )
+          }
+          title={`Add ${setup?.name || "your own app"}`}
+          by={
+            entry === undefined ? (
+              "Not on our checked list"
+            ) : (
               <>
-                {setup.auth === "key" ? (
-                  <KeyFields keys={setup.keys} values={keys} onChange={setKeys} keysAt={keysAt} />
-                ) : null}
-                {setup.kind === "local" ? (
-                  <Field label="Runs on this computer">
-                    <code className={styles.code}>
-                      {[setup.command, ...(setup.args ?? [])].join(" ")}
-                    </code>
-                  </Field>
-                ) : null}
-                {tested === undefined ? null : (
-                  <>
-                    <p className={styles.tested}>
-                      <Check size={14} aria-hidden />
-                      Connected · works for <ProviderTags tags={["all"]} />
-                    </p>
-                    <Field label="What agents can do">
-                      <ActionGroups actions={tested} />
-                    </Field>
-                    <PermissionField value={permission} onChange={setPermission} />
-                    <WhoField audience={audience} onChange={setAudience} />
-                  </>
-                )}
+                <BadgeCheck size={13} aria-hidden />
+                By {entry.setup.maker} · Checked {checkedOn(entry.checked)}
               </>
-            ) : null}
-            {entry === undefined ? null : <ProviderWays entry={entry} onDone={back} />}
-            {error === undefined ? null : (
-              <p className={styles.error} role="alert">
-                {error}
-              </p>
-            )}
-            {shared ? (
-              <div className={styles.setupFoot}>
+            )
+          }
+          onClose={back}
+          foot={
+            shared ? (
+              <>
                 <Button variant="ghost" onClick={back}>
                   Cancel
                 </Button>
@@ -589,10 +566,51 @@ export function AddApps({
                     Save
                   </Button>
                 )}
-              </div>
-            ) : null}
-          </div>
-        </div>
+              </>
+            ) : (
+              <Button variant="ghost" onClick={back}>
+                Close
+              </Button>
+            )
+          }
+        >
+          {entry === undefined ? (
+            <OwnFields own={own} change={(next) => setOwn({ ...own, ...next })} />
+          ) : null}
+          {shared && setup !== undefined ? (
+            <>
+              {setup.auth === "key" ? (
+                <KeyFields keys={setup.keys} values={keys} onChange={setKeys} keysAt={keysAt} />
+              ) : null}
+              {setup.kind === "local" ? (
+                <Field label="Runs on this computer">
+                  <code className={styles.code}>
+                    {[setup.command, ...(setup.args ?? [])].join(" ")}
+                  </code>
+                </Field>
+              ) : null}
+              {tested === undefined ? null : (
+                <>
+                  <p className={styles.tested}>
+                    <Check size={14} aria-hidden />
+                    Connected · works for <ProviderTags tags={["all"]} />
+                  </p>
+                  <Field label="What agents can do">
+                    <ActionGroups actions={tested} />
+                  </Field>
+                  <PermissionField value={permission} onChange={setPermission} />
+                  <WhoField audience={audience} onChange={setAudience} />
+                </>
+              )}
+            </>
+          ) : null}
+          {entry === undefined ? null : <ProviderWays entry={entry} onDone={back} />}
+          {error === undefined ? null : (
+            <p className={styles.error} role="alert">
+              {error}
+            </p>
+          )}
+        </ConnectorSheet>
       )}
     </section>
   );
