@@ -402,19 +402,6 @@
   background: var(--hover);
 }
 
-/* At most one banner, only when something waits on the user. */
-.banner {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 12px 16px;
-  border: 1px solid var(--warn-border);
-  border-radius: var(--radius-card);
-  background: var(--warn-soft);
-  color: var(--text);
-}
-
 /* Who started a task, as its own chip beside its status. */
 .chip {
   display: inline-flex;

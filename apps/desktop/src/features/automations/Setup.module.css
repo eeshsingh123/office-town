@@ -667,19 +667,6 @@
   color: var(--text-3);
 }
 
-.warning {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  margin: 0;
-  padding: 10px 14px;
-  border: 1px solid var(--warn-border);
-  border-radius: var(--radius-card);
-  background: var(--warn-soft);
-  font-size: var(--size-meta);
-}
-
 /* The time and date pickers. */
 .picker {
   display: flex;

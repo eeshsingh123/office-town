@@ -11,6 +11,7 @@ import { EmptyState, NoMatch } from "../../ui/EmptyState.tsx";
 import form from "../../ui/Form.module.css";
 import { ago } from "../../ui/format.ts";
 import menu from "../../ui/Menu.module.css";
+import { Notice } from "../../ui/Notice.tsx";
 import { SearchBox } from "../../ui/SearchBox.tsx";
 import { showToast } from "../../ui/Toast.tsx";
 import { fileMenu } from "../attachments/file-menu.ts";
@@ -302,16 +303,17 @@ export function LibraryTab({ workspaceId }: { workspaceId: string }) {
         </p>
       ) : null}
       {errors.length === 0 ? null : (
-        <div className={styles.errors} role="alert">
-          <ul>
-            {errors.map((error) => (
-              <li key={error}>{error}</li>
-            ))}
-          </ul>
-          <Button variant="ghost" onClick={() => setErrors([])}>
-            Dismiss
-          </Button>
-        </div>
+        <Notice
+          tone="bad"
+          title={
+            errors.length === 1 ? "A file was not added" : `${errors.length} files were not added`
+          }
+          actions={<Button onClick={() => setErrors([])}>Dismiss</Button>}
+        >
+          {errors.map((error) => (
+            <p key={error}>{error}</p>
+          ))}
+        </Notice>
       )}
 
       {items.length === 0 ? (

@@ -1,4 +1,4 @@
-import type { Audience, CatalogEntry, ConnectorRecord } from "@office-town/contract";
+import type { Audience, ConnectorRecord } from "@office-town/contract";
 import {
   CheckCheck,
   ChevronDown,
@@ -8,7 +8,7 @@ import {
   Plus,
   Power,
 } from "lucide-react";
-import { type ReactNode, useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api } from "../../api/client.ts";
 import { navigate, useApp } from "../../store/app-store.ts";
 import { forSession, useKept, useKeptScroll } from "../../store/kept.ts";
@@ -25,7 +25,7 @@ import { SearchBox } from "../../ui/SearchBox.tsx";
 import { TabRow } from "../../ui/TabRow.tsx";
 import { showToast } from "../../ui/Toast.tsx";
 import { ProviderLogo } from "../providers/ProviderLogo.tsx";
-import { AddSheet } from "./AddSheet.tsx";
+import { AddApps } from "./AddApps.tsx";
 import { AppLogo } from "./AppLogo.tsx";
 import { AppStatus } from "./AppStatus.tsx";
 import styles from "./Connectors.module.css";
@@ -33,7 +33,6 @@ import {
   type AppGroup,
   type AppState,
   audienceOf,
-  entryTags,
   groupApps,
   isCodexOwn,
   isOffer,
@@ -80,6 +79,8 @@ const NO_FILTERS: Filters = { tab: "all", query: "", provider: "", who: "", perm
 const FILTERS = forSession("connectors.filters", NO_FILTERS);
 const GROUP = forSession<GroupBy>("connectors.group-by", "none");
 const CODEX_OPEN = forSession("connectors.codex-open", false);
+// Open at first, so the page offers apps to add; folded once the user folds it.
+const ADD_OPEN = forSession("connectors.add-open", true);
 
 const GROUP_BY: { value: GroupBy; label: string }[] = [
   { value: "none", label: "None" },
@@ -96,10 +97,6 @@ const STATE_GROUP: Record<AppState, string> = {
   off: "Turned off",
   offer: "Not set up",
 };
-
-// A short Suggested list helps a new user; past this many apps, Add is the place to find more.
-const NEW_USER_APPS = 6;
-const SUGGESTED = 8;
 
 const errorText = (failure: unknown) =>
   failure instanceof Error ? failure.message : String(failure);
@@ -223,29 +220,6 @@ function CodexFold({ groups }: { groups: AppGroup[] }) {
   );
 }
 
-// An app not set up yet: one from the vetted list, or one a provider offers before its sign-in.
-function SuggestedRow(props: {
-  name: string;
-  logo: string;
-  description: string | undefined;
-  tags: string[];
-  action: ReactNode;
-}) {
-  return (
-    <li className={styles.connRow}>
-      <AppLogo app={props.logo} />
-      <span className={styles.connText}>
-        <span className={styles.connName}>{props.name}</span>
-        <span className={styles.sub}>{props.description}</span>
-      </span>
-      <span className={styles.rowEnd}>
-        <ProviderTags tags={props.tags} />
-        {props.action}
-      </span>
-    </li>
-  );
-}
-
 function groupKey(group: AppGroup, by: GroupBy, who: (group: AppGroup) => string): string {
   if (by === "status") return STATE_GROUP[stateOf(group.routes)];
   if (by === "who") return who(group);
@@ -262,17 +236,26 @@ export function ConnectorsView(props: ConnectorsViewProps) {
   const [filters, setFilters] = useKept(FILTERS);
   const [by, setBy] = useKept(GROUP);
   const scroll = useKeptScroll("connectors");
-  const [adding, setAdding] = useState<{ app?: string; audience?: Audience } | null>();
-  // An app asked for opens once, unless the user has closed it since.
-  const sheet =
-    adding === undefined
-      ? props.connect === undefined
-        ? null
-        : {
-            app: props.connect,
-            ...(props.audience === undefined ? {} : { audience: props.audience }),
-          }
-      : adding;
+  const [addOpen, setAddOpen] = useKept(ADD_OPEN);
+  // Each ask (Add app, or an app asked for by a link) starts Add an app afresh, scrolled to.
+  const [ask, setAsk] = useState<{ app?: string; audience?: Audience; at: number }>({ at: 0 });
+  const addRef = useRef<HTMLDivElement>(null);
+  const openAdd = (app?: string, audience?: Audience) => {
+    setAddOpen(true);
+    setAsk({
+      ...(app === undefined ? {} : { app }),
+      ...(audience === undefined ? {} : { audience }),
+      at: Date.now(),
+    });
+  };
+  const { connect, audience: askedAudience } = props;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a new link asks again, nothing else.
+  useEffect(() => {
+    if (connect !== undefined) openAdd(connect, askedAudience);
+  }, [connect, askedAudience]);
+  useEffect(() => {
+    if (ask.at > 0) addRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [ask.at]);
   // Provider apps signed in since are read on opening and on coming back to the app.
   useEffect(() => {
     refreshApps();
@@ -283,7 +266,6 @@ export function ConnectorsView(props: ConnectorsViewProps) {
 
   const entries = catalog?.entries ?? [];
   const groups = groupApps(connectors, entries);
-  const offerGroups = groups.filter((group) => group.routes.every(isOffer));
   const mine = groups.filter((group) => !group.routes.every(isOffer));
   const counts: Record<Tab, number> = {
     all: mine.length,
@@ -372,12 +354,6 @@ export function ConnectorsView(props: ConnectorsViewProps) {
               : a.title.localeCompare(b.title),
           );
 
-  // Suggested only while the user has few apps; Add holds every app either way.
-  const known = new Set(groups.map(({ key }) => key));
-  const unseen = entries.filter((entry) => !known.has(entry.setup.slug));
-  const suggestedEntries = unseen.slice(0, Math.max(0, SUGGESTED - offerGroups.length));
-  const suggesting = catalog !== undefined && mine.length < NEW_USER_APPS;
-
   return (
     <section
       ref={scroll.ref}
@@ -391,7 +367,7 @@ export function ConnectorsView(props: ConnectorsViewProps) {
           title="Connectors"
           lead="Apps your agents can use, and the apps your updates go to."
           actions={
-            <Button variant="primary" data-tour="connectors-add" onClick={() => setAdding({})}>
+            <Button variant="primary" data-tour="connectors-add" onClick={() => openAdd()}>
               <Plus size={14} aria-hidden />
               Add app
             </Button>
@@ -461,98 +437,60 @@ export function ConnectorsView(props: ConnectorsViewProps) {
           </div>
         )}
 
-        {mine.length === 0 ? null : shown.length === 0 ? (
-          narrowing ? (
-            <NoMatch title="No app matches these filters" />
-          ) : filters.tab === "needs" ? (
-            <EmptyState icon={CheckCheck} title="No app needs you" tone="good" />
+        <div className={styles.appsArea}>
+          {mine.length === 0 ? null : shown.length === 0 ? (
+            narrowing ? (
+              <NoMatch title="No app matches these filters" />
+            ) : filters.tab === "needs" ? (
+              <EmptyState icon={CheckCheck} title="No app needs you" tone="good" />
+            ) : (
+              <EmptyState icon={Plug} title="No app is turned off" />
+            )
           ) : (
-            <EmptyState icon={Plug} title="No app is turned off" />
-          )
-        ) : (
-          <div className={styles.listBlock}>
-            <div className={styles.listHead} aria-hidden>
-              <span />
-              <span>App</span>
-              <span>Works on</span>
-              <span>Who can use it</span>
-              <span className={styles.wide}>Permission</span>
-              <span>Status</span>
-              <span className={styles.wide}>Last used</span>
-              <span />
+            <div className={styles.listBlock}>
+              <div className={styles.listHead} aria-hidden>
+                <span />
+                <span>App</span>
+                <span>Works on</span>
+                <span>Who can use it</span>
+                <span className={styles.wide}>Permission</span>
+                <span>Status</span>
+                <span className={styles.wide}>Last used</span>
+                <span />
+              </div>
+              {sections.map((section) =>
+                section.groups.length === 0 ? null : (
+                  <div key={section.key} className={styles.listSection}>
+                    {section.title === "" ? null : (
+                      <h2 className={styles.groupTitle}>
+                        {section.title}
+                        <Count value={section.groups.length} />
+                      </h2>
+                    )}
+                    <AppList groups={section.groups} label={section.title || "Your apps"} />
+                  </div>
+                ),
+              )}
+              <CodexFold groups={codexOwn} />
             </div>
-            {sections.map((section) =>
-              section.groups.length === 0 ? null : (
-                <div key={section.key} className={styles.listSection}>
-                  {section.title === "" ? null : (
-                    <h2 className={styles.groupTitle}>
-                      {section.title}
-                      <Count value={section.groups.length} />
-                    </h2>
-                  )}
-                  <AppList groups={section.groups} label={section.title || "Your apps"} />
-                </div>
-              ),
-            )}
-            <CodexFold groups={codexOwn} />
+          )}
+          <div ref={addRef} className={styles.addAnchor}>
+            <AddApps
+              key={ask.at}
+              keysAt={catalog?.keys ?? "store"}
+              entries={entries}
+              groups={groups}
+              {...(ask.app === undefined ? {} : { app: ask.app })}
+              {...(ask.audience === undefined ? {} : { audience: ask.audience })}
+              open={addOpen}
+              onOpenChange={setAddOpen}
+              focus={ask.at > 0}
+            />
           </div>
-        )}
+        </div>
 
         <UpdatesSection place={props.place} />
-
-        {suggesting ? (
-          <div className={page.section}>
-            <div className={page.sectionHead}>
-              <h2 className={page.sectionTitle}>Suggested</h2>
-            </div>
-            <ul className={styles.list} aria-label="Suggested apps">
-              {offerGroups.map((group) => {
-                const [route] = group.routes;
-                return route === undefined ? null : (
-                  <SuggestedRow
-                    key={group.key}
-                    name={group.name}
-                    logo={group.logo}
-                    description={group.entry?.description}
-                    tags={tagsOf(group.routes)}
-                    action={<RenewAction route={route} label="Set up" />}
-                  />
-                );
-              })}
-              {suggestedEntries.map((entry: CatalogEntry) => (
-                <SuggestedRow
-                  key={entry.setup.slug}
-                  name={entry.setup.name}
-                  logo={entry.setup.slug}
-                  description={entry.description}
-                  tags={entryTags(entry)}
-                  action={
-                    <Button
-                      onClick={() => setAdding({ app: entry.setup.slug })}
-                      aria-label={`Set up ${entry.setup.name}`}
-                    >
-                      Set up
-                    </Button>
-                  }
-                />
-              ))}
-            </ul>
-            <Button variant="ghost" className={styles.seeAll} onClick={() => setAdding({})}>
-              See all {entries.length + offerGroups.length} apps
-            </Button>
-          </div>
-        ) : null}
       </div>
-      {sheet === null ? null : (
-        <AddSheet
-          keysAt={catalog?.keys ?? "store"}
-          entries={entries}
-          groups={groups}
-          {...(sheet.app === undefined ? {} : { app: sheet.app })}
-          {...(sheet.audience === undefined ? {} : { audience: sheet.audience })}
-          onClose={() => setAdding(null)}
-        />
-      )}
     </section>
   );
 }

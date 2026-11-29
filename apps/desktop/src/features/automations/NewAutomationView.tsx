@@ -27,6 +27,7 @@ import { ConfirmDialog } from "../../ui/ConfirmDialog.tsx";
 import { Crumbs } from "../../ui/Crumbs.tsx";
 import { DraftNote } from "../../ui/DraftNote.tsx";
 import form from "../../ui/Form.module.css";
+import { Notice } from "../../ui/Notice.tsx";
 import page from "../../ui/Page.module.css";
 import { PageHeader } from "../../ui/PageHeader.tsx";
 import { showToast } from "../../ui/Toast.tsx";
@@ -34,6 +35,8 @@ import fileStyles from "../attachments/Attachments.module.css";
 import { AttachButton, PickedFiles } from "../attachments/PickedFiles.tsx";
 import { useAttachments } from "../attachments/use-attachments.ts";
 import { useChief } from "../chief/use-chief.ts";
+import { setUpThrough, signIn } from "../connectors/connectors.ts";
+import { ProviderTags } from "../connectors/ProviderTags.tsx";
 import { DraftBox } from "../drafts/DraftBox.tsx";
 import { NoProvider, useNoProvider } from "../new-task/NoProvider.tsx";
 import { OptionsChip } from "../new-task/OptionsChip.tsx";
@@ -188,10 +191,8 @@ function Section({
   );
 }
 
-interface Missing {
-  text: string;
-  section: string;
-}
+// A step still to do: the form section it is done in, or the action that does it elsewhere.
+type Missing = { text: string } & ({ section: string } | { go: () => void });
 
 function Setup({
   existing,
@@ -409,12 +410,21 @@ function Setup({
     task?.kind === "assistant" &&
     workspaces.find((one) => one.id === task.request.workspaceId)?.kind === "scratch";
 
+  // Signs the app in on claude.ai, or opens claude.ai to add it when the account lacks it.
+  const setUpApp = () => {
+    if (appMissing === undefined) return;
+    (appRoute === undefined ? setUpThrough("claude", appMissing.key) : signIn(appRoute.id)).catch(
+      (failure: unknown) => showToast(failure instanceof Error ? failure.message : String(failure)),
+    );
+  };
+  const setUpClaude = () => navigate({ name: "provider", harness: "claude" });
+
   const missing: Missing[] = [
     ...(claudeMissing === undefined
       ? appMissing === undefined
         ? []
-        : [{ text: `Set up ${appMissing.name} through Claude.`, section: "what" }]
-      : [{ text: `Set up ${claudeMissing} first.`, section: "what" }]),
+        : [{ text: `Set up ${appMissing.name} through Claude.`, go: setUpApp }]
+      : [{ text: `Set up ${claudeMissing} first.`, go: setUpClaude }]),
     ...(name.trim() === "" ? [{ text: "Give it a name.", section: "what" }] : []),
     ...("missing" in built
       ? [{ text: built.missing, section: built.missing.startsWith("Write") ? "what" : "who" }]
@@ -716,7 +726,7 @@ function Setup({
                       <button
                         type="button"
                         className={styles.link}
-                        onClick={() => jump(item.section)}
+                        onClick={() => ("go" in item ? item.go() : jump(item.section))}
                       >
                         {item.text}
                       </button>
@@ -736,36 +746,43 @@ function Setup({
             </div>
           </SummaryCard>
           {preview?.warning === undefined ? null : (
-            <p className={styles.warning} role="status">
+            <Notice title="Another automation matches this one">
               {preview.warning} You can still save this one.
-            </p>
+            </Notice>
           )}
           {recipe?.tip === undefined ? null : <p className={form.hint}>{recipe.tip}</p>}
           {appMissing !== undefined && claudeMissing === undefined ? (
-            <p className={styles.warning} role="status">
-              {appRoute === undefined
-                ? `${appMissing.name} is not in your Claude account yet. Add it at claude.ai, then it shows in Connectors.`
-                : `${appMissing.name} is not set up through Claude yet.`}
-              {appRoute === undefined ? null : (
-                <Button
-                  variant="ghost"
-                  onClick={() => navigate({ name: "connector", connectorId: appRoute.id })}
-                >
-                  Set up {appMissing.name}
+            <Notice
+              title={
+                appRoute === undefined
+                  ? `${appMissing.name} is not in your Claude account`
+                  : `${appMissing.name} is not set up yet`
+              }
+              actions={
+                <Button onClick={setUpApp}>
+                  {appRoute === undefined ? "Add it on claude.ai" : `Sign in to ${appMissing.name}`}
                 </Button>
-              )}
-            </p>
+              }
+            >
+              <p>
+                This automation reads {appMissing.name} through <ProviderTags tags={["claude"]} />,
+                using the {appMissing.name} connector in your Claude account.
+              </p>
+              <p>
+                {appRoute === undefined
+                  ? `Add ${appMissing.name} there, then come back. It shows in Connectors.`
+                  : `Sign in once on claude.ai. Your agents use it from then on.`}
+              </p>
+            </Notice>
           ) : null}
           {claudeMissing === undefined ? null : (
-            <p className={styles.warning} role="status">
-              {recipe?.app?.name} runs through {claudeMissing}, which is not set up yet.
-              <Button
-                variant="ghost"
-                onClick={() => navigate({ name: "provider", harness: "claude" })}
-              >
-                Set up {claudeMissing}
-              </Button>
-            </p>
+            <Notice
+              title={`${claudeMissing} is not set up yet`}
+              actions={<Button onClick={setUpClaude}>Set up {claudeMissing}</Button>}
+            >
+              This automation reads {recipe?.app?.name} through {claudeMissing}, so it needs{" "}
+              {claudeMissing} signed in first.
+            </Notice>
           )}
         </aside>
       </div>

@@ -2,6 +2,7 @@ import type { EnvironmentSpec } from "@office-town/contract";
 import { useState } from "react";
 import { navigate, useApp } from "../../store/app-store.ts";
 import { Button } from "../../ui/Button.tsx";
+import { Notice } from "../../ui/Notice.tsx";
 import { InstallSheet } from "../providers/InstallSheet.tsx";
 import { FREE_PROVIDER, isReady, useHarnessStatuses } from "../providers/providers.ts";
 import styles from "./Composer.module.css";
@@ -23,24 +24,25 @@ export function NoProvider() {
   const free = useApp((state) => state.harnesses.find((one) => one.harness === FREE_PROVIDER));
   const [installing, setInstalling] = useState(false);
   return (
-    <div className={styles.noProvider} role="status">
-      <span>
-        {NO_PROVIDER}{" "}
-        {free === undefined ? "" : `${free.name} has free models and needs no account, or `}
-        <button
-          type="button"
-          className={styles.inlineLink}
-          onClick={() => navigate({ name: "providers" })}
-        >
-          {free === undefined ? "Set one up in Providers" : "pick another in Providers"}
-        </button>
-        .
-      </span>
-      {free === undefined ? null : (
-        <Button variant="primary" onClick={() => setInstalling(true)}>
-          Install {free.name}
-        </Button>
-      )}
+    <div className={styles.noProvider}>
+      <Notice
+        title={NO_PROVIDER.replace(/\.$/, "")}
+        actions={
+          <>
+            {free === undefined ? null : (
+              <Button variant="primary" onClick={() => setInstalling(true)}>
+                Install {free.name}
+              </Button>
+            )}
+            <Button onClick={() => navigate({ name: "providers" })}>Open Providers</Button>
+          </>
+        }
+      >
+        Agents need a provider to run tasks.{" "}
+        {free === undefined
+          ? "Set one up in Providers."
+          : `${free.name} has free models and needs no account, or pick another in Providers.`}
+      </Notice>
       {free === undefined || !installing ? null : (
         <InstallSheet
           harness={free.harness}

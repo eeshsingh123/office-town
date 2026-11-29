@@ -1,5 +1,5 @@
 import { type ConnectorRecord, providerOf } from "@office-town/contract";
-import { CircleAlert, ExternalLink, Plus, X } from "lucide-react";
+import { ExternalLink, Plus, X } from "lucide-react";
 import { DropdownMenu } from "radix-ui";
 import { useState } from "react";
 import { api } from "../../api/client.ts";
@@ -7,6 +7,7 @@ import { navigate, useApp } from "../../store/app-store.ts";
 import { MoreMenu } from "../../ui/ActionMenu.tsx";
 import { Button } from "../../ui/Button.tsx";
 import menu from "../../ui/Menu.module.css";
+import { Notice } from "../../ui/Notice.tsx";
 import { showToast } from "../../ui/Toast.tsx";
 import library from "../library/Library.module.css";
 import { givenToSomeone, withHolder } from "../library/library.ts";
@@ -109,21 +110,26 @@ function Unreachable({ group, harnesses }: { group: AppGroup; harnesses: string[
     .join(" or ");
   const provider = providerToAdd(group, harnesses);
   return (
-    <div className={styles.teamWarn}>
-      <CircleAlert size={14} aria-hidden />
-      <span>Works only on {only}, which no one here uses.</span>
-      {provider === undefined ? null : (
-        <Button
-          onClick={() =>
-            setUpThrough(provider, group.entry?.setup.slug ?? group.name).catch(
-              (failure: unknown) => showToast(errorText(failure)),
-            )
-          }
-        >
-          Set up for {nameOf(provider)}
-        </Button>
-      )}
-    </div>
+    <Notice
+      title={`Works only on ${only}`}
+      {...(provider === undefined
+        ? {}
+        : {
+            actions: (
+              <Button
+                onClick={() =>
+                  setUpThrough(provider, group.entry?.setup.slug ?? group.name).catch(
+                    (failure: unknown) => showToast(errorText(failure)),
+                  )
+                }
+              >
+                Set up for {nameOf(provider)}
+              </Button>
+            ),
+          })}
+    >
+      No one in this team uses {only}, so its agents cannot reach this app.
+    </Notice>
   );
 }
 

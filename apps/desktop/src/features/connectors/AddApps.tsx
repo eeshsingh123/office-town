@@ -8,8 +8,8 @@ import type {
   ConnectorSetup,
 } from "@office-town/contract";
 import { providerOf } from "@office-town/contract";
-import { ArrowLeft, BadgeCheck, Check, Plug } from "lucide-react";
-import { useState } from "react";
+import { ArrowLeft, BadgeCheck, Check, ChevronDown, ChevronRight, Plug, Plus } from "lucide-react";
+import { type ReactNode, useState } from "react";
 import { api } from "../../api/client.ts";
 import { navigate, useApp } from "../../store/app-store.ts";
 import { Button } from "../../ui/Button.tsx";
@@ -27,9 +27,9 @@ import styles from "./Connectors.module.css";
 import { type AppGroup, CATEGORIES, isOffer, setUpThrough } from "./connectors.ts";
 import { ProviderTags } from "./ProviderTags.tsx";
 import { RenewAction } from "./RenewAction.tsx";
-import { ConnectorSheet, Field, KeyFields, PermissionField, WhoField } from "./SheetParts.tsx";
+import { Field, KeyFields, PermissionField, WhoField } from "./SheetParts.tsx";
 
-interface AddSheetProps {
+interface AddAppsProps {
   keysAt: ConnectorCatalog["keys"];
   entries: CatalogEntry[];
   // Every app the user has; provider apps never set up, such as claude.ai's Gmail, are listed here
@@ -38,7 +38,10 @@ interface AddSheetProps {
   // An app to open at once, by slug or name, such as one an agent asked for.
   app?: string;
   audience?: Audience;
-  onClose: () => void;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  // Asked for just now, from Add app or a link, so the search takes the keys.
+  focus: boolean;
 }
 
 // Not a kind of app agents use: the places the core sends updates to (D-130).
@@ -244,22 +247,66 @@ function ProviderWays({ entry, onDone }: { entry: CatalogEntry; onDone: () => vo
   );
 }
 
-export function AddSheet({
+// One app to pick, as a card in the grid.
+function AppTile(props: {
+  logo: ReactNode;
+  name: string;
+  description: string | undefined;
+  line?: string;
+  added?: boolean;
+  action?: ReactNode;
+  onPick?: () => void;
+}) {
+  const body = (
+    <>
+      {props.logo}
+      <span className={styles.tileText}>
+        <span className={styles.tileName}>
+          <span className={styles.connName}>{props.name}</span>
+          {props.added === true ? <span className={styles.when}>Added</span> : null}
+        </span>
+        <span className={styles.twoLines}>{props.description}</span>
+        {props.line === undefined ? null : <span className={styles.sub}>{props.line}</span>}
+        {props.action === undefined ? null : (
+          <span className={styles.tileAction}>{props.action}</span>
+        )}
+      </span>
+    </>
+  );
+  return (
+    <li>
+      {props.onPick === undefined ? (
+        <div className={`${styles.appTile} ${styles.staticTile}`}>{body}</div>
+      ) : (
+        <button type="button" className={styles.appTile} onClick={props.onPick}>
+          {body}
+        </button>
+      )}
+    </li>
+  );
+}
+
+// Add app, folded under the user's apps: the checked list to pick from, then the picked app's
+// setup in the same place, so the page uses its width instead of a narrow side sheet.
+export function AddApps({
   keysAt,
   entries,
   groups,
   app,
   audience: asked,
-  onClose,
-}: AddSheetProps) {
+  open,
+  onOpenChange,
+  focus,
+}: AddAppsProps) {
   const harnesses = useApp((state) => state.harnesses);
+  const wanted = app === "" ? undefined : app;
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("");
-  const [entry, setEntry] = useState(() => findEntry(entries, app));
+  const [entry, setEntry] = useState(() => findEntry(entries, wanted));
   const [advanced, setAdvanced] = useState(
-    app !== undefined && findEntry(entries, app) === undefined,
+    wanted !== undefined && findEntry(entries, wanted) === undefined,
   );
-  const [own, setOwn] = useState<OwnSetup>({ ...EMPTY, name: app ?? "" });
+  const [own, setOwn] = useState<OwnSetup>({ ...EMPTY, name: wanted ?? "" });
   const [keys, setKeys] = useState<Record<string, string>>({});
   const [audience, setAudience] = useState<Audience>(asked ?? EVERYONE);
   const [permission, setPermission] = useState<ConnectorPermission>("ask");
@@ -292,6 +339,14 @@ export function AddSheet({
     setTested(undefined);
     setError(undefined);
   };
+  // Back to the list, with the next app starting from a blank setup.
+  const back = () => {
+    pick(undefined);
+    setAdvanced(false);
+    setOwn(EMPTY);
+    setAudience(EVERYONE);
+    setPermission("ask");
+  };
   const tryIt = () =>
     run(async () => {
       if (setup !== undefined) setTested(await api.testConnector({ setup, keys }));
@@ -300,7 +355,8 @@ export function AddSheet({
     run(async () => {
       if (setup === undefined) return;
       await api.addConnector({ setup, audience, permission, keys });
-      onClose();
+      showToast(`${setup.name} added`);
+      back();
     });
 
   const nameOf = (harness: string) =>
@@ -337,75 +393,39 @@ export function AddSheet({
     .toSorted((a, b) => Number(added.has(b.setup.slug)) - Number(added.has(a.setup.slug)));
 
   const choosing = entry === undefined && !advanced;
+  const total = entries.length + offers.length;
   return (
-    <ConnectorSheet
-      logo={
-        setup === undefined || choosing ? null : (
-          <Button
-            variant="ghost"
-            icon
-            aria-label="Back to the list"
-            onClick={() => {
-              pick(undefined);
-              setAdvanced(false);
-            }}
-          >
-            <ArrowLeft size={16} aria-hidden />
-          </Button>
-        )
-      }
-      title={choosing ? "Add an app" : `Add ${setup?.name || "an app"}`}
-      by={
-        choosing ? (
-          "Apps checked by us"
-        ) : entry === undefined ? (
-          "Not on our checked list"
+    <section className={styles.addFold} aria-labelledby="add-app-title">
+      <button
+        type="button"
+        className={styles.addHead}
+        aria-expanded={open}
+        onClick={() => onOpenChange(!open)}
+      >
+        {open ? (
+          <ChevronDown size={14} className={styles.caret} aria-hidden />
         ) : (
-          <>
-            <BadgeCheck size={13} aria-hidden />
-            By {entry.setup.maker} · Checked {checkedOn(entry.checked)}
-          </>
-        )
-      }
-      onClose={onClose}
-      foot={
-        choosing ? (
-          <Button variant="ghost" onClick={onClose}>
-            Close
-          </Button>
-        ) : (
-          <>
-            <Button variant="ghost" onClick={onClose}>
-              Cancel
-            </Button>
-            {shared && tested === undefined ? (
-              <Button
-                variant="primary"
-                disabled={!filled || !keysGiven || busy}
-                onClick={() => void tryIt()}
-              >
-                {busy ? "Connecting" : "Connect"}
-              </Button>
-            ) : shared ? (
-              <Button
-                variant="primary"
-                disabled={!givenToSomeone(audience) || busy}
-                onClick={() => void save()}
-              >
-                Save
-              </Button>
-            ) : null}
-          </>
-        )
-      }
-    >
-      {choosing ? (
-        <>
-          <SearchBox value={query} onChange={setQuery} label="Search apps" autoFocus />
-          <fieldset className={styles.categories}>
-            <legend className="visually-hidden">Kind of app</legend>
-            {[{ value: "", label: "All" }, ...CATEGORIES, { value: UPDATES, label: "Updates" }].map(
-              ({ value, label }) => (
+          <ChevronRight size={14} className={styles.caret} aria-hidden />
+        )}
+        <span className={styles.addIcon} aria-hidden>
+          <Plus size={15} />
+        </span>
+        <span id="add-app-title" className={styles.foldTitle}>
+          Add an app
+        </span>
+        <span className={styles.sub}>{total} apps checked by us, or add your own</span>
+      </button>
+      {!open ? null : choosing ? (
+        <div className={styles.addBody}>
+          <div className={styles.addTools}>
+            <SearchBox value={query} onChange={setQuery} label="Search apps" autoFocus={focus} />
+            <fieldset className={styles.categories}>
+              <legend className="visually-hidden">Kind of app</legend>
+              {[
+                { value: "", label: "All" },
+                ...CATEGORIES,
+                { value: UPDATES, label: "Updates" },
+              ].map(({ value, label }) => (
                 <button
                   key={value}
                   type="button"
@@ -415,131 +435,165 @@ export function AddSheet({
                 >
                   {label}
                 </button>
-              ),
-            )}
-          </fieldset>
-          <ul className={styles.list} aria-label="Apps to add">
+              ))}
+            </fieldset>
+          </div>
+          <ul className={styles.appGrid} aria-label="Apps to add">
             {category === UPDATES ? null : (
-              <li>
-                <button type="button" className={styles.connRow} onClick={() => setAdvanced(true)}>
+              <AppTile
+                logo={
                   <span className={`${styles.logo} ${styles.md}`} aria-hidden>
                     <Plug size={16} />
                   </span>
-                  <span className={styles.connText}>
-                    <span className={styles.connName}>Add your own</span>
-                    <span className={styles.sub}>An address or a program on this computer</span>
-                  </span>
-                </button>
-              </li>
+                }
+                name="Add your own"
+                description="An address on the internet, or a program on this computer."
+                onPick={() => setAdvanced(true)}
+              />
             )}
             {offered.map((group) => {
               const [route] = group.routes;
               if (route === undefined) return null;
               const provider = providerOf(route.setup.kind);
               return (
-                <li key={group.key} className={styles.connRow}>
-                  <AppLogo app={group.logo} />
-                  <span className={styles.connText}>
-                    <span className={styles.connName}>{group.name}</span>
-                    <span className={styles.twoLines}>{group.entry?.description}</span>
-                  </span>
-                  <RenewAction
-                    route={route}
-                    label={`Set up in ${provider === undefined ? "the provider" : nameOf(provider)}`}
-                  />
-                </li>
+                <AppTile
+                  key={group.key}
+                  logo={<AppLogo app={group.logo} />}
+                  name={group.name}
+                  description={group.entry?.description}
+                  action={
+                    <RenewAction
+                      route={route}
+                      label={`Set up in ${provider === undefined ? "the provider" : nameOf(provider)}`}
+                    />
+                  }
+                />
               );
             })}
             {found.map((candidate) => {
               const [first] = added.get(candidate.setup.slug)?.routes ?? [];
               return (
-                <li key={candidate.setup.slug}>
-                  <button
-                    type="button"
-                    className={styles.connRow}
-                    onClick={() => {
-                      if (first === undefined) {
-                        pick(candidate);
-                        return;
-                      }
-                      onClose();
-                      navigate({ name: "connector", connectorId: first.id });
-                    }}
-                  >
-                    <AppLogo app={candidate.setup.slug} />
-                    <span className={styles.connText}>
-                      <span className={styles.connName}>{candidate.setup.name}</span>
-                      <span className={styles.twoLines}>{candidate.description}</span>
-                      <span className={styles.sub}>{waysIn(candidate, nameOf)}</span>
-                    </span>
-                    {first === undefined ? null : <span className={styles.when}>Added</span>}
-                  </button>
-                </li>
+                <AppTile
+                  key={candidate.setup.slug}
+                  logo={<AppLogo app={candidate.setup.slug} />}
+                  name={candidate.setup.name}
+                  description={candidate.description}
+                  line={waysIn(candidate, nameOf)}
+                  added={first !== undefined}
+                  onPick={() =>
+                    first === undefined
+                      ? pick(candidate)
+                      : navigate({ name: "connector", connectorId: first.id })
+                  }
+                />
               );
             })}
             {services.map((one) => (
-              <li key={one.kind}>
-                <button
-                  type="button"
-                  className={styles.connRow}
-                  onClick={() => {
-                    onClose();
-                    openConnect({ kind: one.kind });
-                  }}
-                >
-                  <ServiceLogo kind={one.kind} size="md" />
-                  <span className={styles.connText}>
-                    <span className={styles.connName}>{one.label}</span>
-                    <span className={styles.sub}>Results and alerts from your team</span>
-                  </span>
-                </button>
-              </li>
+              <AppTile
+                key={one.kind}
+                logo={<ServiceLogo kind={one.kind} size="md" />}
+                name={one.label}
+                description="Results and alerts from your team."
+                line="Updates"
+                onPick={() => openConnect({ kind: one.kind })}
+              />
             ))}
           </ul>
           {found.length + offered.length + services.length === 0 ? (
             <p className={styles.empty}>No app matches.</p>
           ) : null}
-        </>
+        </div>
       ) : (
-        <>
-          {entry === undefined ? (
-            <OwnFields own={own} change={(next) => setOwn({ ...own, ...next })} />
-          ) : null}
-          {shared && setup !== undefined ? (
-            <>
-              {setup.auth === "key" ? (
-                <KeyFields keys={setup.keys} values={keys} onChange={setKeys} keysAt={keysAt} />
-              ) : null}
-              {setup.kind === "local" ? (
-                <Field label="Runs on this computer">
-                  <code className={styles.code}>
-                    {[setup.command, ...(setup.args ?? [])].join(" ")}
-                  </code>
-                </Field>
-              ) : null}
-              {tested === undefined ? null : (
-                <>
-                  <p className={styles.tested}>
-                    <Check size={14} aria-hidden />
-                    Connected · works for <ProviderTags tags={["all"]} />
-                  </p>
-                  <Field label="What agents can do">
-                    <ActionGroups actions={tested} />
-                  </Field>
-                  <PermissionField value={permission} onChange={setPermission} />
-                  <WhoField audience={audience} onChange={setAudience} />
-                </>
+        <div className={styles.addBody}>
+          <div className={styles.addSetup}>
+            <div className={styles.setupHead}>
+              <Button variant="ghost" icon aria-label="Back to the list" onClick={back}>
+                <ArrowLeft size={16} aria-hidden />
+              </Button>
+              {entry === undefined ? (
+                <span className={`${styles.logo} ${styles.md}`} aria-hidden>
+                  <Plug size={16} />
+                </span>
+              ) : (
+                <AppLogo app={entry.setup.slug} />
               )}
-            </>
-          ) : null}
-          {entry === undefined ? null : <ProviderWays entry={entry} onDone={onClose} />}
-          {error === undefined ? null : (
-            <p className={styles.error} role="alert">
-              {error}
-            </p>
-          )}
-        </>
+              <span className={styles.sheetHeadText}>
+                <h3 className={styles.sheetTitle}>{`Add ${setup?.name || "your own app"}`}</h3>
+                <span className={styles.by}>
+                  {entry === undefined ? (
+                    "Not on our checked list"
+                  ) : (
+                    <>
+                      <BadgeCheck size={13} aria-hidden />
+                      By {entry.setup.maker} · Checked {checkedOn(entry.checked)}
+                    </>
+                  )}
+                </span>
+              </span>
+            </div>
+            {entry === undefined ? (
+              <OwnFields own={own} change={(next) => setOwn({ ...own, ...next })} />
+            ) : null}
+            {shared && setup !== undefined ? (
+              <>
+                {setup.auth === "key" ? (
+                  <KeyFields keys={setup.keys} values={keys} onChange={setKeys} keysAt={keysAt} />
+                ) : null}
+                {setup.kind === "local" ? (
+                  <Field label="Runs on this computer">
+                    <code className={styles.code}>
+                      {[setup.command, ...(setup.args ?? [])].join(" ")}
+                    </code>
+                  </Field>
+                ) : null}
+                {tested === undefined ? null : (
+                  <>
+                    <p className={styles.tested}>
+                      <Check size={14} aria-hidden />
+                      Connected · works for <ProviderTags tags={["all"]} />
+                    </p>
+                    <Field label="What agents can do">
+                      <ActionGroups actions={tested} />
+                    </Field>
+                    <PermissionField value={permission} onChange={setPermission} />
+                    <WhoField audience={audience} onChange={setAudience} />
+                  </>
+                )}
+              </>
+            ) : null}
+            {entry === undefined ? null : <ProviderWays entry={entry} onDone={back} />}
+            {error === undefined ? null : (
+              <p className={styles.error} role="alert">
+                {error}
+              </p>
+            )}
+            {shared ? (
+              <div className={styles.setupFoot}>
+                <Button variant="ghost" onClick={back}>
+                  Cancel
+                </Button>
+                {tested === undefined ? (
+                  <Button
+                    variant="primary"
+                    disabled={!filled || !keysGiven || busy}
+                    onClick={() => void tryIt()}
+                  >
+                    {busy ? "Connecting" : "Connect"}
+                  </Button>
+                ) : (
+                  <Button
+                    variant="primary"
+                    disabled={!givenToSomeone(audience) || busy}
+                    onClick={() => void save()}
+                  >
+                    Save
+                  </Button>
+                )}
+              </div>
+            ) : null}
+          </div>
+        </div>
       )}
-    </ConnectorSheet>
+    </section>
   );
 }

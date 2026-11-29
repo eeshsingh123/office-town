@@ -132,16 +132,6 @@ textarea.input.line {
   gap: 2px;
 }
 
-.notice {
-  margin: 0;
-  padding: 12px 16px;
-  border: 1px solid var(--warn-border);
-  border-radius: 10px;
-  background: var(--warn-soft);
-  color: var(--warn);
-  font-size: var(--size-meta);
-}
-
 .info {
   margin: 0;
   padding: 12px 16px;

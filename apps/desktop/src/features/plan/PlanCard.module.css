@@ -4,23 +4,6 @@
   font-style: italic;
 }
 
-.warning {
-  display: flex;
-  gap: 8px;
-  margin: 0;
-  padding: 8px 10px;
-  border: 1px solid var(--warn-border);
-  border-radius: var(--radius-control);
-  background: var(--warn-soft);
-  font-size: var(--size-meta);
-  color: var(--warn);
-}
-
-.warning svg {
-  flex: none;
-  margin-top: 1px;
-}
-
 .rows {
   display: flex;
   flex-direction: column;

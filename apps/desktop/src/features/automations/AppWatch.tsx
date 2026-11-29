@@ -3,6 +3,7 @@ import { Plus, RefreshCw } from "lucide-react";
 import { navigate, useApp } from "../../store/app-store.ts";
 import { Button } from "../../ui/Button.tsx";
 import form from "../../ui/Form.module.css";
+import { Notice } from "../../ui/Notice.tsx";
 import { Segments } from "../../ui/Segments.tsx";
 import { AppLogo } from "../connectors/AppLogo.tsx";
 import type { AppHolder } from "../connectors/connectors.ts";
@@ -187,10 +188,14 @@ export function AppWatch({
         </button>
       </div>
       {missingApp === undefined ? null : (
-        <p className={styles.warning} role="status">
-          {missingApp.name} isn't set up for {checker.name} yet, so its checks will fail. Connect it
-          in Connectors.
-        </p>
+        <Notice
+          title={`${missingApp.name} is not set up for ${checker.name}`}
+          actions={
+            <Button onClick={() => navigate({ name: "connectors" })}>Open Connectors</Button>
+          }
+        >
+          Its checks fail until you connect it in Connectors.
+        </Notice>
       )}
       <label className={form.field}>
         <span className={form.label}>Look for</span>
