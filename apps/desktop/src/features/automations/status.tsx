@@ -36,6 +36,38 @@ export function AutomationPill({ automation }: { automation: AutomationRecord })
   return <RunPill run={latest} />;
 }
 
+// The list's line under the pill: only why it waits, when it does.
+export function causeOf(automation: AutomationRecord): string | undefined {
+  const { paused, latestRun: latest } = automation;
+  if (paused !== undefined) return paused.reason;
+  if (latest?.status === "needs") return `Run ${latest.number} is waiting for you`;
+  if (latest?.status === "waiting") return latest.reason ?? "Waiting to start";
+  return undefined;
+}
+
+// The list's run column: a label over a time, "Next run" over "Tomorrow 9:00 AM".
+export function runsOf(automation: AutomationRecord): { label: string; value: string } {
+  const { latestRun: latest, trigger, lastLook } = automation;
+  const last = {
+    label: "Last run",
+    value: latest === undefined ? "Never" : runTime(latest.createdAt),
+  };
+  if (latest?.status === "working" || latest?.status === "queued") {
+    return { label: "Started", value: runTime(latest.createdAt) };
+  }
+  if (!automation.enabled || automation.paused !== undefined) return last;
+  if (trigger.kind === "event") {
+    if (lastLook === undefined) return { label: "Last checked", value: "Not yet" };
+    const found = lastLook.found === 0 ? "nothing new" : `${lastLook.found} new`;
+    return { label: "Last checked", value: `${runTime(lastLook.at)} · ${found}` };
+  }
+  if (trigger.kind === "after") return last;
+  return {
+    label: "Next run",
+    value: automation.nextRunAt === undefined ? "None left" : runTime(automation.nextRunAt),
+  };
+}
+
 // The one line under it: the cause when it waits on the user, else what happens next.
 export function useStatusLine(automation: AutomationRecord): string {
   const when = useWhenText(automation);

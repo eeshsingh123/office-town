@@ -19,6 +19,8 @@ export const RELEASES: Release[] = [
       "When an app has something new: pick the app and what to look for, then Check now to see what it finds before saving",
       "An automation's page lists everything it found. Retry a failed one, or run one that never ran, from its menu",
       "Schedules your agents suggest show on Automations with their reason, ready to set up or dismiss",
+      "An automation that runs after another sits under it in the list, joined by a line, and names the one it follows",
+      "Each automation shows when it runs next, or last ran, in its own column",
     ],
   },
   {
