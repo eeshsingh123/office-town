@@ -1,12 +1,12 @@
 import type {
   AutomationRecord,
-  AutomationTask,
   EventSourceConfig,
   RunStatus,
   Schedule,
   Trigger,
 } from "@office-town/contract";
 import { STATUS_LABELS } from "../tasks/task-list.ts";
+import { lookForOf } from "./look-for.ts";
 
 export const DAY_NAMES = [
   "Sunday",
@@ -25,11 +25,20 @@ const list = (items: readonly string[]) =>
     ? (items[0] ?? "")
     : `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`;
 
-const ordinal = (day: number) => {
+export const ordinal = (day: number) => {
   const tens = day % 100;
   if (tens >= 11 && tens <= 13) return `${day}th`;
   return `${day}${["th", "st", "nd", "rd"][day % 10] ?? "th"}`;
 };
+
+// "09:00" as the computer shows times: "09:00", or "9:00 AM" on a 12-hour one.
+export function clockText(time: string): string {
+  const [hours = 0, minutes = 0] = time.split(":").map(Number);
+  return new Date(2000, 0, 1, hours, minutes).toLocaleTimeString([], {
+    hour: "numeric",
+    minute: "2-digit",
+  });
+}
 
 export function dayText(date: string): string {
   return new Date(`${date}T12:00:00`).toLocaleDateString([], {
@@ -44,27 +53,27 @@ export function dayText(date: string): string {
 export function scheduleText(schedule: Schedule): string {
   switch (schedule.repeat) {
     case "daily":
-      return `Every day at ${schedule.time}`;
+      return `Every day at ${clockText(schedule.time)}`;
     case "weekdays":
-      return `Every weekday at ${schedule.time}`;
+      return `Every weekday at ${clockText(schedule.time)}`;
     case "weekly": {
       const days = [...new Set(schedule.days)].toSorted().map((day) => DAY_NAMES[day] ?? "");
       return days.length === 7
-        ? `Every day at ${schedule.time}`
-        : `Every ${list(days)} at ${schedule.time}`;
+        ? `Every day at ${clockText(schedule.time)}`
+        : `Every ${list(days)} at ${clockText(schedule.time)}`;
     }
     case "monthly":
       return schedule.day === "last"
-        ? `On the last day of every month at ${schedule.time}`
-        : `On the ${ordinal(schedule.day)} of every month at ${schedule.time}`;
+        ? `On the last day of every month at ${clockText(schedule.time)}`
+        : `On the ${ordinal(schedule.day)} of every month at ${clockText(schedule.time)}`;
     case "hours": {
       const every = schedule.every === 1 ? "Every hour" : `Every ${schedule.every} hours`;
       return schedule.until === undefined
-        ? `${every} from ${schedule.from}`
-        : `${every} from ${schedule.from} to ${schedule.until}`;
+        ? `${every} from ${clockText(schedule.from)}`
+        : `${every} from ${clockText(schedule.from)} to ${clockText(schedule.until)}`;
     }
     case "once":
-      return `Once, on ${dayText(schedule.date)} at ${schedule.time}`;
+      return `Once, on ${dayText(schedule.date)} at ${clockText(schedule.time)}`;
   }
 }
 
@@ -90,13 +99,15 @@ const WATCH_NOUNS = { issues: "issue", pulls: "pull request", both: "issue or pu
 function sourceText(source: EventSourceConfig): string {
   switch (source.kind) {
     case "folder":
-      return `When a file lands in ${folderName(source.path)}`;
+      return `When a file is added to ${folderName(source.path)}`;
     case "check":
-      return `Checks ${everyText(source.everyMinutes)} for ${lowerFirst(source.look)}`;
+      return source.app === undefined
+        ? `Checks ${everyText(source.everyMinutes)} for ${lowerFirst(source.look)}`
+        : `When ${source.app.name} has ${lowerFirst(source.look)}`;
     case "github":
       return `When ${source.repo} gets a new ${WATCH_NOUNS[source.watch]}`;
     case "feed":
-      return `When ${new URL(source.url).host} posts something new`;
+      return `When ${new URL(source.url).host} has new posts`;
   }
 }
 
@@ -108,7 +119,7 @@ export function eventsText(source: EventSourceConfig, count: number): string {
       : source.kind === "feed"
         ? ["post", "posts"]
         : source.kind === "check"
-          ? ["thing", "things"]
+          ? lookForOf(source.app?.key).noun
           : source.watch === "pulls"
             ? ["pull request", "pull requests"]
             : source.watch === "issues"
@@ -143,7 +154,7 @@ export function whenText(trigger: Trigger, names: (id: string) => string | undef
 // "Mon 9:00", or "Today 14:00" and "Tomorrow 9:00" when close.
 export function runTime(iso: string, now = new Date()): string {
   const at = new Date(iso);
-  const time = at.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+  const time = at.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
   const day = (date: Date) =>
     new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
   const days = Math.round((day(at) - day(now)) / 86_400_000);
@@ -177,32 +188,3 @@ export function stateOf(automation: AutomationRecord): AutomationState {
   if (latest === "waiting") return "waiting";
   return automation.enabled ? "on" : "off";
 }
-
-export function stateText(automation: AutomationRecord): string {
-  switch (stateOf(automation)) {
-    case "paused":
-      return "Paused";
-    case "off":
-      return "Off";
-    case "needs":
-      return "Needs you";
-    case "working":
-      return "Working";
-    case "waiting":
-      return "Waiting";
-    case "on":
-      if (automation.trigger.kind === "event") return "Watching";
-      return automation.nextRunAt === undefined
-        ? automation.trigger.kind === "after"
-          ? "On"
-          : "No more runs"
-        : `Next ${runTime(automation.nextRunAt)}`;
-  }
-}
-
-// "chief", "assistant" or the department's id: the same keys the drafter uses.
-export const whoKey = (task: AutomationTask) =>
-  task.kind === "department" ? task.request.team.departmentId : task.kind;
-
-export const promptOf = (task: AutomationTask) =>
-  task.kind === "assistant" ? task.request.prompt : task.request.goal;

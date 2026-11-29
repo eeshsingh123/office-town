@@ -1,24 +1,32 @@
 import type { AutomationRecord, AutomationTask } from "@office-town/contract";
-import { CalendarClock, Copy, Pencil, Play, Power, Trash2 } from "lucide-react";
+import { Copy, Pencil, Play, Power, Trash2 } from "lucide-react";
 import { api } from "../../api/client.ts";
 import { navigate, useApp } from "../../store/app-store.ts";
 import { keepAutomation, useAutomations } from "../../store/automations.ts";
+import { useTemplates } from "../../store/templates.ts";
 import { confirmed, type MenuContent } from "../../ui/ActionMenu.tsx";
 import { Avatar } from "../../ui/Avatar.tsx";
-import styles from "../../ui/StatusIcon.module.css";
 import { showToast } from "../../ui/Toast.tsx";
-import { type AutomationState, stateOf, stateText, whenText } from "./words.ts";
+import { type AppGroup, type AppHolder, groupApps, usableBy } from "../connectors/connectors.ts";
+import { whenText } from "./words.ts";
 
-// Who does it: its department, the chief, or an assistant; the lead's colour stands for a team.
+// Who does it: its department, the chief, or an assistant by its template's name; the lead's
+// colour stands for a team.
 export function useWho(task: AutomationTask): { name: string; colour: string } {
   const departments = useApp((state) => state.departments);
   const agents = useApp((state) => state.agents);
   const chiefId = useApp((state) => state.chiefId);
+  const templates = useTemplates();
   if (task.kind === "chief") {
     const chief = chiefId === undefined ? undefined : agents[chiefId];
     return { name: chief?.name ?? "The chief", colour: chief?.colour ?? "var(--text-3)" };
   }
-  if (task.kind === "assistant") return { name: "Assistant", colour: "var(--text-3)" };
+  if (task.kind === "assistant") {
+    const { agent } = task.request;
+    const template =
+      "profileId" in agent ? templates?.find((one) => one.id === agent.profileId) : undefined;
+    return { name: template?.name ?? "Assistant", colour: "var(--text-3)" };
+  }
   const department = departments[task.request.team.departmentId];
   if (department === undefined) return { name: "Removed department", colour: "var(--text-3)" };
   return {
@@ -32,34 +40,44 @@ export function WhoAvatar({ task, size = 26 }: { task: AutomationTask; size?: nu
   return <Avatar name={who.name} colour={who.colour} size={size} />;
 }
 
+// Whoever reads each run first, and so whose apps a run can use: the assistant, the lead or
+// the chief.
+export function useHolder(
+  who: AutomationTask["kind"],
+  departmentId: string | undefined,
+  harness: string | undefined,
+): AppHolder | undefined {
+  const departments = useApp((state) => state.departments);
+  const agents = useApp((state) => state.agents);
+  const chiefId = useApp((state) => state.chiefId);
+  if (who === "chief") return chiefId === undefined ? undefined : agents[chiefId];
+  if (who === "department") {
+    const department = departmentId === undefined ? undefined : departments[departmentId];
+    return department === undefined ? undefined : agents[department.leadAgentId];
+  }
+  return harness === undefined ? undefined : { id: "", settings: { harness } };
+}
+
+export const holderArgs = (task: AutomationTask) =>
+  [
+    task.kind,
+    task.kind === "department" ? task.request.team.departmentId : undefined,
+    task.kind === "assistant" && "settings" in task.request.agent
+      ? task.request.agent.settings.harness
+      : undefined,
+  ] as const;
+
+// The apps that holder can use, each once.
+export function useAppsOf(holder: AppHolder | undefined): AppGroup[] {
+  const connectors = useApp((state) => state.connectors);
+  return holder === undefined ? [] : groupApps(usableBy(Object.values(connectors), holder));
+}
+
 // The When in words, naming the automation a chain follows.
 export function useWhenText(automation: Pick<AutomationRecord, "trigger">): string {
   const all = useAutomations();
   return whenText(automation.trigger, (id) => all?.find((one) => one.id === id)?.name);
 }
-
-const TONES: Record<AutomationState, string | undefined> = {
-  paused: styles.dot,
-  needs: styles.dot,
-  working: undefined,
-  waiting: undefined,
-  off: undefined,
-  on: undefined,
-};
-
-// One status per automation, as words with the dot Needs you uses when it waits on the user.
-export function AutomationStatus({ automation }: { automation: AutomationRecord }) {
-  const state = stateOf(automation);
-  const dot = TONES[state];
-  return (
-    <span className={styles.hover}>
-      {dot === undefined ? null : <span className={dot} aria-hidden />}
-      {stateText(automation)}
-    </span>
-  );
-}
-
-export const AutomationIcon = CalendarClock;
 
 const errorText = (failure: unknown) =>
   failure instanceof Error ? failure.message : String(failure);

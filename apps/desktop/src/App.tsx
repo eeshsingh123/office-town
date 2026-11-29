@@ -86,9 +86,10 @@ function Main({ view }: { view: View }) {
     case "new-automation":
       return (
         <NewAutomationView
-          key={`${view.edit ?? ""}|${view.describe ?? ""}`}
+          key={`${view.edit ?? ""}|${view.describe ?? ""}|${view.suggestion ?? ""}`}
           {...(view.edit === undefined ? {} : { edit: view.edit })}
           {...(view.describe === undefined ? {} : { describe: view.describe })}
+          {...(view.suggestion === undefined ? {} : { suggestion: view.suggestion })}
         />
       );
     case "templates":
