@@ -389,7 +389,7 @@ export function AddApps({
         .toLowerCase()
         .includes(words),
   );
-  // One grid, the best-known apps first; among the rest, the ones already added come first.
+  // One grid: the apps already added first, so what is set up is seen first, then the best-known.
   const tiles: { slug: string; added: boolean; tile: ReactNode }[] = [
     ...offered.flatMap((group) => {
       const [route] = group.routes;
@@ -453,7 +453,7 @@ export function AddApps({
       ),
     })),
   ].toSorted(
-    (a, b) => popularity(a.slug) - popularity(b.slug) || Number(b.added) - Number(a.added),
+    (a, b) => Number(b.added) - Number(a.added) || popularity(a.slug) - popularity(b.slug),
   );
 
   const choosing = entry === undefined && !advanced;
