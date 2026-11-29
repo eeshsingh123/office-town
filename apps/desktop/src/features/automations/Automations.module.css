@@ -40,12 +40,12 @@
 }
 
 .runRow {
-  grid-template-columns: 64px minmax(0, 1fr) 110px 110px 32px 16px;
+  grid-template-columns: 48px minmax(0, 1fr) 176px 110px 32px 16px;
 }
 
 .foundRow,
 .foundHead {
-  grid-template-columns: 36px minmax(0, 1fr) 100px 80px 110px 32px;
+  grid-template-columns: 36px minmax(0, 1fr) 100px 48px 176px 32px;
 }
 
 .row + .row,
@@ -179,9 +179,11 @@
   color: var(--text-3);
 }
 
-.foundHead {
+.foundHead,
+.listHead {
   display: grid;
   gap: 16px;
+  min-height: 0;
   padding: 0 16px;
   color: var(--text-3);
   font-size: var(--size-small);

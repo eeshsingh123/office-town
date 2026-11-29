@@ -30,7 +30,7 @@ import { DateField, TimeField } from "./Pickers.tsx";
 import { useWhenText, useWho } from "./parts.tsx";
 import styles from "./Setup.module.css";
 import { today, type WhenForm, type WhenMode } from "./when-form.ts";
-import { DAY_NAMES, dayText, ordinal, runTime } from "./words.ts";
+import { DAY_NAMES, dayText, ordinal, runDay } from "./words.ts";
 
 type Set = (change: Partial<WhenForm>) => void;
 
@@ -207,6 +207,36 @@ const endText = (when: WhenForm) =>
     `Times in ${when.timeZone}`,
   ].join(" · ");
 
+const timeOf = (iso: string) =>
+  new Date(iso).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+
+// The coming week's runs by day; a time they all share is said once.
+function NextRuns({ runs }: { runs: string[] }) {
+  const days: { day: string; times: string[] }[] = [];
+  for (const at of runs) {
+    const day = runDay(at);
+    const last = days.at(-1);
+    if (last?.day === day) last.times.push(timeOf(at));
+    else days.push({ day, times: [timeOf(at)] });
+  }
+  const shared = new Set(runs.map(timeOf)).size === 1 ? timeOf(runs[0] ?? "") : undefined;
+  return (
+    <>
+      <span className={form.label}>
+        {shared === undefined ? "Next runs" : `Next runs, each at ${shared}`}
+      </span>
+      <div className={styles.runDays}>
+        {days.map(({ day, times }) => (
+          <span key={day} className={styles.runChip}>
+            <b>{day}</b>
+            {shared === undefined ? ` ${times.join(", ")}` : null}
+          </span>
+        ))}
+      </div>
+    </>
+  );
+}
+
 // "Every [week] on [Mo] at [09:00]", with the next three runs under it.
 function ScheduleFields({
   value,
@@ -306,16 +336,7 @@ function ScheduleFields({
         {preview?.problem !== undefined ? (
           <span className={styles.problem}>{preview.problem}</span>
         ) : (preview?.nextRuns.length ?? 0) > 0 ? (
-          <>
-            <span className={form.label}>Next runs</span>
-            <div className={form.row}>
-              {preview?.nextRuns.map((at) => (
-                <span key={at} className={styles.runChip}>
-                  {runTime(at)}
-                </span>
-              ))}
-            </div>
-          </>
+          <NextRuns runs={preview?.nextRuns ?? []} />
         ) : null}
       </div>
       {once ? null : (

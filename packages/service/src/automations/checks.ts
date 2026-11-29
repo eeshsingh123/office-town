@@ -148,9 +148,10 @@ export function preview(store: Store, request: AutomationPreviewRequest): Automa
   const problem = problemWith(store, id, trigger, task);
   const warning = warningFor(store, id, task, trigger);
   return {
+    // A week's worth, so a schedule on six days shows each of them.
     nextRuns:
       trigger.kind === "schedule"
-        ? nextRuns(trigger, now, 3, saved === undefined ? now : new Date(saved.createdAt)).map(
+        ? nextRuns(trigger, now, 7, saved === undefined ? now : new Date(saved.createdAt)).map(
             (at) => at.toISOString(),
           )
         : [],

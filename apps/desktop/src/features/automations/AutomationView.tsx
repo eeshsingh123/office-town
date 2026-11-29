@@ -47,7 +47,7 @@ import { automationMenu, runNow, useWho } from "./parts.tsx";
 import { SummaryCard } from "./SummaryCard.tsx";
 import { AutomationPill, RunPill, useStatusLine } from "./status.tsx";
 import { MODE_ICONS, modeOf } from "./WhenFields.tsx";
-import { eventsText, runTime } from "./words.ts";
+import { eventsText, runStamp } from "./words.ts";
 
 const PAGE = 50;
 const REREAD_MS = 300;
@@ -159,7 +159,7 @@ function RunRow({ run, automation }: { run: AutomationRun; automation: Automatio
         className={`${styles.runRow} ${taskId === undefined ? "" : styles.clickable}`}
         onClick={taskId === undefined ? undefined : () => void openTask(taskId)}
       >
-        <span className={styles.number}>Run {run.number}</span>
+        <span className={styles.number}>{run.number}</span>
         <span className={styles.name}>
           {taskId === undefined ? (
             <b>{runTitle(run, trigger, earlier)}</b>
@@ -182,7 +182,7 @@ function RunRow({ run, automation }: { run: AutomationRun; automation: Automatio
           )}
           <DeliveryLine delivery={run.delivery} />
         </span>
-        <span className={styles.when}>{runTime(run.scheduledFor)}</span>
+        <span className={styles.when}>{runStamp(run.scheduledFor)}</span>
         <RunPill run={run} />
         <span className={styles.rowMore}>
           {runMenu(run).actions.length === 0 ? null : (
@@ -244,11 +244,21 @@ function Runs({ automation }: { automation: AutomationRecord }) {
       {runs === undefined ? null : runs.runs.length === 0 ? (
         <EmptyState size="panel" {...EMPTY_RUNS[tab]} />
       ) : (
-        <ul className={styles.rows} aria-label="Runs">
-          {runs.runs.map((run) => (
-            <RunRow key={run.id} run={run} automation={automation} />
-          ))}
-        </ul>
+        <>
+          <div className={`${styles.runRow} ${styles.listHead}`} aria-hidden>
+            <span>Run</span>
+            <span>What ran</span>
+            <span>When</span>
+            <span>Status</span>
+            <span />
+            <span />
+          </div>
+          <ul className={styles.rows} aria-label="Runs">
+            {runs.runs.map((run) => (
+              <RunRow key={run.id} run={run} automation={automation} />
+            ))}
+          </ul>
+        </>
       )}
       {runs?.next === undefined ? null : (
         <div className={page.row}>
@@ -374,10 +384,8 @@ function FoundRow({
           <span className={styles.line}>{second ?? item.from ?? ""}</span>
         </span>
         <Pill tone={FOUND_TONES[item.status]}>{FOUND_LABELS[item.status]}</Pill>
-        <span className={styles.when}>
-          {item.run === undefined ? "No run" : `Run ${item.run.number}`}
-        </span>
-        <span className={styles.when}>{runTime(item.at)}</span>
+        <span className={styles.number}>{item.run === undefined ? "None" : item.run.number}</span>
+        <span className={styles.when}>{runStamp(item.at)}</span>
         <span className={`${styles.rowMore} ${taskId === undefined ? styles.shown : ""}`}>
           <MoreMenu label={`More for ${item.title}`} menu={menu} />
         </span>

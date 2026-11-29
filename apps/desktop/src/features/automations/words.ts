@@ -171,6 +171,35 @@ export function runTime(iso: string, now = new Date()): string {
   return `${date} ${time}`;
 }
 
+// "Thu, Dec 3, 9:53 AM", with the year when it is not this one: a run's time in a list's column.
+export function runStamp(iso: string, now = new Date()): string {
+  const at = new Date(iso);
+  return at.toLocaleString([], {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    year: at.getFullYear() === now.getFullYear() ? undefined : "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  });
+}
+
+// "Today", "Tomorrow" or "Tue 1 Dec": the day a run is on, for runs listed by day.
+export function runDay(iso: string, now = new Date()): string {
+  const at = new Date(iso);
+  const day = (date: Date) =>
+    new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
+  const days = Math.round((day(at) - day(now)) / 86_400_000);
+  if (days === 0) return "Today";
+  if (days === 1) return "Tomorrow";
+  return at.toLocaleDateString([], {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    year: at.getFullYear() === now.getFullYear() ? undefined : "numeric",
+  });
+}
+
 export const RUN_LABELS: Record<RunStatus, string> = {
   ...STATUS_LABELS,
   waiting: "Waiting",

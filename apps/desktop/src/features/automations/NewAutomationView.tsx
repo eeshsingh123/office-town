@@ -19,7 +19,7 @@ import {
   useAutomationSuggestions,
   useAutomations,
 } from "../../store/automations.ts";
-import { clearDrafts, readDraft, useDraft, writeDraft } from "../../store/drafts.ts";
+import { clearDrafts, readDraft, useDraft, useHasDraft, writeDraft } from "../../store/drafts.ts";
 import { defaultWorkspace, useWorkspaces } from "../../store/workspaces.ts";
 import { Button } from "../../ui/Button.tsx";
 import { ConfirmDialog } from "../../ui/ConfirmDialog.tsx";
@@ -28,6 +28,7 @@ import { DraftNote } from "../../ui/DraftNote.tsx";
 import form from "../../ui/Form.module.css";
 import page from "../../ui/Page.module.css";
 import { PageHeader } from "../../ui/PageHeader.tsx";
+import fileStyles from "../attachments/Attachments.module.css";
 import { AttachButton, PickedFiles } from "../attachments/PickedFiles.tsx";
 import { useAttachments } from "../attachments/use-attachments.ts";
 import { useChief } from "../chief/use-chief.ts";
@@ -211,12 +212,27 @@ function Setup({
     keptId,
   );
   const recipe = RECIPES.find((one) => one.id === recipeId);
+  // A draft can hold fields an older version of this page kept, so "Draft saved" compares the
+  // form with a fresh one instead of asking whether anything is kept.
+  const [fresh] = useState(() =>
+    JSON.stringify([
+      seed?.name ?? "",
+      seed === undefined ? blankTask() : taskFormOf(seed.task),
+      seed === undefined ? blankWhen() : whenOf(seed.trigger),
+      seed?.rules ?? newRules(useApp.getState().updates.resultPlaces),
+    ]),
+  );
+  const describedSome = useHasDraft(`${scope}.box`);
   const [picking, setPicking] = useState<string>();
   const [saving, setSaving] = useState<"save" | "run" | "seen">();
   const [error, setError] = useState<string>();
   const [offer, setOffer] = useState<string>();
   const [trial, setTrial] = useState<TrialState>();
   const attached = useAttachments(filesKey);
+  const changed =
+    describedSome ||
+    attached.ids.length !== (existing?.files.length ?? 0) ||
+    JSON.stringify([name, taskForm, when, rules]) !== fresh;
   const workspaces = useWorkspaces() ?? [];
   const chief = useChief();
   const defaults = useTaskDefaults();
@@ -456,7 +472,7 @@ function Setup({
               />
             }
             title={existing === undefined ? "New automation" : `Edit ${existing.name}`}
-            lead={<DraftNote scope={scope} editing={existing !== undefined} />}
+            lead={<DraftNote scope={scope} editing={existing !== undefined} changed={changed} />}
           />
           {noProvider ? <NoProvider /> : null}
           {suggested === undefined ? null : (
@@ -546,28 +562,39 @@ function Setup({
                 onChange={(event) => setName(event.target.value)}
               />
             </label>
-            <label className={form.field}>
-              <span className={form.label}>Instructions</span>
-              <textarea
-                className={form.input}
-                value={taskForm.prompt}
-                placeholder="What each run does, written to whoever does it"
-                onChange={(event) => setTask({ prompt: event.target.value })}
+            <div className={form.field}>
+              <label className={form.label} htmlFor="automation-instructions">
+                Instructions
+              </label>
+              <div
+                className={`${styles.promptBox} ${attached.dragging ? fileStyles.dropping : ""}`}
                 {...attached.dropHandlers}
-                onPaste={attached.onPaste}
-              />
+              >
+                <textarea
+                  id="automation-instructions"
+                  className={styles.promptInput}
+                  value={taskForm.prompt}
+                  placeholder="What each run does, written to whoever does it"
+                  onChange={(event) => setTask({ prompt: event.target.value })}
+                  onPaste={attached.onPaste}
+                />
+                <PickedFiles
+                  files={attached}
+                  seesImages={undefined}
+                  className={styles.promptFiles}
+                />
+                <div className={styles.promptBar}>
+                  <AttachButton files={attached} className={fileStyles.attach} />
+                  <OptionsChip
+                    value={startingOptions(defaults, taskForm.options)}
+                    onChange={(key, on) => setTask({ options: { ...taskForm.options, [key]: on } })}
+                  />
+                </div>
+              </div>
               <span className={form.hint}>
                 Each run is also given today's date, what started it, the last run's result and its
                 notes.
               </span>
-            </label>
-            <PickedFiles files={attached} seesImages={undefined} />
-            <div className={form.row}>
-              <AttachButton files={attached} className={styles.attach} />
-              <OptionsChip
-                value={startingOptions(defaults, taskForm.options)}
-                onChange={(key, on) => setTask({ options: { ...taskForm.options, [key]: on } })}
-              />
             </div>
           </Section>
 

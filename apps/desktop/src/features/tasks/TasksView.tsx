@@ -266,6 +266,8 @@ function GroupCounts({ rows }: { rows: Group["rows"] }) {
 }
 
 const OPEN_STATUSES = new Set(["needs", "working", "queued"]);
+// Finished tasks a folded team shows under its open ones.
+const SHOWN_FINISHED = 3;
 
 export function TasksView({ startedBy }: { startedBy?: string }) {
   // Opened for one automation's runs, from its page.
@@ -532,16 +534,17 @@ export function TasksView({ startedBy }: { startedBy?: string }) {
         <div className={styles.groups}>
           {groups.map((group) => {
             const isFolded = folded.has(group.key);
-            const live = group.rows.filter((row) => row.item.status !== "done");
-            const done = group.rows.length - live.length;
-            const hideDone =
+            // Open work, then the newest finished tasks; older ones fold away, so the list
+            // stays newest first either way.
+            const open = group.rows.filter((row) => OPEN_STATUSES.has(row.item.status)).length;
+            const older = group.rows.length - open - SHOWN_FINISHED;
+            const hideOlder =
               filters.tab === "all" &&
               filters.query === "" &&
               by !== "status" &&
-              live.length > 0 &&
-              done > 1 &&
+              older > 1 &&
               !showDone.has(group.key);
-            const rows = hideDone ? live : group.rows;
+            const rows = hideOlder ? group.rows.slice(0, open + SHOWN_FINISHED) : group.rows;
             return (
               <section key={group.key} className={styles.group} aria-label={group.key}>
                 <button
@@ -596,14 +599,14 @@ export function TasksView({ startedBy }: { startedBy?: string }) {
                           : []),
                       ];
                     })}
-                    {hideDone ? (
+                    {hideOlder ? (
                       <li>
                         <button
                           type="button"
                           className={styles.showDone}
                           onClick={() => setShowDone(flip(showDone, group.key))}
                         >
-                          Show {plural(done, "done task", "done tasks")}
+                          Show {plural(older, "older task", "older tasks")}
                         </button>
                       </li>
                     ) : null}

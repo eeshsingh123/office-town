@@ -10,13 +10,16 @@ interface DraftNoteProps {
   editing?: boolean;
   // By default the screen opens afresh.
   onDiscard?: () => void;
+  // Whether what is on screen differs from a fresh form, for a form that can tell; by default,
+  // whether anything is kept under `scope`.
+  changed?: boolean;
 }
 
 // Says that what is on screen is kept, and is the way to throw it away.
-export function DraftNote({ scope, editing = false, onDiscard }: DraftNoteProps) {
+export function DraftNote({ scope, editing = false, onDiscard, changed }: DraftNoteProps) {
   const [asking, setAsking] = useState(false);
   const kept = useHasDraft(scope);
-  if (!kept) return null;
+  if (!(changed ?? kept)) return null;
   const action = editing ? "Discard" : "Start over";
   return (
     <span className={styles.note}>

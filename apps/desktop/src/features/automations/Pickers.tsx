@@ -1,4 +1,4 @@
-import { CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, Clock } from "lucide-react";
+import { CalendarDays, ChevronDown, ChevronLeft, ChevronRight, Clock } from "lucide-react";
 import { Popover } from "radix-ui";
 import { type KeyboardEvent, useState } from "react";
 import menu from "../../ui/Menu.module.css";
@@ -23,12 +23,60 @@ export function readTime(text: string): string | undefined {
   return `${pad(hours)}:${pad(minutes)}`;
 }
 
-const HALF_HOURS = Array.from(
-  { length: 48 },
-  (_, index) => `${pad(Math.floor(index / 2))}:${index % 2 === 0 ? "00" : "30"}`,
+// As the computer shows times: with AM and PM, or on a 24-hour clock.
+const TWELVE_HOUR = ["h11", "h12"].includes(
+  new Intl.DateTimeFormat([], { hour: "numeric" }).resolvedOptions().hourCycle ?? "h23",
 );
+const HOURS = TWELVE_HOUR
+  ? Array.from({ length: 12 }, (_, index) => ({ value: index + 1, text: String(index + 1) }))
+  : Array.from({ length: 24 }, (_, index) => ({ value: index, text: pad(index) }));
+const MINUTES = Array.from({ length: 60 }, (_, index) => ({ value: index, text: pad(index) }));
+const HALVES = [
+  { value: 0, text: "AM" },
+  { value: 12, text: "PM" },
+];
 
-// A time typed the way it is said, or picked from half hours; it shows as the computer does.
+// One wheel of the clock; it keeps its choice in the middle.
+function ClockColumn({
+  label,
+  items,
+  selected,
+  onPick,
+}: {
+  label: string;
+  items: { value: number; text: string }[];
+  selected: number;
+  onPick: (value: number) => void;
+}) {
+  return (
+    <div
+      className={styles.clockColumn}
+      role="listbox"
+      aria-label={label}
+      ref={(list) => {
+        const picked = list?.querySelector<HTMLElement>('[aria-selected="true"]');
+        if (list && picked) {
+          list.scrollTop = picked.offsetTop - (list.clientHeight - picked.offsetHeight) / 2;
+        }
+      }}
+    >
+      {items.map((item) => (
+        <button
+          key={item.value}
+          type="button"
+          role="option"
+          aria-selected={item.value === selected}
+          className={styles.clockOption}
+          onClick={() => onPick(item.value)}
+        >
+          {item.text}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+// A time picked like an alarm clock, an hour, a minute and AM or PM, or typed as it is said.
 export function TimeField({
   label,
   value,
@@ -41,14 +89,15 @@ export function TimeField({
   const [open, setOpen] = useState(false);
   const [text, setText] = useState("");
   const read = text.trim() === "" ? undefined : readTime(text);
-  const pick = (time: string) => {
-    onChange(time);
-    setOpen(false);
-  };
+  const [hours = 0, minutes = 0] = value.split(":").map(Number);
+  const half = hours >= 12 ? 12 : 0;
+  const set = (nextHours: number, nextMinutes: number) =>
+    onChange(`${pad(nextHours)}:${pad(nextMinutes)}`);
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.key !== "Enter" || read === undefined) return;
     event.preventDefault();
-    pick(read);
+    onChange(read);
+    setOpen(false);
   };
   return (
     <Popover.Root
@@ -72,47 +121,45 @@ export function TimeField({
           <input
             className={styles.pickerInput}
             aria-label={label}
-            placeholder={clockText(value)}
+            placeholder={`Type a time, such as ${TWELVE_HOUR ? "8:43pm" : "20:43"}`}
             value={text}
             // biome-ignore lint/a11y/noAutofocus: the picker opens to take a typed time
             autoFocus
             onChange={(event) => setText(event.target.value)}
             onKeyDown={onKeyDown}
           />
-          <p className={styles.pickerNote} aria-live="polite">
-            {text.trim() === "" ? (
-              "Type a time such as 9am, 17:30 or 5.30pm, or pick one."
-            ) : read === undefined ? (
-              "Not a time yet. Try 9am, 17:30 or 5.30pm."
-            ) : (
-              <>
-                Read as <b>{clockText(read)}</b>. Press Enter to use it.
-              </>
-            )}
-          </p>
-          <div
-            className={styles.times}
-            role="listbox"
-            aria-label={label}
-            // Opens at the current choice, scrolling only the list.
-            ref={(list) => {
-              const picked = list?.querySelector<HTMLElement>('[aria-selected="true"]');
-              if (list && picked) list.scrollTop = picked.offsetTop - list.clientHeight / 2;
-            }}
-          >
-            {HALF_HOURS.map((time) => (
-              <button
-                key={time}
-                type="button"
-                role="option"
-                aria-selected={time === value}
-                className={styles.timeOption}
-                onClick={() => pick(time)}
-              >
-                {clockText(time)}
-                {time === value ? <Check size={14} aria-hidden /> : null}
-              </button>
-            ))}
+          {text.trim() === "" ? null : (
+            <p className={styles.pickerNote} aria-live="polite">
+              {read === undefined ? (
+                "Not a time yet."
+              ) : (
+                <>
+                  Read as <b>{clockText(read)}</b>. Press Enter to use it.
+                </>
+              )}
+            </p>
+          )}
+          <div className={styles.clock} data-twelve={TWELVE_HOUR || undefined}>
+            <ClockColumn
+              label="Hour"
+              items={HOURS}
+              selected={TWELVE_HOUR ? hours % 12 || 12 : hours}
+              onPick={(picked) => set(TWELVE_HOUR ? (picked % 12) + half : picked, minutes)}
+            />
+            <ClockColumn
+              label="Minute"
+              items={MINUTES}
+              selected={minutes}
+              onPick={(picked) => set(hours, picked)}
+            />
+            {TWELVE_HOUR ? (
+              <ClockColumn
+                label="AM or PM"
+                items={HALVES}
+                selected={half}
+                onPick={(picked) => set((hours % 12) + picked, minutes)}
+              />
+            ) : null}
           </div>
         </Popover.Content>
       </Popover.Portal>

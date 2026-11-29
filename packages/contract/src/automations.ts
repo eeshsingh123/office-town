@@ -287,7 +287,7 @@ export const automationPreviewRequestSchema = z.object({
 export type AutomationPreviewRequest = z.input<typeof automationPreviewRequestSchema>;
 
 export const automationPreviewSchema = z.object({
-  nextRuns: z.array(z.iso.datetime()).max(3),
+  nextRuns: z.array(z.iso.datetime()).max(7),
   // Save is refused: a chain that would loop or run too deep.
   problem: z.string().min(1).optional(),
   // Saving is allowed: "Same team and schedule as Weekly report".

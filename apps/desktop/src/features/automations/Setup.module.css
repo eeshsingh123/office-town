@@ -75,8 +75,45 @@
   white-space: nowrap;
 }
 
-.attach {
-  font-size: var(--size-meta);
+/* The instructions, with their files and options inside the same box. */
+.promptBox {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+}
+
+.promptBox:focus-within {
+  border-color: var(--accent);
+  box-shadow: var(--ring);
+}
+
+.promptInput {
+  min-height: 96px;
+  padding: 10px 14px 4px;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  line-height: 1.5;
+  resize: none;
+  field-sizing: content;
+}
+
+.promptInput:focus {
+  outline: 0;
+}
+
+.promptFiles {
+  padding: 0 10px;
+}
+
+.promptBar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
 }
 
 /* Two fields side by side, one under the other when narrow. */
@@ -172,6 +209,8 @@
 }
 
 .mode {
+  /* Keeps the card's hidden radio inside it. */
+  position: relative;
   display: flex;
   align-items: flex-start;
   gap: 12px;
@@ -315,6 +354,12 @@
   display: none;
 }
 
+.runDays {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
 .runChip {
   padding: 4px 10px;
   border-radius: var(--radius-small);
@@ -322,6 +367,11 @@
   color: var(--text-2);
   font-size: var(--size-meta);
   font-variant-numeric: tabular-nums;
+}
+
+.runChip b {
+  color: var(--text);
+  font-weight: 600;
 }
 
 .problem {
@@ -665,34 +715,50 @@
   color: var(--text);
 }
 
-.times {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  max-height: 220px;
-  overflow-y: auto;
+.clock {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  padding-top: 10px;
   border-top: 1px solid var(--border);
 }
 
-.timeOption {
+.clock[data-twelve] {
+  grid-template-columns: repeat(2, minmax(0, 1fr)) 64px;
+}
+
+.clockColumn {
+  /* The choice is centred from offsetTop, which this makes the column's own. */
+  position: relative;
   display: flex;
-  align-items: center;
-  justify-content: space-between;
+  flex-direction: column;
+  gap: 2px;
+  max-height: 196px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+.clockOption {
+  flex: none;
   min-height: 32px;
-  padding: 0 10px;
   border: 0;
   border-radius: var(--radius-control);
   background: none;
-  color: var(--text);
+  color: var(--text-2);
   font: inherit;
   font-variant-numeric: tabular-nums;
-  text-align: left;
   cursor: pointer;
 }
 
-.timeOption:hover,
-.timeOption[aria-selected="true"] {
+.clockOption:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+
+.clockOption[aria-selected="true"] {
   background: var(--accent-soft);
+  color: var(--text);
+  font-weight: 600;
 }
 
 .quick {
