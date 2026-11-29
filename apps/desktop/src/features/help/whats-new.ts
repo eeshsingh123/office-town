@@ -1,4 +1,4 @@
-import { CalendarClock, type LucideIcon, Rss, ScrollText, Type, Wrench } from "lucide-react";
+import { CalendarClock, type LucideIcon, Plug, Rss, ScrollText, Type, Wrench } from "lucide-react";
 
 export interface Release {
   // YYYY-MM-DD, newest first.
@@ -9,6 +9,16 @@ export interface Release {
 }
 
 export const RELEASES: Release[] = [
+  {
+    date: "2026-11-29",
+    title: "Adding apps in Connectors",
+    icon: Plug,
+    changes: [
+      "Add an app now sits under your apps on the Connectors page, with every app in a grid, instead of in a narrow side panel",
+      "On a ready-made automation that reads Gmail or Google Calendar, Set up now opens the sign-in through Claude instead of scrolling the page",
+      "Warnings across the app share one look: what is wrong, what it means, and a button that fixes it",
+    ],
+  },
   {
     date: "2026-11-29",
     title: "Automations on one page",

@@ -96,37 +96,6 @@
   background: var(--surface);
 }
 
-.connRow {
-  display: grid;
-  grid-template-columns: 36px minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 16px;
-  width: 100%;
-  padding: 16px 20px;
-  border: 0;
-  border-top: 1px solid var(--border);
-  background: none;
-  text-align: left;
-  cursor: pointer;
-}
-
-.list > li:first-child .connRow {
-  border-top: 0;
-  border-radius: var(--radius-card) var(--radius-card) 0 0;
-}
-
-.list > li:last-child .connRow {
-  border-radius: 0 0 var(--radius-card) var(--radius-card);
-}
-
-.list > li:only-child .connRow {
-  border-radius: var(--radius-card);
-}
-
-.connRow:hover {
-  background: var(--hover);
-}
-
 .connText {
   display: flex;
   flex-direction: column;
@@ -148,34 +117,6 @@
 
 .warn {
   color: var(--warn);
-}
-
-/* A row with its own buttons, so the row itself is not one. */
-.staticRow {
-  cursor: default;
-}
-
-.staticRow:hover {
-  background: none;
-}
-
-.sendStatus,
-.sendCode {
-  font-size: var(--size-meta);
-  line-height: 1.45;
-  color: var(--text-3);
-}
-
-.sendStatus.warn {
-  color: var(--warn);
-}
-
-.sendCode {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 4px 10px;
-  color: var(--text-2);
 }
 
 .by {
@@ -589,19 +530,6 @@
   gap: 4px;
 }
 
-.teamWarn {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  padding: 10px 12px;
-  border: 1px solid var(--warn-border);
-  border-radius: var(--radius-control);
-  background: var(--warn-soft);
-  font-size: var(--size-meta);
-  color: var(--warn);
-}
-
 .teamWarn > span {
   flex: 1;
   min-width: 180px;
@@ -897,7 +825,6 @@
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-  margin-top: -16px;
 }
 
 .twoLines {
@@ -1026,4 +953,159 @@
 
 .dim .rowLink::after {
   content: none;
+}
+
+/* Your apps, then Add an app folded right under them. */
+.appsArea {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.addAnchor {
+  scroll-margin-top: 24px;
+}
+
+.addFold {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+
+.addHead {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-width: 0;
+  padding: 16px 20px;
+  border: 0;
+  border-radius: var(--radius-card);
+  background: none;
+  color: var(--text-2);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.addHead:hover {
+  background: var(--hover);
+}
+
+.addHead[aria-expanded="true"] {
+  border-radius: var(--radius-card) var(--radius-card) 0 0;
+}
+
+.addIcon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+
+.addBody {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding: 24px 28px 28px;
+  border-top: 1px solid var(--border);
+}
+
+.addTools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 20px;
+}
+
+.appGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 20px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.appTile {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr);
+  align-items: start;
+  gap: 14px;
+  width: 100%;
+  height: 100%;
+  padding: 20px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.appTile:hover {
+  border-color: var(--border-strong);
+  background: var(--hover);
+}
+
+.staticTile,
+.staticTile:hover {
+  border-color: var(--border);
+  background: var(--surface);
+  cursor: default;
+}
+
+.tileText {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.tileName {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.tileAction {
+  margin-top: 8px;
+}
+
+/* The picked app's setup, in the fold where the list was. */
+.addSetup {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  max-width: 600px;
+}
+
+.setupHead {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.setupFoot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding-top: 20px;
+  border-top: 1px solid var(--border);
+}
+
+/* A provider chip inside a sentence: exactly one 20px line tall, so lines stay evenly spaced. */
+.inlineTags {
+  vertical-align: top;
+}
+
+.inlineTags .tag {
+  height: 20px;
+  padding: 0 6px;
 }

@@ -1,4 +1,4 @@
-import { ChevronRight, FolderOpen, GitBranch, TriangleAlert } from "lucide-react";
+import { ChevronRight, FolderOpen, GitBranch } from "lucide-react";
 import { Tabs } from "radix-ui";
 import { type ReactNode, useState } from "react";
 import { shell } from "../../shell.ts";
@@ -11,6 +11,7 @@ import { Count } from "../../ui/Count.tsx";
 import { Crumbs } from "../../ui/Crumbs.tsx";
 import form from "../../ui/Form.module.css";
 import { ago, taskName } from "../../ui/format.ts";
+import { Notice } from "../../ui/Notice.tsx";
 import page from "../../ui/Page.module.css";
 import tabs from "../../ui/PageTabs.module.css";
 import { StateTag } from "../../ui/StatusIcon.tsx";
@@ -154,13 +155,9 @@ export function WorkspaceView({
           </Tabs.Content>
           <Tabs.Content value="overview" className={tabs.panel}>
             {used.length > 1 ? (
-              <p className={styles.banner}>
-                <TriangleAlert size={16} aria-hidden />
-                <span>
-                  <b>{used.map((department) => department.name).join(" and ")}</b>{" "}
-                  {used.length === 2 ? "both" : "all"} edit this workspace.
-                </span>
-              </p>
+              <Notice
+                title={`${used.map((department) => department.name).join(" and ")} ${used.length === 2 ? "both" : "all"} edit this workspace`}
+              />
             ) : null}
 
             <div className={styles.cols}>

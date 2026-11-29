@@ -1,5 +1,5 @@
 import type { AgentCommand, UserRequestEvent } from "@office-town/contract";
-import { Network, TriangleAlert } from "lucide-react";
+import { Network } from "lucide-react";
 import { type ReactNode, useMemo, useState } from "react";
 import { api } from "../../api/client.ts";
 import { useSessionAgent } from "../../store/agents.ts";
@@ -8,6 +8,7 @@ import { clearDrafts, shaped, useDraft } from "../../store/drafts.ts";
 import { requestKey } from "../../trace/trace.ts";
 import { Button } from "../../ui/Button.tsx";
 import { taskName } from "../../ui/format.ts";
+import { Notice } from "../../ui/Notice.tsx";
 import card from "../requests/RequestCard.module.css";
 import { useMinutesSince } from "../requests/RequestCard.tsx";
 import { departmentName, usePlan } from "../work/use-plan.ts";
@@ -130,12 +131,13 @@ export function PlanCard({ event, context }: { event: PlanEvent; context?: React
       <div className={card.body}>
         {context}
         {reason === undefined ? null : <p className={styles.reason}>"{reason}"</p>}
-        {warnings.map((warning) => (
-          <p key={warning} className={styles.warning}>
-            <TriangleAlert size={14} aria-hidden />
-            {warning}
-          </p>
-        ))}
+        {warnings.length === 0 ? null : (
+          <Notice title="Could change another team's folder">
+            {warnings.map((warning) => (
+              <p key={warning}>{warning}</p>
+            ))}
+          </Notice>
+        )}
         {editing ? (
           <PlanRows
             rows={rows}

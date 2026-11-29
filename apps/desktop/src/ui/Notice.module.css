@@ -1,0 +1,74 @@
+/* A notice: tone icon, the cause, what it means, and the buttons that fix it. */
+.notice {
+  --ink: var(--warn);
+  --fill: var(--warn-soft);
+  --edge: var(--warn-border);
+
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1px solid var(--edge);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+
+.info {
+  --ink: var(--accent-text);
+  --fill: var(--accent-soft);
+  --edge: var(--border);
+}
+
+.bad {
+  --ink: var(--bad);
+  --fill: var(--bad-soft);
+  --edge: var(--bad-soft);
+}
+
+.icon {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-chip);
+  background: var(--fill);
+  color: var(--ink);
+}
+
+/* The title's 20px line sits centred on the 28px icon. */
+.text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding-top: 4px;
+}
+
+.title {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 700;
+  line-height: 20px;
+  color: var(--text);
+}
+
+.body {
+  font-size: var(--size-meta);
+  line-height: 20px;
+  color: var(--text-2);
+}
+
+.body p {
+  margin: 0;
+}
+
+.body p + p {
+  margin-top: 6px;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}

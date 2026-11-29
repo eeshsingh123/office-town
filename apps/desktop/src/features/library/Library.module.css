@@ -33,24 +33,6 @@
   margin-left: auto;
 }
 
-.errors {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 12px 16px;
-  border: 1px solid var(--warn-border);
-  border-radius: var(--radius-card);
-  background: var(--warn-soft);
-  color: var(--warn);
-  font-size: var(--size-meta);
-}
-
-.errors ul {
-  margin: 0;
-  padding-left: 18px;
-}
-
 /* The dashed edge says files can be dropped here. */
 .empty {
   border: 1.5px dashed var(--border-strong);

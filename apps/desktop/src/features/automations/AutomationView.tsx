@@ -33,6 +33,7 @@ import { Count } from "../../ui/Count.tsx";
 import { Crumbs } from "../../ui/Crumbs.tsx";
 import { EmptyState, NoMatch } from "../../ui/EmptyState.tsx";
 import form from "../../ui/Form.module.css";
+import { Notice } from "../../ui/Notice.tsx";
 import page from "../../ui/Page.module.css";
 import { PageHeader } from "../../ui/PageHeader.tsx";
 import tabs from "../../ui/PageTabs.module.css";
@@ -626,29 +627,30 @@ function Banner({ automation }: { automation: AutomationRecord }) {
   const { paused, sendFailures } = automation;
   if (paused === undefined && sendFailures !== undefined && sendFailures.count >= SENDS_SHOWN) {
     return (
-      <div className={styles.banner} role="status">
-        <span>
-          Its last {sendFailures.count} sends failed. {sendFailures.reason}
-        </span>
-        <Button
-          onClick={() =>
-            navigate({
-              name: "connectors",
-              ...(sendFailures.placeId === undefined ? {} : { place: sendFailures.placeId }),
-            })
-          }
-        >
-          Open in Connectors
-        </Button>
-      </div>
+      <Notice
+        title={`Its last ${sendFailures.count} sends failed`}
+        actions={
+          <Button
+            onClick={() =>
+              navigate({
+                name: "connectors",
+                ...(sendFailures.placeId === undefined ? {} : { place: sendFailures.placeId }),
+              })
+            }
+          >
+            Open in Connectors
+          </Button>
+        }
+      >
+        {sendFailures.reason}
+      </Notice>
     );
   }
   if (paused === undefined) return null;
   return (
-    <div className={styles.banner} role="status">
-      <span>Paused. {paused.reason}</span>
-      <FixLink automation={automation} />
-    </div>
+    <Notice title="This automation is paused" actions={<FixLink automation={automation} />}>
+      {paused.reason}
+    </Notice>
   );
 }
 
