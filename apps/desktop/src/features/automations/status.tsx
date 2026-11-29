@@ -1,0 +1,59 @@
+import type { AutomationRecord, AutomationRun, RunStatus } from "@office-town/contract";
+import { Pill, type PillTone } from "../../ui/Pill.tsx";
+import { useWhenText } from "./parts.tsx";
+import { RUN_LABELS, runTime } from "./words.ts";
+
+const TONES: Record<RunStatus, PillTone> = {
+  waiting: "muted",
+  skipped: "muted",
+  queued: "muted",
+  working: "accent",
+  needs: "warn",
+  review: "review",
+  done: "ok",
+  failed: "bad",
+  stopped: "bad",
+};
+
+// A run that ended with nothing new finished well, quietly (D-131).
+export const quietEnd = (run: AutomationRun) =>
+  run.quiet === true && (run.status === "done" || run.status === "review");
+
+export function RunPill({ run }: { run: AutomationRun }) {
+  return quietEnd(run) ? (
+    <Pill tone="muted">Nothing new</Pill>
+  ) : (
+    <Pill tone={TONES[run.status]}>{RUN_LABELS[run.status]}</Pill>
+  );
+}
+
+// One status per automation: what waits on the user first, then its latest run.
+export function AutomationPill({ automation }: { automation: AutomationRecord }) {
+  if (automation.paused !== undefined) return <Pill tone="bad">Paused</Pill>;
+  if (!automation.enabled) return <Pill tone="muted">Off</Pill>;
+  const latest = automation.latestRun;
+  if (latest === undefined) return <Pill tone="muted">On</Pill>;
+  return <RunPill run={latest} />;
+}
+
+// The one line under it: the cause when it waits on the user, else what happens next.
+export function useStatusLine(automation: AutomationRecord): string {
+  const when = useWhenText(automation);
+  const { paused, latestRun: latest, trigger, lastLook } = automation;
+  if (paused !== undefined) return paused.reason;
+  if (!automation.enabled) {
+    return latest === undefined ? "Never ran" : `Last run ${runTime(latest.createdAt)}`;
+  }
+  if (latest?.status === "needs") return `Run ${latest.number} is waiting for you`;
+  if (latest?.status === "working") return `Started ${runTime(latest.createdAt)}`;
+  if (latest?.status === "waiting") return latest.reason ?? "Waiting to start";
+  if (trigger.kind === "event") {
+    if (lastLook === undefined) return "Watching";
+    const found = lastLook.found === 0 ? "nothing new" : `${lastLook.found} new`;
+    return `Checked ${runTime(lastLook.at)} · ${found}`;
+  }
+  if (trigger.kind === "after") return when;
+  return automation.nextRunAt === undefined
+    ? "No more runs"
+    : `Next ${runTime(automation.nextRunAt)}`;
+}

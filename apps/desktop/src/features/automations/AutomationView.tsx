@@ -1,54 +1,107 @@
 import {
   type AutomationRecord,
   type AutomationRun,
+  type FoundEntry,
+  type FoundPage,
+  type FoundTab,
   NOTES_CHARS,
   type RunPage,
   type RunTab,
   type Trigger,
 } from "@office-town/contract";
 import {
+  ArrowRight,
   CheckCheck,
-  CircleMinus,
-  Clock,
-  Eye,
+  ChevronRight,
+  CircleX,
+  Inbox,
+  List,
   type LucideIcon,
   Pencil,
   Play,
-  ShieldCheck,
-  Sparkles,
+  RefreshCw,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { Tabs } from "radix-ui";
+import { type MouseEvent, useEffect, useState } from "react";
 import { api } from "../../api/client.ts";
-import { navigate, useApp } from "../../store/app-store.ts";
-import { useAutomation } from "../../store/automations.ts";
+import { navigate } from "../../store/app-store.ts";
+import { useAutomation, useAutomations } from "../../store/automations.ts";
 import { onChange, track } from "../../store/live.ts";
-import { MoreMenu } from "../../ui/ActionMenu.tsx";
-import { AUTONOMY } from "../../ui/autonomy.ts";
+import { ContextMenu, type MenuContent, MoreMenu } from "../../ui/ActionMenu.tsx";
 import { Button } from "../../ui/Button.tsx";
 import { Crumbs } from "../../ui/Crumbs.tsx";
-import { EmptyState } from "../../ui/EmptyState.tsx";
+import { EmptyState, NoMatch } from "../../ui/EmptyState.tsx";
 import form from "../../ui/Form.module.css";
 import page from "../../ui/Page.module.css";
 import { PageHeader } from "../../ui/PageHeader.tsx";
-import icons from "../../ui/StatusIcon.module.css";
-import { TabRow } from "../../ui/TabRow.tsx";
+import tabs from "../../ui/PageTabs.module.css";
+import { Pill } from "../../ui/Pill.tsx";
+import { SearchBox } from "../../ui/SearchBox.tsx";
 import { showToast } from "../../ui/Toast.tsx";
-import { TaskStatusIcon } from "../tasks/TaskStatusIcon.tsx";
+import { AppLogo } from "../connectors/AppLogo.tsx";
 import { DeliveryLine } from "../updates/Delivery.tsx";
 import styles from "./Automations.module.css";
-import {
-  AutomationStatus,
-  automationMenu,
-  runNow,
-  turn,
-  useWhenText,
-  useWho,
-  WhoAvatar,
-} from "./parts.tsx";
-import { eventsText, RUN_LABELS, runTime } from "./words.ts";
+import { FixLink } from "./AutomationsView.tsx";
+import { lookForOf } from "./look-for.ts";
+import { automationMenu, runNow, useWho } from "./parts.tsx";
+import { SummaryCard } from "./SummaryCard.tsx";
+import { AutomationPill, RunPill, useStatusLine } from "./status.tsx";
+import { MODE_ICONS, modeOf } from "./WhenFields.tsx";
+import { eventsText, runTime } from "./words.ts";
 
 const PAGE = 50;
 const REREAD_MS = 300;
+
+const errorText = (failure: unknown) =>
+  failure instanceof Error ? failure.message : String(failure);
+
+const keep = (event: MouseEvent) => event.stopPropagation();
+
+async function openTask(taskId: string): Promise<void> {
+  await track(taskId);
+  navigate({ name: "task", taskId });
+}
+
+// Reads a page again as runs change; "Show more" pages on (D-125).
+function usePaged<T extends { next?: number | undefined }>(
+  automationId: string,
+  key: string,
+  read: (before?: number) => Promise<T>,
+  join: (loaded: T, more: T) => T,
+): { page: T | undefined; more: () => void } {
+  const [loaded, setLoaded] = useState<T>();
+  // biome-ignore lint/correctness/useExhaustiveDependencies: read again when the key changes
+  useEffect(() => {
+    let current = true;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    setLoaded(undefined);
+    const first = () => {
+      read()
+        .then((answer) => {
+          if (current) setLoaded(answer);
+        })
+        .catch((failure: unknown) => console.error("Could not read the automation.", failure));
+    };
+    first();
+    const stop = onChange((change) => {
+      if (change.type !== "run" || change.run.automationId !== automationId) return;
+      clearTimeout(timer);
+      timer = setTimeout(first, REREAD_MS);
+    });
+    return () => {
+      current = false;
+      clearTimeout(timer);
+      stop();
+    };
+  }, [automationId, key]);
+  const more = () => {
+    if (loaded?.next === undefined) return;
+    read(loaded.next)
+      .then((next) => setLoaded(join(loaded, next)))
+      .catch((failure: unknown) => showToast(errorText(failure)));
+  };
+  return { page: loaded, more };
+}
 
 const EMPTY_RUNS: Record<
   RunTab,
@@ -60,133 +113,474 @@ const EMPTY_RUNS: Record<
   skipped: { icon: Play, title: "No runs were skipped" },
 };
 
-// A run that ended with nothing new finished well, quietly (D-131).
-const quietEnd = (run: AutomationRun) =>
-  run.quiet === true && (run.status === "done" || run.status === "review");
+// What started a run, in the source's words, then why it was not ordinary.
+function runTitle(run: AutomationRun, trigger: Trigger, earlier: string | undefined): string {
+  if (trigger.kind === "event" && run.events !== undefined) {
+    return eventsText(trigger.source, run.events);
+  }
+  if (run.by === "now") return "Run now";
+  if (run.by === "chain") return `After ${earlier ?? "another automation"}`;
+  return run.by === "event" ? "Something new" : "On its schedule";
+}
 
-function RunStatus({ run }: { run: AutomationRun }) {
-  const label = quietEnd(run) ? "Nothing new" : RUN_LABELS[run.status];
-  const icon =
-    run.status === "waiting" ? (
-      <Clock size={14} aria-hidden className={`${icons.icon} ${icons.quiet}`} />
-    ) : run.status === "skipped" ? (
-      <CircleMinus size={14} aria-hidden className={`${icons.icon} ${icons.quiet}`} />
-    ) : (
-      <TaskStatusIcon status={run.status} />
-    );
+function runMenu(run: AutomationRun): MenuContent {
+  const { taskId } = run;
+  return {
+    actions: [
+      ...(taskId === undefined
+        ? []
+        : [
+            {
+              label: `Open run ${run.number}'s task`,
+              icon: ArrowRight,
+              run: () => openTask(taskId),
+            },
+          ]),
+      ...(run.status === "waiting"
+        ? [{ label: "Cancel this run", icon: CircleX, run: () => api.cancelRun(run.id) }]
+        : []),
+    ],
+  };
+}
+
+// One run as a row you click to open its task; every row has the same columns.
+function RunRow({ run, automation }: { run: AutomationRun; automation: AutomationRecord }) {
+  const { trigger } = automation;
+  const earlier = useAutomations()?.find(
+    (one) => trigger.kind === "after" && one.id === trigger.automationId,
+  )?.name;
+  const { taskId } = run;
+  const second = run.reason ?? (run.by === "now" ? "Started by you" : undefined);
+  const menu = () => runMenu(run);
   return (
-    <span className={`${styles.status} ${run.status === "needs" ? styles.needs : ""}`}>
-      {icon}
-      {label}
-    </span>
+    <ContextMenu menu={menu}>
+      {/* biome-ignore lint/a11y/useKeyWithClickEvents: the run's title is its keyboard way in */}
+      <li
+        className={`${styles.runRow} ${taskId === undefined ? "" : styles.clickable}`}
+        onClick={taskId === undefined ? undefined : () => void openTask(taskId)}
+      >
+        <span className={styles.number}>Run {run.number}</span>
+        <span className={styles.name}>
+          {taskId === undefined ? (
+            <b>{runTitle(run, trigger, earlier)}</b>
+          ) : (
+            <button
+              type="button"
+              className={styles.open}
+              onClick={(event) => {
+                keep(event);
+                void openTask(taskId);
+              }}
+            >
+              {runTitle(run, trigger, earlier)}
+            </button>
+          )}
+          {second === undefined ? null : (
+            <span className={styles.line} title={second}>
+              {second}
+            </span>
+          )}
+          <DeliveryLine delivery={run.delivery} />
+        </span>
+        <span className={styles.when}>{runTime(run.scheduledFor)}</span>
+        <RunPill run={run} />
+        <span className={styles.rowMore}>
+          {runMenu(run).actions.length === 0 ? null : (
+            <MoreMenu label={`More for run ${run.number}`} menu={menu} />
+          )}
+        </span>
+        <ChevronRight size={15} className={styles.chevron} aria-hidden />
+      </li>
+    </ContextMenu>
   );
 }
 
-// What started an event run, then why it was not ordinary: "3 new files · Run 9 was still waiting".
-function noteOf(run: AutomationRun, trigger: Trigger): string | undefined {
-  const arrived =
-    trigger.kind === "event" && run.events !== undefined
-      ? eventsText(trigger.source, run.events)
-      : undefined;
-  return [arrived, run.reason].filter((part) => part !== undefined).join(" · ") || undefined;
+function Runs({ automation }: { automation: AutomationRecord }) {
+  const [tab, setTab] = useState<RunTab>("all");
+  const { page: runs, more } = usePaged<RunPage>(
+    automation.id,
+    tab,
+    (before) =>
+      api.listRuns(automation.id, {
+        tab,
+        limit: PAGE,
+        ...(before === undefined ? {} : { before }),
+      }),
+    (loaded, next) => ({ ...next, runs: [...loaded.runs, ...next.runs] }),
+  );
+  const counts = runs?.counts;
+  const filters: { value: RunTab; label: string }[] = [
+    { value: "all", label: "All" },
+    { value: "finished", label: "Finished" },
+    { value: "failed", label: "Failed" },
+    { value: "skipped", label: "Skipped" },
+  ];
+  return (
+    <div className={styles.tabBody}>
+      <div className={styles.filterRow}>
+        {/* biome-ignore lint/a11y/useSemanticElements: pressed buttons, as the chips elsewhere */}
+        <div className={form.row} role="group" aria-label="Runs by status">
+          {filters.map((filter) => (
+            <button
+              key={filter.value}
+              type="button"
+              className={form.chip}
+              aria-pressed={tab === filter.value}
+              onClick={() => setTab(filter.value)}
+            >
+              {filter.label}
+              {filter.value === "all" || counts === undefined ? null : ` ${counts[filter.value]}`}
+            </button>
+          ))}
+        </div>
+        <button
+          type="button"
+          className={styles.textLink}
+          onClick={() => navigate({ name: "tasks", startedBy: automation.id })}
+        >
+          See its tasks in Tasks
+        </button>
+      </div>
+      {runs === undefined ? null : runs.runs.length === 0 ? (
+        <EmptyState size="panel" {...EMPTY_RUNS[tab]} />
+      ) : (
+        <ul className={styles.rows} aria-label="Runs">
+          {runs.runs.map((run) => (
+            <RunRow key={run.id} run={run} automation={automation} />
+          ))}
+        </ul>
+      )}
+      {runs?.next === undefined ? null : (
+        <div className={page.row}>
+          <Button variant="ghost" onClick={more}>
+            Show more
+          </Button>
+        </div>
+      )}
+    </div>
+  );
 }
 
-function RunRow({ run, trigger }: { run: AutomationRun; trigger: Trigger }) {
-  const note = noteOf(run, trigger);
-  const [cancelling, setCancelling] = useState(false);
-  const cancel = async () => {
-    setCancelling(true);
+const FOUND_LABELS: Record<FoundEntry["status"], string> = {
+  ran: "Ran",
+  failed: "Failed",
+  "not-run": "Not run",
+  running: "Running",
+};
+
+const FOUND_TONES = { ran: "ok", failed: "bad", "not-run": "muted", running: "accent" } as const;
+
+// The noun for what a source finds: "Email", "File", "Issue", "Post".
+function nounOf(trigger: Trigger): string {
+  if (trigger.kind !== "event") return "Item";
+  const { source } = trigger;
+  const noun =
+    source.kind === "check"
+      ? lookForOf(source.app?.key).noun[0]
+      : source.kind === "folder"
+        ? "file"
+        : source.kind === "feed"
+          ? "post"
+          : source.watch === "pulls"
+            ? "pull request"
+            : "issue";
+  return `${noun[0]?.toUpperCase() ?? ""}${noun.slice(1)}`;
+}
+
+function FoundRow({
+  item,
+  automation,
+  onFilter,
+}: {
+  item: FoundEntry;
+  automation: AutomationRecord;
+  onFilter: (tab: FoundTab) => void;
+}) {
+  const { trigger } = automation;
+  const app =
+    trigger.kind === "event" && trigger.source.kind === "check" ? trigger.source.app : undefined;
+  const noun = nounOf(trigger).toLowerCase();
+  const taskId = item.run?.taskId;
+  const start = async (retry: boolean) => {
     try {
-      await api.cancelRun(run.id);
+      const run = await api.runFound(automation.id, [item.key]);
+      showToast(
+        run.status === "skipped"
+          ? (run.reason ?? "It was skipped.")
+          : `${retry ? "Retrying" : "Running"} this ${noun} in run ${run.number}.`,
+      );
     } catch (failure) {
-      showToast(failure instanceof Error ? failure.message : String(failure));
-      setCancelling(false);
+      showToast(errorText(failure));
     }
   };
-  const { taskId } = run;
+  const menu = (): MenuContent => ({
+    actions: [
+      ...(item.status === "failed"
+        ? [{ label: "Retry in a new run", icon: RefreshCw, run: () => start(true) }]
+        : item.status === "not-run"
+          ? [{ label: "Run now", icon: Play, run: () => start(false) }]
+          : []),
+      ...(taskId === undefined || item.run === undefined
+        ? []
+        : [
+            {
+              label: `Open run ${item.run.number}'s task`,
+              icon: ArrowRight,
+              run: () => openTask(taskId),
+            },
+          ]),
+      ...(item.status === "running"
+        ? []
+        : [
+            {
+              label: `Show only ${FOUND_LABELS[item.status].toLowerCase()}`,
+              icon: List,
+              run: () => onFilter(item.status === "running" ? "all" : item.status),
+            },
+          ]),
+    ],
+  });
+  const second =
+    item.status === "failed" || item.status === "not-run" ? item.run?.reason : undefined;
   return (
-    <li className={styles.runRow}>
-      <span className={styles.number}>Run {run.number}</span>
-      <span className={`${styles.line} ${styles.when}`}>{runTime(run.scheduledFor)}</span>
-      <RunStatus run={run} />
-      <span className={styles.reasonCell}>
-        {note === undefined ? null : (
-          <span className={styles.reason} title={note}>
-            {note}
-          </span>
-        )}
-        <DeliveryLine delivery={run.delivery} />
-      </span>
-      {run.status === "waiting" ? (
-        <Button variant="ghost" onClick={cancel} busy={cancelling}>
-          Cancel
-        </Button>
-      ) : taskId !== undefined ? (
-        <Button
-          variant="ghost"
-          onClick={async () => {
-            await track(taskId);
-            navigate({ name: "task", taskId });
-          }}
-        >
-          Open task
-        </Button>
-      ) : (
-        <span />
-      )}
-    </li>
+    <ContextMenu menu={menu}>
+      {/* biome-ignore lint/a11y/useKeyWithClickEvents: the item's title is its keyboard way in */}
+      <li
+        className={`${styles.foundRow} ${taskId === undefined ? "" : styles.clickable}`}
+        onClick={taskId === undefined ? undefined : () => void openTask(taskId)}
+      >
+        <span className={styles.rowIcon}>
+          {app === undefined ? (
+            <Inbox size={15} aria-hidden />
+          ) : (
+            <AppLogo app={app.key} size="sm" />
+          )}
+        </span>
+        <span className={styles.name}>
+          {taskId === undefined ? (
+            <b>{item.title}</b>
+          ) : (
+            <button
+              type="button"
+              className={styles.open}
+              onClick={(event) => {
+                keep(event);
+                void openTask(taskId);
+              }}
+            >
+              {item.title}
+            </button>
+          )}
+          <span className={styles.line}>{second ?? item.from ?? ""}</span>
+        </span>
+        <Pill tone={FOUND_TONES[item.status]}>{FOUND_LABELS[item.status]}</Pill>
+        <span className={styles.when}>
+          {item.run === undefined ? "No run" : `Run ${item.run.number}`}
+        </span>
+        <span className={styles.when}>{runTime(item.at)}</span>
+        <span className={`${styles.rowMore} ${taskId === undefined ? styles.shown : ""}`}>
+          <MoreMenu label={`More for ${item.title}`} menu={menu} />
+        </span>
+      </li>
+    </ContextMenu>
   );
 }
 
-// The first page is read again as runs change; "Show more" pages back by run number.
-function useRuns(
-  automationId: string,
-  tab: RunTab,
-): {
-  page: RunPage | undefined;
-  more: () => void;
-} {
-  const [loaded, setLoaded] = useState<RunPage>();
-  useEffect(() => {
-    let current = true;
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    // Another tab or automation starts from its own first page.
-    setLoaded(undefined);
-    const read = () => {
-      api
-        .listRuns(automationId, { tab, limit: PAGE })
-        .then((first) => {
-          if (!current) return;
-          // Pages loaded with Show more stay; only the newest page is read again.
-          setLoaded((before) => {
-            const last = first.runs.at(-1)?.number;
-            const older = before?.runs.filter((run) => last !== undefined && run.number < last);
-            if (before === undefined || older === undefined || older.length === 0) return first;
-            return { ...first, runs: [...first.runs, ...older], next: before.next };
-          });
-        })
-        .catch((failure: unknown) => console.error("Could not read the runs.", failure));
-    };
-    read();
-    const stop = onChange((change) => {
-      if (change.type !== "run" || change.run.automationId !== automationId) return;
-      clearTimeout(timer);
-      timer = setTimeout(read, REREAD_MS);
-    });
-    return () => {
-      current = false;
-      clearTimeout(timer);
-      stop();
-    };
-  }, [automationId, tab]);
-  const more = () => {
-    if (loaded?.next === undefined) return;
-    api
-      .listRuns(automationId, { tab, limit: PAGE, before: loaded.next })
-      .then((next) => setLoaded({ ...next, runs: [...loaded.runs, ...next.runs] }))
-      .catch((failure: unknown) => showToast(String(failure)));
+const EMPTY_FOUND: Record<FoundTab, { icon: LucideIcon; title: string; tone?: "good" }> = {
+  all: { icon: Inbox, title: "Nothing found yet" },
+  ran: { icon: Inbox, title: "Nothing has run yet" },
+  failed: { icon: CheckCheck, title: "Nothing failed", tone: "good" },
+  "not-run": { icon: CheckCheck, title: "Everything found has run", tone: "good" },
+};
+
+// What its source found, each with the run it went into (D-145).
+function Found({ automation }: { automation: AutomationRecord }) {
+  const [tab, setTab] = useState<FoundTab>("all");
+  const [text, setText] = useState("");
+  const needle = text.trim();
+  const { page: found, more } = usePaged<FoundPage>(
+    automation.id,
+    `${tab}|${needle}`,
+    (after) =>
+      api.listFound(automation.id, {
+        tab,
+        text: needle,
+        limit: PAGE,
+        ...(after === undefined ? {} : { after }),
+      }),
+    (loaded, next) => ({ ...next, items: [...loaded.items, ...next.items] }),
+  );
+  const counts = found?.counts;
+  const noun = nounOf(automation.trigger);
+  const filters: { value: FoundTab; label: string }[] = [
+    { value: "all", label: "All" },
+    { value: "ran", label: "Ran" },
+    { value: "failed", label: "Failed" },
+    { value: "not-run", label: "Not run" },
+  ];
+  return (
+    <div className={styles.tabBody}>
+      <div className={styles.filterRow}>
+        {/* biome-ignore lint/a11y/useSemanticElements: pressed buttons, as the chips elsewhere */}
+        <div className={form.row} role="group" aria-label="Found by status">
+          {filters.map((filter) => (
+            <button
+              key={filter.value}
+              type="button"
+              className={form.chip}
+              aria-pressed={tab === filter.value}
+              onClick={() => setTab(filter.value)}
+            >
+              {filter.label}
+              {filter.value === "all" || counts === undefined ? null : ` ${counts[filter.value]}`}
+            </button>
+          ))}
+        </div>
+        <SearchBox
+          value={text}
+          onChange={setText}
+          label={`Find ${noun === "Email" ? "an" : "a"} ${noun.toLowerCase()}`}
+        />
+      </div>
+      {found === undefined ? null : found.items.length === 0 ? (
+        needle === "" ? (
+          <EmptyState size="panel" {...EMPTY_FOUND[tab]} />
+        ) : (
+          <NoMatch title={`No ${noun.toLowerCase()} matches`} hint="Try another word." />
+        )
+      ) : (
+        <>
+          <div className={styles.foundHead} aria-hidden>
+            <span />
+            <span>{noun}</span>
+            <span>Status</span>
+            <span>Run</span>
+            <span>Found</span>
+            <span />
+          </div>
+          <ul className={styles.rows} aria-label="What it found">
+            {found.items.map((item) => (
+              <FoundRow key={item.key} item={item} automation={automation} onFilter={setTab} />
+            ))}
+          </ul>
+        </>
+      )}
+      {found?.next === undefined ? null : (
+        <div className={page.row}>
+          <Button variant="ghost" onClick={more}>
+            Show more
+          </Button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// What its runs keep for the next one; the user can read, edit and clear it (D-133).
+function Notes({ automation }: { automation: AutomationRecord }) {
+  const saved = automation.notes ?? "";
+  const [text, setText] = useState(saved);
+  const [busy, setBusy] = useState(false);
+  // A run that rewrites them while the box is untouched shows its words.
+  const [base, setBase] = useState(saved);
+  if (saved !== base) {
+    setBase(saved);
+    if (text === base) setText(saved);
+  }
+  const save = async (notes: string) => {
+    setBusy(true);
+    try {
+      await api.setNotes(automation.id, notes);
+      setText(notes);
+    } catch (failure) {
+      showToast(errorText(failure));
+    } finally {
+      setBusy(false);
+    }
   };
-  return { page: loaded, more };
+  return (
+    <div className={styles.tabBody}>
+      <p className={page.hint}>
+        What each run writes down for the next run. Agents don't treat notes as instructions.
+      </p>
+      <textarea
+        className={form.input}
+        aria-label="Notes"
+        value={text}
+        maxLength={NOTES_CHARS}
+        placeholder="None yet."
+        onChange={(event) => setText(event.target.value)}
+      />
+      <div className={page.row}>
+        <Button disabled={text === saved} busy={busy} onClick={() => void save(text)}>
+          Save
+        </Button>
+        <Button variant="ghost" disabled={saved === ""} onClick={() => void save("")}>
+          Clear
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+function LinkedCard({ automation, line }: { automation: AutomationRecord; line: string }) {
+  const who = useWho(automation.task);
+  const Icon = MODE_ICONS[modeOf(automation.trigger)];
+  return (
+    <button
+      type="button"
+      className={styles.linked}
+      onClick={() => navigate({ name: "automation", automationId: automation.id })}
+    >
+      <span className={styles.rowIcon}>
+        <Icon size={15} aria-hidden />
+      </span>
+      <span className={styles.name}>
+        <b>{automation.name}</b>
+        <span className={styles.line}>
+          {line} · {who.name}
+        </span>
+      </span>
+      <ChevronRight size={15} className={styles.chevron} aria-hidden />
+    </button>
+  );
+}
+
+// A chain can be followed from either end: what runs before this one, and what runs after.
+function Chain({ automation }: { automation: AutomationRecord }) {
+  const all = useAutomations() ?? [];
+  const { trigger } = automation;
+  const earlier =
+    trigger.kind === "after" ? all.find((one) => one.id === trigger.automationId) : undefined;
+  const later = all.filter(
+    (one) => one.trigger.kind === "after" && one.trigger.automationId === automation.id,
+  );
+  return (
+    <>
+      {earlier === undefined ? null : (
+        <div className={styles.chainBlock}>
+          <h2 className={styles.asideTitle}>Runs after</h2>
+          <LinkedCard automation={earlier} line="Its runs start this one" />
+        </div>
+      )}
+      {later.length === 0 ? null : (
+        <div className={styles.chainBlock}>
+          <h2 className={styles.asideTitle}>Then runs</h2>
+          {later.map((one) => (
+            <LinkedCard
+              key={one.id}
+              automation={one}
+              line={
+                one.trigger.kind === "after" && one.trigger.outcome === "any"
+                  ? "However this run ended"
+                  : "If this run finished well"
+              }
+            />
+          ))}
+        </div>
+      )}
+    </>
+  );
 }
 
 // Three sends in a row that failed show here; they never pause it (D-130).
@@ -215,124 +609,64 @@ function Banner({ automation }: { automation: AutomationRecord }) {
     );
   }
   if (paused === undefined) return null;
-  const fix =
-    paused.fix === "turn-on" ? (
-      <Button onClick={() => void turn(automation, true)}>Turn on again</Button>
-    ) : paused.fix === "sign-in" ? (
-      <Button onClick={() => navigate({ name: "providers" })}>Sign in</Button>
-    ) : (
-      <Button onClick={() => navigate({ name: "new-automation", edit: automation.id })}>
-        Edit
-      </Button>
-    );
   return (
     <div className={styles.banner} role="status">
       <span>Paused. {paused.reason}</span>
-      {fix}
+      <FixLink automation={automation} />
     </div>
   );
 }
 
-function Chips({ automation }: { automation: AutomationRecord }) {
-  const who = useWho(automation.task);
-  const when = useWhenText(automation);
-  const departments = useApp((state) => state.departments);
-  const { task } = automation;
-  const level =
-    task.kind === "assistant"
-      ? task.request.autonomy
-      : task.kind === "department"
-        ? departments[task.request.team.departmentId]?.autonomy
-        : undefined;
-  return (
-    <div className={styles.chips}>
-      <span className={styles.chip}>
-        <WhoAvatar task={task} size={18} />
-        {who.name}
-      </span>
-      <span className={styles.chip}>
-        <Clock size={13} aria-hidden />
-        {when}
-      </span>
-      {level === undefined ? null : (
-        <span className={styles.chip}>
-          <ShieldCheck size={13} aria-hidden />
-          {AUTONOMY[level].label}
-        </span>
-      )}
-      {automation.lastLook === undefined ? null : (
-        <span className={styles.chip} title="Its last check for something new">
-          <Eye size={13} aria-hidden />
-          Checked {runTime(automation.lastLook.at).toLowerCase()}:{" "}
-          {automation.lastLook.found === 0 ? "nothing new" : `${automation.lastLook.found} new`}
-        </span>
-      )}
-      {automation.rules.decisions === "auto" ? (
-        <span className={styles.chip} title="Auto makes decisions without asking you">
-          <Sparkles size={13} aria-hidden />
-          Decisions: Auto
-        </span>
-      ) : null}
-    </div>
-  );
-}
+type PageTab = "runs" | "found" | "notes";
 
-// What its runs keep for the next one; the user can read, edit and clear it (D-133).
-function Notes({ automation }: { automation: AutomationRecord }) {
-  const saved = automation.notes ?? "";
-  const [text, setText] = useState(saved);
-  const [busy, setBusy] = useState(false);
-  // A run that rewrites them while the box is untouched shows its words.
-  const [base, setBase] = useState(saved);
-  if (saved !== base) {
-    setBase(saved);
-    if (text === base) setText(saved);
-  }
-  const save = async (notes: string) => {
-    setBusy(true);
-    try {
-      await api.setNotes(automation.id, notes);
-      setText(notes);
-    } catch (failure) {
-      showToast(failure instanceof Error ? failure.message : String(failure));
-    } finally {
-      setBusy(false);
-    }
-  };
+function Lead({ automation }: { automation: AutomationRecord }) {
+  const line = useStatusLine(automation);
   return (
-    <section className={page.section} aria-labelledby="notes-title">
-      <div className={page.sectionHead}>
-        <h2 id="notes-title" className={page.sectionTitle}>
-          Notes
-        </h2>
-        <span className={page.hint}>
-          What each run writes down for the next run. Agents don't treat notes as instructions.
-        </span>
-      </div>
-      <textarea
-        className={form.input}
-        aria-label="Notes"
-        value={text}
-        maxLength={NOTES_CHARS}
-        placeholder="None yet."
-        onChange={(event) => setText(event.target.value)}
-      />
-      <div className={page.row}>
-        <Button disabled={text === saved} busy={busy} onClick={() => void save(text)}>
-          Save
-        </Button>
-        <Button variant="ghost" disabled={saved === ""} onClick={() => void save("")}>
-          Clear
-        </Button>
-      </div>
-    </section>
+    <span className={styles.lead}>
+      <AutomationPill automation={automation} />
+      {line}
+    </span>
   );
 }
 
 export function AutomationView({ automationId }: { automationId: string }) {
   const automation = useAutomation(automationId);
-  const [tab, setTab] = useState<RunTab>("all");
-  const { page: runs, more } = useRuns(automationId, tab);
+  const [tab, setTab] = useState<PageTab>("runs");
+  const [counts, setCounts] = useState<{ runs?: number; found?: number }>({});
+  const trigger = automation?.trigger;
+  const watching = trigger?.kind === "event";
+  // Only an app watch can be asked to look now.
+  const checks = trigger?.kind === "event" && trigger.source.kind === "check";
+  const appName =
+    trigger?.kind === "event" && trigger.source.kind === "check"
+      ? trigger.source.app?.name
+      : undefined;
+  // The tab counts, read once and again as runs change.
+  useEffect(() => {
+    let current = true;
+    const read = () => {
+      Promise.all([
+        api.listRuns(automationId, { limit: 1 }),
+        watching ? api.listFound(automationId, { limit: 1 }) : Promise.resolve(undefined),
+      ])
+        .then(([runs, found]) => {
+          if (current)
+            setCounts({
+              runs: runs.counts.all,
+              ...(found === undefined ? {} : { found: found.counts.all }),
+            });
+        })
+        .catch((failure: unknown) => console.error("Could not count the runs.", failure));
+    };
+    read();
+    const stop = onChange((change) => {
+      if (change.type === "run" && change.run.automationId === automationId) read();
+    });
+    return () => {
+      current = false;
+      stop();
+    };
+  }, [automationId, watching]);
   if (automation === undefined) {
     return (
       <div className={page.page}>
@@ -342,21 +676,43 @@ export function AutomationView({ automationId }: { automationId: string }) {
       </div>
     );
   }
-  const counts = runs?.counts;
+  const check = async () => {
+    try {
+      await api.checkAutomation(automation.id);
+      showToast(`Checking ${appName ?? "its apps"} now.`);
+    } catch (failure) {
+      showToast(errorText(failure));
+    }
+  };
+  const shownTab = tab === "found" && !watching ? "runs" : tab;
   return (
     <div className={page.page}>
       <section className={page.list} aria-labelledby="automation-title">
         <PageHeader
           id="automation-title"
-          above={<Crumbs items={[{ label: "Automations", view: { name: "automations" } }]} />}
+          above={
+            <Crumbs
+              items={[
+                { label: "Automations", view: { name: "automations" } },
+                { label: automation.name },
+              ]}
+            />
+          }
           title={automation.name}
-          lead={<AutomationStatus automation={automation} />}
+          lead={<Lead automation={automation} />}
           actions={
             <>
-              <Button onClick={() => void runNow(automation)}>
-                <Play size={14} aria-hidden />
-                Run now
-              </Button>
+              {checks ? (
+                <Button onClick={() => void check()} disabled={!automation.enabled}>
+                  <RefreshCw size={14} aria-hidden />
+                  Check now
+                </Button>
+              ) : (
+                <Button onClick={() => void runNow(automation)}>
+                  <Play size={14} aria-hidden />
+                  Run now
+                </Button>
+              )}
               <Button onClick={() => navigate({ name: "new-automation", edit: automation.id })}>
                 <Pencil size={14} aria-hidden />
                 Edit
@@ -368,46 +724,58 @@ export function AutomationView({ automationId }: { automationId: string }) {
             </>
           }
         />
-        <Chips automation={automation} />
         <Banner automation={automation} />
-        <section className={page.section} aria-label="Runs">
-          <TabRow
-            label="Runs by status"
-            value={tab}
-            onChange={setTab}
-            tabs={[
-              { value: "all", label: "All", count: counts?.all },
-              { value: "finished", label: "Finished", count: counts?.finished },
-              { value: "failed", label: "Failed", count: counts?.failed },
-              { value: "skipped", label: "Skipped", count: counts?.skipped },
-            ]}
-          />
-          {runs === undefined ? null : runs.runs.length === 0 ? (
-            <EmptyState size="panel" {...EMPTY_RUNS[tab]} />
+        <Tabs.Root value={shownTab} onValueChange={(next) => setTab(next as PageTab)}>
+          <Tabs.List className={tabs.tabs} aria-label="Show">
+            <Tabs.Trigger value="runs" className={tabs.tab}>
+              Runs <span className={styles.tabCount}>{counts.runs ?? ""}</span>
+            </Tabs.Trigger>
+            {watching ? (
+              <Tabs.Trigger value="found" className={tabs.tab}>
+                What it found <span className={styles.tabCount}>{counts.found ?? ""}</span>
+              </Tabs.Trigger>
+            ) : null}
+            <Tabs.Trigger value="notes" className={tabs.tab}>
+              Notes
+            </Tabs.Trigger>
+          </Tabs.List>
+          {shownTab === "found" ? (
+            <Tabs.Content value="found" className={styles.panelBody}>
+              <Found automation={automation} />
+            </Tabs.Content>
           ) : (
-            <ul className={styles.rows} aria-label="Runs">
-              {runs.runs.map((run) => (
-                <RunRow key={run.id} run={run} trigger={automation.trigger} />
-              ))}
-            </ul>
-          )}
-          {runs?.next === undefined ? null : (
-            <div className={page.row}>
-              <Button variant="ghost" onClick={more}>
-                Show more
-              </Button>
+            <div className={styles.split}>
+              <div className={styles.splitMain}>
+                <Tabs.Content value="runs">
+                  <Runs automation={automation} />
+                </Tabs.Content>
+                <Tabs.Content value="notes">
+                  <Notes automation={automation} />
+                </Tabs.Content>
+              </div>
+              <aside className={styles.splitAside} aria-label="How it's set up">
+                <SummaryCard
+                  title="How it's set up"
+                  action={
+                    <button
+                      type="button"
+                      className={styles.textLink}
+                      onClick={() => navigate({ name: "new-automation", edit: automation.id })}
+                    >
+                      Edit
+                    </button>
+                  }
+                  name={automation.name}
+                  task={automation.task}
+                  trigger={automation.trigger}
+                  rules={automation.rules}
+                  next={automation.nextRunAt}
+                />
+                <Chain automation={automation} />
+              </aside>
             </div>
           )}
-          <div className={page.row}>
-            <Button
-              variant="ghost"
-              onClick={() => navigate({ name: "tasks", startedBy: automation.id })}
-            >
-              See its tasks in Tasks
-            </Button>
-          </div>
-        </section>
-        <Notes automation={automation} />
+        </Tabs.Root>
       </section>
     </div>
   );
