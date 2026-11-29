@@ -7,6 +7,7 @@ import { useWorkingNow, useWorkspaces, useWorkspaceUsage } from "../../store/wor
 import { liveStateOf } from "../../trace/progress.ts";
 import { Avatar } from "../../ui/Avatar.tsx";
 import { Button } from "../../ui/Button.tsx";
+import { Count } from "../../ui/Count.tsx";
 import { Crumbs } from "../../ui/Crumbs.tsx";
 import form from "../../ui/Form.module.css";
 import { ago, taskName } from "../../ui/format.ts";
@@ -40,7 +41,7 @@ function Block({
       <div className={styles.blockHead}>
         <h2 className={styles.blockTitle}>
           {title}
-          <span className={styles.blockCount}>{count}</span>
+          <Count value={count} />
         </h2>
         {action}
       </div>

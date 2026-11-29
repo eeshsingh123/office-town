@@ -26,6 +26,7 @@ import { navigate, useApp } from "../../store/app-store.ts";
 import { Avatar } from "../../ui/Avatar.tsx";
 import appIcon from "../../ui/app-icon.svg";
 import { Button } from "../../ui/Button.tsx";
+import { Count } from "../../ui/Count.tsx";
 import { Kbd } from "../../ui/Kbd.tsx";
 import { type PaneSize, usePaneWidth } from "../../ui/pane.ts";
 import { ResizeHandle } from "../../ui/ResizeHandle.tsx";
@@ -116,7 +117,7 @@ function WaitingCount() {
   const label = count === 1 ? "1 request" : `${count} requests`;
   return (
     <span className={styles.count} title={label}>
-      {count}
+      <Count value={count} tone="urgent" />
       <span className="visually-hidden"> {count === 1 ? "request" : "requests"}</span>
     </span>
   );

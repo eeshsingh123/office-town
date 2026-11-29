@@ -29,6 +29,7 @@ import { useAutomation, useAutomations } from "../../store/automations.ts";
 import { onChange, track } from "../../store/live.ts";
 import { ContextMenu, type MenuContent, MoreMenu } from "../../ui/ActionMenu.tsx";
 import { Button } from "../../ui/Button.tsx";
+import { Count } from "../../ui/Count.tsx";
 import { Crumbs } from "../../ui/Crumbs.tsx";
 import { EmptyState, NoMatch } from "../../ui/EmptyState.tsx";
 import form from "../../ui/Form.module.css";
@@ -41,7 +42,7 @@ import { showToast } from "../../ui/Toast.tsx";
 import { AppLogo } from "../connectors/AppLogo.tsx";
 import { DeliveryLine } from "../updates/Delivery.tsx";
 import styles from "./Automations.module.css";
-import { FixLink } from "./AutomationsView.tsx";
+import { FixLink, SEARCH_PAST } from "./AutomationsView.tsx";
 import { lookForOf } from "./look-for.ts";
 import { automationMenu, runNow, useWho } from "./parts.tsx";
 import { SummaryCard } from "./SummaryCard.tsx";
@@ -101,6 +102,39 @@ function usePaged<T extends { next?: number | undefined }>(
       .catch((failure: unknown) => showToast(errorText(failure)));
   };
   return { page: loaded, more };
+}
+
+// The statuses a list splits into, each with its count beside its name.
+function StatusChips<T extends string>({
+  label,
+  filters,
+  value,
+  onChange,
+  counts,
+}: {
+  label: string;
+  filters: readonly { value: T; label: string }[];
+  value: T;
+  onChange: (value: T) => void;
+  counts: Partial<Record<T, number>> | undefined;
+}) {
+  return (
+    // biome-ignore lint/a11y/useSemanticElements: pressed buttons, as the chips elsewhere
+    <div className={form.row} role="group" aria-label={label}>
+      {filters.map((filter) => (
+        <button
+          key={filter.value}
+          type="button"
+          className={`${form.chip} ${styles.statusChip}`}
+          aria-pressed={value === filter.value}
+          onClick={() => onChange(filter.value)}
+        >
+          {filter.label}
+          <Count value={counts?.[filter.value]} />
+        </button>
+      ))}
+    </div>
+  );
 }
 
 const EMPTY_RUNS: Record<
@@ -224,21 +258,13 @@ function Runs({ automation }: { automation: AutomationRecord }) {
   return (
     <div className={styles.tabBody}>
       <div className={styles.filterRow}>
-        {/* biome-ignore lint/a11y/useSemanticElements: pressed buttons, as the chips elsewhere */}
-        <div className={form.row} role="group" aria-label="Runs by status">
-          {filters.map((filter) => (
-            <button
-              key={filter.value}
-              type="button"
-              className={form.chip}
-              aria-pressed={tab === filter.value}
-              onClick={() => setTab(filter.value)}
-            >
-              {filter.label}
-              {filter.value === "all" || counts === undefined ? null : ` ${counts[filter.value]}`}
-            </button>
-          ))}
-        </div>
+        <StatusChips
+          label="Runs by status"
+          filters={filters}
+          value={tab}
+          onChange={setTab}
+          counts={counts}
+        />
         <button
           type="button"
           className={styles.textLink}
@@ -436,26 +462,20 @@ function Found({ automation }: { automation: AutomationRecord }) {
   return (
     <div className={styles.tabBody}>
       <div className={styles.filterRow}>
-        {/* biome-ignore lint/a11y/useSemanticElements: pressed buttons, as the chips elsewhere */}
-        <div className={form.row} role="group" aria-label="Found by status">
-          {filters.map((filter) => (
-            <button
-              key={filter.value}
-              type="button"
-              className={form.chip}
-              aria-pressed={tab === filter.value}
-              onClick={() => setTab(filter.value)}
-            >
-              {filter.label}
-              {filter.value === "all" || counts === undefined ? null : ` ${counts[filter.value]}`}
-            </button>
-          ))}
-        </div>
-        <SearchBox
-          value={text}
-          onChange={setText}
-          label={`Find ${/^[aeiou]/i.test(noun) ? "an" : "a"} ${noun.toLowerCase()}`}
+        <StatusChips
+          label="Found by status"
+          filters={filters}
+          value={tab}
+          onChange={setTab}
+          counts={counts}
         />
+        {(counts?.all ?? 0) > SEARCH_PAST || needle !== "" ? (
+          <SearchBox
+            value={text}
+            onChange={setText}
+            label={`Find ${/^[aeiou]/i.test(noun) ? "an" : "a"} ${noun.toLowerCase()}`}
+          />
+        ) : null}
       </div>
       {found === undefined ? null : found.items.length === 0 ? (
         needle === "" ? (
@@ -743,11 +763,11 @@ export function AutomationView({ automationId }: { automationId: string }) {
         <Tabs.Root value={shownTab} onValueChange={(next) => setTab(next as PageTab)}>
           <Tabs.List className={tabs.tabs} aria-label="Show">
             <Tabs.Trigger value="runs" className={tabs.tab}>
-              Runs <span className={styles.tabCount}>{counts.runs ?? ""}</span>
+              Runs <Count value={counts.runs} />
             </Tabs.Trigger>
             {watching ? (
               <Tabs.Trigger value="found" className={tabs.tab}>
-                What it found <span className={styles.tabCount}>{counts.found ?? ""}</span>
+                What it found <Count value={counts.found} />
               </Tabs.Trigger>
             ) : null}
             <Tabs.Trigger value="notes" className={tabs.tab}>

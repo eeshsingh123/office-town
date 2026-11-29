@@ -234,10 +234,11 @@
   gap: 10px;
 }
 
-.tabCount {
-  color: var(--text-3);
-  font-size: var(--size-small);
-  font-variant-numeric: tabular-nums;
+/* A status chip with its count pill beside the name. */
+.statusChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
 }
 
 .split {

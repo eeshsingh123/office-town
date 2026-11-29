@@ -701,12 +701,6 @@
   font-weight: 600;
 }
 
-.blockCount {
-  color: var(--text-3);
-  font-size: var(--size-meta);
-  font-weight: 500;
-}
-
 .blockLink {
   padding: 0;
   border: 0;

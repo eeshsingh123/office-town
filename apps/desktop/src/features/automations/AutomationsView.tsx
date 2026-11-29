@@ -24,7 +24,7 @@ import { stateOf } from "./words.ts";
 type Tab = "all" | "needs" | "paused" | "off";
 
 // Search and filters only once the list is long (owner's layout feedback).
-const SEARCH_PAST = 8;
+export const SEARCH_PAST = 8;
 
 // An empty tab with no search is not a failed search: say plainly what is not there.
 const EMPTY_TAB: Record<Tab, { icon: LucideIcon; title: string; tone?: "good" }> = {
