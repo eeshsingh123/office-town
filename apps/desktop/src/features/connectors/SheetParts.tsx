@@ -6,7 +6,7 @@ import type {
 } from "@office-town/contract";
 import { X } from "lucide-react";
 import { Dialog } from "radix-ui";
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 import { Button } from "../../ui/Button.tsx";
 import { OptionRows } from "../../ui/Choice.tsx";
 import page from "../../ui/Page.module.css";
@@ -24,12 +24,22 @@ interface ConnectorSheetProps {
   onClose: () => void;
 }
 
+// How long the sheet takes to slide out; matches .sheet's closing animation.
+const CLOSE_MS = 180;
+
+const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+// Slides in from the right. Closing (the X, Escape, a click outside, or a SheetClose button) slides
+// it out first, then tells the owner, which unmounts it.
 export function ConnectorSheet({ logo, title, by, children, foot, onClose }: ConnectorSheetProps) {
+  const [open, setOpen] = useState(true);
   return (
     <Dialog.Root
-      open
-      onOpenChange={(open) => {
-        if (!open) onClose();
+      open={open}
+      onOpenChange={(next) => {
+        if (next || !open) return;
+        setOpen(false);
+        window.setTimeout(onClose, reducedMotion() ? 0 : CLOSE_MS);
       }}
     >
       <Dialog.Portal>
@@ -53,6 +63,11 @@ export function ConnectorSheet({ logo, title, by, children, foot, onClose }: Con
       </Dialog.Portal>
     </Dialog.Root>
   );
+}
+
+// Wraps a foot button that only closes the sheet, so it slides out the same way the X does.
+export function SheetClose({ children }: { children: ReactNode }) {
+  return <Dialog.Close asChild>{children}</Dialog.Close>;
 }
 
 export function Field({ label, children }: { label: string; children: ReactNode }) {

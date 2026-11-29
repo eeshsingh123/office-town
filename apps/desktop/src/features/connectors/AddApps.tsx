@@ -15,6 +15,7 @@ import { navigate, useApp } from "../../store/app-store.ts";
 import { Button } from "../../ui/Button.tsx";
 import { OptionRows } from "../../ui/Choice.tsx";
 import page from "../../ui/Page.module.css";
+import { Pill } from "../../ui/Pill.tsx";
 import { SearchBox } from "../../ui/SearchBox.tsx";
 import { showToast } from "../../ui/Toast.tsx";
 import { EVERYONE, givenToSomeone } from "../library/library.ts";
@@ -27,7 +28,14 @@ import styles from "./Connectors.module.css";
 import { type AppGroup, CATEGORIES, isOffer, popularity, setUpThrough } from "./connectors.ts";
 import { ProviderTags } from "./ProviderTags.tsx";
 import { RenewAction } from "./RenewAction.tsx";
-import { ConnectorSheet, Field, KeyFields, PermissionField, WhoField } from "./SheetParts.tsx";
+import {
+  ConnectorSheet,
+  Field,
+  KeyFields,
+  PermissionField,
+  SheetClose,
+  WhoField,
+} from "./SheetParts.tsx";
 
 interface AddAppsProps {
   keysAt: ConnectorCatalog["keys"];
@@ -254,34 +262,28 @@ function AppTile(props: {
   description: string | undefined;
   line?: string;
   added?: boolean;
-  action?: ReactNode;
-  onPick?: () => void;
+  onPick: () => void;
 }) {
-  const body = (
-    <>
-      {props.logo}
-      <span className={styles.tileText}>
-        <span className={styles.tileName}>
-          <span className={styles.connName}>{props.name}</span>
-          {props.added === true ? <span className={styles.when}>Added</span> : null}
-        </span>
-        <span className={styles.twoLines}>{props.description}</span>
-        {props.line === undefined ? null : <span className={styles.sub}>{props.line}</span>}
-        {props.action === undefined ? null : (
-          <span className={styles.tileAction}>{props.action}</span>
-        )}
-      </span>
-    </>
-  );
   return (
     <li>
-      {props.onPick === undefined ? (
-        <div className={`${styles.appTile} ${styles.staticTile}`}>{body}</div>
-      ) : (
-        <button type="button" className={styles.appTile} onClick={props.onPick}>
-          {body}
-        </button>
-      )}
+      <button type="button" className={styles.appTile} onClick={props.onPick}>
+        {props.logo}
+        <span className={styles.tileText}>
+          <span className={styles.tileName}>
+            <span className={styles.connName}>{props.name}</span>
+            {props.added === true ? (
+              <Pill tone="ok">
+                <Check size={12} aria-hidden />
+                Added
+              </Pill>
+            ) : null}
+          </span>
+          {props.description === undefined ? null : (
+            <span className={styles.twoLines}>{props.description}</span>
+          )}
+          {props.line === undefined ? null : <span className={styles.sub}>{props.line}</span>}
+        </span>
+      </button>
     </li>
   );
 }
@@ -313,6 +315,7 @@ export function AddApps({
   const [tested, setTested] = useState<ConnectorAction[]>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
+  const [offer, setOffer] = useState<AppGroup>();
 
   const setup = entry !== undefined ? entry.setup : advanced ? setupOf(own) : undefined;
   const shared = setup !== undefined && (setup.kind === "remote" || setup.kind === "local");
@@ -361,6 +364,13 @@ export function AddApps({
 
   const nameOf = (harness: string) =>
     harnesses.find((known) => known.harness === harness)?.name ?? harness;
+  // A provider app not set up yet, such as claude.ai's Gmail: signed in through that provider.
+  const providerName = (group: AppGroup) => {
+    const kind = group.routes[0]?.setup.kind;
+    const provider = kind === undefined ? undefined : providerOf(kind);
+    return provider === undefined ? "the provider" : nameOf(provider);
+  };
+  const offerRoute = offer?.routes[0];
   const words = query.trim().toLowerCase();
   const inCategory = (listed: CatalogEntry | undefined) =>
     category === "" || listed?.category === category;
@@ -391,31 +401,20 @@ export function AddApps({
   );
   // One grid: the apps already added first, so what is set up is seen first, then the best-known.
   const tiles: { slug: string; added: boolean; tile: ReactNode }[] = [
-    ...offered.flatMap((group) => {
-      const [route] = group.routes;
-      if (route === undefined) return [];
-      const provider = providerOf(route.setup.kind);
-      return [
-        {
-          slug: group.logo,
-          added: false,
-          tile: (
-            <AppTile
-              key={group.key}
-              logo={<AppLogo app={group.logo} />}
-              name={group.name}
-              description={group.entry?.description}
-              action={
-                <RenewAction
-                  route={route}
-                  label={`Set up in ${provider === undefined ? "the provider" : nameOf(provider)}`}
-                />
-              }
-            />
-          ),
-        },
-      ];
-    }),
+    ...offered.map((group) => ({
+      slug: group.logo,
+      added: false,
+      tile: (
+        <AppTile
+          key={group.key}
+          logo={<AppLogo app={group.logo} />}
+          name={group.name}
+          description={group.entry?.description}
+          line={`Sign in through ${providerName(group)}`}
+          onPick={() => setOffer(group)}
+        />
+      ),
+    })),
     ...found.map((candidate) => {
       const [first] = added.get(candidate.setup.slug)?.routes ?? [];
       return {
@@ -546,9 +545,9 @@ export function AddApps({
           foot={
             shared ? (
               <>
-                <Button variant="ghost" onClick={back}>
-                  Cancel
-                </Button>
+                <SheetClose>
+                  <Button variant="ghost">Cancel</Button>
+                </SheetClose>
                 {tested === undefined ? (
                   <Button
                     variant="primary"
@@ -568,9 +567,9 @@ export function AddApps({
                 )}
               </>
             ) : (
-              <Button variant="ghost" onClick={back}>
-                Close
-              </Button>
+              <SheetClose>
+                <Button variant="ghost">Close</Button>
+              </SheetClose>
             )
           }
         >
@@ -610,6 +609,31 @@ export function AddApps({
               {error}
             </p>
           )}
+        </ConnectorSheet>
+      )}
+      {offer === undefined || offerRoute === undefined ? null : (
+        <ConnectorSheet
+          logo={<AppLogo app={offer.logo} />}
+          title={`Add ${offer.name}`}
+          onClose={() => setOffer(undefined)}
+          foot={
+            <SheetClose>
+              <Button variant="ghost">Close</Button>
+            </SheetClose>
+          }
+        >
+          {offer.entry === undefined ? null : (
+            <p className={styles.note}>{offer.entry.description}</p>
+          )}
+          <Field label="Sign in through">
+            <div className={styles.ways}>
+              <RenewAction
+                route={offerRoute}
+                label={`Set up in ${providerName(offer)}`}
+                onDone={() => setOffer(undefined)}
+              />
+            </div>
+          </Field>
         </ConnectorSheet>
       )}
     </section>

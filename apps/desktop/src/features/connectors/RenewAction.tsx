@@ -11,10 +11,13 @@ export function RenewAction({
   route,
   label,
   primary = false,
+  onDone,
 }: {
   route: ConnectorRecord;
   label: string;
   primary?: boolean;
+  // Once the provider's page is open, such as to close the side sheet it was in.
+  onDone?: () => void;
 }) {
   const harnesses = useApp((state) => state.harnesses);
   if (renewsHere(route)) {
@@ -23,7 +26,7 @@ export function RenewAction({
         variant={primary ? "primary" : "secondary"}
         className={styles.raised}
         onClick={() =>
-          signIn(route.id).catch((failure: unknown) =>
+          signIn(route.id).then(onDone, (failure: unknown) =>
             showToast(failure instanceof Error ? failure.message : String(failure)),
           )
         }

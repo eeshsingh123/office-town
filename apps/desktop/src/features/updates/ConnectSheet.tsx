@@ -12,7 +12,7 @@ import { useApp } from "../../store/app-store.ts";
 import { Button } from "../../ui/Button.tsx";
 import page from "../../ui/Page.module.css";
 import connectors from "../connectors/Connectors.module.css";
-import { ConnectorSheet } from "../connectors/SheetParts.tsx";
+import { ConnectorSheet, SheetClose } from "../connectors/SheetParts.tsx";
 import { GUIDES } from "./guides/all.ts";
 import type { PasteField, ServiceGuide } from "./guides/guide.ts";
 import { ServiceLogo } from "./PlaceTag.tsx";
@@ -69,9 +69,9 @@ function ChooseService({ onPick }: { onPick: (kind: DestinationKind) => void }) 
       title="Connect apps"
       onClose={closeConnect}
       foot={
-        <Button variant="ghost" onClick={closeConnect}>
-          Close
-        </Button>
+        <SheetClose>
+          <Button variant="ghost">Close</Button>
+        </SheetClose>
       }
     >
       <div className={styles.services}>
@@ -228,14 +228,14 @@ function ConnectService({ guide, editing, onBack, onConnected }: ConnectServiceP
       onClose={closeConnect}
       foot={
         done ? (
-          <Button variant="primary" onClick={closeConnect}>
-            Done
-          </Button>
+          <SheetClose>
+            <Button variant="primary">Done</Button>
+          </SheetClose>
         ) : (
           <>
-            <Button variant="ghost" onClick={closeConnect}>
-              {linking ? "Later" : "Cancel"}
-            </Button>
+            <SheetClose>
+              <Button variant="ghost">{linking ? "Later" : "Cancel"}</Button>
+            </SheetClose>
             {linking && code !== undefined ? null : (
               <Button
                 variant="primary"

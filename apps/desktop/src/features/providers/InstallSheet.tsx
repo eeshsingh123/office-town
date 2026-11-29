@@ -5,7 +5,7 @@ import { ApiRequestError, api } from "../../api/client.ts";
 import { useApp } from "../../store/app-store.ts";
 import { Button } from "../../ui/Button.tsx";
 import { terminalName } from "../../ui/system.ts";
-import { ConnectorSheet } from "../connectors/SheetParts.tsx";
+import { ConnectorSheet, SheetClose } from "../connectors/SheetParts.tsx";
 import { ProviderLogo } from "./ProviderLogo.tsx";
 import styles from "./Providers.module.css";
 import { checkHarness, isReady, useHarnessStatuses } from "./providers.ts";
@@ -109,26 +109,32 @@ export function InstallSheet({ harness, onSignIn, onClose }: InstallSheetProps) 
 
   const foot =
     at === 2 ? (
-      <Button variant="primary" onClick={onClose}>
-        Done
-      </Button>
+      <SheetClose>
+        <Button variant="primary">Done</Button>
+      </SheetClose>
     ) : at === 1 ? (
       <>
-        <Button onClick={onClose}>Cancel</Button>
+        <SheetClose>
+          <Button>Cancel</Button>
+        </SheetClose>
         <Button variant="primary" onClick={onSignIn}>
           Sign in
         </Button>
       </>
     ) : runsInstaller ? (
       <>
-        <Button onClick={onClose}>Cancel</Button>
+        <SheetClose>
+          <Button>Cancel</Button>
+        </SheetClose>
         <Button variant="primary" disabled={install?.state === "running"} onClick={start}>
           {install?.state === "running" ? "Installing" : "Install"}
         </Button>
       </>
     ) : (
       <>
-        <Button onClick={onClose}>Cancel</Button>
+        <SheetClose>
+          <Button>Cancel</Button>
+        </SheetClose>
         <Button variant="primary" disabled={checking} onClick={checkAgain}>
           {checking ? "Checking" : "Check again"}
         </Button>
