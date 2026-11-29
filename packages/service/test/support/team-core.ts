@@ -142,14 +142,15 @@ export async function startCore(
   const checks = new Checks(team);
   const milestones = new MilestoneEdits(team);
   const scheduler = new Scheduler(team);
-  const { runner, queue } = startAutomations(
-    team,
-    notifier,
-    stoppedLeads,
-    () => undefined,
-    randomUUID(),
-    { shared: { lastChange: () => undefined }, keysOf: () => ({}) },
-  );
+  const {
+    runner,
+    queue,
+    checks: agentChecks,
+    suggestions,
+  } = startAutomations(team, notifier, stoppedLeads, () => undefined, randomUUID(), {
+    shared: { lastChange: () => undefined },
+    keysOf: () => ({}),
+  });
   const stoppedTasks = new StoppedTasks(team, queue);
   stoppedTasks.announce(notifier);
   const telegram = new TelegramLink(store, outbox, bases.telegram);
@@ -174,7 +175,8 @@ export async function startCore(
     changeLibrary(team),
     connectors.asks.tool(),
     showResult(team),
-    proposeSchedule(team, runner),
+    proposeSchedule(team, runner, suggestions),
+    agentChecks.tool(),
     reportNothingNew(store),
     keepNotes(store),
   ]);
@@ -186,7 +188,14 @@ export async function startCore(
     checks,
     milestones,
     outputs: { preview, files: new TaskFiles(store), ownPorts: new Set([preview.port]) },
-    unattended: { stoppedLeads, stoppedTasks, runner, delivery: { outbox, telegram } },
+    unattended: {
+      stoppedLeads,
+      stoppedTasks,
+      runner,
+      checks: agentChecks,
+      suggestions,
+      delivery: { outbox, telegram },
+    },
     token: TOKEN,
     port: 0,
   });

@@ -132,7 +132,7 @@ export function apiRoutes(
     ...accountRoutes(team, prices),
     ...installRoutes(),
     ...unattendedRoutes(store, unattended),
-    ...automationRoutes(team, unattended.runner),
+    ...automationRoutes(team, unattended),
     ...destinationRoutes(store, unattended.delivery),
     {
       method: "POST",

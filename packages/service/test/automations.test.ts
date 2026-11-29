@@ -205,6 +205,52 @@ describe("the runner", () => {
     core.runner.fireEvents(id);
     expect(core.store.automations.runs(id, {}).runs).toHaveLength(1);
     expect(core.store.automationEvents.pending(id)).toMatchObject({ count: 1 });
+    // Every run is given the date and the last result, with no fill-in asking (D-143).
+    expect(prompt).toMatchObject({ text: expect.stringContaining("Today is ") });
+    expect(prompt).toMatchObject({ text: expect.stringContaining("<<<last result") });
+
+    // Retry: a thing in a run still open never runs twice; once that run failed, it runs again
+    // on its own, with its text still kept (D-145).
+    expect(core.runner.runFound(id, ["a.txt"])).toBe(`It is already in run ${first?.number}.`);
+    core.store.automations.updateRun(first?.id ?? "", {
+      status: "failed",
+      endedAt: new Date().toISOString(),
+    });
+    const retry = core.runner.runFound(id, ["a.txt"]);
+    expect(retry).toMatchObject({ by: "now", events: 1 });
+    expect(core.runner.runFound(id, ["a.txt"])).toMatch(/already in run/);
+
+    // Check now's finds are kept as seen, so they start nothing; Run on these now runs them.
+    const watch = {
+      task: automation.task,
+      trigger: {
+        kind: "event",
+        source: { kind: "check", app: { key: "gmail", name: "Gmail" }, look: "New invoices" },
+      },
+      rules: {},
+    };
+    const found = {
+      key: "m1",
+      title: "Invoice 12",
+      text: "An invoice",
+      at: new Date().toISOString(),
+    };
+    const seen = { at: new Date().toISOString(), items: [found] };
+    const kept = await core.call("POST", "/automations", { ...watch, name: "Invoices", seen });
+    expect(kept.status).toBe(201);
+    expect(core.store.automationEvents.pending(kept.json.id)).toBeUndefined();
+    expect(core.store.automationEvents.found(kept.json.id, {}).items).toMatchObject([
+      { key: "m1", title: "Invoice 12", status: "not-run" },
+    ]);
+    const ran = await core.call("POST", "/automations", {
+      ...watch,
+      name: "Invoices now",
+      seen,
+      runSeen: true,
+    });
+    expect(core.store.automations.runs(ran.json.id, {}).runs).toMatchObject([
+      { by: "now", events: 1 },
+    ]);
   });
 
   it("sends results once to where they were asked for, a failure as a plain note, alerts in the core's words, keeps notes, stays quiet with nothing new, and keeps Telegram one way", async () => {

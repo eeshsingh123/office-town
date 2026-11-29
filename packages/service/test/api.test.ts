@@ -135,12 +135,14 @@ beforeEach(async () => {
       const stoppedLeads = new StoppedLeads(team);
       const outbox = new Outbox(store, memorySecrets());
       const notifier = new Notifier(store, registry, outbox);
-      const { runner, queue } = startAutomations(team, notifier, stoppedLeads, () => {}, "launch", {
+      const automations = startAutomations(team, notifier, stoppedLeads, () => {}, "launch", {
         shared: { lastChange: () => undefined },
         keysOf: () => ({}),
       });
       const delivery = { outbox, telegram: new TelegramLink(team.store, outbox) };
-      return { stoppedLeads, stoppedTasks: new StoppedTasks(team, queue), runner, delivery };
+      const { runner, queue, checks: agentChecks, suggestions } = automations;
+      const stoppedTasks = new StoppedTasks(team, queue);
+      return { stoppedLeads, stoppedTasks, runner, checks: agentChecks, suggestions, delivery };
     })(),
     token: TOKEN,
     port: 0,

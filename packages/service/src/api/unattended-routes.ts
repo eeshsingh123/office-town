@@ -4,6 +4,8 @@ import {
   resumeTasksRequestSchema,
 } from "@office-town/contract";
 import type { Runner } from "../automations/runner.ts";
+import type { AgentChecks } from "../automations/sources/check.ts";
+import type { AutomationSuggestions } from "../automations/suggestions.ts";
 import type { Delivery } from "../notify/destination-routes.ts";
 import type { Store } from "../store/store.ts";
 import type { StoppedLeads } from "../team/lead-stopped.ts";
@@ -16,6 +18,8 @@ export interface Unattended {
   stoppedLeads: StoppedLeads;
   stoppedTasks: StoppedTasks;
   runner: Runner;
+  checks: AgentChecks;
+  suggestions: AutomationSuggestions;
   delivery: Delivery;
 }
 

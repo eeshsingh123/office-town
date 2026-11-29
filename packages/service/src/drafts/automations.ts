@@ -2,9 +2,9 @@ import {
   type AutomationDraft,
   type AutomationDraftReply,
   type AutomationDraftRequest,
+  appKeyOf,
   CHECK_MINUTES,
   type EventSourceConfig,
-  FILL_INS,
   scheduleSchema,
 } from "@office-town/contract";
 import { z } from "zod";
@@ -35,6 +35,7 @@ const writtenSchema = z.object({
           }),
           z.object({
             kind: z.literal("check"),
+            app: z.string().trim().min(1).optional(),
             look: z.string().trim().min(1),
             every_minutes: z.number().int().min(CHECK_MINUTES.least).optional(),
           }),
@@ -49,9 +50,17 @@ const writtenSchema = z.object({
 
 const SCHEDULES = `{"repeat":"daily","time":"09:00"} | {"repeat":"weekdays","time":"09:00"} | {"repeat":"weekly","days":[1],"time":"09:00"} (0 is Sunday) | {"repeat":"monthly","day":1,"time":"09:00"} (day 1 to 28, or "last") | {"repeat":"hours","every":2,"from":"08:00","until":"18:00"} (every 1 to 12 hours) | {"repeat":"once","date":"2026-12-01","time":"14:00"}`;
 
-const EVENTS = `{"kind":"folder","path":"the folder's full path"} | {"kind":"feed","url":"https://example.com/feed.xml"} | {"kind":"github","repo":"owner/name","watch":"issues"} (or "pulls" or "both") | {"kind":"check","look":"new emails with an invoice attached","every_minutes":60} (at least ${CHECK_MINUTES.least})`;
+const EVENTS = `{"kind":"folder","path":"the folder's full path"} | {"kind":"feed","url":"https://example.com/feed.xml"} | {"kind":"github","repo":"owner/name","watch":"issues"} (or "pulls" or "both") | {"kind":"check","app":"Gmail","look":"new emails with an invoice attached","every_minutes":60} (at least ${CHECK_MINUTES.least})`;
 
 type WrittenEvent = NonNullable<NonNullable<z.infer<typeof writtenSchema>["automation"]>["event"]>;
+
+// The app a check looks in, by the name an app the user has goes by.
+function appOf(store: TeamContext["store"], name: string | undefined) {
+  if (name === undefined) return undefined;
+  const key = appKeyOf(name);
+  const app = store.listConnectors().find((connector) => appKeyOf(connector.setup.name) === key);
+  return app === undefined ? undefined : { key, name: app.setup.name };
+}
 
 // A GitHub watch needs the GitHub app; without one, the When step is left for the user.
 function eventTrigger({ store }: TeamContext, event: WrittenEvent) {
@@ -63,13 +72,16 @@ function eventTrigger({ store }: TeamContext, event: WrittenEvent) {
     case "feed":
       source = { kind: "feed", url: event.url };
       break;
-    case "check":
+    case "check": {
+      const app = appOf(store, event.app);
       source = {
         kind: "check",
+        ...(app === undefined ? {} : { app }),
         look: event.look,
         everyMinutes: event.every_minutes ?? CHECK_MINUTES.first,
       };
       break;
+    }
     case "github": {
       const app = store.listConnectors().find((connector) => connector.setup.slug === "github");
       if (app !== undefined) {
@@ -110,9 +122,9 @@ SCHEDULE is one of ${SCHEDULES}
 EVENT is one of ${EVENTS}
 
 - name: a short name for the automation, such as "Weekly sales report".
-- prompt: the task each run starts with, written to whoever does it, complete on its own. Write ${FILL_INS.date} where today's date belongs and ${FILL_INS.lastResult} where the last run's result belongs, only when the task needs them.
+- prompt: the task each run starts with, written to whoever does it, complete on its own. Each run is also given today's date, what started it and the last run's result, so never write placeholders for them.
 - who: one of the ids below. Pick the department whose work it is; "assistant" for a small task; "chief" only for work across departments.
-- schedule: when it runs, in the user's time zone (${request.timeZone}). The shortest repeat is every hour. Leave it out and set "after" to the name of another automation when it should run after that one; after_outcome "any" runs it however that one ended. Set "event" instead when something arriving should start it: a file landing in a folder, new posts in a feed, new GitHub issues or pull requests, or a "check" that looks through the agent's apps (such as email) every few minutes; write ${FILL_INS.event} in the prompt where what arrived belongs.
+- schedule: when it runs, in the user's time zone (${request.timeZone}). The shortest repeat is every hour. Leave it out and set "after" to the name of another automation when it should run after that one; after_outcome "any" runs it however that one ended. Set "event" instead when something arriving should start it: a file landing in a folder, new posts in a feed, new GitHub issues or pull requests, or a "check" that looks in one of the agent's apps (such as email) every few minutes; "app" is that app's name.
 - decisions: "auto" only when the user wants it to run without asking them anything; else leave it out.
 - review: true only when the user wants to look at each run's result before it counts as done. save_result: true when they want each result kept in the Library.
 ${ASKING}

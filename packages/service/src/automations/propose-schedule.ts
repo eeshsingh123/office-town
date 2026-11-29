@@ -11,9 +11,7 @@ import { putQuestion } from "../tools/ask-user.ts";
 import { type Caller, defineTool, ToolError } from "../tools/tools.ts";
 import { problemWith } from "./checks.ts";
 import type { Runner } from "./runner.ts";
-
-const CREATE = "Create it";
-const DECLINE = "Don't create it";
+import { type AutomationSuggestions, SUGGESTION_ANSWERS } from "./suggestions.ts";
 
 // The proposing team does the work: its department, the chief, or this assistant on its own
 // settings, at the level it has now.
@@ -46,8 +44,14 @@ function taskFor({ store }: TeamContext, caller: Caller, prompt: string): Automa
   };
 }
 
-// On `propose_change`'s pattern (D-78): an automation is never made without the user (D-118).
-export function proposeSchedule(context: TeamContext, runner: Runner) {
+// On `propose_change`'s pattern (D-78): an automation is never made without the user (D-118). The
+// question waits in Needs you and on the Automations page, where the user can change it before
+// saving (D-146).
+export function proposeSchedule(
+  context: TeamContext,
+  runner: Runner,
+  suggestions: AutomationSuggestions,
+) {
   const { store, registry } = context;
   return defineTool({
     name: "propose_schedule",
@@ -64,8 +68,14 @@ export function proposeSchedule(context: TeamContext, runner: Runner) {
         .string()
         .trim()
         .min(1)
-        .describe("The task each run starts with, complete on its own. {date} is today's date."),
-      why: z.string().trim().min(1).describe("Why it should run on its own, in a sentence."),
+        .describe(
+          "The task each run starts with, complete on its own. Each run is given the date and the last run's result.",
+        ),
+      why: z
+        .string()
+        .trim()
+        .min(1)
+        .describe("Why it should run on its own, in one sentence the user will read."),
     }),
     offeredTo: (caller) => store.getTask(caller.taskId)?.origin?.kind !== "automation",
     call({ name, schedule, prompt, why }, caller: Caller) {
@@ -78,25 +88,36 @@ export function proposeSchedule(context: TeamContext, runner: Runner) {
       });
       const problem = problemWith(store, undefined, fields.trigger);
       if (problem !== undefined) throw new ToolError(problem);
-      putQuestion(
+      const { create, decline, setUp } = SUGGESTION_ANSWERS;
+      const id = putQuestion(
         registry,
         caller.sessionId,
         {
           text: `New automation: ${name}\n\n${why}\n\nEach run: ${prompt}`,
           options: [
-            { label: CREATE, description: "It starts on its own from its next time." },
-            { label: DECLINE, description: "Nothing is created." },
+            { label: create, description: "It starts on its own from its next time." },
+            { label: decline, description: "Nothing is created." },
           ],
           multiSelect: false,
         },
         (selected) => {
-          if (selected.length !== 1 || selected[0] !== CREATE) {
-            return `The user did not create the automation "${name}"${selected[0] === DECLINE ? "" : `; they said: ${selected.join(", ")}`}.`;
+          suggestions.remove(id);
+          if (selected[0] === setUp) {
+            return `The user set up the automation "${name}" from your suggestion, with their own changes. It runs on its own; you need not do anything for it.`;
+          }
+          if (selected.length !== 1 || selected[0] !== create) {
+            return `The user did not create the automation "${name}"${selected[0] === decline ? "" : `; they said: ${selected.join(", ")}`}.`;
           }
           const created = store.automations.create(fields, []);
           runner.refreshNext(created.id);
           return `The user created the automation "${name}". It runs on its own from its next time; you need not do anything for it.`;
         },
+      );
+      suggestions.add(
+        id,
+        { sessionId: caller.sessionId, agentId: caller.agentId, taskId: caller.taskId },
+        fields,
+        why,
       );
       return "Your automation is with the user. Their answer will reach you as a message.";
     },
