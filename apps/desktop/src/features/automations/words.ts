@@ -78,6 +78,14 @@ export function scheduleText(schedule: Schedule): string {
 }
 
 // "every 15 minutes", "every hour", "every 2 hours", "every day".
+// "15 minutes", "an hour", "4 hours" or "a day": the time between two checks.
+export function gapText(minutes: number): string {
+  if (minutes < 60) return `${minutes} minutes`;
+  if (minutes === 60) return "an hour";
+  if (minutes === 24 * 60) return "a day";
+  return `${minutes / 60} hours`;
+}
+
 export function everyText(minutes: number): string {
   if (minutes < 60) return `every ${minutes} minutes`;
   if (minutes === 60) return "every hour";

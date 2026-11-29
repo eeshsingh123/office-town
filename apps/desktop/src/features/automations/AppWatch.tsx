@@ -56,12 +56,15 @@ function Found({
   appKey,
   appName,
   onRun,
+  canRun,
   running,
 }: {
   trial: CheckTrial;
   appKey: string | undefined;
   appName: string;
   onRun: () => void;
+  // Run on these now saves it first, so the form must be complete.
+  canRun: boolean;
   running: boolean;
 }) {
   const checked = `Checked ${runTime(trial.at).toLowerCase()} · ${trial.seconds} s`;
@@ -101,7 +104,14 @@ function Found({
           These are already in {appName}, so they won't start a run. Only {many} that arrive after
           you save will.
         </span>
-        <Button onClick={onRun} busy={running}>
+        <Button
+          onClick={onRun}
+          disabled={!canRun && !running}
+          busy={running}
+          title={
+            canRun ? undefined : "Finish setting it up first. This saves it, then runs on these."
+          }
+        >
           Run on these now
         </Button>
       </div>
@@ -119,6 +129,7 @@ export function AppWatch({
   trial,
   onTry,
   onRunSeen,
+  canRun,
   running,
 }: {
   value: WhenForm;
@@ -128,6 +139,7 @@ export function AppWatch({
   trial: TrialState | undefined;
   onTry: (() => void) | undefined;
   onRunSeen: () => void;
+  canRun: boolean;
   running: boolean;
 }) {
   // GitHub has a card of its own.
@@ -135,6 +147,9 @@ export function AppWatch({
   const checker = useChecker(task);
   const model = useModelName(checker.settings, checker.settings?.model);
   const picked = value.app;
+  // Picked earlier, or by a description, but not one whoever checks can use now.
+  const missingApp =
+    picked !== undefined && !apps.some((app) => app.key === picked.key) ? picked : undefined;
   const lookFor = lookForOf(picked?.key);
   const perDay = Math.round((24 * 60) / value.everyMinutes);
   return (
@@ -156,11 +171,12 @@ export function AppWatch({
             {app.name}
           </button>
         ))}
-        {picked !== undefined && !apps.some((app) => app.key === picked.key) ? (
+        {missingApp === undefined ? null : (
           <button type="button" className={styles.appChip} aria-pressed>
-            {picked.name}
+            <AppLogo app={missingApp.key} size="sm" />
+            {missingApp.name}
           </button>
-        ) : null}
+        )}
         <button
           type="button"
           className={`${styles.appChip} ${styles.addChip}`}
@@ -170,6 +186,12 @@ export function AppWatch({
           Connect an app
         </button>
       </div>
+      {missingApp === undefined ? null : (
+        <p className={styles.warning} role="status">
+          {missingApp.name} isn't set up for {checker.name} yet, so its checks will fail. Connect it
+          in Connectors.
+        </p>
+      )}
       <label className={form.field}>
         <span className={form.label}>Look for</span>
         <textarea
@@ -223,6 +245,7 @@ export function AppWatch({
           appKey={picked?.key}
           appName={picked?.name ?? "the app"}
           onRun={onRunSeen}
+          canRun={canRun}
           running={running}
         />
       )}

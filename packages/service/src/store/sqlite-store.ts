@@ -944,6 +944,13 @@ class SqliteStore implements Store {
     return row === undefined ? undefined : this.#toTask(row);
   }
 
+  listCheckTasks(): { taskId: string; automationId: string }[] {
+    return all<{ id: string; automation_id: string }>(this.#statements.checkTasks).map((row) => ({
+      taskId: row.id,
+      automationId: row.automation_id,
+    }));
+  }
+
   listTasks({ limit, cursor }: TaskQuery): TaskPage {
     // The cursor is the last task's key, so it stays valid after that task is deleted.
     const before = cursor === undefined ? Number.MAX_SAFE_INTEGER : Number(cursor);

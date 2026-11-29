@@ -266,7 +266,7 @@ function GroupCounts({ rows }: { rows: Group["rows"] }) {
 }
 
 const OPEN_STATUSES = new Set(["needs", "working", "queued"]);
-// Finished tasks a folded team shows under its open ones.
+// Finished tasks a folded team shows besides those still open or to review.
 const SHOWN_FINISHED = 3;
 
 export function TasksView({ startedBy }: { startedBy?: string }) {
@@ -534,17 +534,20 @@ export function TasksView({ startedBy }: { startedBy?: string }) {
         <div className={styles.groups}>
           {groups.map((group) => {
             const isFolded = folded.has(group.key);
-            // Open work, then the newest finished tasks; older ones fold away, so the list
-            // stays newest first either way.
-            const open = group.rows.filter((row) => OPEN_STATUSES.has(row.item.status)).length;
-            const older = group.rows.length - open - SHOWN_FINISHED;
+            // What is open or waits for review always shows, then the newest finished tasks;
+            // older ones fold away, so the list stays newest first either way.
+            const finished = group.rows.filter(
+              (row) => !OPEN_STATUSES.has(row.item.status) && row.item.status !== "review",
+            );
+            const older = finished.length - SHOWN_FINISHED;
             const hideOlder =
               filters.tab === "all" &&
               filters.query === "" &&
               by !== "status" &&
               older > 1 &&
               !showDone.has(group.key);
-            const rows = hideOlder ? group.rows.slice(0, open + SHOWN_FINISHED) : group.rows;
+            const olderRows = new Set(finished.slice(SHOWN_FINISHED));
+            const rows = hideOlder ? group.rows.filter((row) => !olderRows.has(row)) : group.rows;
             return (
               <section key={group.key} className={styles.group} aria-label={group.key}>
                 <button

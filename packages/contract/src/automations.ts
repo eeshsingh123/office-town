@@ -326,6 +326,8 @@ export type CheckFindings = z.infer<typeof checkFindingsSchema>;
 
 // Check now, before saving: one real look that starts no run (D-144).
 export const checkTrialRequestSchema = z.object({
+  // The name typed so far, so the check's task reads as this automation's.
+  name: z.string().trim().max(80).optional(),
   task: automationTaskSchema,
   source: eventSourceSchema,
 });

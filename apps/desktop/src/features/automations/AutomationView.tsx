@@ -197,6 +197,12 @@ function RunRow({ run, automation }: { run: AutomationRun; automation: Automatio
 
 function Runs({ automation }: { automation: AutomationRecord }) {
   const [tab, setTab] = useState<RunTab>("all");
+  const { trigger } = automation;
+  // An app watch's page offers Check now in place of Run now.
+  const empty =
+    tab === "all" && trigger.kind === "event" && trigger.source.kind === "check"
+      ? { ...EMPTY_RUNS.all, hint: "Check now to try it." }
+      : EMPTY_RUNS[tab];
   const { page: runs, more } = usePaged<RunPage>(
     automation.id,
     tab,
@@ -242,7 +248,7 @@ function Runs({ automation }: { automation: AutomationRecord }) {
         </button>
       </div>
       {runs === undefined ? null : runs.runs.length === 0 ? (
-        <EmptyState size="panel" {...EMPTY_RUNS[tab]} />
+        <EmptyState size="panel" {...empty} />
       ) : (
         <>
           <div className={`${styles.runRow} ${styles.listHead}`} aria-hidden>
@@ -323,11 +329,12 @@ function FoundRow({
       showToast(errorText(failure));
     }
   };
+  const { status } = item;
   const menu = (): MenuContent => ({
     actions: [
-      ...(item.status === "failed"
+      ...(status === "failed"
         ? [{ label: "Retry in a new run", icon: RefreshCw, run: () => start(true) }]
-        : item.status === "not-run"
+        : status === "not-run"
           ? [{ label: "Run now", icon: Play, run: () => start(false) }]
           : []),
       ...(taskId === undefined || item.run === undefined
@@ -339,13 +346,13 @@ function FoundRow({
               run: () => openTask(taskId),
             },
           ]),
-      ...(item.status === "running"
+      ...(status === "running"
         ? []
         : [
             {
-              label: `Show only ${FOUND_LABELS[item.status].toLowerCase()}`,
+              label: `Show only ${FOUND_LABELS[status].toLowerCase()}`,
               icon: List,
-              run: () => onFilter(item.status === "running" ? "all" : item.status),
+              run: () => onFilter(status),
             },
           ]),
     ],
@@ -447,7 +454,7 @@ function Found({ automation }: { automation: AutomationRecord }) {
         <SearchBox
           value={text}
           onChange={setText}
-          label={`Find ${noun === "Email" ? "an" : "a"} ${noun.toLowerCase()}`}
+          label={`Find ${/^[aeiou]/i.test(noun) ? "an" : "a"} ${noun.toLowerCase()}`}
         />
       </div>
       {found === undefined ? null : found.items.length === 0 ? (

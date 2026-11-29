@@ -237,7 +237,7 @@ function NextRuns({ runs }: { runs: string[] }) {
   );
 }
 
-// "Every [week] on [Mo] at [09:00]", with the next three runs under it.
+// "Every [week] on [Mo] at [9:00 AM]", with the coming week's runs under it.
 function ScheduleFields({
   value,
   set,

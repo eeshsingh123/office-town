@@ -147,6 +147,9 @@ export const queries = {
   taskById: `${TASK_SELECT} WHERE t.id = ?`,
   taskByRef: `${TASK_SELECT} WHERE t.ref = ?`,
   tasksBefore: `${TASK_SELECT} WHERE t.ref < ? ORDER BY t.ref DESC LIMIT ?`,
+  checkTasks: `
+    SELECT id, json_extract(origin, '$.automationId') AS automation_id FROM tasks
+    WHERE json_extract(origin, '$.kind') = 'check'`,
   // Reads the whole table on purpose: a search covers every task. One light row each
   // (`TaskFacts`); the text a search matches is read only while some is typed.
   taskFacts: `

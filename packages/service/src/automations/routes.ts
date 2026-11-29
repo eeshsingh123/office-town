@@ -62,14 +62,14 @@ export function automationRoutes(
           await body(),
         );
         checked(fields);
-        if (suggestionId !== undefined && !suggestions.has(suggestionId)) {
-          throw new RequestError(409, "conflict", "Its agent's suggestion is no longer waiting.");
-        }
+        // A suggestion whose question went with its agent still saves; there is no one to tell.
+        const answering =
+          suggestionId !== undefined && suggestions.has(suggestionId) ? suggestionId : undefined;
         const created = automations.create(fields, keepFiles(store, fields));
         if (seen !== undefined) runner.takeSeen(created.id, seen, runSeen === true);
         runner.refreshNext(created.id);
-        if (suggestionId !== undefined) {
-          await suggestions.answer(suggestionId, SUGGESTION_ANSWERS.setUp);
+        if (answering !== undefined) {
+          await suggestions.answer(answering, SUGGESTION_ANSWERS.setUp);
         }
         return { status: 201, json: automations.get(created.id) };
       },
@@ -96,13 +96,13 @@ export function automationRoutes(
       path: "/automations/check-now",
       // One real look before saving, by whoever would do it; it starts no run (D-144).
       reply: async ({ body }) => {
-        const { task, source } = checkTrialRequestSchema.parse(await body());
+        const { name, task, source } = checkTrialRequestSchema.parse(await body());
         if (source.kind !== "check") {
           throw new RequestError(400, "invalid_request", "Only an app watch can be checked now.");
         }
         refuse(problemWith(store, undefined, { kind: "event", source }, task));
         try {
-          return { status: 200, json: await checks.trial("Check now", task, source) };
+          return { status: 200, json: await checks.trial(name || "New automation", task, source) };
         } catch (error) {
           throw new RequestError(
             409,

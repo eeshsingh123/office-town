@@ -14,6 +14,8 @@ interface PlacePickerProps {
   empty?: string;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
+  // A page whose other choices look like fields draws it as one.
+  triggerClassName?: string | undefined;
 }
 
 // A small menu of connected apps to tick, with Connect a third-party application at its end. The
@@ -25,6 +27,7 @@ export function PlacePicker({
   empty = "Choose",
   open,
   onOpenChange,
+  triggerClassName = styles.pick,
 }: PlacePickerProps) {
   const places = usePlaces() ?? [];
   const shown = places.filter((place) => picked.includes(place.id));
@@ -35,7 +38,7 @@ export function PlacePicker({
       {...(open === undefined ? {} : { open })}
       {...(onOpenChange === undefined ? {} : { onOpenChange })}
     >
-      <DropdownMenu.Trigger className={styles.pick} aria-label={`${label}. Change`}>
+      <DropdownMenu.Trigger className={triggerClassName} aria-label={`${label}. Change`}>
         {shown.length === 0 ? empty : <PlaceTags places={shown} />}
         <ChevronDown size={13} aria-hidden />
       </DropdownMenu.Trigger>

@@ -90,18 +90,15 @@ export function scheduleOf(when: WhenForm): Schedule {
   }
 }
 
-// Undefined until the chosen way has what it needs.
+// Undefined until the chosen way has what it needs. An app watch is set up with its app; only
+// those saved before apps were named have none (D-144).
 function sourceOf(when: WhenForm, githubId: string | undefined): EventSourceConfig | undefined {
+  if (when.mode === "check" && when.app === undefined) return undefined;
   const config =
     when.mode === "folder"
       ? { kind: "folder", path: when.folder, subfolders: when.subfolders }
       : when.mode === "check"
-        ? {
-            kind: "check",
-            ...(when.app === undefined ? {} : { app: when.app }),
-            look: when.look,
-            everyMinutes: when.everyMinutes,
-          }
+        ? { kind: "check", app: when.app, look: when.look, everyMinutes: when.everyMinutes }
         : when.mode === "github"
           ? { kind: "github", connectorId: githubId, repo: when.repo.trim(), watch: when.watch }
           : { kind: "feed", url: when.url.trim() };

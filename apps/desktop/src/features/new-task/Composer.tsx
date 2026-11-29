@@ -106,7 +106,6 @@ interface ComposerProps {
 // The one box a task starts from, on New task and on Home. Every choice is a chip filled with
 // the last one used, so most tasks need only the text.
 export function Composer({ home = false }: ComposerProps) {
-  const DRAFT = TASK_DRAFT;
   const harnesses = useApp((state) => state.harnesses);
   const departments = useApp((state) => state.departments);
   const handed = useApp((state) => (state.view.name === "new-task" ? state.view : undefined));
@@ -118,49 +117,52 @@ export function Composer({ home = false }: ComposerProps) {
     handedTo ?? remembered.target ?? SOLO,
     handedTo === undefined ? undefined : ignoreDraft,
   );
-  const [harness, setHarness] = useDraft(`${DRAFT}.harness`, remembered.harness);
+  const [harness, setHarness] = useDraft(`${TASK_DRAFT}.harness`, remembered.harness);
   const [profileId, setProfileId] = useDraft(
-    `${DRAFT}.profileId`,
+    `${TASK_DRAFT}.profileId`,
     handed?.templateId ?? remembered.profileId,
   );
   const [choices, setChoices] = useDraft<HarnessChoices>(
-    `${DRAFT}.choices`,
+    `${TASK_DRAFT}.choices`,
     (remembered.harness && keptChoices(remembered.byHarness[remembered.harness])) ||
       DEFAULT_CHOICES,
     keptChoices,
   );
   // Only when the user picked one for this task; otherwise Settings' default (D-111).
   const [pickedLevel, setPickedLevel] = useDraft<Autonomy | undefined>(
-    `${DRAFT}.level`,
+    `${TASK_DRAFT}.level`,
     undefined,
     (saved) => (typeof saved === "string" ? keptLevel(saved as Autonomy) : undefined),
   );
   const defaultLevel = useDefaultLevel();
   const [prompt, setPrompt] = useDraft(
-    `${DRAFT}.prompt`,
+    `${TASK_DRAFT}.prompt`,
     handed?.prompt ?? "",
     handed?.prompt === undefined ? undefined : ignoreDraft,
   );
-  const [workspaceId, setWorkspaceId] = useDraft(`${DRAFT}.workspaceId`, remembered.workspaceId);
+  const [workspaceId, setWorkspaceId] = useDraft(
+    `${TASK_DRAFT}.workspaceId`,
+    remembered.workspaceId,
+  );
   const [departmentWorkspaceId, setDepartmentWorkspaceId] = useDraft<string | undefined>(
-    `${DRAFT}.departmentWorkspaceId`,
+    `${TASK_DRAFT}.departmentWorkspaceId`,
     undefined,
   );
   // Only what the user changed for this task; the rest follows Settings.
   const [changedOptions, setChangedOptions] = useDraft<Partial<TaskOptions>>(
-    `${DRAFT}.options`,
+    `${TASK_DRAFT}.options`,
     {},
   );
   const defaults = useTaskDefaults();
   const options = startingOptions(defaults, changedOptions);
-  const [sendResult, setSendResult] = useDraft(`${DRAFT}.sendResult`, false);
+  const [sendResult, setSendResult] = useDraft(`${TASK_DRAFT}.sendResult`, false);
   const started = { ...options, ...(sendResult ? { sendResult: true } : {}) };
   const [mention, setMention] = useState<Mention>();
   const [highlight, setHighlight] = useState(0);
   const [starting, setStarting] = useState(false);
   const [error, setError] = useState<string>();
   const box = useRef<HTMLTextAreaElement>(null);
-  const attached = useAttachments(`${DRAFT}.files`);
+  const attached = useAttachments(`${TASK_DRAFT}.files`);
   const agents = useApp((state) => state.agents);
 
   const chief = useChief();
@@ -273,7 +275,7 @@ export function Composer({ home = false }: ComposerProps) {
     setError(undefined);
     try {
       const keep = () => {
-        clearDrafts(DRAFT);
+        clearDrafts(TASK_DRAFT);
         if (description === undefined) return;
         remember({
           harness: description.harness,

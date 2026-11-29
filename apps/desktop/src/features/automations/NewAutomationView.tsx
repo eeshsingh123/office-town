@@ -4,6 +4,7 @@ import {
   type AutomationRequest,
   type AutomationRules,
   type AutomationSuggestion,
+  type AutomationTask,
   appKeyOf,
   automationRulesSchema,
   type LibraryItem,
@@ -28,6 +29,7 @@ import { DraftNote } from "../../ui/DraftNote.tsx";
 import form from "../../ui/Form.module.css";
 import page from "../../ui/Page.module.css";
 import { PageHeader } from "../../ui/PageHeader.tsx";
+import { showToast } from "../../ui/Toast.tsx";
 import fileStyles from "../attachments/Attachments.module.css";
 import { AttachButton, PickedFiles } from "../attachments/PickedFiles.tsx";
 import { useAttachments } from "../attachments/use-attachments.ts";
@@ -64,7 +66,7 @@ import { usePreview } from "./use-preview.ts";
 import { ModeCards, useGitHubApp, WhenFields } from "./WhenFields.tsx";
 import { WhoFields } from "./WhoFields.tsx";
 import { blankWhen, triggerOf, type WhenForm, whenMissing, whenOf } from "./when-form.ts";
-import { everyText, localZone } from "./words.ts";
+import { gapText, localZone } from "./words.ts";
 
 // A saved automation's files go back into the box's own draft, to edit them.
 function writeFiles(
@@ -95,6 +97,33 @@ const keptRules = (saved: unknown) => {
 
 const keptId = (saved: unknown) => (typeof saved === "string" ? saved : undefined);
 
+const errorText = (failure: unknown) =>
+  failure instanceof Error ? failure.message : String(failure);
+
+// Who does an app watch's check, without the instructions or files, which it never reads.
+function checkerKey(task: AutomationTask | undefined) {
+  if (task === undefined) return null;
+  if (task.kind === "chief") return [task.kind];
+  if (task.kind === "department") return [task.kind, task.request.team];
+  const { agent, autonomy, workspaceId } = task.request;
+  return [task.kind, agent, autonomy, workspaceId];
+}
+
+// Asked once, after the first automation is saved, when Office Town does not open at sign-in.
+async function offersLogin(): Promise<boolean> {
+  const settings = await api.readSettings();
+  const preferences = await shell?.desktopPreferences();
+  if (
+    settings.loginOffered === true ||
+    preferences?.canOpenAtLogin !== true ||
+    preferences.openAtLogin
+  ) {
+    return false;
+  }
+  await api.markLoginOffered();
+  return true;
+}
+
 const whoKeyOf = (task: TaskForm) =>
   task.who === "department" ? (task.departmentId ?? "assistant") : task.who;
 
@@ -111,19 +140,25 @@ export function NewAutomationView({
   const automations = useAutomations();
   const existing = useAutomation(edit ?? "");
   const suggestions = useAutomationSuggestions();
-  const suggested = suggestions?.find((one) => one.id === suggestion);
+  // Kept once read: its question can go with its agent while the user is still setting it up.
+  const [suggested, setSuggested] = useState<AutomationSuggestion>();
+  const listed = suggestions?.find((one) => one.id === suggestion);
+  if (listed !== undefined && suggested === undefined) setSuggested(listed);
   const gone =
     (edit !== undefined && automations !== undefined && existing === undefined) ||
-    (suggestion !== undefined && suggestions !== undefined && suggested === undefined);
+    (suggestion !== undefined &&
+      suggestions !== undefined &&
+      listed === undefined &&
+      suggested === undefined);
   useEffect(() => {
     if (gone) navigate({ name: "automations" });
   }, [gone]);
   if (edit !== undefined && existing === undefined) return null;
-  if (suggestion !== undefined && suggested === undefined) return null;
+  if (suggestion !== undefined && (listed ?? suggested) === undefined) return null;
   return (
     <Setup
       existing={existing}
-      suggested={suggested}
+      suggested={listed ?? suggested}
       {...(describe === undefined ? {} : { describe })}
     />
   );
@@ -260,8 +295,8 @@ function Setup({
   const setTask = (change: Partial<TaskForm>) => setTaskForm({ ...taskForm, ...change });
   const setWhenPart = (change: Partial<WhenForm>) => setWhen({ ...when, ...change });
 
-  // Check now's answer stands only for the app, words and team it was run for.
-  const trialKey = JSON.stringify([task ?? null, trigger ?? null]);
+  // Check now's answer stands only for the app, the words and who looked.
+  const trialKey = JSON.stringify([checkerKey(task), trigger ?? null]);
   const trialNow = trial?.key === trialKey ? trial : undefined;
   const tryCheck =
     task === undefined || trigger?.kind !== "event" || trigger.source.kind !== "check"
@@ -270,14 +305,14 @@ function Setup({
           const key = trialKey;
           setTrial({ key, busy: true });
           try {
-            const result = await api.checkNow({ task, source: trigger.source });
+            const result = await api.checkNow({
+              ...(name.trim() === "" ? {} : { name: name.trim() }),
+              task,
+              source: trigger.source,
+            });
             setTrial({ key, busy: false, result });
           } catch (failure) {
-            setTrial({
-              key,
-              busy: false,
-              error: failure instanceof Error ? failure.message : String(failure),
-            });
+            setTrial({ key, busy: false, error: errorText(failure) });
           }
         };
 
@@ -393,16 +428,17 @@ function Setup({
     if (missing.length > 0 || task === undefined || trigger === undefined) return;
     setSaving(how);
     setError(undefined);
+    const request: AutomationRequest = {
+      name: name.trim(),
+      enabled: existing?.enabled ?? true,
+      task,
+      trigger,
+      rules,
+    };
+    const found = trialNow?.result;
+    let saved: AutomationRecord;
     try {
-      const request: AutomationRequest = {
-        name: name.trim(),
-        enabled: existing?.enabled ?? true,
-        task,
-        trigger,
-        rules,
-      };
-      const found = trialNow?.result;
-      const saved =
+      saved =
         existing === undefined
           ? await api.createAutomation({
               ...request,
@@ -411,26 +447,24 @@ function Setup({
               ...(suggested === undefined ? {} : { suggestionId: suggested.id }),
             })
           : await api.updateAutomation(existing.id, request);
-      keepAutomation(saved);
+    } catch (failure) {
+      setError(errorText(failure));
+      setSaving(undefined);
+      return;
+    }
+    // Saved: a failure from here is told, never a reason to save it a second time.
+    keepAutomation(saved);
+    clearDrafts(scope);
+    try {
       if (how === "run") await api.runAutomation(saved.id);
-      clearDrafts(scope);
-      const appSettings = await api.readSettings();
-      const preferences = await shell?.desktopPreferences();
-      if (
-        existing === undefined &&
-        appSettings.loginOffered !== true &&
-        preferences?.canOpenAtLogin === true &&
-        !preferences.openAtLogin
-      ) {
-        await api.markLoginOffered();
+      if (existing === undefined && (await offersLogin())) {
         setOffer(saved.id);
         return;
       }
-      navigate({ name: "automation", automationId: saved.id });
     } catch (failure) {
-      setError(failure instanceof Error ? failure.message : String(failure));
-      setSaving(undefined);
+      showToast(errorText(failure));
     }
+    navigate({ name: "automation", automationId: saved.id });
   };
 
   const watching = when.mode === "check";
@@ -452,7 +486,7 @@ function Setup({
   const next = watching
     ? trialNow?.result === undefined
       ? "First check right after you save"
-      : `First check about ${everyText(when.everyMinutes).replace("every ", "")} after you save`
+      : `First check about ${gapText(when.everyMinutes)} after you save`
     : preview?.nextRuns[0];
   const jump = (section: string) =>
     document.getElementById(section)?.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -613,6 +647,7 @@ function Setup({
                 trial={trialNow}
                 onTry={tryCheck}
                 onRunSeen={() => void save("seen")}
+                canRun={missing.length === 0 && saving === undefined}
                 running={saving === "seen"}
               />
             ) : (

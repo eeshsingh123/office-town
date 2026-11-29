@@ -752,7 +752,6 @@ function addAutomationDelivery(db: DatabaseSync): void {
   `);
 }
 
-// A call outlives its task and session (kept 90 days), so it names them by id too.
 // What a source found is listed on its automation's page with its title and sender (D-145).
 function listFoundItems(db: DatabaseSync): void {
   if (!hasColumn(db, "automation_events", "title")) {
@@ -765,6 +764,7 @@ function listFoundItems(db: DatabaseSync): void {
   `);
 }
 
+// A call outlives its task and session (kept 90 days), so it names them by id too.
 function keepConnectorCalls(db: DatabaseSync): void {
   if (hasColumn(db, "connector_calls", "task_id")) return;
   db.exec(`

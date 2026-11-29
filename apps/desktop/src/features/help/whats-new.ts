@@ -1,4 +1,4 @@
-import { CalendarClock, Inbox, type LucideIcon, Rss, ScrollText, Type, Wrench } from "lucide-react";
+import { CalendarClock, type LucideIcon, Rss, ScrollText, Type, Wrench } from "lucide-react";
 
 export interface Release {
   // YYYY-MM-DD, newest first.
@@ -19,12 +19,6 @@ export const RELEASES: Release[] = [
       "When an app has something new: pick the app and what to look for, then Check now to see what it finds before saving",
       "An automation's page lists everything it found. Retry a failed one, or run one that never ran, from its menu",
       "Schedules your agents suggest show on Automations with their reason, ready to set up or dismiss",
-      "Times are picked like an alarm clock: the hour, the minute, then AM or PM",
-      "Next runs show the coming week, so every day you picked is there",
-      "Files and options sit inside the instructions box",
-      "The runs list shows each run's number and full date and time in their own columns",
-      "Draft saved shows only once you have changed something",
-      "Picking how an automation starts no longer empties the page",
     ],
   },
   {
@@ -33,7 +27,7 @@ export const RELEASES: Release[] = [
     icon: ScrollText,
     changes: [
       "Going back to a page opens it where you left it, scrolled to the same spot",
-      "A folded team in Tasks lists its open tasks, then its newest finished ones; Show older tasks reveals the rest",
+      "A folded team in Tasks lists its open tasks and those to review, then its newest finished ones; Show older tasks reveals the rest",
     ],
   },
   {
@@ -66,17 +60,6 @@ export const RELEASES: Release[] = [
       "The model picker lists OpenCode's models again with OpenCode 2.4, which had left the list empty",
       "The model picker shows each provider by name only, without notes or usage under it",
       "OpenCode agents can no longer set up OpenCode's own automations, which would run outside Office Town. Use Automations instead",
-    ],
-  },
-  {
-    date: "2026-11-28",
-    title: "Clearer empty pages",
-    icon: Inbox,
-    changes: [
-      "Empty pages show an icon and say what will appear there",
-      "When nothing matches your filters, Clear filters shows once, beside the filters",
-      "With no automations yet, the Automations page says so",
-      "When Feed or Tasks cannot load, Try again shows under the message",
     ],
   },
 ];

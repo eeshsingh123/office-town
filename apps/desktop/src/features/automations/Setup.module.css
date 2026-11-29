@@ -54,6 +54,11 @@
   border-bottom: 1px solid var(--border);
 }
 
+.startFoot > .link {
+  flex: none;
+  white-space: nowrap;
+}
+
 .filled {
   display: flex;
   align-items: center;
@@ -189,12 +194,8 @@
   cursor: pointer;
 }
 
-.inline /* The model and workspace pickers draw their own insides; their arrow goes to the right edge. */
-.select > svg:last-child {
-  margin-left: auto;
-}
-
-.selectText {
+/* Inside a sentence the value keeps its own width. */
+.inline .selectText {
   flex: none;
 }
 
@@ -735,7 +736,8 @@
   gap: 2px;
   max-height: 196px;
   overflow-y: auto;
-  scrollbar-width: thin;
+  /* A wheel, as on an alarm clock: the cut-off numbers at each end show it scrolls. */
+  scrollbar-width: none;
 }
 
 .clockOption {

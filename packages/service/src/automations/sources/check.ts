@@ -33,6 +33,7 @@ const OVER = new Set(["review", "done", "failed", "stopped"]);
 const TRIAL_DAYS = 7;
 const TRIAL_MS = 5 * MINUTE_MS;
 const WHY_CHARS = 400;
+const TRIAL_PREFIX = "check-now-";
 
 interface CheckState {
   lookedAt?: number;
@@ -130,6 +131,10 @@ export class AgentChecks {
     team.store.subscribe((change) => {
       if (change.type === "task" && change.task.origin?.kind === "check") this.#follow(change.task);
     });
+    // A Check now cut off by a close has no one waiting for it.
+    for (const { taskId, automationId } of team.store.listCheckTasks()) {
+      if (automationId.startsWith(TRIAL_PREFIX)) void this.#remove(taskId);
+    }
   }
 
   source(): EventSource<"check"> {
@@ -204,7 +209,7 @@ export class AgentChecks {
   // Check now: one real look by whoever would do it, waiting for what it found (D-144).
   async trial(name: string, task: AutomationTask, config: CheckConfig): Promise<CheckTrial> {
     const automation: Checked = {
-      id: `check-now-${randomUUID()}`,
+      id: `${TRIAL_PREFIX}${randomUUID()}`,
       name,
       task,
       rules: { decisions: "ask" },

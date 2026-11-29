@@ -134,6 +134,7 @@ export function ResultFields({
           picked={value.sendTo ?? []}
           onChange={(next) => onChange(withList(value, "sendTo", next))}
           empty="Nowhere"
+          triggerClassName={styles.select}
         />
         <p className={form.hint}>A short note goes there too when a run fails or waits for you.</p>
       </div>
