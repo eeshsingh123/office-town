@@ -6,7 +6,7 @@ Decisions that still shape the work, grouped by topic. Code cites them as `D-n`;
 
 - **D-1, D-2, D-4** A desktop app, since it drives CLIs on the user's machine. The core is its own local process; Electron is a thin shell.
 - **D-3, D-12, D-19** TypeScript on Node 24: pnpm, Zod, `node:sqlite`, Electron, React, Vite, Zustand, Biome, Vitest. No build step in development; only the installer is built.
-- **D-7, D-147** Open source under MIT; free and low-cost models are first class. Issues and Discussions first; only collaborators open PRs, the owner merges. PRs run lint, type checks, tests and a dependency review; `checks` is required on `main`. GitHub's free security tools are on.
+- **D-7, D-147** Open source under MIT; free and low-cost models are first class. Issues and Discussions first; only collaborators open PRs, the owner merges. PRs run lint, type checks, tests and a dependency review; `checks` is required on `main`. GitHub's security alerts are on; Dependabot opens no pull requests, as its fixes kept failing on major bumps and build-tool libraries it cannot move. Before each release we review the alerts, update what needs it in one PR, and check the app still works.
 - **D-8, D-9, D-11** A command center across harnesses, task agnostic, with connectors as plugins. A harness's own sub-agents show as nested activity.
 - **D-29** No per-agent budgets or dollar tracking; each provider's own limit is the truth.
 - **D-115** No Office Town cloud: "cloud" is an always-on machine the user owns running the same core, with no relay of ours. Computer use: a browser connector now; desktop control only in a future sandbox, never on the real desktop.

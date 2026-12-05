@@ -253,7 +253,10 @@ describe("the runner", () => {
     ]);
   });
 
-  it("sends results once to where they were asked for, a failure as a plain note, alerts in the core's words, keeps notes, stays quiet with nothing new, and keeps Telegram one way", async () => {
+  // Real waits: about a second between sends to one chat, and 3 seconds before an ask is alerted.
+  it("sends results once to where they were asked for, a failure as a plain note, alerts in the core's words, keeps notes, stays quiet with nothing new, and keeps Telegram one way", {
+    timeout: 20_000,
+  }, async () => {
     const fake = await startFakeServices();
     await core.close();
     core = await startCore(join(directory, "delivery"), { telegram: fake.url, slack: fake.url });
