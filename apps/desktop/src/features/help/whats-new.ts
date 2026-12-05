@@ -11,6 +11,19 @@ export interface Release {
 export const RELEASES: Release[] = [
   {
     date: "2026-12-05",
+    title: "Clearer task screens",
+    icon: Wrench,
+    changes: [
+      "Under the message box, the chat shows which model, thinking level and provider it runs on. Click it to open Details",
+      "While an agent works between steps, the chat says Working, with how long since its last update",
+      "The time in Details counts up every second while the agent works",
+      "Tokens show Counting until the provider reports them, instead of 0",
+      "In full screen, the version menu opens again, and versions read Version 1, Version 2",
+      "Empty Scratch folders older than a day are cleared when the app starts. If you message an older Scratch task whose folder was deleted, it gets a new one",
+    ],
+  },
+  {
+    date: "2026-12-05",
     title: "OpenCode's free models are back",
     icon: Wrench,
     changes: [

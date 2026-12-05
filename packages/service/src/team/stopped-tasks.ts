@@ -143,7 +143,7 @@ export class StoppedTasks {
       return "Its account was removed.";
     }
     try {
-      requireSessionFolders(top.options);
+      requireSessionFolders(store, top.options);
     } catch (error) {
       if (error instanceof FolderNotFoundError) return "Its folder is gone.";
       throw error;

@@ -9,7 +9,8 @@ export interface Choice<T extends string> {
 }
 
 interface ChoiceMenuProps<T extends string> {
-  label: string;
+  // Left out when the choice names itself, such as "Version 2".
+  label?: string;
   value: T;
   choices: readonly Choice<T>[];
   onChange: (value: T) => void;
@@ -27,7 +28,7 @@ export function ChoiceMenu<T extends string>({
   return (
     <DropdownMenu.Root>
       <DropdownMenu.Trigger className={styles.chip} disabled={disabled}>
-        <span className={styles.chipLabel}>{label}</span>
+        {label === undefined ? null : <span className={styles.chipLabel}>{label}</span>}
         {current?.label ?? value}
         <ChevronDown size={14} className={styles.chipLabel} aria-hidden />
       </DropdownMenu.Trigger>

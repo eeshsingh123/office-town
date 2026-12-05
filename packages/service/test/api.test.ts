@@ -216,15 +216,14 @@ describe("api", () => {
       missingFolders: [],
     });
 
-    // A resume runs where the session started, so a folder removed since is reported as such.
+    // A resume runs where the session started. A Scratch task folder deleted since is made again.
     const ended = sessionRecordSchema.parse(await (await start(scratchId)).json());
     await call("POST", `/sessions/${ended.id}/stop`);
-    rmSync(ended.options.workspacePath ?? "", { recursive: true });
+    const own = ended.options.workspacePath ?? "";
+    rmSync(own, { recursive: true });
     const resumed = await call("POST", `/sessions/${ended.id}/resume`, { prompt: "Go on" });
-    expect(resumed.status).toBe(400);
-    expect(await resumed.json()).toMatchObject({
-      message: expect.stringContaining("does not exist"),
-    });
+    expect(resumed.status).toBe(201);
+    expect(existsSync(own)).toBe(true);
   });
 
   it("replays stored events by position and continues live, with no gap or repeat, or ends when not following", async () => {

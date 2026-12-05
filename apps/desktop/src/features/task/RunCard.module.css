@@ -202,3 +202,38 @@
   font-weight: 600;
   color: var(--text-3);
 }
+
+.modelLine {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  height: 30px;
+  padding: 0 9px;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: none;
+  font-size: var(--size-meta);
+  color: var(--text-3);
+  cursor: pointer;
+}
+
+.modelLine:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+
+.modelLine:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.modelLine svg {
+  flex: none;
+}
+
+.modelLineText {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

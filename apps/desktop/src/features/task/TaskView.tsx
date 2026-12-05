@@ -16,7 +16,7 @@ import { ProgressButton } from "./ProgressColumn.tsx";
 import { ReviewBar, useReviewBarShown } from "./ReviewBar.tsx";
 import { ReviewDialog } from "./ReviewDialog.tsx";
 import { ReviewOffer } from "./ReviewOffer.tsx";
-import { RunDetailsButton } from "./RunCard.tsx";
+import { ModelLine, RunDetailsButton } from "./RunCard.tsx";
 import { AgentTrace } from "./SessionTrace.tsx";
 import { StopButton } from "./StopButton.tsx";
 import { SideColumn } from "./SubAgentPanel.tsx";
@@ -62,6 +62,7 @@ function SoloTaskView({ taskId }: { taskId: string }) {
     `${trace?.position}:${trace?.streaming[""]?.length}:${trace?.thinking?.length}`,
   );
   const [asking, setAsking] = useState(false);
+  const [details, setDetails] = useState(false);
   const tab = useTaskTab(taskId);
   const reviewBar = useReviewBarShown(taskId);
   useLoadProgress(taskId);
@@ -104,7 +105,7 @@ function SoloTaskView({ taskId }: { taskId: string }) {
       >
         <TaskTabs taskId={taskId} />
         {tab.outputs ? null : <ProgressButton taskId={taskId} soloAgentId={agent.id} />}
-        <RunDetailsButton agent={agent} />
+        <RunDetailsButton agent={agent} open={details} onOpenChange={setDetails} />
         {live ? <StopButton ask={stopAgentAsk(agent.name, latest.id)} /> : null}
       </TaskHeader>
 
@@ -132,7 +133,10 @@ function SoloTaskView({ taskId }: { taskId: string }) {
                 actions={
                   <>
                     {reviewBar ? null : <ReviewAction onClick={review} />}
-                    <PermissionChip agent={agent} />
+                    <span className={styles.composerEnd}>
+                      <ModelLine agent={agent} onOpen={() => setDetails(true)} />
+                      <PermissionChip agent={agent} />
+                    </span>
                   </>
                 }
               />

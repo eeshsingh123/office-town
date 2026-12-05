@@ -47,6 +47,7 @@ import { stopIdleAgents } from "./registry/idle-stop.ts";
 import { followRecounts } from "./registry/recount.ts";
 import { SessionRegistry } from "./registry/session-registry.ts";
 import { openStore } from "./store/sqlite-store.ts";
+import { clearEmptyScratchFolders } from "./task-folders.ts";
 import { cachedCatalogs } from "./team/catalogs.ts";
 import { changeWorker } from "./team/change-worker.ts";
 import { removeAllSandboxes } from "./team/check-sandbox.ts";
@@ -162,6 +163,7 @@ const sharedFiles = new SharedFiles(team);
 taskStates.follow(registry, (sessionId) => (activity.of(sessionId)?.subAgents.size ?? 0) > 0);
 const pauses = new UsagePauses(team);
 cleanUpWorktrees(team);
+clearEmptyScratchFolders(store);
 const checks = new Checks(team);
 const milestones = new MilestoneEdits(team);
 // No checker survives a restart, and neither does its sandbox (D-73).

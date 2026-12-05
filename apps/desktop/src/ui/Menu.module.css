@@ -26,9 +26,9 @@
   color: var(--text-3);
 }
 
-/* Above dialogs and side sheets, since a menu can open from inside one. */
+/* Above dialogs, side sheets and a full-screen viewer, since a menu can open from inside any. */
 .surface {
-  z-index: 22;
+  z-index: 50;
   min-width: 220px;
   max-width: 360px;
   padding: 6px;
