@@ -39,7 +39,7 @@ Plans are local in `docs/briefs/release/`.
 
 - **M17 Open source.** MIT licence, README, community files, light PR checks, repo clean-up and settings (D-147). PR 2 swaps in the showcase captures.
 - **M18 Website.** A landing page on GitHub Pages with pre-recorded demos only; nothing runs from it.
-- **M19 Release.** 0.1.0, run only when the owner says release. Swap the README's Releases-page links for real latest-release links. Code signing through SignPath Foundation and an Apple Developer ID (D-116). Every vetted connector checked again (D-96).
+- **M19 Release.** 0.1.0, run only when the owner says release. Swap the README's Releases-page links for real latest-release links. Code signing through SignPath Foundation and an Apple Developer ID (D-116). Every vetted connector checked again (D-96). Security alerts reviewed and libraries updated in one PR, with the app checked after (D-147).
 - **M20 Intro video.** Made with Claude and Remotion, discussed with the owner first.
 - **M21 Launch.** Posts on X, Show HN and Reddit, drafted for the owner; a portfolio case study.
 
