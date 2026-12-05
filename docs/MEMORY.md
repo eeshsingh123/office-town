@@ -5,7 +5,7 @@ Last updated: 2026-12-05
 ## State
 
 - Merged to `main`: M1 to M12, M15, M16, the store audit (D-142), the Automations revamp (D-143 to D-146) and connector polish (PR #121 last).
-- Open: PR #131 (Dependabot pull requests off, zod fix) and the task-screen fixes on `fix/task-screen-feedback` (model line, working line, live timer, Scratch clean-up). M17 PR 2 adds the README feature section once its captures exist.
+- Open: M17 PR 2 in two parts. Part 1, the README's How it works images (three SVGs, light and dark, Mermaid gone), is on `docs/how-it-works-images`. Part 2 runs the showcase demos and swaps in their captures (hero and "A look inside"); its handover is local in `docs/briefs/release/m17-pr2/`.
 - Next: the release track, M17 to M21 in MODULES.md; its plans are local in `docs/briefs/release/`. M13 and M14 wait until real users ask.
 - Parked: OpenCode's own automations. OpenCode 2.4's HTTP API lists, pauses, resumes and deletes them (`/api/experimental/automation`, via `opencode api --standalone`); its event stream has no automation events.
 - CI is the `checks` workflow, Linux only (D-135, D-147). Nothing tests the Mac before a merge; the Mac beta built after each merge is its only check.
