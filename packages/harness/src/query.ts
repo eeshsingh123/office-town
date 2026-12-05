@@ -52,10 +52,14 @@ export function runQuery<T>(
   return inQueryTurn(() => runQueryNow(environment, query, options));
 }
 
-const ASKS = 10;
+const FAILED_ASKS = 10;
 const ASK_SPACING_MS = 250;
+// OpenCode 2.4.5 adds its free models about a second after its others, so an answer counts only
+// once it has stayed the same this long.
+const SETTLE_MS = 3_000;
 
-// Starts the private server, then asks it until it answers. Holds one query turn throughout.
+// Starts the private server, then asks it until it answers, and with `settled` until the answer
+// stops changing. Holds one query turn throughout.
 export function runServedQuery<T>(
   environment: Environment,
   query: ServedQuery<T>,
@@ -89,13 +93,25 @@ export function runServedQuery<T>(
       ]);
       if (url === undefined) throw new QueryError("It did not start in time.");
       const ask = { command: query.ask(url), read: (output: string[]) => query.read(output) };
-      for (let asked = 1; ; asked += 1) {
+      // The latest answer, its sum and when that sum first came.
+      let latest: { answer: T; sum: string; since: number } | undefined;
+      for (let failed = 0; ; ) {
         const left = deadline - Date.now();
+        // Out of time while still loading: what has loaded beats nothing.
+        if (left <= 0 && latest !== undefined) return latest.answer;
         if (left <= 0) throw new QueryError("It did not answer in time.");
         try {
-          return await runQueryNow(environment, ask, { env, timeoutMs: left });
+          const answer = await runQueryNow(environment, ask, { env, timeoutMs: left });
+          if (query.settled === undefined) return answer;
+          const sum = query.settled(answer);
+          if (latest?.sum !== sum) latest = { answer, sum, since: Date.now() };
+          else if (Date.now() - latest.since >= SETTLE_MS) return answer;
+          else latest.answer = answer;
         } catch (error) {
-          if (!(error instanceof QueryError) || asked === ASKS) throw error;
+          failed += 1;
+          if (!(error instanceof QueryError)) throw error;
+          if (failed === FAILED_ASKS && latest !== undefined) return latest.answer;
+          if (failed === FAILED_ASKS) throw error;
         }
         await delay(ASK_SPACING_MS);
       }

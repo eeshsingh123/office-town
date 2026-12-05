@@ -109,7 +109,7 @@ await writeFile(
       productName: "Office Town",
       version,
       description: "A team of AI agents on your own computer.",
-      author: "Office Town",
+      author: "Eesh Singh",
       type: "module",
       main: "electron/main.js",
       // Unsigned Mac builds only say an update is ready, until they are signed (D-116).
@@ -127,6 +127,7 @@ await makeInstaller({
     // Never changes: updates and the data folder follow it across renames (D-75).
     appId: "town.office.desktop",
     productName: "Office Town",
+    copyright: "Copyright (c) 2026 Eesh Singh",
     directories: { app: APP, output: join(OUT, "installers") },
     // Everything the app needs is bundled; without this the workspace's node_modules come along.
     files: ["**/*", "!node_modules/**"],

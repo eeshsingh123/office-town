@@ -1,15 +1,14 @@
 # Memory
 
-Last updated: 2026-11-29
+Last updated: 2026-12-05
 
 ## State
 
-- Merged to `main`: M1 to M12, M15, M16 Feed with progress updates, the store audit (D-142), empty states, OpenCode 2.4's model list, Feed pictures and plainer wording (PR #117 last).
-- Open: `feat/automations-revamp`, awaiting review: the Automations revamp in four parts (D-143 to D-146), one commit series per part, then the owner's first test round (blank page on When it runs, alarm-clock times, a week of next runs, kept scroll on every page, folded Tasks newest first). Its mockup's source is local in `docs/briefs/automations-revamp/`; delete it once merged.
-- Next (owner, 2026-11-27): agent memory across tasks, which then feeds Feed suggestions (D-139). M13 and M14 wait until real users ask.
+- Merged to `main`: M1 to M12, M15, M16, the store audit (D-142), the Automations revamp (D-143 to D-146) and connector polish (PR #121 last).
+- Open: M17 Open source, PR 1 on `docs/open-source` (licence, README, community files, PR checks, clean-up; D-147). PR 2 swaps in the showcase captures once they exist.
+- Next: the release track, M17 to M21 in MODULES.md; its plans are local in `docs/briefs/release/`. M13 and M14 wait until real users ask.
 - Parked: OpenCode's own automations. OpenCode 2.4's HTTP API lists, pauses, resumes and deletes them (`/api/experimental/automation`, via `opencode api --standalone`); its event stream has no automation events.
-- No CI until the public release (D-135); nothing tests the Mac now. Before the release, bring back CI and the Mac smoke job (`.github/workflows/ci.yml` in git history).
-- Owner's machine: the installed app on the beta channel; development on `OfficeTown Dev`. Codex signed in (ChatGPT Free: only its default model runs); Copilot, Cursor and Muse installed, not signed in. OpenCode 2.4 (npm `@opencode/cli`).
+- CI is the `checks` workflow, Linux only (D-135, D-147). Nothing tests the Mac before a merge; the Mac beta built after each merge is its only check.
 
 ## Owner requirements not yet built
 
@@ -23,7 +22,7 @@ Last updated: 2026-11-29
 
 - Whether Whole department stays the run card's default (D-79).
 - Apply to SignPath Foundation for signing (D-75).
-- Before the release: the intro video (a discussion first) and the final name ("Bullpen" was rejected).
+- Before the release: the intro video (a discussion first).
 
 ## How to run
 
@@ -50,16 +49,9 @@ Last updated: 2026-11-29
 Facts the fixtures do not show at a glance.
 
 - Claude Code (2.1.287 fixtures). A message sent during a turn folds in at the next tool end; `--replay-user-messages` echoes it. MCP tools are deferred behind `ToolSearch`, so a tool an agent must use needs a brief line. Read the plan from `tool_use_result`, not the model's input. Background sub-agents outlive the turn and the CLI then starts a turn of its own. It refuses a standalone `sleep` (use `ping -n N 127.0.0.1`). `AskUserQuestion` comes as a permission request. `CLAUDE_CONFIG_DIR` moves the login. Gmail, Drive and Calendar need `claude mcp login --no-browser "<app>"` headless.
-- OpenCode 1 (1.18.34) and 2 (2.3.0 fixtures; 2.4.2 checked live 2026-11-28, native and WSL) over ACP, one adapter (D-97). 2.4: a just-started server lists models and plugins empty; MCP servers get a `server/discover` probe first, which the core's tool server answers "method not found" before the usual handshake; its own automations run later in any OpenCode on that data folder, with no events, so sessions set `automations: false`. 2.x: every command but `acp` uses a shared background service unless `--standalone`; Code Mode wraps MCP calls in a script unless the server has `codemode: false`; a finished background sub-agent wakes the agent with no end signal. 1.x: an `ask` rule on an MCP tool comes with an empty input (why the core decides connector calls); no sub-agent steps. Both wait for every MCP server in the user's global config before a session starts.
+- OpenCode 1 (1.18.34) and 2 (2.3.0 fixtures; 2.4.2 checked live 2026-11-28, native and WSL) over ACP, one adapter (D-97). 2.4: a just-started server lists models and plugins empty, and 2.4.5 (checked live 2026-12-05) adds its free models about a second after the rest, so the model list is asked until it stops changing; MCP servers get a `server/discover` probe first, which the core's tool server answers "method not found" before the usual handshake; its own automations run later in any OpenCode on that data folder, with no events, so sessions set `automations: false`. 2.x: every command but `acp` uses a shared background service unless `--standalone`; Code Mode wraps MCP calls in a script unless the server has `codemode: false`; a finished background sub-agent wakes the agent with no end signal. 1.x: an `ask` rule on an MCP tool comes with an empty input (why the core decides connector calls); no sub-agent steps. Both wait for every MCP server in the user's global config before a session starts.
 - Codex 0.167.2 (`codex app-server`): asks before every MCP call as an elicitation, ignoring `auto`, so the translator accepts the core's own. Its sub-agent results wait for the parent's next turn. ChatGPT apps are grouped by `_meta.connector_id`.
 - Copilot 1.0.103 (`copilot --acp`), Cursor (`cursor-agent acp`), Muse 1.4.13 (`muse serve`); their sub-agents are unverified.
-
-## Environment (owner's machine, Windows 11)
-
-- Node 24.16, pnpm 12.8, Claude Code and OpenCode signed in natively and in WSL Ubuntu (no Node in WSL). `gh` at `C:\Program Files\GitHub CLI\gh.exe`. Git Bash does not see Cursor or Muse; PowerShell does.
-- Commands from the Claude desktop app see a virtualized `%LOCALAPPDATA%`, so stores there read as stale. Read the real store from a process started through WMI, or a copy of a `store.db.bak-v*` with `immutable=1` in the scratchpad.
-- Defender blocks a vendor's one-line `irm … | iex` installer run hidden; never run one hidden.
-- The browser pane does not draw while the Claude window is covered; `out/capture` is the fallback. The Terminal panel cannot send a real Ctrl+C.
 
 ## Risks and known limits
 
