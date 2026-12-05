@@ -213,8 +213,9 @@
   border: 0;
   border-radius: var(--radius-control);
   background: none;
-  font-size: var(--size-meta);
-  color: var(--text-3);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-2);
   cursor: pointer;
 }
 
