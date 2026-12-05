@@ -42,19 +42,28 @@ OpenCode has free models, so you can try Office Town without paying for anything
 
 ## How it works
 
-```mermaid
-flowchart TD
-    you([You]) -- describe a task --> chief[Chief<br/>plans the task]
-    chief --> rlead[Research lead<br/>Claude Code]
-    chief --> blead[Build lead<br/>Codex]
-    rlead --> r1[Worker<br/>OpenCode]
-    rlead --> r2[Worker<br/>OpenCode]
-    blead --> b1[Worker<br/>Claude Code]
-    blead --> b2[Worker<br/>Cursor]
-    chief -. decisions in Needs you .-> you
-```
+You decide how big your team is. Use one assistant, a department, or a whole company of departments, and change it whenever you like.
 
-You talk to the chief. It plans the task and gives each part to a department. The department's lead splits its part among its workers, checks what comes back and passes the result on. Anything that needs your decision lands in Needs you.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/media/how-assistant-dark.svg">
+  <img src="docs/media/how-assistant-light.svg" alt="You give a task to one assistant, which does it and shows each step">
+</picture>
+
+**Just an assistant.** For quick jobs, one agent does the work and you watch every step.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/media/how-department-dark.svg">
+  <img src="docs/media/how-department-light.svg" alt="You give a task to a department; its lead splits it among workers on different providers">
+</picture>
+
+**A department.** A lead shares the work out to its workers, checks what they send back and gives you the result. Pick any provider and model for each of them.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/media/how-chief-dark.svg">
+  <img src="docs/media/how-chief-light.svg" alt="A chief plans a big task and gives each part to a department, each with a lead and workers; decisions come back to you in Needs you">
+</picture>
+
+**A chief with departments.** For big jobs, a chief plans the task and hands each part to the right department. You still make the calls that matter in Needs you.
 
 <!-- "A look inside" (a two-column table of four showcase captures) is added in PR 2. -->
 
