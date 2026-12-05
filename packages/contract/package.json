@@ -2,6 +2,8 @@
   "name": "@office-town/contract",
   "version": "0.0.0",
   "private": true,
+  "license": "MIT",
+  "author": "Eesh Singh",
   "type": "module",
   "exports": "./src/index.ts",
   "scripts": {

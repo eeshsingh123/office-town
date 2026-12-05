@@ -2,6 +2,8 @@
   "name": "@office-town/desktop",
   "version": "0.1.0",
   "private": true,
+  "license": "MIT",
+  "author": "Eesh Singh",
   "type": "module",
   "main": "electron/main.ts",
   "scripts": {
