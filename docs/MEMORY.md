@@ -9,7 +9,6 @@ Last updated: 2026-11-29
 - Next (owner, 2026-11-27): agent memory across tasks, which then feeds Feed suggestions (D-139). M13 and M14 wait until real users ask.
 - Parked: OpenCode's own automations. OpenCode 2.4's HTTP API lists, pauses, resumes and deletes them (`/api/experimental/automation`, via `opencode api --standalone`); its event stream has no automation events.
 - No CI until the public release (D-135); nothing tests the Mac now. Before the release, bring back CI and the Mac smoke job (`.github/workflows/ci.yml` in git history).
-- Owner's machine: the installed app on the beta channel; development on `OfficeTown Dev`. Codex signed in (ChatGPT Free: only its default model runs); Copilot, Cursor and Muse installed, not signed in. OpenCode 2.4 (npm `@opencode/cli`).
 
 ## Owner requirements not yet built
 
@@ -53,13 +52,6 @@ Facts the fixtures do not show at a glance.
 - OpenCode 1 (1.18.34) and 2 (2.3.0 fixtures; 2.4.2 checked live 2026-11-28, native and WSL) over ACP, one adapter (D-97). 2.4: a just-started server lists models and plugins empty; MCP servers get a `server/discover` probe first, which the core's tool server answers "method not found" before the usual handshake; its own automations run later in any OpenCode on that data folder, with no events, so sessions set `automations: false`. 2.x: every command but `acp` uses a shared background service unless `--standalone`; Code Mode wraps MCP calls in a script unless the server has `codemode: false`; a finished background sub-agent wakes the agent with no end signal. 1.x: an `ask` rule on an MCP tool comes with an empty input (why the core decides connector calls); no sub-agent steps. Both wait for every MCP server in the user's global config before a session starts.
 - Codex 0.167.2 (`codex app-server`): asks before every MCP call as an elicitation, ignoring `auto`, so the translator accepts the core's own. Its sub-agent results wait for the parent's next turn. ChatGPT apps are grouped by `_meta.connector_id`.
 - Copilot 1.0.103 (`copilot --acp`), Cursor (`cursor-agent acp`), Muse 1.4.13 (`muse serve`); their sub-agents are unverified.
-
-## Environment (owner's machine, Windows 11)
-
-- Node 24.16, pnpm 12.8, Claude Code and OpenCode signed in natively and in WSL Ubuntu (no Node in WSL). `gh` at `C:\Program Files\GitHub CLI\gh.exe`. Git Bash does not see Cursor or Muse; PowerShell does.
-- Commands from the Claude desktop app see a virtualized `%LOCALAPPDATA%`, so stores there read as stale. Read the real store from a process started through WMI, or a copy of a `store.db.bak-v*` with `immutable=1` in the scratchpad.
-- Defender blocks a vendor's one-line `irm … | iex` installer run hidden; never run one hidden.
-- The browser pane does not draw while the Claude window is covered; `out/capture` is the fallback. The Terminal panel cannot send a real Ctrl+C.
 
 ## Risks and known limits
 
