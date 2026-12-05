@@ -1,14 +1,14 @@
 # Memory
 
-Last updated: 2026-11-29
+Last updated: 2026-12-05
 
 ## State
 
-- Merged to `main`: M1 to M12, M15, M16 Feed with progress updates, the store audit (D-142), empty states, OpenCode 2.4's model list, Feed pictures and plainer wording (PR #117 last).
-- Open: `feat/automations-revamp`, awaiting review: the Automations revamp in four parts (D-143 to D-146), one commit series per part, then the owner's first test round (blank page on When it runs, alarm-clock times, a week of next runs, kept scroll on every page, folded Tasks newest first). Its mockup's source is local in `docs/briefs/automations-revamp/`; delete it once merged.
-- Next (owner, 2026-11-27): agent memory across tasks, which then feeds Feed suggestions (D-139). M13 and M14 wait until real users ask.
+- Merged to `main`: M1 to M12, M15, M16, the store audit (D-142), the Automations revamp (D-143 to D-146) and connector polish (PR #121 last).
+- Open: M17 Open source, PR 1 on `docs/open-source` (licence, README, community files, PR checks, clean-up; D-147). PR 2 swaps in the showcase captures once they exist.
+- Next: the release track, M17 to M21 in MODULES.md; its plans are local in `docs/briefs/release/`. M13 and M14 wait until real users ask.
 - Parked: OpenCode's own automations. OpenCode 2.4's HTTP API lists, pauses, resumes and deletes them (`/api/experimental/automation`, via `opencode api --standalone`); its event stream has no automation events.
-- No CI until the public release (D-135); nothing tests the Mac now. Before the release, bring back CI and the Mac smoke job (`.github/workflows/ci.yml` in git history).
+- CI is the `checks` workflow, Linux only (D-135, D-147). Nothing tests the Mac before a merge; the Mac beta built after each merge is its only check.
 
 ## Owner requirements not yet built
 
@@ -22,7 +22,7 @@ Last updated: 2026-11-29
 
 - Whether Whole department stays the run card's default (D-79).
 - Apply to SignPath Foundation for signing (D-75).
-- Before the release: the intro video (a discussion first) and the final name ("Bullpen" was rejected).
+- Before the release: the intro video (a discussion first).
 
 ## How to run
 

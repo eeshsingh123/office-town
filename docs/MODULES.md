@@ -28,33 +28,27 @@ Dependencies point one way: `desktop -> contract`, `service -> harness -> contra
 
 Merged: M1 to M12, M15, M16. Where each lives:
 
-- Harness, core, shell: `packages/harness` (`pnpm dev:run`, `pnpm dev:catalog`), `packages/service`, `apps/desktop/electron`.
-- Teams, chief, milestones, handovers: `service/src/team`, `tools`, `autonomy`, `chief`, `goal`, `team/handover.ts`.
-- Files, connectors, outputs: `attachments`, `library`, `connectors`, `outputs`.
-- Packaging: `apps/desktop/packaging`, betas on every merge (D-75, D-116, D-135).
-- M11 Unattended runs: `service/src/queue`, `notify`; Home's stopped-tasks card.
-- M12 Automations: `service/src/automations` (sources in `automations/sources/`), Updates in `notify/` and `features/updates/`; the one-page setup, app watch, found items and agent suggestions (D-143 to D-146). Parked: OpenCode 2.4's own automations, MCP events as a source.
-- M15 Ready-made teams and recipes: `features/ready-made/`, as data.
-- M16 Feed and progress updates: `service/src/feed`, `store/feed-store.ts`, `features/feed/`.
+- Harness, core, shell: `packages/harness` (`pnpm dev:run`, `pnpm dev:catalog`), `packages/service`, `apps/desktop/electron`. Packaging: `apps/desktop/packaging`, a beta on every merge (D-75, D-116, D-135).
+- Teams, chief, milestones, handovers: `service/src/team`, `tools`, `autonomy`, `chief`, `goal`. Files, connectors, outputs: `attachments`, `library`, `connectors`, `outputs`.
+- M11 Unattended runs: `service/src/queue`, `notify`. M12 Automations: `service/src/automations`, Updates in `notify/` and `features/updates/` (D-143 to D-146).
+- M15 Ready-made teams: `features/ready-made/`, as data. M16 Feed: `service/src/feed`, `store/feed-store.ts`, `features/feed/`.
 
-## Next
+## Next: the release track (owner's go-ahead at each step)
+
+Plans are local in `docs/briefs/release/`.
+
+- **M17 Open source.** MIT licence, README, community files, light PR checks, repo clean-up and settings (D-147). PR 2 swaps in the showcase captures.
+- **M18 Website.** A landing page on GitHub Pages with pre-recorded demos only; nothing runs from it.
+- **M19 Release.** 0.1.0, run only when the owner says release. Swap the README's Releases-page links for real latest-release links. Code signing through SignPath Foundation and an Apple Developer ID (D-116). Every vetted connector checked again (D-96).
+- **M20 Intro video.** Made with Claude and Remotion, discussed with the owner first.
+- **M21 Launch.** Posts on X, Show HN and Reddit, drafted for the owner; a portfolio case study.
 
 ### M13 and M14 (outline only, wait until real users ask)
 
 - **M13 Remote control.** A paired phone over Tailscale (D-119); its plan is in the local `docs/briefs/autonomy/README.md`.
 - **M14 Always-on host.** The same core on a machine the user owns (D-115, D-119).
 
-### Before the public release (owner's go-ahead)
-
-- The owner has tested a beta and says release.
-- Every vetted connector checked again (D-96): any with an advisory removed, the rest re-dated.
-- Intro video, discussed with the owner first.
-- Code signing through SignPath Foundation; an Apple Developer ID for Mac signing and notarization (D-116).
-- The final name (the app id stays, so a rename breaks no updates or data).
-- Then: run the stable workflow, add the README Download link.
-
 ## Later (outline only)
 
-- Agent memory across tasks, next after Feed (owner, 2026-11-27); it becomes one more source of Feed suggestions (D-139).
 - Swarms: discuss first a Decisions list (from send-back notes, `propose_change` answers and handovers) and a read-only goal file, and free workers picking up parts whose inputs are done.
 - Deferred: a sandbox environment for computer use.

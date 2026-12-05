@@ -6,7 +6,7 @@ Decisions that still shape the work, grouped by topic. Code cites them as `D-n`;
 
 - **D-1, D-2, D-4** A desktop app, since it drives CLIs on the user's machine. The core is its own local process; Electron is a thin shell.
 - **D-3, D-12, D-19** TypeScript on Node 24: pnpm, Zod, `node:sqlite`, Electron, React, Vite, Zustand, Biome, Vitest. No build step in development; only the installer is built.
-- **D-7** Open source. Free and low-cost models are first class.
+- **D-7, D-147** Open source under MIT; free and low-cost models are first class. Issues and Discussions first; only collaborators open PRs, the owner merges. PRs run lint, type checks, tests and a dependency review; `checks` is required on `main`. GitHub's free security tools are on.
 - **D-8, D-9, D-11** A command center across harnesses, task agnostic, with connectors as plugins. A harness's own sub-agents show as nested activity.
 - **D-29** No per-agent budgets or dollar tracking; each provider's own limit is the truth.
 - **D-115** No Office Town cloud: "cloud" is an always-on machine the user owns running the same core, with no relay of ours. Computer use: a browser connector now; desktop control only in a future sandbox, never on the real desktop.
@@ -41,7 +41,7 @@ Decisions that still shape the work, grouped by topic. Code cites them as `D-n`;
 - **D-34** Closing the window keeps agents running in the tray by default; quitting with agents running asks first. The core stops when its stdin closes. Why: Windows cannot send a child SIGTERM.
 - **D-75** A per-user Windows installer and a Linux AppImage, updated by electron-updater. Every merge publishes a beta only the owner follows; a stable release only when the owner asks, never by the agent; bump the version after each release. Updates never install under a running agent.
 - **D-116** macOS 13 or later on Apple silicon, from the same code; ad-hoc signed betas until an Apple Developer ID is bought. Every module from M11 on works on Windows, Linux and macOS.
-- **D-135** No CI until the public release: `pnpm check` before each PR is the check. Mac builds run apart so a Mac failure never holds back the others. Bring CI back, the Mac first, before the release.
+- **D-135** CI is the `checks` workflow on every PR and merge, Linux only (D-147). Mac builds run apart so a Mac failure never holds back the others.
 - **D-89** The shell adds the usual text menu; app objects get menus that only repeat existing actions. Every Stop asks first.
 - **D-123** While agents work, the shell keeps the app from being suspended (never the display), unless Settings turns it off. The app never promises to wake the computer.
 
