@@ -22,7 +22,7 @@ import { ProgressButton } from "./ProgressColumn.tsx";
 import { ReviewBar, useReviewBarShown } from "./ReviewBar.tsx";
 import { ReviewDialog } from "./ReviewDialog.tsx";
 import { ReviewOffer } from "./ReviewOffer.tsx";
-import { RunDetailsButton } from "./RunCard.tsx";
+import { ModelLine, RunDetailsButton } from "./RunCard.tsx";
 import { AgentTrace } from "./SessionTrace.tsx";
 import { StopTeamButton } from "./StopButton.tsx";
 import { SubAgentRows } from "./SubAgentCard.tsx";
@@ -148,6 +148,7 @@ export function TeamTaskView({ taskId }: { taskId: string }) {
   );
   // Whose work the review dialog is open for: any chat's agent, or the lead from its results.
   const [reviewing, setReviewing] = useState<Agent>();
+  const [details, setDetails] = useState(false);
   const tab = useTaskTab(taskId);
   const reviewBar = useReviewBarShown(taskId);
   useLoadProgress(taskId);
@@ -192,7 +193,7 @@ export function TeamTaskView({ taskId }: { taskId: string }) {
       >
         <TaskTabs taskId={taskId} />
         {tab.outputs ? null : <ProgressButton taskId={taskId} />}
-        <RunDetailsButton agent={shown} />
+        <RunDetailsButton agent={shown} open={details} onOpenChange={setDetails} />
         {open ? <StopTeamButton taskId={taskId} label="Stop" /> : null}
       </TaskHeader>
       {tab.outputs ? (
@@ -306,7 +307,10 @@ export function TeamTaskView({ taskId }: { taskId: string }) {
                         {reviewBar && shown.id === lead.id ? null : (
                           <ReviewAction onClick={() => setReviewing(shown)} />
                         )}
-                        <PermissionChip agent={shown} />
+                        <span className={styles.composerEnd}>
+                          <ModelLine agent={shown} onOpen={() => setDetails(true)} />
+                          <PermissionChip agent={shown} />
+                        </span>
                       </>
                     )
                   }

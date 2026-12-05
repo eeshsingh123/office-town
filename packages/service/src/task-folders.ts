@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
-import { mkdirSync, opendirSync, statSync } from "node:fs";
-import { join } from "node:path";
+import { mkdirSync, opendirSync, readdirSync, rmdirSync, statSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
 import type { SessionOptions, WorkspaceRecord } from "@office-town/contract";
 import type { Store } from "./store/store.ts";
 
@@ -56,14 +56,63 @@ export function requireFolders(folders: string[]): void {
   }
 }
 
-// A resumed session runs where it started, so its folders must still be there.
-export function requireSessionFolders({
-  workspacePath,
-  additionalPaths = [],
-}: SessionOptions): void {
+// The folders each Scratch workspace makes its tasks in.
+function scratchRoots(store: Store): string[] {
+  return store
+    .listWorkspaces()
+    .filter((workspace) => workspace.kind === "scratch")
+    .flatMap((workspace) =>
+      workspace.folders[0] === undefined ? [] : [workspace.folders[0].path],
+    );
+}
+
+// A Scratch task folder holds nothing the app needs, so one that was deleted is made again.
+function isScratchTaskFolder(store: Store, folder: string): boolean {
+  const parent = resolve(dirname(folder));
+  return scratchRoots(store).some((root) => resolve(root) === parent);
+}
+
+// A resumed session runs where it started, so its folders must still be there. With `restore`, a
+// Scratch task folder that is gone is made again; without it, a check counts it as there.
+export function requireSessionFolders(
+  store: Store,
+  { workspacePath, additionalPaths = [] }: SessionOptions,
+  restore = false,
+): void {
+  const ownFolder = workspacePath !== undefined && isScratchTaskFolder(store, workspacePath);
+  if (ownFolder && restore) mkdirSync(workspacePath, { recursive: true });
   requireFolders(
-    workspacePath === undefined ? additionalPaths : [workspacePath, ...additionalPaths],
+    workspacePath === undefined || (ownFolder && !restore)
+      ? additionalPaths
+      : [workspacePath, ...additionalPaths],
   );
+}
+
+const TASK_FOLDER = /^d{4}-d{2}-d{2} d{2}-d{2} [0-9a-f]{8}$/;
+const EMPTY_KEPT_MS = 24 * 60 * 60 * 1000;
+
+// Every Scratch task gets a folder when it starts, and many end with nothing in it. An empty one
+// untouched for a day goes at start-up; a task resumed later gets it back (requireSessionFolders).
+export function clearEmptyScratchFolders(store: Store, now = Date.now()): void {
+  for (const root of scratchRoots(store)) {
+    let names: string[];
+    try {
+      names = readdirSync(root);
+    } catch {
+      continue;
+    }
+    for (const name of names) {
+      if (!TASK_FOLDER.test(name)) continue;
+      const folder = join(root, name);
+      try {
+        const info = statSync(folder);
+        if (!info.isDirectory() || now - info.mtimeMs < EMPTY_KEPT_MS) continue;
+        if (readdirSync(folder).length === 0) rmdirSync(folder);
+      } catch {
+        // In use or already gone: left for the next start.
+      }
+    }
+  }
 }
 
 export const pathsOf = (workspace: WorkspaceRecord): string[] =>

@@ -25,10 +25,16 @@ import { optionsOf, setTaskOption, TASK_OPTIONS } from "./task-options.ts";
 
 // Who the shown chat belongs to and what it runs on, with the task's switches: a popover from
 // "Details" in the task's header, so the chat keeps its width (a3-11).
-export function RunDetailsButton({ agent }: { agent: Agent }) {
+interface RunDetailsButtonProps {
+  agent: Agent;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}
+
+export function RunDetailsButton({ agent, open, onOpenChange }: RunDetailsButtonProps) {
   const facts = useRunFacts(agent);
   return (
-    <Popover.Root>
+    <Popover.Root open={open} onOpenChange={onOpenChange}>
       <Popover.Trigger asChild>
         <Button variant="ghost" title={`${agent.name} · ${facts.model} · ${facts.duration}`}>
           <Info size={14} aria-hidden />
@@ -46,6 +52,18 @@ export function RunDetailsButton({ agent }: { agent: Agent }) {
         </Popover.Content>
       </Popover.Portal>
     </Popover.Root>
+  );
+}
+
+// What the shown chat runs on, beside its permissions under the message box; Details has the rest.
+export function ModelLine({ agent, onOpen }: { agent: Agent; onOpen: () => void }) {
+  const { model, effort, harness } = useRunFacts(agent);
+  const line = [model, effort, harness].filter(Boolean).join(" · ");
+  return (
+    <button type="button" className={styles.modelLine} title={line} onClick={onOpen}>
+      <Cpu size={14} aria-hidden />
+      <span className={styles.modelLineText}>{line}</span>
+    </button>
   );
 }
 

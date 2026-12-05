@@ -356,7 +356,7 @@ ${text}`,
     if ([...this.#live.values()].some((live) => live.conversation === conversation)) {
       throw new SessionNotResumableError("it is already working.");
     }
-    requireSessionFolders(earlier.options);
+    requireSessionFolders(this.#store, earlier.options, true);
     const permissionMode =
       this.#permissionModeOf?.(earlier.agentId) ?? earlier.options.permissionMode;
     const app = this.#movedApp(earlier);

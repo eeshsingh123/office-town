@@ -1,4 +1,5 @@
 import type { SessionRecord } from "@office-town/contract";
+import { useEffect, useState } from "react";
 import { useShallow } from "zustand/react/shallow";
 import type { Agent } from "../../store/agents.ts";
 import { useLevel } from "../../store/agents.ts";
@@ -43,11 +44,23 @@ function endOf(latest: SessionRecord, traces: readonly Trace[]): string {
   return times.reduce((last, time) => (time > last ? time : last), latest.createdAt);
 }
 
+// A working agent's time counts up every second, not only when its trace changes.
+function useSecondTick(on: boolean): void {
+  const [, setTick] = useState(0);
+  useEffect(() => {
+    if (!on) return;
+    const timer = setInterval(() => setTick((tick) => tick + 1), 1000);
+    return () => clearInterval(timer);
+  }, [on]);
+}
+
 // What an agent runs on, for the side panel and the task page's run card.
 export function useRunFacts(agent: Agent): RunFacts {
   const { latest } = agent;
   const first = agent.sessions[0] ?? latest;
   const { options } = latest;
+  const working = isOpen(latest);
+  useSecondTick(working);
   // Newest first, so the trace on screen is not kept waiting behind older ones.
   useTraces(agent.sessions.map((session) => session.id).reverse());
   const traces = useApp(
@@ -80,8 +93,21 @@ export function useRunFacts(agent: Agent): RunFacts {
         }),
     startedAt: first.createdAt,
     duration: elapsed(first.createdAt, endOf(latest, traces)),
-    tokens: traces.length === agent.sessions.length ? sumUsage(traces) : undefined,
+    tokens: countedTokens(traces, agent.sessions.length, working),
   };
+}
+
+// Some providers, such as OpenCode, report tokens only when a turn ends, so a working agent with
+// none yet shows as counting rather than as 0.
+function countedTokens(
+  traces: readonly Trace[],
+  sessions: number,
+  working: boolean,
+): TokenTotals | undefined {
+  if (traces.length !== sessions) return undefined;
+  const tokens = sumUsage(traces);
+  const none = tokens.inputTokens === 0 && tokens.outputTokens === 0;
+  return working && none ? undefined : tokens;
 }
 
 export function tokenLine(tokens: TokenTotals | undefined): string {

@@ -222,11 +222,10 @@ export function Viewer({
     tools.push(
       <ChoiceMenu
         key="version"
-        label="Version"
         value={String(version)}
         choices={versions.map((one) => ({
           value: String(one.number),
-          label: `${one.number} of ${versions.length}`,
+          label: `Version ${one.number}`,
           description:
             one.kept || one.number === latest ? clockTime(one.at) : "Not kept: too large",
         }))}

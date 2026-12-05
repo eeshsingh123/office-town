@@ -112,7 +112,9 @@ function Thinking({ text }: { text: string }) {
 }
 
 // "Mira: no news for 30 minutes." An open turn with no event, no sub-agent and nothing asked.
-function useQuietLine(place: Place): string | undefined {
+// Short of that, a turn between visible steps says it is working: the model may be writing a
+// step that some providers, such as OpenCode, send only once it is complete.
+function useTurnLine(place: Place): { quiet?: string; working?: string } {
   const session = useApp((state) => state.sessions[place.sessionId]);
   const trace = useApp((state) => state.traces[place.sessionId]);
   const name = useApp((state) =>
@@ -122,18 +124,28 @@ function useQuietLine(place: Place): string | undefined {
     Object.values(state.waiting).some(({ event }) => event.sessionId === place.sessionId),
   );
   const minutes = useMinutesSince(trace?.lastEventAt ?? new Date().toISOString());
-  if (session?.status !== "running" || trace?.turnOpen !== true || asking) return undefined;
-  if (minutes < QUIET_AFTER_MS / 60_000 || progressOf(trace).subAgents.length > 0) return undefined;
-  return `${name ?? "This agent"}: no news for ${minutes} minutes`;
+  if (session?.status !== "running" || trace?.turnOpen !== true || asking) return {};
+  const progress = progressOf(trace);
+  if (minutes >= QUIET_AFTER_MS / 60_000 && progress.subAgents.length === 0) {
+    return { quiet: `${name ?? "This agent"}: no news for ${minutes} minutes` };
+  }
+  const between =
+    trace.answered &&
+    trace.thinking === undefined &&
+    (trace.streaming[""] ?? "") === "" &&
+    progress.current === undefined;
+  if (!between) return {};
+  return { working: minutes === 0 ? "Working" : `Working · last update ${minutes}m ago` };
 }
 
 export function Stage({ place }: { place: Place }) {
   const session = useApp((state) => state.sessions[place.sessionId]);
   const trace = useApp((state) => state.traces[place.sessionId]);
-  const quiet = useQuietLine(place);
+  const { quiet, working } = useTurnLine(place);
   const stage =
     quiet ??
-    (session === undefined ? undefined : stageOf(agentState(session, trace, false), trace));
+    (session === undefined ? undefined : stageOf(agentState(session, trace, false), trace)) ??
+    working;
   if (stage === undefined) return null;
   return (
     <div className={styles.stage} role="status">
