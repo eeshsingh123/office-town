@@ -10,6 +10,15 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    date: "2026-12-05",
+    title: "OpenCode's free models are back",
+    icon: Wrench,
+    changes: [
+      "OpenCode's model list shows its free models again, beside your OpenCode Go and other models. Newer OpenCode versions add the free ones a moment after the rest, and the list used to stop before they came",
+      "The app's built-in parts, Electron among them, now carry their latest security fixes",
+    ],
+  },
+  {
     date: "2026-11-29",
     title: "Adding apps in Connectors",
     icon: Plug,

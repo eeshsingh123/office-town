@@ -140,7 +140,8 @@ const addressSchema = z.looseObject({ url: z.string().min(1) });
 
 // OpenCode 2 lists its models in detail only through its API, on a private server so the user's
 // background one is never touched (D-97). From 2.4 a server that just started lists only what has
-// loaded, often nothing, so the app starts the server itself and asks until the models are there.
+// loaded, often nothing, and from 2.4.5 its free models come about a second after the others, so
+// the app starts the server itself and asks until the list stops changing.
 export const catalog2: ServedQuery<HarnessCatalog> = {
   served: true,
   server: { binary: "opencode", args: ["serve", "--stdio", "--port", "0"] },
@@ -154,6 +155,11 @@ export const catalog2: ServedQuery<HarnessCatalog> = {
     }
   },
   ask: (address) => ({ binary: "opencode", args: ["api", "model.list", "--server", address] }),
+  settled: ({ models }) =>
+    models
+      .map((model) => model.id)
+      .sort()
+      .join("\n"),
   read(output) {
     const text = output.join("\n");
     const start = text.indexOf("{");

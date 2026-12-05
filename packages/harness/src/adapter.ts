@@ -113,6 +113,8 @@ export interface HarnessQuery<T> {
 // One question asked of a private server the CLI starts, for a CLI whose server answers before it
 // has loaded what was asked. `ask` runs against the server's address until `read` finds the answer.
 // `password` names the variable that sets the server's password, a fresh one each time.
+// `settled`, for a server that loads its answer in waves, sums up an answer so the asking goes on
+// until that sum stops changing.
 export interface ServedQuery<T> {
   served: true;
   server: HarnessCommand;
@@ -120,6 +122,7 @@ export interface ServedQuery<T> {
   address(line: string): string | undefined;
   ask(address: string): HarnessCommand;
   read(output: string[]): T | undefined;
+  settled?(answer: T): string;
 }
 
 export type CatalogQuery = HarnessQuery<HarnessCatalog> | ServedQuery<HarnessCatalog>;

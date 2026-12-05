@@ -1,0 +1,15 @@
+version: 2
+
+# Security fixes only, all in one pull request, instead of one per library. Routine version bumps
+# stay off (open-pull-requests-limit: 0); security updates still come when an alert opens.
+updates:
+  - package-ecosystem: "npm"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 0
+    groups:
+      security:
+        applies-to: security-updates
+        patterns:
+          - "*"

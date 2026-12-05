@@ -1,0 +1,59 @@
+name: Bug report
+description: Something in Office Town doesn't work the way it should.
+labels: [bug]
+body:
+  - type: textarea
+    id: happened
+    attributes:
+      label: What happened
+      description: Screenshots help. Leave out anything private, like emails, file paths or keys.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to make it happen again
+      placeholder: |
+        1. Open …
+        2. Click …
+        3. See …
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: App version
+      description: In Settings → Storage and About.
+      placeholder: 0.1.0-beta.56
+    validations:
+      required: true
+  - type: dropdown
+    id: system
+    attributes:
+      label: System
+      options:
+        - Windows
+        - macOS
+        - Linux
+    validations:
+      required: true
+  - type: dropdown
+    id: provider
+    attributes:
+      label: Provider
+      description: The provider the agent was running on, if one was involved.
+      multiple: true
+      options:
+        - Claude Code
+        - Codex
+        - OpenCode
+        - GitHub Copilot
+        - Cursor
+        - Muse
+        - None or not sure

@@ -1,6 +1,6 @@
 import { useYou } from "../you/you.ts";
 
-// "Good morning, Eesh": by the clock only, so the page title stays the same (a1-24).
+// "Good morning, Sam": by the clock only, so the page title stays the same (a1-24).
 export function useGreeting(): string {
   const { name } = useYou();
   const hour = new Date().getHours();
