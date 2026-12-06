@@ -10,6 +10,14 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    date: "2026-12-07",
+    title: "A smoother app while agents write",
+    icon: Wrench,
+    changes: [
+      "Home, the office floor and the sidebar stay smooth while agents write, and a long answer keeps up as it streams in",
+    ],
+  },
+  {
     date: "2026-12-06",
     title: "A smoother office floor and a bigger Library",
     icon: Wrench,
@@ -52,27 +60,6 @@ export const RELEASES: Release[] = [
       "Feed shows a result's files as a grid of previews, up to four with a count for the rest. Text files show their first lines",
       "On the office floor, walking into the chief's room opens the chief, its lines to the departments it used stay after the goal ends, and holding Space while you drag moves the floor",
       "A task on the Board opens that task. A department named in the chief's list or on a task page opens its settings. Usage by team is grouped by account or team, biggest first",
-    ],
-  },
-  {
-    date: "2026-12-06",
-    title: "The chief's room on the office floor",
-    icon: Wrench,
-    changes: [
-      "On the office floor, the chief's plan line (for example 2 of 3 departments) no longer covers the chief, and the chief's speech bubble no longer covers the Chief sign. The chief's room is a little taller to fit them",
-    ],
-  },
-  {
-    date: "2026-12-05",
-    title: "Clearer task screens",
-    icon: Wrench,
-    changes: [
-      "Under the message box, the chat shows which model, thinking level and provider it runs on. Click it to open Details",
-      "While an agent works between steps, the chat says Working, with how long since its last update",
-      "The time in Details counts up every second while the agent works",
-      "Tokens show Counting until the provider reports them, instead of 0",
-      "In full screen, the version menu opens again, and versions read Version 1, Version 2",
-      "Empty Scratch folders older than a day are cleared when the app starts. If you message an older Scratch task whose folder was deleted, it gets a new one",
     ],
   },
 ];

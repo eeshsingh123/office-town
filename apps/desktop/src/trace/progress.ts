@@ -40,7 +40,7 @@ export const liveStateOf = (state: AgentState | undefined): LiveState =>
 const RECENT = 3;
 // Past this, an agent has stopped keeping its plan, so the step it names is no longer true.
 const STALE_PLAN_ACTIONS = 25;
-// By the items, which a batch of text fragments leaves as they were.
+// By the items, so the many views that read one trace work its progress out once.
 const cache = new WeakMap<Trace["items"], { trace: Trace; progress: Progress }>();
 
 export function planIsStale(trace: Trace): boolean {

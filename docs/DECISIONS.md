@@ -130,7 +130,8 @@ Decisions that still shape the work, grouped by topic. Code cites them as `D-n`;
 - **D-110, D-112** One way to do each thing: first run is two setup steps ending on a first task; a department is made only through New department.
 - **D-113, D-114** Usage is one card per provider, a row per account; its warning shows only at a limit or when the pace reaches it. People show Working, Needs you or Idle, never "Free", which means a free model.
 - **D-150** Home is a dashboard under the Describe box: tiles, a wide column to act on (Needs you, Tasks, Activity) and a narrow one to glance at (Feed, upcoming runs, plan usage); no team list. Activity shows only recorded numbers: tokens per day or week are differences of the core's usage sums (no new API); its 8-week calendar counts each task's tokens on its start day (owner). An answered ask shows the question shaded and the answer as plain text.
-- **D-152** The office floor redraws only what changed: a walking step moves only the player, and an agent redraws only when its own details change. Anything new on the floor keeps a step from redrawing it.
+- **D-152** The office floor redraws only what changed: a walking step moves only the player, and a desk redraws only when its agent's details change in value. Anything new on the floor keeps a step from redrawing it.
+- **D-153** A view redraws only for what it shows: text an agent streams lives apart from its work record, so only the views showing it redraw; a message being written is read in settled pieces, drawn as the whole would be; dates use one shared formatter per format.
 
 ## Remote
 
