@@ -91,24 +91,36 @@ function RowStatus({ action, live, now }: { action: TraceAction; live: boolean; 
   return <span className={styles.rowTime}>{minutes < 1 ? "now" : `${minutes}m`}</span>;
 }
 
-// Under an agent in "Who works on this": each sub-agent it started in this task, at work or done.
-export function SubAgentRows({
-  taskId,
-  sessions,
-}: {
-  taskId: string;
-  sessions: readonly { id: string; live: boolean }[];
-}) {
+export interface SubAgentRow {
+  id: string;
+  live: boolean;
+  action: TraceAction;
+}
+
+// Each sub-agent an agent started in this task, at work or done, from all of its sessions.
+export function useSubAgentRows(sessions: readonly { id: string; live: boolean }[]): SubAgentRow[] {
   const traces = useApp((state) => state.traces);
-  const [shown] = useShownSubAgent(taskId);
-  const rows = sessions.flatMap(({ id, live }) => {
+  return sessions.flatMap(({ id, live }) => {
     const trace = traces[id];
     return trace === undefined ? [] : subAgentsOf(trace).map((action) => ({ id, live, action }));
   });
+}
+
+// Under an agent in "Who works on this", on the same lines as the team's tree.
+export function SubAgentRows({
+  taskId,
+  rows,
+  lead = false,
+}: {
+  taskId: string;
+  rows: readonly SubAgentRow[];
+  lead?: boolean;
+}) {
+  const [shown] = useShownSubAgent(taskId);
   const now = useClock(rows.some(({ action, live }) => live && action.status === "running"));
   if (rows.length === 0) return null;
   return (
-    <div className={styles.rows}>
+    <div className={`${styles.rows} ${lead ? styles.rowsLead : ""}`}>
       {rows.map(({ id, live, action }) => {
         const chosen = shown?.sessionId === id && shown.actionId === action.id;
         const running = live && action.status === "running";
@@ -116,15 +128,10 @@ export function SubAgentRows({
           <button
             key={action.id}
             type="button"
-            className={`${styles.row} ${chosen ? styles.rowChosen : ""}`}
+            className={`${styles.row} ${chosen ? styles.rowChosen : ""} ${running ? styles.rowLive : ""}`}
             aria-current={chosen ? "true" : undefined}
             onClick={() => showSubAgent(taskId, id, action.id)}
           >
-            <CornerDownRight
-              size={14}
-              className={running ? styles.accent : styles.quietIcon}
-              aria-hidden
-            />
             <span className={styles.rowTitle}>{subAgentTitle(action)}</span>
             <RowStatus action={action} live={live} now={now} />
           </button>
