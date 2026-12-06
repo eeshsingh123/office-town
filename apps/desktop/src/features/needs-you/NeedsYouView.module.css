@@ -154,8 +154,11 @@
   list-style: none;
 }
 
+/* A long queue draws only the rows on screen. */
 .row {
   border-top: 1px solid var(--border);
+  content-visibility: auto;
+  contain-intrinsic-size: auto 56px;
 }
 
 .row[data-open="true"] {
