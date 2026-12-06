@@ -11,6 +11,16 @@ export interface Release {
 export const RELEASES: Release[] = [
   {
     date: "2026-12-07",
+    title: "Work summaries that add up",
+    icon: Wrench,
+    changes: [
+      'The one-line summary of an agent\'s work counts each file once: eight changes to the same file now read "Edited 1 file", not "Edited 8 files". Reads, deletes, moves and fetched pages count the same way',
+      'A step that failed is no longer counted as done; the summary ends with how many failed, such as "Edited 1 file, 1 failed"',
+      'Several uses of the same kind of tool read "Used tools 3 times", not "Used 3 tools"',
+    ],
+  },
+  {
+    date: "2026-12-07",
     title: "A smoother app while agents write",
     icon: Wrench,
     changes: [

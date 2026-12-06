@@ -1,3 +1,4 @@
+import { comparable } from "./file-uses.ts";
 import type { Trace, TraceAction, TraceItem } from "./trace.ts";
 
 // A request the permission level let through only repeats the action beside it, and the level
@@ -56,20 +57,40 @@ const PHRASES: Record<TraceAction["actionKind"], [string, string]> = {
   fetch: ["fetched 1 page", "fetched # pages"],
   think: ["thought once", "thought # times"],
   delegate: ["delegated 1 task", "delegated # tasks"],
-  other: ["used 1 tool", "used # tools"],
+  other: ["used a tool once", "used tools # times"],
 };
 
-// One line for a run of actions, such as "Read 2 files, ran 1 command".
+// These phrases count files or pages, so one touched many times counts once.
+const BY_PLACE = new Set<TraceAction["actionKind"]>(["read", "edit", "delete", "move", "fetch"]);
+
+// What one action adds to its phrase's count. A call that names no place counts alone.
+function placesOf(action: TraceAction): string[] {
+  const locations = action.locations ?? [];
+  if (!BY_PLACE.has(action.actionKind) || locations.length === 0) return [`\0${action.id}`];
+  // A move may name where the file goes too; the file moved is the first.
+  const named = action.actionKind === "move" ? locations.slice(0, 1) : locations;
+  return named.map(comparable);
+}
+
+// One line for a run of actions, such as "Read 2 files, ran 1 command". A failed action did
+// not do its work, so it is counted apart.
 export function describeActions(actions: readonly TraceAction[]): string {
-  const counts = new Map<TraceAction["actionKind"], number>();
+  const places = new Map<TraceAction["actionKind"], Set<string>>();
+  let failed = 0;
   for (const action of actions) {
-    counts.set(action.actionKind, (counts.get(action.actionKind) ?? 0) + 1);
+    if (action.status === "failed") {
+      failed += 1;
+      continue;
+    }
+    const seen = places.get(action.actionKind) ?? new Set<string>();
+    for (const place of placesOf(action)) seen.add(place);
+    places.set(action.actionKind, seen);
   }
-  const text = [...counts]
-    .map(([kind, count]) => {
-      const [one, many] = PHRASES[kind];
-      return count === 1 ? one : many.replace("#", String(count));
-    })
-    .join(", ");
+  const parts = [...places].map(([kind, seen]) => {
+    const [one, many] = PHRASES[kind];
+    return seen.size === 1 ? one : many.replace("#", String(seen.size));
+  });
+  if (failed > 0) parts.push(`${failed} failed`);
+  const text = parts.join(", ");
   return text.charAt(0).toUpperCase() + text.slice(1);
 }

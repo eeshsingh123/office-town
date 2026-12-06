@@ -12,7 +12,7 @@ export interface FileUse {
 const READS = new Set(["read", "search"]);
 
 // Windows ignores case and takes either slash.
-function comparable(path: string): string {
+export function comparable(path: string): string {
   const slashed = path.replaceAll("\\", "/").replace(/\/+$/, "");
   return /^[a-z]:\//i.test(slashed) || slashed.startsWith("//") ? slashed.toLowerCase() : slashed;
 }
