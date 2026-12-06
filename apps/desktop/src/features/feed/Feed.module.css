@@ -490,62 +490,6 @@
 }
 
 /* As wide as the chat's card: pictures are taken 480 px wide, so wider would blur them. */
-.media {
-  display: block;
-  width: 100%;
-  max-width: 360px;
-  aspect-ratio: 16 / 10;
-  padding: 0;
-  overflow: hidden;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-card);
-  background: var(--bg);
-  cursor: pointer;
-}
-
-.media img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: top;
-}
-
-/* A page's picture reads from its top; an image shows whole. */
-.mediaImage img {
-  object-fit: contain;
-  object-position: center;
-}
-
-.media:hover {
-  border-color: var(--border-strong);
-}
-
-.files {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.file {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 28px;
-  padding: 0 10px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-small);
-  background: var(--surface);
-  color: var(--text-2);
-  font-size: var(--size-meta);
-  cursor: pointer;
-}
-
-.file:hover {
-  background: var(--hover);
-  color: var(--text);
-}
-
 .actions {
   display: flex;
   flex-wrap: wrap;
