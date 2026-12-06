@@ -12,9 +12,11 @@ import {
 } from "@office-town/contract";
 import {
   BookmarkPlus,
+  Code,
   Crosshair,
   Download,
   ExternalLink,
+  Eye,
   FolderOpen,
   Lock,
   Maximize2,
@@ -40,6 +42,7 @@ import { ago, byteSize, clockTime, compactCount } from "../../ui/format.ts";
 import { Markdown } from "../../ui/Markdown.tsx";
 import { showInFolder } from "../../ui/system.ts";
 import { showToast } from "../../ui/Toast.tsx";
+import { CodeView } from "./CodeView.tsx";
 import {
   extensionOf,
   fileName,
@@ -137,6 +140,7 @@ export function Viewer({
           ? { outputId: output.id, version }
           : { path: target.path };
   const [size, setSize] = useKept(forSession<Size>(`${keepAs}.size`, "desktop"));
+  const [mode, setMode] = useKept(forSession<"preview" | "code">(`${keepAs}.mode`, "preview"));
   const [full, setFull] = useState(false);
   const [previewUrl, setPreviewUrl] = useState<string>();
   const [marking, setMarking] = useState(false);
@@ -160,6 +164,14 @@ export function Viewer({
     setMarking(false);
   }
   const deleted = shown.kind === "file" && shown.file.deleted;
+  // A page's own code, to read, copy and edit beside its preview (D-149).
+  const showCode = kind === "page" && mode === "code";
+  // Only the file as it is now is saved over: never an older version or a handover.
+  const savePath = query !== undefined && "path" in query && !deleted ? query.path : undefined;
+  const reload = () => {
+    setReloads(reloads + 1);
+    setSpots(() => []);
+  };
   const framed = kind === "page" || kind === "pdf";
   const queryKey = JSON.stringify(query);
 
@@ -213,7 +225,7 @@ export function Viewer({
           ? `handed over ${ago(shown.file.at)}`
           : "is running it";
   const openAddress = target.kind === "site" ? target.url : framed ? previewUrl : undefined;
-  const markable = shell !== undefined && (kind === "page" || kind === "site");
+  const markable = shell !== undefined && (kind === "site" || (kind === "page" && !showCode));
   const reloadable = target.kind === "file" && !deleted && handover === undefined;
   const stoppedSite = target.kind === "site" && !running;
 
@@ -233,7 +245,22 @@ export function Viewer({
       />,
     );
   }
-  if ((kind === "page" || kind === "site") && !stoppedSite) {
+  if (kind === "page" && !deleted) {
+    tools.push(
+      <fieldset key="mode" className={styles.segment}>
+        <legend className="visually-hidden">Show</legend>
+        <button type="button" aria-pressed={!showCode} onClick={() => setMode("preview")}>
+          <Eye size={14} aria-hidden />
+          Preview
+        </button>
+        <button type="button" aria-pressed={showCode} onClick={() => setMode("code")}>
+          <Code size={14} aria-hidden />
+          Code
+        </button>
+      </fieldset>,
+    );
+  }
+  if ((kind === "page" || kind === "site") && !stoppedSite && !showCode) {
     tools.push(
       <fieldset key="size" className={styles.segment}>
         <legend className="visually-hidden">Screen size</legend>
@@ -297,10 +324,7 @@ export function Viewer({
               className={styles.iconButton}
               aria-label="Reload"
               title="Reload"
-              onClick={() => {
-                setReloads(reloads + 1);
-                setSpots(() => []);
-              }}
+              onClick={reload}
             >
               <RotateCw size={16} aria-hidden />
             </button>
@@ -332,7 +356,7 @@ export function Viewer({
       {tools.length === 0 && kind !== "page" ? null : (
         <div className={styles.tools}>
           <div className={styles.toolsStart}>{tools}</div>
-          {kind === "page" ? (
+          {kind === "page" && !showCode ? (
             <span
               className={styles.sandboxed}
               title="This page cannot reach Office Town or files outside this task's folders"
@@ -354,6 +378,14 @@ export function Viewer({
             tokens={contextTokens[agentIdOf(shown)]}
             freshOnly={freshOnly.includes(agentIdOf(shown))}
             onRestarted={onRestarted}
+          />
+        ) : showCode && query !== undefined ? (
+          <CodeView
+            taskId={taskId}
+            query={query}
+            keepAs={keepAs}
+            savePath={savePath}
+            onSaved={reload}
           />
         ) : kind === "page" || kind === "site" ? (
           <FrameStage
@@ -386,7 +418,15 @@ export function Viewer({
         ) : kind === "other" || query === undefined ? (
           <NoPreview path={filePath} />
         ) : (
-          <TextBody taskId={taskId} query={query} kind={kind} path={filePath ?? ""} />
+          <TextBody
+            taskId={taskId}
+            query={query}
+            kind={kind}
+            path={filePath ?? ""}
+            keepAs={keepAs}
+            savePath={savePath}
+            onSaved={reload}
+          />
         )}
       </div>
 
@@ -787,11 +827,17 @@ function TextBody({
   query,
   kind,
   path,
+  keepAs,
+  savePath,
+  onSaved,
 }: {
   taskId: string;
   query: OutputFileQuery;
   kind: ViewKind;
   path: string;
+  keepAs: string;
+  savePath: string | undefined;
+  onSaved: () => void;
 }) {
   const [text, setText] = useState<{ body: string; size: number }>();
   const [failed, setFailed] = useState(false);
@@ -880,20 +926,31 @@ function TextBody({
           </fieldset>
         </div>
       ) : null}
-      <div className={styles.textScroll}>
-        {kind === "markdown" && formatted ? (
-          <div className={styles.document}>
-            <Markdown text={text.body} />
-          </div>
-        ) : kind === "table" ? (
-          <TableBody text={text.body} tabs={extensionOf(path) === "tsv"} />
-        ) : diffShown ? (
-          <Diff text={changes ?? ""} />
-        ) : (
-          <pre className={styles.code}>{text.body}</pre>
-        )}
-      </div>
-      {cut === undefined ? null : <p className={styles.cut}>{cut}</p>}
+      {/* The file's own text fills the stage and scrolls inside its editor. */}
+      {kind === "table" || (kind === "markdown" && formatted) || diffShown ? (
+        <div className={styles.textScroll}>
+          {kind === "markdown" && formatted ? (
+            <div className={styles.document}>
+              <Markdown text={text.body} />
+            </div>
+          ) : kind === "table" ? (
+            <TableBody text={text.body} tabs={extensionOf(path) === "tsv"} />
+          ) : (
+            <Diff text={changes ?? ""} />
+          )}
+        </div>
+      ) : (
+        <CodeView
+          taskId={taskId}
+          query={query}
+          keepAs={keepAs}
+          savePath={savePath}
+          onSaved={onSaved}
+        />
+      )}
+      {cut === undefined || !(kind === "table" || (kind === "markdown" && formatted)) ? null : (
+        <p className={styles.cut}>{cut}</p>
+      )}
     </div>
   );
 }

@@ -131,6 +131,8 @@ import {
   type RunPageQuery,
   reviewerRecordSchema,
   runPageSchema,
+  type SaveFileReply,
+  type SaveFileRequest,
   type SessionPage,
   type SessionRecord,
   type Settings,
@@ -139,6 +141,7 @@ import {
   type StepRequest,
   type StoppedTasks,
   type StoreSize,
+  saveFileReplySchema,
   sessionPageSchema,
   sessionRecordSchema,
   settingsSchema,
@@ -263,6 +266,9 @@ export const api = {
   listOutputs: (): Promise<OutputRecord[]> => read("/outputs", listOf(outputRecordSchema)),
   taskOutputs: (taskId: string): Promise<TaskOutputs> =>
     read(`/tasks/${id(taskId)}/outputs`, taskOutputsSchema),
+  // Refused when the file changed after `modifiedAt` (D-149).
+  saveFile: (taskId: string, request: SaveFileRequest): Promise<SaveFileReply> =>
+    write("PUT", `/tasks/${id(taskId)}/file`, request, saveFileReplySchema),
   preview: (taskId: string, query: OutputFileQuery): Promise<PreviewReply> =>
     write("POST", `/tasks/${id(taskId)}/preview`, query, previewReplySchema),
   // Uncommitted changes or the latest commit's; empty outside git.
