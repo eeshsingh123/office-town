@@ -1,4 +1,4 @@
-import { Code, type LucideIcon, Rss, Wrench } from "lucide-react";
+import { Code, LayoutDashboard, type LucideIcon, Rss, Wrench } from "lucide-react";
 
 export interface Release {
   // YYYY-MM-DD, newest first.
@@ -9,6 +9,18 @@ export interface Release {
 }
 
 export const RELEASES: Release[] = [
+  {
+    date: "2026-12-06",
+    title: "A new Home",
+    icon: LayoutDashboard,
+    changes: [
+      "Home shows four tiles under the Describe box: what needs you, what is working, what to review and the tokens used in the last 7 days. Each opens its list",
+      "Below them, what waits for you with an Answer or Review button, your tasks in Working, To review and Recent tabs with each task's step, and the latest Feed posts",
+      "An Activity card shows the tasks started each day or each week, coloured by team, the tokens used under each, and a calendar of the last 8 weeks",
+      "Upcoming automation runs on Home list each planned run, its team and when it runs",
+      "An answered question shows what was asked in a shaded block and your answer under it, in Needs you and Feed. Waiting and Answered are tabs under the Needs you title",
+    ],
+  },
   {
     date: "2026-12-06",
     title: "Past answers and an output's code",
@@ -51,15 +63,6 @@ export const RELEASES: Release[] = [
       "Tokens show Counting until the provider reports them, instead of 0",
       "In full screen, the version menu opens again, and versions read Version 1, Version 2",
       "Empty Scratch folders older than a day are cleared when the app starts. If you message an older Scratch task whose folder was deleted, it gets a new one",
-    ],
-  },
-  {
-    date: "2026-12-05",
-    title: "OpenCode's free models are back",
-    icon: Wrench,
-    changes: [
-      "OpenCode's model list shows its free models again, beside your OpenCode Go and other models. Newer OpenCode versions add the free ones a moment after the rest, and the list used to stop before they came",
-      "The app's built-in parts, Electron among them, now carry their latest security fixes",
     ],
   },
 ];
