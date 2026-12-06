@@ -56,6 +56,7 @@ Decisions that still shape the work, grouped by topic. Code cites them as `D-n`;
 - **D-78** A lead that would change direction asks first with `propose_change`, at every level.
 - **D-118** Automations start at the Settings default level; event-triggered ones never use No safety checks. `propose_schedule` always waits for the user. An unanswered ask ends a run after its automation's limit.
 - **D-122** After a close or crash nothing the user started resumes on its own: Home lists what stopped, with Resume all and Choose. A task cut off while resuming twice in a row stays stopped with a reason.
+- **D-148** A request the user answers is kept with its task as plain lines of what was asked and answered. Feed's answered ask shows them; Needs you's Answered list reads them a page at a time, searchable.
 - **D-124** The core decides what deserves an alert and stores it as a notice; the window shows it as an OS notification while not in front. A notice never carries an agent's own text; a burst folds into one.
 
 ## Teams
@@ -77,6 +78,7 @@ Decisions that still shape the work, grouped by topic. Code cites them as `D-n`;
 - **D-127** A workspace and its Library are shared and nothing is locked. When an agent changes a file another agent changed since it last read it, the core tells it at once and both traces show it.
 - **D-64** Attachments go with a message; a workspace Library gives read-only items to everyone, departments or agents. No indexed knowledge base: search hands agents fragments, where made-up answers start.
 - **D-87** An image for a model that cannot see gets a description from a cheap model, never a paid plan.
+- **D-149** The user can read, copy and edit an output's text in the viewer; a page has Code beside Preview. Only the file as it is now is saved, never a version or handover, and a save is refused if the file changed since it was read.
 - **D-74** An output is a file or a local site. An agent's page is untrusted: it loads from a separate preview port that never sees the app's token.
 
 ## Usage and long runs
