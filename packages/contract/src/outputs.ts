@@ -108,6 +108,19 @@ export const outputFileQuerySchema = z.union([
 ]);
 export type OutputFileQuery = z.infer<typeof outputFileQuerySchema>;
 
+// The user's own edit of a task's file (D-149). Under the core's 1 MiB request limit as JSON; a
+// larger file can still be read and copied.
+export const MAX_EDIT_BYTES = 512 * 1024;
+// `modifiedAt`: when the file last changed as the user read it, so a newer change is never lost.
+export const saveFileRequestSchema = z.object({
+  path: z.string().min(1),
+  text: z.string(),
+  modifiedAt: z.number().nonnegative(),
+});
+export type SaveFileRequest = z.infer<typeof saveFileRequestSchema>;
+export const saveFileReplySchema = z.object({ modifiedAt: z.number().nonnegative() });
+export type SaveFileReply = z.infer<typeof saveFileReplySchema>;
+
 // An address on the preview server, which serves nothing else and never the app (M8).
 export const previewReplySchema = z.object({ url: z.url() });
 export type PreviewReply = z.infer<typeof previewReplySchema>;

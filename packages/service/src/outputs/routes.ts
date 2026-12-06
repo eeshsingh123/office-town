@@ -1,13 +1,16 @@
+import type { Stats } from "node:fs";
 import { existsSync } from "node:fs";
 import { mkdir, open, readFile, stat, writeFile } from "node:fs/promises";
 import { dirname } from "node:path";
 import {
   type ChangedFile,
+  MAX_EDIT_BYTES,
   MAX_PICTURE_BYTES,
   MAX_PREVIEW_BYTES,
   type OutputRecord,
   outputFileQuerySchema,
   restartSiteRequestSchema,
+  saveFileRequestSchema,
   type TaskOutputs,
 } from "@office-town/contract";
 import { RequestError } from "../api/errors.ts";
@@ -90,6 +93,9 @@ function taskFile(context: TeamContext, taskId: string, query: URLSearchParams |
     copy: versionFile(context.dataFolder, output.id, version.number, output.target.path),
   };
 }
+
+// Whole milliseconds, as a header and JSON carry them.
+const modifiedAt = (found: Stats) => Math.floor(found.mtimeMs);
 
 async function readStart(file: string, limit: number): Promise<{ bytes: Buffer; size: number }> {
   const handle = await open(file, "r");
@@ -225,8 +231,34 @@ export function outputRoutes(context: TeamContext, services: OutputServices): Ro
           status: 200,
           bytes,
           type: contentTypeOf(file.path),
-          headers: { "x-file-size": String(size) },
+          headers: { "x-file-size": String(size), "x-file-modified": String(modifiedAt(found)) },
         };
+      },
+    },
+    {
+      // Only the file as it is now: an older version's copy and a handover are the app's own.
+      method: "PUT",
+      path: "/tasks/:id/file",
+      reply: async ({ param, body }) => {
+        const { path, text, modifiedAt: seen } = saveFileRequestSchema.parse(await body());
+        const file = taskFile(context, param("id"), { path });
+        if (Buffer.byteLength(text) > MAX_EDIT_BYTES) {
+          throw new RequestError(413, "too_large", "The file is too large to edit here.");
+        }
+        const found = await stat(file.path).catch(() => undefined);
+        if (found === undefined || !found.isFile()) {
+          throw new RequestError(404, "not_found", "The file is not there any more.");
+        }
+        if (modifiedAt(found) !== seen) {
+          throw new RequestError(
+            409,
+            "conflict",
+            "The file changed since you opened it. Reload it to see the change first.",
+          );
+        }
+        await writeFile(file.path, text);
+        const saved = await stat(file.path);
+        return { status: 200, json: { modifiedAt: modifiedAt(saved) } };
       },
     },
     {
