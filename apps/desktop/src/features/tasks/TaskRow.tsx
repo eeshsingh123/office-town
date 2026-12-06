@@ -161,7 +161,9 @@ function TaskRowView(props: TaskRowProps) {
         {item.line === undefined ? null : (
           <span className={`${styles.line} ${lineClass}`}>{item.line.text}</span>
         )}
-        {goalTitle === undefined ? null : <span className={styles.line}>Part of: {goalTitle}</span>}
+        {goalTitle === undefined ? null : (
+          <span className={styles.line}>Chief's goal: {goalTitle}</span>
+        )}
       </span>
       <Progress item={item} />
       <Who item={item} team={team} byTeam={byTeam && !nested} />

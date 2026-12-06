@@ -218,13 +218,21 @@ async function readMilestones(tasks: readonly TaskSummary[]): Promise<MilestoneR
 }
 
 // An ended goal has no piece left to run.
+const FINISHED_PLANS = 20;
+
 async function readPlans(
   tasks: readonly TaskSummary[],
   chiefAgentId: string | undefined,
 ): Promise<PlanPiece[]> {
   if (chiefAgentId === undefined) return [];
-  const goals = tasks.filter((task) => task.leadAgentId === chiefAgentId && task.state !== "ended");
-  const ids = [...new Set(goals.map((task) => task.id))];
+  const goals = tasks.filter((task) => task.leadAgentId === chiefAgentId);
+  // Every open goal, and the newest finished ones so their parts read by name.
+  const finished = goals
+    .filter((task) => task.state === "ended")
+    .toSorted((a, b) => b.createdAt.localeCompare(a.createdAt))
+    .slice(0, FINISHED_PLANS);
+  const open = goals.filter((task) => task.state !== "ended");
+  const ids = [...new Set([...open, ...finished].map((task) => task.id))];
   return (await Promise.all(ids.map(api.getPlan))).flat();
 }
 
