@@ -29,7 +29,13 @@ import { CONTINUED_LINE } from "../../trace/activity.ts";
 import { describeActions, settledByLevel } from "../../trace/blocks.ts";
 import { agentState, progressOf, stageOf } from "../../trace/progress.ts";
 import { delegatedTo } from "../../trace/team-tools.ts";
-import type { TraceAction, TraceItem, TraceMessage, TraceRequest } from "../../trace/trace.ts";
+import {
+  latestNews,
+  type TraceAction,
+  type TraceItem,
+  type TraceMessage,
+  type TraceRequest,
+} from "../../trace/trace.ts";
 import { Avatar } from "../../ui/Avatar.tsx";
 import { byteSize, elapsed } from "../../ui/format.ts";
 import { Markdown } from "../../ui/Markdown.tsx";
@@ -70,7 +76,7 @@ function useItem(sessionId: string, id: string): TraceItem | undefined {
 }
 
 function useStreaming(sessionId: string, key: string): string | undefined {
-  return useApp((state) => state.traces[sessionId]?.streaming[key]);
+  return useApp((state) => state.liveText[sessionId]?.streaming[key]);
 }
 
 export function Streaming({ place, parent = "" }: { place: Place; parent?: string }) {
@@ -117,13 +123,15 @@ function Thinking({ text }: { text: string }) {
 function useTurnLine(place: Place): { quiet?: string; working?: string } {
   const session = useApp((state) => state.sessions[place.sessionId]);
   const trace = useApp((state) => state.traces[place.sessionId]);
+  const live = useApp((state) => state.liveText[place.sessionId]);
   const name = useApp((state) =>
     session === undefined ? undefined : state.agents[session.agentId]?.name,
   );
   const asking = useApp((state) =>
     Object.values(state.waiting).some(({ event }) => event.sessionId === place.sessionId),
   );
-  const minutes = useMinutesSince(trace?.lastEventAt ?? new Date().toISOString());
+  const latest = trace === undefined ? undefined : latestNews(trace, live);
+  const minutes = useMinutesSince(latest ?? new Date().toISOString());
   if (session?.status !== "running" || trace?.turnOpen !== true || asking) return {};
   const progress = progressOf(trace);
   if (minutes >= QUIET_AFTER_MS / 60_000 && progress.subAgents.length === 0) {
@@ -131,8 +139,8 @@ function useTurnLine(place: Place): { quiet?: string; working?: string } {
   }
   const between =
     trace.answered &&
-    trace.thinking === undefined &&
-    (trace.streaming[""] ?? "") === "" &&
+    !trace.thinking &&
+    (live?.streaming[""] ?? "") === "" &&
     progress.current === undefined;
   if (!between) return {};
   return { working: minutes === 0 ? "Working" : `Working · last update ${minutes}m ago` };
@@ -141,6 +149,7 @@ function useTurnLine(place: Place): { quiet?: string; working?: string } {
 export function Stage({ place }: { place: Place }) {
   const session = useApp((state) => state.sessions[place.sessionId]);
   const trace = useApp((state) => state.traces[place.sessionId]);
+  const thinking = useApp((state) => state.liveText[place.sessionId]?.thinking);
   const { quiet, working } = useTurnLine(place);
   const stage =
     quiet ??
@@ -153,7 +162,7 @@ export function Stage({ place }: { place: Place }) {
         <LoaderCircle size={14} className={`${styles.running} spin`} aria-hidden />
         <span className={`${styles.rowTitle} ${styles.summary}`}>{stage}</span>
       </div>
-      {trace?.thinking === undefined ? null : <Thinking text={trace.thinking} />}
+      {thinking === undefined ? null : <Thinking text={thinking} />}
     </div>
   );
 }

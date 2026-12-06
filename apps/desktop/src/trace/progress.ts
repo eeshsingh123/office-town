@@ -81,7 +81,7 @@ export function progressOf(trace: Trace): Progress {
 export function stageOf(state: AgentState, trace: Trace | undefined): string | undefined {
   if (state === "starting") return "Starting the provider";
   if (state !== "working" || trace === undefined || !trace.turnOpen) return undefined;
-  if (trace.thinking !== undefined) return "Thinking";
+  if (trace.thinking) return "Thinking";
   return trace.answered ? undefined : "Waiting for the model";
 }
 

@@ -106,13 +106,11 @@ export interface Trace {
   plan: PlanStep[];
   // Top-level actions since the agent last touched its plan.
   actionsSincePlan: number;
-  // By action id ("" for the agent itself).
-  streaming: Record<string, string>;
-  // Its thinking as it comes, until the whole text arrives.
-  thinking?: string;
+  // Its thinking is coming in; the text is in its LiveText.
+  thinking: boolean;
   turnOpen: boolean;
   turnStartedAt?: string;
-  // Any news at all, for a turn that has gone quiet (D-120).
+  // The latest stored event; `latestNews` adds the fragments since.
   lastEventAt?: string;
   // The model has shown something in this turn.
   answered: boolean;
@@ -134,7 +132,7 @@ export function emptyTrace(sessionId: string): Trace {
     order: [],
     plan: [],
     actionsSincePlan: 0,
-    streaming: {},
+    thinking: false,
     turnOpen: false,
     answered: false,
     userMessageIds: [],
@@ -142,33 +140,128 @@ export function emptyTrace(sessionId: string): Trace {
   };
 }
 
+// What the core streams and never stores, kept apart from the trace so a fragment redraws only
+// the views that show the text (D-153).
+export interface LiveText {
+  // By action id ("" for the agent itself).
+  streaming: Record<string, string>;
+  // Its thinking as it comes, until the whole text arrives.
+  thinking?: string;
+  // Set by a fragment and cleared by the next stored event.
+  lastEventAt?: string;
+}
+
+export const noLiveText: LiveText = Object.freeze({ streaming: Object.freeze({}) });
+
+// Any news at all, for a turn that has gone quiet (D-120).
+export const latestNews = (trace: Trace, live: LiveText | undefined): string | undefined =>
+  live?.lastEventAt ?? trace.lastEventAt;
+
 export const requestKey = (requestId: string) => `request:${requestId}`;
 
-// Changed items are replaced, so a view of an unchanged item can skip drawing it.
-// Text fragments touch only the text being streamed, so a batch of them copies nothing else:
-// a long trace streams without being copied on every frame.
-const TEXT_ONLY = new Set<SessionEvent["type"]>(["message.delta", "reasoning.delta"]);
+const STREAMED = new Set<SessionEvent["type"]>([
+  "message.delta",
+  "reasoning.delta",
+  "context.measured",
+]);
 
-export function applyEvents(trace: Trace, events: readonly StreamedEvent[]): Trace {
-  const textOnly = events.every(({ event }) => TEXT_ONLY.has(event.type));
-  const next: Trace = textOnly
-    ? { ...trace, streaming: { ...trace.streaming } }
-    : {
-        ...trace,
-        items: new Map(trace.items),
-        order: [...trace.order],
-        streaming: { ...trace.streaming },
-        userMessageIds: [...trace.userMessageIds],
-      };
+export interface Applied {
+  trace: Trace;
+  live: LiveText;
+}
+
+// Changed items are replaced, so a view of an unchanged item can skip drawing it. A streamed
+// fragment changes the trace only when it is the first to show the model at work.
+export function applyEvents(
+  trace: Trace,
+  live: LiveText,
+  events: readonly StreamedEvent[],
+): Applied {
+  let next = trace;
+  let text = live;
+  const own = () => {
+    if (next === trace) next = copyTrace(trace);
+    return next;
+  };
   for (const { position, event } of events) {
     if (position !== undefined) {
       if (position <= next.position) continue;
-      next.position = position;
+      own().position = position;
     }
-    next.lastEventAt = event.timestamp;
+    if (STREAMED.has(event.type)) {
+      text = streamIn(text, event);
+      if (startsWork(next, event)) {
+        own().answered = true;
+        if (event.type === "reasoning.delta" && event.payload.parentActionId === undefined) {
+          next.thinking = true;
+        }
+      }
+      continue;
+    }
+    own().lastEventAt = event.timestamp;
+    text = clearText(text, event);
     apply(next, event);
   }
-  return next;
+  return { trace: next, live: text };
+}
+
+const copyTrace = (trace: Trace): Trace => ({
+  ...trace,
+  items: new Map(trace.items),
+  order: [...trace.order],
+  userMessageIds: [...trace.userMessageIds],
+});
+
+function startsWork(trace: Trace, event: SessionEvent): boolean {
+  if (event.type === "message.delta") return !trace.answered;
+  if (event.type !== "reasoning.delta") return false;
+  return !trace.answered || (event.payload.parentActionId === undefined && !trace.thinking);
+}
+
+// A sub-agent's thinking stays inside its action.
+function streamIn(live: LiveText, event: SessionEvent): LiveText {
+  const latest = { ...live, lastEventAt: event.timestamp };
+  if (event.type === "message.delta") {
+    const key = event.payload.parentActionId ?? "";
+    const streaming = {
+      ...live.streaming,
+      [key]: (live.streaming[key] ?? "") + event.payload.text,
+    };
+    return { ...latest, streaming };
+  }
+  if (event.type === "reasoning.delta" && event.payload.parentActionId === undefined) {
+    return { ...latest, thinking: (live.thinking ?? "") + event.payload.text };
+  }
+  return latest;
+}
+
+// The stored events that end streamed text, beside `apply` so the two keep the same rules.
+function clearText(live: LiveText, event: SessionEvent): LiveText {
+  let next = live;
+  if (next.lastEventAt !== undefined) {
+    const { lastEventAt: _, ...rest } = next;
+    next = rest;
+  }
+  switch (event.type) {
+    case "session.ended":
+      return Object.keys(next.streaming).length === 0 && next.thinking === undefined
+        ? next
+        : noLiveText;
+    case "turn.ended":
+    case "reasoning": {
+      if (next.thinking === undefined) return next;
+      const { thinking: _, ...rest } = next;
+      return rest;
+    }
+    case "message": {
+      const key = event.payload.parentActionId ?? "";
+      if (!(key in next.streaming)) return next;
+      const { [key]: _, ...streaming } = next.streaming;
+      return { ...next, streaming };
+    }
+    default:
+      return next;
+  }
 }
 
 function place(trace: Trace, id: string, parentActionId: string | undefined): void {
@@ -212,8 +305,7 @@ function apply(trace: Trace, event: SessionEvent): void {
     case "session.ended":
       trace.ended = event.payload;
       trace.turnOpen = false;
-      trace.streaming = {};
-      delete trace.thinking;
+      trace.thinking = false;
       return;
     case "turn.started":
       trace.turnOpen = true;
@@ -224,7 +316,7 @@ function apply(trace: Trace, event: SessionEvent): void {
       const { outcome, usage } = event.payload;
       trace.turnOpen = false;
       trace.lastTurn = outcome;
-      delete trace.thinking;
+      trace.thinking = false;
       if (usage !== undefined) addUsage(trace, usage);
       if (outcome !== "completed") {
         const text = outcome === "interrupted" ? "Reply interrupted" : "Reply failed";
@@ -242,7 +334,6 @@ function apply(trace: Trace, event: SessionEvent): void {
       return;
     case "message": {
       const { role, text, parentActionId, origin, attachments } = event.payload;
-      delete trace.streaming[parentActionId ?? ""];
       if (role === "user") trace.userMessageIds.push(event.id);
       if (role === "assistant") trace.answered = true;
       if (text.trim() === "") return;
@@ -261,25 +352,12 @@ function apply(trace: Trace, event: SessionEvent): void {
     case "reasoning": {
       const { text, parentActionId } = event.payload;
       trace.answered = true;
-      delete trace.thinking;
+      trace.thinking = false;
       if (text.trim() === "") return;
       trace.items.set(event.id, { kind: "reasoning", id: event.id, text });
       place(trace, event.id, parentActionId);
       return;
     }
-    case "message.delta": {
-      const key = event.payload.parentActionId ?? "";
-      trace.answered = true;
-      trace.streaming[key] = (trace.streaming[key] ?? "") + event.payload.text;
-      return;
-    }
-    // A sub-agent's thinking stays inside its action.
-    case "reasoning.delta":
-      trace.answered = true;
-      if (event.payload.parentActionId === undefined) {
-        trace.thinking = (trace.thinking ?? "") + event.payload.text;
-      }
-      return;
     case "plan.updated":
       trace.plan = event.payload.steps;
       trace.actionsSincePlan = 0;

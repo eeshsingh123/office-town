@@ -21,6 +21,9 @@ export function withoutTask(state: AppState, taskId: string): AppState {
   const traces = Object.fromEntries(
     Object.entries(state.traces).filter(([sessionId]) => !sessionIds.has(sessionId)),
   );
+  const liveText = Object.fromEntries(
+    Object.entries(state.liveText).filter(([sessionId]) => !sessionIds.has(sessionId)),
+  );
   const delegations = Object.fromEntries(
     Object.entries(state.delegations).filter(([, delegation]) => delegation.taskId !== taskId),
   );
@@ -44,6 +47,7 @@ export function withoutTask(state: AppState, taskId: string): AppState {
     ...state,
     ...removeTask(state, taskId),
     traces,
+    liveText,
     delegations,
     pieces,
     checks,
