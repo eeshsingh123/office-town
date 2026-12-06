@@ -1,4 +1,4 @@
-import { type LucideIcon, Plug, Rss, Wrench } from "lucide-react";
+import { Code, type LucideIcon, Rss, Wrench } from "lucide-react";
 
 export interface Release {
   // YYYY-MM-DD, newest first.
@@ -9,6 +9,17 @@ export interface Release {
 }
 
 export const RELEASES: Release[] = [
+  {
+    date: "2026-12-06",
+    title: "Past answers and an output's code",
+    icon: Code,
+    changes: [
+      "An answered question in Feed shows what the agent asked and what you answered",
+      "Needs you has an Answered list of the questions, approvals and plans you answered before, with search",
+      "A page an agent made has a Code view beside its preview: read, copy and edit its code, then save. Code and text files open in the same editor",
+      "Saving is refused if the file changed since you opened it, so an agent's newer change is never lost unless you choose to save over it",
+    ],
+  },
   {
     date: "2026-12-06",
     title: "The chief's work in Tasks, Feed previews and the office floor",
@@ -49,21 +60,6 @@ export const RELEASES: Release[] = [
     changes: [
       "OpenCode's model list shows its free models again, beside your OpenCode Go and other models. Newer OpenCode versions add the free ones a moment after the rest, and the list used to stop before they came",
       "The app's built-in parts, Electron among them, now carry their latest security fixes",
-    ],
-  },
-  {
-    date: "2026-11-29",
-    title: "Adding apps in Connectors",
-    icon: Plug,
-    changes: [
-      "Add an app now sits under your apps on the Connectors page, with every app in a grid",
-      "Add an app lists the apps you already have first, then the best-known: Slack, Discord and Telegram, then Gmail, GitHub, Notion and others",
-      "Picking an app to add opens its setup in a side panel, the same one every other connection uses, and that panel is wider",
-      "Every app in Add an app works the same way: Gmail, Google Calendar and Google Drive open the side panel too, with the sign-in button inside",
-      "Apps you already have show a green Connected pill",
-      "Side panels slide in and out smoothly instead of appearing at once",
-      "On a ready-made automation that reads Gmail or Google Calendar, Set up now opens the sign-in through Claude instead of scrolling the page",
-      "Warnings across the app share one look: what is wrong, what it means, and a button that fixes it",
     ],
   },
 ];
