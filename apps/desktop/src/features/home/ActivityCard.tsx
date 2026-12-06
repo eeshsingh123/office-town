@@ -182,7 +182,17 @@ function Calendar(props: {
     new Date(day).toLocaleDateString([], { weekday: "short", day: "numeric", month: "short" });
   return (
     <div className={styles.calendar}>
-      <span className={styles.rowName}>{props.title}</span>
+      <div className={styles.calendarHead}>
+        <span className={styles.rowName}>{props.title}</span>
+        <div className={styles.scale} aria-hidden>
+          Less
+          {Array.from({ length: LEVELS + 1 }, (_, level) => (
+            // biome-ignore lint/suspicious/noArrayIndexKey: fixed scale
+            <span key={level} className={styles.day} data-level={level} />
+          ))}
+          More
+        </div>
+      </div>
       <div className={styles.calendarGrid}>
         <div className={styles.weekdays} aria-hidden>
           {WEEKDAYS.map((name, index) => (
@@ -192,6 +202,7 @@ function Calendar(props: {
         </div>
         <div
           className={styles.days}
+          style={{ gridTemplateColumns: `repeat(${WEEKS}, minmax(0, 1fr))` }}
           role="img"
           aria-label={
             most === 0
@@ -208,14 +219,6 @@ function Calendar(props: {
             />
           ))}
         </div>
-      </div>
-      <div className={styles.scale} aria-hidden>
-        Less
-        {Array.from({ length: LEVELS + 1 }, (_, level) => (
-          // biome-ignore lint/suspicious/noArrayIndexKey: fixed scale
-          <span key={level} className={styles.day} data-level={level} />
-        ))}
-        More
       </div>
     </div>
   );
