@@ -137,7 +137,10 @@ function Head({ post, author, now }: { post: FeedPost; author: Author; now: numb
           {label}
         </span>
         <time className={styles.when} dateTime={post.createdAt}>
-          {ago(post.createdAt, now)}
+          {/* A task continued after its result keeps its one card, which says it was updated. */}
+          {post.count === undefined
+            ? ago(post.createdAt, now)
+            : `Updated ${ago(post.createdAt, now)}`}
         </time>
         {post.state === "ended" && post.updates !== undefined ? <DeleteCard post={post} /> : null}
       </div>
@@ -591,7 +594,7 @@ export function FeedItem({ post, now, older, arrived }: FeedItemProps) {
       <UpdateBlock post={post} now={now} />
       {post.kind === "heads-up" ? <TaskLink post={post} /> : null}
       {post.kind === "result" && post.taskId !== undefined ? (
-        <ResultMedia taskId={post.taskId} />
+        <ResultMedia taskId={post.taskId} className={styles.media} />
       ) : null}
       {post.kind === "result" || post.kind === "automation" ? (
         <ResultActions post={post} reply={reply.button} menu={menu} />

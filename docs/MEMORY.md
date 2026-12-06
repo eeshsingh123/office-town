@@ -1,11 +1,11 @@
 # Memory
 
-Last updated: 2026-12-06
+Last updated: 2026-12-07
 
 ## State
 
-- Merged to `main`: M1 to M12, M15, M16, the store audit (D-142), the Automations revamp (D-143 to D-146) and connector polish, and dev-test rounds 1 to 3 (PR #138 last).
-- Open: `fix/office-perf-library`, awaiting the owner's review: a smooth office floor (D-152), Add from Library off when nothing is left to give, Add folders picking several, Library files of any size and message files up to 100 MB (D-151).
+- Merged to `main`: M1 to M12, M15, M16, the store audit (D-142), the Automations revamp (D-143 to D-146) and connector polish, dev-test rounds 1 to 3, and the smooth office floor with Library sizes (D-151, D-152; PR #139 last).
+- Open: `fix/perf-pass`, awaiting the owner's review: the app-wide performance pass (D-153). Its baseline and re-runnable bench are local in `docs/briefs/perf/`; delete that folder once merged.
 - Showcase runs (README, M17) are kept on disk for M18; notes in `docs/briefs/release/m17-pr2/`.
 - Next: the release track, M17 to M21 in MODULES.md; its plans are local in `docs/briefs/release/`. M13 and M14 wait until real users ask.
 - Parked (owner, 2026-12-06): closing programs agents leave open on Windows, such as browser windows from a test run. A Windows job per harness process catches them (tested); not built, as it touches every launch.

@@ -27,7 +27,7 @@ import {
   startedByDevLoop,
 } from "./dev-mode.ts";
 import { KeepAwake } from "./keep-awake.ts";
-import { pictureOfPage } from "./page-picture.ts";
+import { pictureOfPage, sizedPicture } from "./page-picture.ts";
 import {
   canOpenAtLogin,
   openAtLoginNeedsApproval,
@@ -440,12 +440,7 @@ function registerBridge(): void {
     const rect = [x, y, w, h].map((value) => Math.round((value as number) * zoom));
     const [left = 0, top = 0, across = 1, down = 1] = rect;
     const image = await event.sender.capturePage({ x: left, y: top, width: across, height: down });
-    const target = typeof width === "number" && width > 0 ? width : undefined;
-    const sized =
-      target !== undefined && image.getSize().width > target
-        ? image.resize({ width: target })
-        : image;
-    return sized.toPNG();
+    return typeof width === "number" && width > 0 ? sizedPicture(image, width) : image.toPNG();
   });
   ipcMain.handle("picture-of-page", (event, url: unknown, width: unknown) => {
     fromApp(event);

@@ -219,7 +219,8 @@ export class FeedProjector {
     const living = this.#store.feed.byKey(taskKey(taskId));
     const status = statusOf(this.#store, task);
     if (task.paused === undefined && AT_WORK.has(status)) {
-      this.#living(task, top, living);
+      if (living !== undefined) this.#living(task, top, living);
+      else this.#living(task, top, undefined, this.#store.feed.endedCard(taskId));
       return;
     }
     // Once a turn: a reply that continues the task in the same session ends again later.
@@ -234,8 +235,13 @@ export class FeedProjector {
       return;
     }
     this.#told.add(told);
-    // A card with progress updates is never removed by the app: it stays, ended (D-141).
-    const ended = this.#ended(task, top, status, living?.updates !== undefined);
+    // A follow-up that ended before it was seen at work goes on the task's card all the same.
+    const earlier = living === undefined ? this.#store.feed.endedCard(taskId) : undefined;
+    const card = living ?? earlier;
+    const count = earlier === undefined ? living?.count : (earlier.count ?? 1) + 1;
+    // A card with progress updates, or an earlier result, is never removed by the app (D-141).
+    const stays = card?.updates !== undefined || count !== undefined;
+    const ended = this.#ended(task, top, status, stays, count);
     if (ended === undefined) {
       if (living !== undefined) this.#store.feed.remove(living.id);
       return;
@@ -245,12 +251,20 @@ export class FeedProjector {
       this.#quietRun(task);
       return;
     }
-    if (living === undefined) this.#store.feed.create(ended);
-    else this.#store.feed.update(living, ended, { key: null, rise: true });
+    if (card === undefined) this.#store.feed.create(ended);
+    else this.#store.feed.update(card, ended, { key: null, rise: true });
     if (ended.kind === "result") suggestRepeat(this.#store, task);
   }
 
-  #living(task: TaskRecord, top: SessionRecord, living: FeedPost | undefined): void {
+  // `earlier`: the task's finished card, which a follow-up takes up again, so a task is one card
+  // however many times it is continued. `count` is how many rounds of work the card has told.
+  #living(
+    task: TaskRecord,
+    top: SessionRecord,
+    living: FeedPost | undefined,
+    earlier?: FeedPost,
+  ): void {
+    const count = earlier === undefined ? living?.count : (earlier.count ?? 1) + 1;
     const draft: PostDraft = {
       kind: "living",
       by: { kind: "agent", agentId: top.agentId },
@@ -260,8 +274,11 @@ export class FeedProjector {
       ...this.#department(task, top.agentId),
       state: "open",
       ...(living?.note === undefined ? {} : { note: living.note }),
+      ...(count === undefined ? {} : { count }),
     };
-    if (living === undefined) this.#store.feed.create(draft, { key: taskKey(task.id) });
+    if (earlier !== undefined) {
+      this.#store.feed.update(earlier, draft, { key: taskKey(task.id), rise: true });
+    } else if (living === undefined) this.#store.feed.create(draft, { key: taskKey(task.id) });
     else this.#store.feed.update(living, draft);
   }
 
@@ -272,8 +289,10 @@ export class FeedProjector {
     top: SessionRecord,
     status: string,
     stays: boolean,
+    count: number | undefined,
   ): PostDraft | "quiet" | undefined {
     const base = {
+      ...(count === undefined ? {} : { count }),
       by: { kind: "agent", agentId: top.agentId } as FeedAuthor,
       title: taskName(task),
       taskId: task.id,

@@ -1,10 +1,11 @@
 import { CircleAlert } from "lucide-react";
+import { memo } from "react";
 import { forSession, useKept } from "../../store/kept.ts";
 import card from "../../ui/Card.module.css";
 import { Card } from "../../ui/Card.tsx";
 import { EmptyState } from "../../ui/EmptyState.tsx";
 import { Fact, Facts } from "../../ui/Facts.tsx";
-import { compactCount } from "../../ui/format.ts";
+import { compactCount, dateText } from "../../ui/format.ts";
 import { Segments } from "../../ui/Segments.tsx";
 import { useTeams } from "../tasks/TasksView.tsx";
 import styles from "./Activity.module.css";
@@ -178,8 +179,7 @@ function Calendar(props: {
   }
   const most = Math.max(0, ...counts.values());
   const busiest = days.reduce((top, day) => ((day.count ?? 0) > (top.count ?? 0) ? day : top));
-  const dateOf = (day: number) =>
-    new Date(day).toLocaleDateString([], { weekday: "short", day: "numeric", month: "short" });
+  const dateOf = (day: number) => dateText(day, "weekdayDayMonth");
   return (
     <div className={styles.calendar}>
       <div className={styles.calendarHead}>
@@ -226,7 +226,7 @@ function Calendar(props: {
 
 // Tasks started and tokens used, by day for a week or by week for two months: only what the
 // core recorded.
-export function ActivityCard({ now }: { now: number }) {
+export const ActivityCard = memo(function ActivityCard({ now }: { now: number }) {
   const [span, setSpan] = useKept(SPAN);
   const started = useStarted(now);
   const tokens = useTokens(span, now);
@@ -300,4 +300,4 @@ export function ActivityCard({ now }: { now: number }) {
       )}
     </Card>
   );
-}
+});

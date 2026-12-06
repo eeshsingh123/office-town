@@ -14,7 +14,7 @@ import type {
 import { useEffect } from "react";
 import { api } from "../api/client.ts";
 import { followEvents, replaySession, type StreamedEvent } from "../api/event-stream.ts";
-import { applyEvents, emptyTrace } from "../trace/trace.ts";
+import { applyEvents, emptyTrace, noLiveText } from "../trace/trace.ts";
 import { useApp } from "./app-store.ts";
 import { applyChanges, withoutTask } from "./changes.ts";
 import { addTasks, applyToRecords, isOpen, waitingFrom } from "./records.ts";
@@ -383,12 +383,14 @@ function dropEndedTraces(): void {
   unwatched = unwatched.filter((id) => !drop.includes(id));
   useApp.setState((state) => {
     const traces = { ...state.traces };
+    const liveText = { ...state.liveText };
     const traceErrors = { ...state.traceErrors };
     for (const id of drop) {
       delete traces[id];
+      delete liveText[id];
       delete traceErrors[id];
     }
-    return { traces, traceErrors };
+    return { traces, liveText, traceErrors };
   });
 }
 
@@ -397,11 +399,12 @@ export function loadTrace(sessionId: string): void {
   loading.set(sessionId, []);
   replays = replays.then(async () => {
     try {
-      const replayed = applyEvents(emptyTrace(sessionId), await replaySession(sessionId));
-      const trace = applyEvents(replayed, loading.get(sessionId) ?? []);
+      const events = [...(await replaySession(sessionId)), ...(loading.get(sessionId) ?? [])];
+      const { trace } = applyEvents(emptyTrace(sessionId), noLiveText, events);
       useApp.setState((state) => {
         const { [sessionId]: _, ...traceErrors } = state.traceErrors;
-        return { traces: { ...state.traces, [sessionId]: trace }, traceErrors };
+        const { [sessionId]: __, ...liveText } = state.liveText;
+        return { traces: { ...state.traces, [sessionId]: trace }, liveText, traceErrors };
       });
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
@@ -474,12 +477,18 @@ function flush(): void {
     batch.push(streamed);
     forTraces.set(sessionId, batch);
   }
-  const traces = forTraces.size === 0 ? state.traces : { ...state.traces };
+  // Copied only when one changes, so a text fragment leaves every view of the traces alone.
+  let traces = state.traces;
+  let liveText = state.liveText;
   for (const [sessionId, batch] of forTraces) {
     const trace = traces[sessionId];
-    if (trace !== undefined) traces[sessionId] = applyEvents(trace, batch);
+    if (trace === undefined) continue;
+    const live = liveText[sessionId] ?? noLiveText;
+    const next = applyEvents(trace, live, batch);
+    if (next.trace !== trace) traces = { ...traces, [sessionId]: next.trace };
+    if (next.live !== live) liveText = { ...liveText, [sessionId]: next.live };
   }
-  useApp.setState({ ...state, ...applyToRecords(state, events), traces });
+  useApp.setState({ ...state, ...applyToRecords(state, events), traces, liveText });
   // A window left on Home or in the tray for days keeps only the traces a screen shows.
   if (events.some(({ event }) => event.type === "session.ended")) dropEndedTraces();
 }

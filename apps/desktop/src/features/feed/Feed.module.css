@@ -134,7 +134,8 @@
   box-shadow: none;
 }
 
-.older {
+/* A post seen before reads quieter; its pictures keep their colours. */
+.older > :not(.media) {
   opacity: 0.86;
 }
 

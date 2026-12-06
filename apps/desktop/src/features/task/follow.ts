@@ -1,10 +1,19 @@
 import { useLayoutEffect, useState } from "react";
+import { useApp } from "../../store/app-store.ts";
 
 // How close to the end, in pixels, still counts as reading the latest.
 const FOLLOW_SLACK = 80;
 
 // Where the reader left each chat; a chat left at its end is not here, and follows new content.
 const places = new Map<string, number>();
+
+// How far the agent's text and thinking have come, so a chat follows them as they grow.
+export function useStreamedLength(sessionId: string | undefined): string {
+  return useApp((state) => {
+    const live = sessionId === undefined ? undefined : state.liveText[sessionId];
+    return `${live?.streaming[""]?.length}:${live?.thinking?.length}`;
+  });
+}
 
 // One scroller can show many chats, so each keeps its own place under `chat`.
 export function useFollow(chat: string, content: unknown) {

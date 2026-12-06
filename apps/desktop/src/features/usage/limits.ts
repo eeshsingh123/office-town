@@ -5,6 +5,7 @@ import {
   type SessionOptions,
   type UsageLimit,
 } from "@office-town/contract";
+import { dateText } from "../../ui/format.ts";
 
 // Amber from 70% used, red from 90% (owner, 2026-10-11).
 export type Tone = "calm" | "near" | "high";
@@ -117,12 +118,12 @@ export function sameEnvironment(a: Account["environment"], b: Account["environme
 // "4:52 PM" today, "Thu 9:00 AM" within a week, else a date.
 export function clock(at: number, now = Date.now()): string {
   const date = new Date(at);
-  const time = date.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+  const time = dateText(date, "time");
   if (date.toDateString() === new Date(now).toDateString()) return time;
   if (at - now < 6 * 24 * 3600_000) {
-    return `${date.toLocaleDateString([], { weekday: "short" })} ${time}`;
+    return `${dateText(date, "shortWeekday")} ${time}`;
   }
-  return date.toLocaleDateString([], { month: "short", day: "numeric" });
+  return dateText(date, "dayMonth");
 }
 
 // One way to say a window everywhere: "Weekly 91% used · resets Tue 6:29 PM".

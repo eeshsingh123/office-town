@@ -1,6 +1,6 @@
 import { LoaderCircle, Network, Plus, Users } from "lucide-react";
 import { DropdownMenu } from "radix-ui";
-import { useState } from "react";
+import { memo, useMemo, useState } from "react";
 import { navigate, useApp } from "../../store/app-store.ts";
 import { ContextMenu } from "../../ui/ActionMenu.tsx";
 import { Avatar } from "../../ui/Avatar.tsx";
@@ -24,13 +24,19 @@ const STATE_LABELS: Record<DepartmentState, string> = {
 };
 
 // What a department is doing, from its tasks' statuses: asking wins over working over review.
+// The same map while no dot changes, so the list skips the redraws its tasks' other news causes.
 function useDepartmentStates(): Map<string, DepartmentState> {
   const items = useTaskItems(useNow());
   const states = new Map<string, DepartmentState>();
   for (const status of ["review", "working", "needs"] as const) {
     for (const item of items) if (item.status === status) states.set(item.team, status);
   }
-  return states;
+  const key = [...states]
+    .map(([id, state]) => `${id}:${state}`)
+    .toSorted()
+    .join();
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the key names every state
+  return useMemo(() => states, [key]);
 }
 
 function StateMark({ state }: { state: DepartmentState | undefined }) {
@@ -126,13 +132,20 @@ function AddMenu({ withChief }: { withChief: boolean }) {
   );
 }
 
-// Each department in its lead's colour, with what it is doing and a one-click New task.
 export function Departments() {
+  return <DepartmentList states={useDepartmentStates()} />;
+}
+
+// Each department in its lead's colour, with what it is doing and a one-click New task.
+const DepartmentList = memo(function DepartmentList({
+  states,
+}: {
+  states: Map<string, DepartmentState>;
+}) {
   const departments = useApp((state) => state.departments);
   const agents = useApp((state) => state.agents);
   const hasChief = useApp((state) => state.chiefId !== undefined);
   const room = useApp((state) => (state.view.name === "office" ? state.view.room : undefined));
-  const states = useDepartmentStates();
   const [find, setFind] = useState("");
   const all = Object.values(departments).toSorted((a, b) => a.name.localeCompare(b.name));
   const words = find.trim().toLowerCase();
@@ -193,4 +206,4 @@ export function Departments() {
       ) : null}
     </>
   );
-}
+});

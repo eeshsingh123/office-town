@@ -9,7 +9,7 @@ import { requestKey } from "../../trace/trace.ts";
 import { OutputsPane } from "../outputs/OutputsPane.tsx";
 import { TaskTabs, useTaskTab } from "../outputs/TaskTabs.tsx";
 import { DeliveryLine } from "../updates/Delivery.tsx";
-import { useFollow } from "./follow.ts";
+import { useFollow, useStreamedLength } from "./follow.ts";
 import { MessageBox } from "./MessageBox.tsx";
 import { PermissionChip } from "./PermissionChip.tsx";
 import { ProgressButton } from "./ProgressColumn.tsx";
@@ -57,10 +57,8 @@ function SoloTaskView({ taskId }: { taskId: string }) {
     Object.values(state.waiting).find(({ event }) => event.sessionId === agent?.latest.id),
   );
   const trace = agent === undefined ? undefined : traces[agent.latest.id];
-  const follow = useFollow(
-    `${taskId}:${agent?.id}`,
-    `${trace?.position}:${trace?.streaming[""]?.length}:${trace?.thinking?.length}`,
-  );
+  const streamed = useStreamedLength(trace?.sessionId);
+  const follow = useFollow(`${taskId}:${agent?.id}`, `${trace?.position}:${streamed}`);
   const [asking, setAsking] = useState(false);
   const [details, setDetails] = useState(false);
   const tab = useTaskTab(taskId);

@@ -9,7 +9,7 @@ import { useTraces } from "../../store/live.ts";
 import { Avatar } from "../../ui/Avatar.tsx";
 import { Button } from "../../ui/Button.tsx";
 import { EmptyState } from "../../ui/EmptyState.tsx";
-import { clockTime, taskName } from "../../ui/format.ts";
+import { clockTime, dateText, taskName } from "../../ui/format.ts";
 import { useFollow } from "../task/follow.ts";
 import { TaskStatusOf } from "../tasks/TaskStatusIcon.tsx";
 import styles from "./Chat.module.css";
@@ -100,7 +100,7 @@ function dayAndTime(iso: string): string {
   const yesterday = new Date(today.getTime() - 24 * 60 * 60 * 1000);
   if (day.toDateString() === today.toDateString()) return `Today ${clockTime(iso)}`;
   if (day.toDateString() === yesterday.toDateString()) return `Yesterday ${clockTime(iso)}`;
-  return day.toLocaleDateString([], { day: "numeric", month: "short" });
+  return dateText(day, "dayMonth");
 }
 
 const MESSAGES = new Set(["user", "agent", "passed"]);

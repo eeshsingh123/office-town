@@ -2,6 +2,7 @@ import type { AccountUsage, TaskRecord } from "@office-town/contract";
 import { useEffect, useMemo, useState } from "react";
 import { api } from "../../api/client.ts";
 import { useApp } from "../../store/app-store.ts";
+import { dateText } from "../../ui/format.ts";
 import { teamOf } from "../tasks/task-list.ts";
 import { tokensOf } from "../usage/accounts.tsx";
 
@@ -42,7 +43,7 @@ export function bucketsOf(span: Span, now: number): Bucket[] {
       return {
         start,
         end: addDays(start, 1),
-        label: current ? "Today" : new Date(start).toLocaleDateString([], { weekday: "short" }),
+        label: current ? "Today" : dateText(start, "shortWeekday"),
         current,
       };
     });
@@ -54,9 +55,7 @@ export function bucketsOf(span: Span, now: number): Bucket[] {
     return {
       start,
       end: addDays(start, 7),
-      label: current
-        ? "This week"
-        : new Date(start).toLocaleDateString([], { day: "numeric", month: "short" }),
+      label: current ? "This week" : dateText(start, "dayMonth"),
       current,
     };
   });

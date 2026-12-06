@@ -1,6 +1,7 @@
 import { CalendarDays, ChevronDown, ChevronLeft, ChevronRight, Clock } from "lucide-react";
 import { Popover } from "radix-ui";
 import { type KeyboardEvent, useState } from "react";
+import { dateText } from "../../ui/format.ts";
 import menu from "../../ui/Menu.module.css";
 import styles from "./Setup.module.css";
 import { isoDay, today } from "./when-form.ts";
@@ -238,7 +239,7 @@ export function DateField({
   const blanks = (month.getDay() - start + 7) % 7;
   const days = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate();
   const names = Array.from({ length: 7 }, (_, index) =>
-    new Date(2026, 10, 1 + ((start + index) % 7)).toLocaleDateString([], { weekday: "short" }),
+    dateText(new Date(2026, 10, 1 + ((start + index) % 7)), "shortWeekday"),
   );
   const read = readDate(text);
   const usable = read !== undefined && read >= from;
@@ -309,7 +310,7 @@ export function DateField({
             ))}
           </div>
           <div className={styles.calendarHead}>
-            <span>{month.toLocaleDateString([], { month: "long", year: "numeric" })}</span>
+            <span>{dateText(month, "monthYear")}</span>
             <span>
               <button
                 type="button"

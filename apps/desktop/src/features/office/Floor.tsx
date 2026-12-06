@@ -342,6 +342,29 @@ function seatedOf(
   return [...seated, { ...chief, position: office.agent, detail: "Chief" }];
 }
 
+// An agent's details from the last draw while they are equal in value, so its desk skips the
+// redraw that new objects for the same details would cause (D-152).
+function useKeptSeats(seated: Seated[]): Seated[] {
+  const kept = useRef(new Map<string, Seated>());
+  const next = seated.map((one) => {
+    const before = kept.current.get(one.id);
+    return before !== undefined && sameValue(before, one) ? before : one;
+  });
+  kept.current = new Map(next.map((one) => [one.id, one]));
+  return next;
+}
+
+function sameValue(a: unknown, b: unknown): boolean {
+  if (a === b) return true;
+  if (typeof a !== "object" || typeof b !== "object" || a === null || b === null) return false;
+  if (Array.isArray(a) !== Array.isArray(b)) return false;
+  const left = a as Record<string, unknown>;
+  const right = b as Record<string, unknown>;
+  const keys = Object.keys(left);
+  if (keys.length !== Object.keys(right).length) return false;
+  return keys.every((key) => key in right && sameValue(left[key], right[key]));
+}
+
 // Small enough that names still read; below it the floor scrolls.
 const MIN_SCALE = 0.6;
 
@@ -464,7 +487,7 @@ export function Floor(props: FloorProps) {
   const [drag, setDrag] = useState<{ from: Point; to: Point }>();
   const { move, handlers, wasClick } = useRoomDrag(plan, scale);
   const rooms = useMemo(() => movedRooms(plan.rooms, move), [plan.rooms, move]);
-  const seated = seatedOf(agents, free, chief, rooms, move);
+  const seated = useKeptSeats(seatedOf(agents, free, chief, rooms, move));
   const roomMenu = roomMenuOf(rooms, seated, onSelect);
   const drawn = useMemo(() => linkPaths(links, rooms), [links, rooms]);
   const { tokens, done } = useHandoffs(drawn, linksGoal);

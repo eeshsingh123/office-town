@@ -62,8 +62,36 @@ export function ago(iso: string, now = Date.now()): string {
   return `${Math.floor(days / 7)} weeks ago`;
 }
 
+// One formatter per format, made once: making one costs about 0.09 ms, which a calendar of dates
+// adds up on every draw. The page's locale never changes while it runs.
+const DATE_FORMATS = {
+  clock: { hour: "2-digit", minute: "2-digit" },
+  time: { hour: "numeric", minute: "2-digit" },
+  weekday: { weekday: "long" },
+  shortWeekday: { weekday: "short" },
+  dayMonth: { day: "numeric", month: "short" },
+  weekdayDayMonth: { weekday: "short", day: "numeric", month: "short" },
+  fullDay: { weekday: "short", day: "numeric", month: "short", year: "numeric" },
+  monthYear: { month: "long", year: "numeric" },
+} satisfies Record<string, Intl.DateTimeFormatOptions>;
+
+export type DateFormat = keyof typeof DATE_FORMATS;
+
+const formatters = Object.fromEntries(
+  Object.entries(DATE_FORMATS).map(([name, options]) => [
+    name,
+    new Intl.DateTimeFormat([], options),
+  ]),
+) as Record<DateFormat, Intl.DateTimeFormat>;
+
+// Reads like `toLocaleDateString([], options)`, which says "Invalid Date" where a formatter throws.
+export function dateText(at: Date | number, format: DateFormat): string {
+  if (Number.isNaN(Number(at))) return "Invalid Date";
+  return formatters[format].format(at);
+}
+
 export function clockTime(iso: string): string {
-  return new Date(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  return dateText(new Date(iso), "clock");
 }
 
 // "14:32" today, "Tuesday 14:32" this past week, "12 Nov 14:32" before that.
@@ -72,8 +100,8 @@ export function sinceTime(iso: string, now = Date.now()): string {
   if (at.toDateString() === new Date(now).toDateString()) return clockTime(iso);
   const day =
     now - at.getTime() < 6 * 24 * 60 * 60 * 1000
-      ? at.toLocaleDateString([], { weekday: "long" })
-      : at.toLocaleDateString([], { day: "numeric", month: "short" });
+      ? dateText(at, "weekday")
+      : dateText(at, "dayMonth");
   return `${day} ${clockTime(iso)}`;
 }
 
@@ -81,5 +109,5 @@ export function sinceTime(iso: string, now = Date.now()): string {
 export function whenNext(iso: string): string {
   const at = new Date(iso);
   if (at.getTime() - Date.now() < 24 * 60 * 60 * 1000) return `at ${clockTime(iso)}`;
-  return at.toLocaleDateString([], { weekday: "long" });
+  return dateText(at, "weekday");
 }

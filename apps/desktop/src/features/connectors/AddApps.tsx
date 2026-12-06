@@ -14,6 +14,7 @@ import { api } from "../../api/client.ts";
 import { navigate, useApp } from "../../store/app-store.ts";
 import { Button } from "../../ui/Button.tsx";
 import { OptionRows } from "../../ui/Choice.tsx";
+import { dateText } from "../../ui/format.ts";
 import page from "../../ui/Page.module.css";
 import { Pill } from "../../ui/Pill.tsx";
 import { SearchBox } from "../../ui/SearchBox.tsx";
@@ -106,8 +107,7 @@ function setupOf(own: OwnSetup): ConnectorSetup {
 const errorText = (failure: unknown) =>
   failure instanceof Error ? failure.message : String(failure);
 
-const checkedOn = (date: string) =>
-  new Date(`${date}T00:00:00`).toLocaleDateString(undefined, { day: "numeric", month: "short" });
+const checkedOn = (date: string) => dateText(new Date(`${date}T00:00:00`), "dayMonth");
 
 const findEntry = (entries: CatalogEntry[], app: string | undefined) => {
   const wanted = app?.trim().toLowerCase();

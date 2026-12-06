@@ -22,6 +22,7 @@ import { Button } from "../../ui/Button.tsx";
 import { OptionRows } from "../../ui/Choice.tsx";
 import { FolderField } from "../../ui/FolderField.tsx";
 import form from "../../ui/Form.module.css";
+import { dateText } from "../../ui/format.ts";
 import { Segments } from "../../ui/Segments.tsx";
 import { SwitchRow } from "../../ui/Switch.tsx";
 import { useConnectors } from "../connectors/connectors.ts";
@@ -207,8 +208,7 @@ const endText = (when: WhenForm) =>
     `Times in ${when.timeZone}`,
   ].join(" · ");
 
-const timeOf = (iso: string) =>
-  new Date(iso).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+const timeOf = (iso: string) => dateText(new Date(iso), "time");
 
 // The coming week's runs by day; a time they all share is said once.
 function NextRuns({ runs }: { runs: string[] }) {

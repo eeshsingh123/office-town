@@ -27,7 +27,7 @@ import type {
 } from "@office-town/contract";
 import { create } from "zustand";
 import type { StreamStatus } from "../api/event-stream.ts";
-import type { Trace } from "../trace/trace.ts";
+import type { LiveText, Trace } from "../trace/trace.ts";
 import type { Records } from "./records.ts";
 
 // The office may open with a department's room in view.
@@ -101,6 +101,8 @@ export interface AppState extends Records {
   accounts: Account[];
   // Loaded for every agent at work and for each session the user opens (D-37).
   traces: Record<string, Trace>;
+  // By session, beside its trace.
+  liveText: Record<string, LiveText>;
   traceErrors: Record<string, string>;
   view: View;
   // Kept while the user looks at a trace.
@@ -163,6 +165,7 @@ export const useApp = create<AppState>(() => ({
   sessions: {},
   waiting: {},
   traces: {},
+  liveText: {},
   traceErrors: {},
   view: { name: "home" },
   selection: [],

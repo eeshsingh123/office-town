@@ -127,7 +127,8 @@ export const feedPostSchema = z.object({
   // "open": an ask waiting or a task at work.
   state: z.enum(["open", "answered", "ended"]),
   stopped: stopReasonSchema.optional(),
-  // Folded repeats, such as three parts of a goal finished close together.
+  // Folded repeats, such as three parts of a goal finished close together, or the rounds of work
+  // on a task's one card when it is continued after its result.
   count: z.number().int().min(2).optional(),
   // An agent's own words that came past its cap, shown on its living card.
   note: z.string().min(1).optional(),

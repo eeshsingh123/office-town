@@ -1,5 +1,6 @@
 import { setTimeout as sleep } from "node:timers/promises";
-import { BrowserWindow, type Session, session } from "electron";
+import { MAX_PICTURE_BYTES } from "@office-town/contract";
+import { BrowserWindow, type NativeImage, type Session, session } from "electron";
 
 // The shape of the viewer's own picture, so a card looks the same whichever took it.
 const PAGE = { width: 1280, height: 800 };
@@ -9,6 +10,9 @@ const GIVE_UP_MS = 15_000;
 
 // One at a time, so a chat full of new results stays light on the machine.
 let lastTurn: Promise<unknown> = Promise.resolve();
+// A busy page's PNG can pass what the core keeps; it steps down in width until it fits.
+const SMALLEST = 480;
+const STEP = 0.75;
 let guarded: Session | undefined;
 
 const isLocalAddress = (url: string) => {
@@ -58,7 +62,7 @@ async function take(url: string, width: number): Promise<Buffer> {
     await sleep(SETTLE_MS);
     const image = await page.capturePage(undefined, { stayHidden: true });
     if (image.isEmpty()) throw new Error("The page drew nothing.");
-    return image.getSize().width > width ? image.resize({ width }).toPNG() : image.toPNG();
+    return sizedPicture(image, width);
   };
   const giveUp = async () => {
     await sleep(GIVE_UP_MS);
@@ -68,6 +72,16 @@ async function take(url: string, width: number): Promise<Buffer> {
     return await Promise.race([load(), giveUp()]);
   } finally {
     hidden.destroy();
+  }
+}
+
+// A PNG at most `width` wide, and narrower when needed to stay within what the core keeps.
+export function sizedPicture(image: NativeImage, width: number): Buffer {
+  let wide = Math.min(width, image.getSize().width);
+  for (;;) {
+    const png = (image.getSize().width > wide ? image.resize({ width: wide }) : image).toPNG();
+    if (png.length <= MAX_PICTURE_BYTES || wide <= SMALLEST) return png;
+    wide = Math.round(wide * STEP);
   }
 }
 

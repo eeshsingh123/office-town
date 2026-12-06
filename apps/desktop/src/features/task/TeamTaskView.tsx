@@ -13,7 +13,7 @@ import { peopleLine } from "../departments/team-line.ts";
 import { OutputsPane } from "../outputs/OutputsPane.tsx";
 import { TaskTabs, useTaskTab } from "../outputs/TaskTabs.tsx";
 import { DeliveryLine } from "../updates/Delivery.tsx";
-import { useFollow } from "./follow.ts";
+import { useFollow, useStreamedLength } from "./follow.ts";
 import { GoalParts } from "./GoalParts.tsx";
 import { MemberRow } from "./MemberRow.tsx";
 import { MessageBox } from "./MessageBox.tsx";
@@ -102,10 +102,8 @@ export function TeamTaskView({ taskId }: { taskId: string }) {
   useLoadProgress(taskId);
   const shown = members.find((member) => member.id === chosenId) ?? lead;
   const trace = shown === undefined ? undefined : traces[shown.latest.id];
-  const follow = useFollow(
-    `${taskId}:${shown?.id}`,
-    `${trace?.position}:${trace?.streaming[""]?.length}:${trace?.thinking?.length}`,
-  );
+  const streamed = useStreamedLength(trace?.sessionId);
+  const follow = useFollow(`${taskId}:${shown?.id}`, `${trace?.position}:${streamed}`);
   if (task === undefined || lead === undefined || shown === undefined) {
     return <p className={styles.loading}>Loading the task</p>;
   }
