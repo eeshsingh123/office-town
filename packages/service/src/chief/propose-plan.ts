@@ -105,7 +105,7 @@ function problemWith(store: Store, pieces: PlannedPiece[], kept: PlanPiece[]): s
   );
   const shared = newNames.find((name, index) => newNames.indexOf(name) !== index);
   if (shared !== undefined) {
-    return `${shared} is new, so it can take only one part in this plan. Give it more in a later change.`;
+    return `${shared} is a new department, so it can take only one part of this plan. Give its other parts to other departments.`;
   }
   const departments = store.listDepartments();
   const taken = newNames.find((name) => departments.some((known) => known.name === name));

@@ -106,7 +106,7 @@ export function planProblem(
   const names = newDepartmentNames(rows);
   const twice = names.find((name, index) => names.indexOf(name) !== index);
   if (twice !== undefined) {
-    return `${twice} is new, so it can take only one part in this plan. Give it more in a later change.`;
+    return `${twice} is a new department, so it can take only one part of this plan. Give its other parts to other departments.`;
   }
   const taken = names.find((name) => departmentNames.includes(name));
   if (taken !== undefined) return `A department called ${taken} exists already.`;
@@ -176,9 +176,11 @@ export function guardWarnings(
     if (upstream.length === 0) return [];
     const folders = `${[...new Set(upstream)].join(" or ")} folder`;
     return placed.autonomy === "bypass"
-      ? [`${placed.name} doesn't ask before acting, so it could change ${folders}.`]
+      ? [
+          `${placed.name} has no safety checks, so it can change files in ${folders} without asking.`,
+        ]
       : [
-          `${placed.name} doesn't ask first. It cannot edit ${folders} directly, but its commands could still change it.`,
+          `${placed.name} is on Auto, so its commands can change files in ${folders} without asking.`,
         ];
   });
 }

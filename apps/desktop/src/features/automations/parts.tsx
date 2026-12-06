@@ -96,7 +96,7 @@ export async function runNow(automation: AutomationRecord): Promise<void> {
     showToast(
       run.status === "skipped"
         ? (run.reason ?? "It was skipped.")
-        : `Run ${run.number} of ${automation.name} is on its way.`,
+        : `Run ${run.number} of ${automation.name} is starting.`,
     );
   } catch (failure) {
     showToast(errorText(failure));

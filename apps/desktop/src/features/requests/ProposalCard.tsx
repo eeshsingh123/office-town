@@ -115,7 +115,7 @@ export function ProposalCard({ event, context }: { event: ProposalEvent; context
           selected={selected}
           onSelect={setSelected}
           defaults={people.lead.settings}
-          leadLocked="The lead is at work on this task. Change it later in the department's settings."
+          leadLocked="The lead is already working on this task. You can change the lead later in the department's settings."
           {...(departmentId === undefined ? {} : { departmentId })}
         />
 
