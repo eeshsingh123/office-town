@@ -249,8 +249,8 @@ export function ActivityCard({ now }: { now: number }) {
         <div className={`${card.body} ${styles.body}`}>
           <Facts>
             <Fact count={inSpan.length}>
-              {inSpan.length === 1 ? "task" : "tasks"} started{" "}
-              {span === "day" ? "in 7 days" : `in ${WEEKS} weeks`}
+              {inSpan.length === 1 ? "task" : "tasks"}{" "}
+              {span === "day" ? "in the past week" : "in the past 2 months"}
             </Fact>
             {tokenTotal === undefined ? null : (
               <Fact count={compactCount(tokenTotal)}>tokens used</Fact>
@@ -280,14 +280,14 @@ export function ActivityCard({ now }: { now: number }) {
               <Calendar
                 started={started}
                 now={now}
-                title={`Tasks by day, last ${WEEKS} weeks`}
+                title="Tasks per day"
                 amount={() => 1}
                 describe={plural}
               />
               <Calendar
                 started={started}
                 now={now}
-                title="Tokens by the day each task started"
+                title="Tokens per day"
                 amount={(task) => task.tokens}
                 describe={(tokens) => `${compactCount(tokens)} tokens`}
               />

@@ -6,11 +6,11 @@
   container: activity / inline-size;
 }
 
+/* The bars across the top, the two calendars side by side under them. */
 .layout {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 32px;
-  align-items: start;
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
 }
 
 .main {
@@ -174,9 +174,9 @@
 }
 
 .calendars {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px 32px;
 }
 
 .calendar {
@@ -239,8 +239,8 @@
   margin-right: 4px;
 }
 
-@container activity (width < 560px) {
-  .layout {
+@container activity (width < 400px) {
+  .calendars {
     grid-template-columns: minmax(0, 1fr);
   }
 }

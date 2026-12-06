@@ -16,7 +16,7 @@ export const RELEASES: Release[] = [
     changes: [
       "Home shows four tiles under the Describe box: what needs you, what is working, what to review and the tokens used in the last 7 days. Each opens its list",
       "Below them, what waits for you with an Answer or Review button, your tasks in Working, To review and Recent tabs with each task's step, and the latest Feed posts",
-      "An Activity card shows the tasks started each day or each week, coloured by team, the tokens used under each, and calendars of tasks and tokens over the last 8 weeks",
+      "An Activity card shows the tasks started each day or each week, coloured by team, the tokens used under each, and under the chart two calendars side by side: tasks per day and tokens per day over the past 2 months",
       "Upcoming automation runs on Home list each planned run, its team and when it runs",
       "An answered question shows what was asked in a shaded block and your answer under it, in Needs you and Feed. Waiting and Answered are tabs under the Needs you title",
     ],
