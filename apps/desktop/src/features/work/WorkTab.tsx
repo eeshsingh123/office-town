@@ -3,14 +3,13 @@ import { CircleCheck, CircleDashed, LoaderCircle, Lock } from "lucide-react";
 import { type ReactNode, useMemo } from "react";
 import { useShallow } from "zustand/react/shallow";
 import type { Agent } from "../../store/agents.ts";
-import { useApp } from "../../store/app-store.ts";
+import { navigate, useApp } from "../../store/app-store.ts";
 import { useTraces } from "../../store/live.ts";
 import { isOpen } from "../../store/records.ts";
 import { useWorkspaces } from "../../store/workspaces.ts";
 import { type ActivityGroup, activityOf } from "../../trace/activity.ts";
 import { Avatar } from "../../ui/Avatar.tsx";
 import { clockTime, taskName, taskTitle } from "../../ui/format.ts";
-import { selectRoom } from "../office/office-state.ts";
 import { DELEGATION_STATUS } from "./delegation-status.ts";
 import { PieceIcon } from "./PieceIcon.tsx";
 import { useChiefGoals } from "./use-chief-goals.ts";
@@ -43,9 +42,11 @@ function PieceRow({ piece, plan }: { piece: PlanPiece; plan: PlanPiece[] }) {
       <button
         type="button"
         className={styles.piece}
-        disabled={departmentId === undefined}
+        disabled={piece.pieceTaskId === undefined && departmentId === undefined}
         onClick={() => {
-          if (departmentId !== undefined) selectRoom(departmentId);
+          if (piece.pieceTaskId !== undefined)
+            navigate({ name: "task", taskId: piece.pieceTaskId });
+          else if (departmentId !== undefined) navigate({ name: "department", departmentId });
         }}
       >
         <PieceIcon status={piece.status} />

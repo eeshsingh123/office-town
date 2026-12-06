@@ -347,7 +347,7 @@ function Team({ items }: { items: Item[] }) {
                     : taskName(goal)
                 }
                 state={goal === undefined ? undefined : <TaskStatusOf taskId={goal.id} />}
-                onOpen={() => selectRoom(department.id)}
+                onOpen={() => navigate({ name: "department", departmentId: department.id })}
               />
             );
           })}

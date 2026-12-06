@@ -179,6 +179,20 @@
   box-shadow: 0 0 0 1px var(--border);
 }
 
+.chief {
+  margin-top: 14px;
+}
+
+.chiefIcon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 5px;
+  color: #fff;
+}
+
 .label {
   margin: 14px 0 4px;
   padding: 0 10px;

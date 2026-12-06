@@ -44,7 +44,7 @@ function ownerOf(task: TaskRecord, state: Known): Owner {
   const harness = firstSession?.options.harness ?? (isChief ? chief?.settings.harness : undefined);
   const kind: PanelKind = department !== undefined ? "department" : isChief ? "chief" : "agent";
   return {
-    who: department?.name ?? (isChief ? chief?.name : "Assistant") ?? "An agent",
+    who: department?.name ?? (isChief ? "Chief" : "Assistant"),
     harness,
     kind,
     roomId: department?.id,
@@ -132,10 +132,7 @@ function Card({ item, known, outputs }: { item: Item; known: Known; outputs: num
         <button
           type="button"
           className={styles.title}
-          onClick={() => {
-            if (owner !== undefined) openOwner(owner);
-            else if (item.goalId !== undefined) navigate({ name: "task", taskId: item.goalId });
-          }}
+          onClick={() => navigate({ name: "task", taskId: task?.id ?? item.goalId ?? item.id })}
         >
           {item.title}
         </button>
@@ -152,7 +149,7 @@ function Card({ item, known, outputs }: { item: Item; known: Known; outputs: num
       </span>
       {goal === undefined ? null : (
         <span className={styles.line}>
-          <span className={styles.clip}>Part of {taskName(goal)}</span>
+          <span className={styles.clip}>Chief's goal: {taskName(goal)}</span>
         </span>
       )}
       <StatusLine item={item} outputs={outputs} />
