@@ -363,3 +363,8 @@
     max-width: none;
   }
 }
+
+/* The Answered tab's tick, in the done colour. */
+.answeredIcon {
+  color: var(--ok);
+}
