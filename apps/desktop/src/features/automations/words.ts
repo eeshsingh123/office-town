@@ -5,6 +5,7 @@ import type {
   Schedule,
   Trigger,
 } from "@office-town/contract";
+import { dateText } from "../../ui/format.ts";
 import { STATUS_LABELS } from "../tasks/task-list.ts";
 import { lookForOf } from "./look-for.ts";
 
@@ -34,19 +35,11 @@ export const ordinal = (day: number) => {
 // "09:00" as the computer shows times: "09:00", or "9:00 AM" on a 12-hour one.
 export function clockText(time: string): string {
   const [hours = 0, minutes = 0] = time.split(":").map(Number);
-  return new Date(2000, 0, 1, hours, minutes).toLocaleTimeString([], {
-    hour: "numeric",
-    minute: "2-digit",
-  });
+  return dateText(new Date(2000, 0, 1, hours, minutes), "time");
 }
 
 export function dayText(date: string): string {
-  return new Date(`${date}T12:00:00`).toLocaleDateString([], {
-    weekday: "short",
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  });
+  return dateText(new Date(`${date}T12:00:00`), "fullDay");
 }
 
 // "Every weekday at 9:00", in the schedule's own words.
@@ -162,7 +155,7 @@ export function whenText(trigger: Trigger, names: (id: string) => string | undef
 // "Mon 9:00", or "Today 14:00" and "Tomorrow 9:00" when close.
 export function runTime(iso: string, now = new Date()): string {
   const at = new Date(iso);
-  const time = at.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+  const time = dateText(at, "time");
   const day = (date: Date) =>
     new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
   const days = Math.round((day(at) - day(now)) / 86_400_000);

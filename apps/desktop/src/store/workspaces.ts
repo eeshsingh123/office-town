@@ -2,7 +2,7 @@ import type { WorkspaceRecord, WorkspaceRequest, WorkspaceUsage } from "@office-
 import { useEffect, useMemo, useState } from "react";
 import { api } from "../api/client.ts";
 import { type AgentState, isBusy } from "../trace/progress.ts";
-import { clockTime } from "../ui/format.ts";
+import { clockTime, dateText } from "../ui/format.ts";
 import { type Agent, agentsInTask, stateOf, useWaitingSessions } from "./agents.ts";
 import { useApp } from "./app-store.ts";
 import { isOpen } from "./records.ts";
@@ -128,6 +128,6 @@ const SCRATCH_FOLDER = /^\d{4}-\d{2}-\d{2} \d{2}-\d{2} [0-9a-f]{8}$/;
 export function scratchAlias(folder: string, owner: string, startedAt: string): string {
   const name = folderName(folder);
   if (!SCRATCH_FOLDER.test(name)) return name;
-  const day = new Date(startedAt).toLocaleDateString([], { day: "numeric", month: "short" });
+  const day = dateText(new Date(startedAt), "dayMonth");
   return `${owner}'s scratch · ${day}, ${clockTime(startedAt)}`;
 }
