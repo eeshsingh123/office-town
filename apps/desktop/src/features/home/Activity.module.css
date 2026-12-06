@@ -173,6 +173,12 @@
   font-weight: 600;
 }
 
+.calendars {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
 .calendar {
   display: flex;
   flex-direction: column;

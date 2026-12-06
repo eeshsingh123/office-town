@@ -117,6 +117,8 @@ async function tasksSince(from: number): Promise<TaskRecord[]> {
 export interface Started {
   at: number;
   team: string;
+  // The task's own tokens, summed over its turns.
+  tokens: number;
 }
 
 // Tasks the user started in the calendar's 8 weeks, parts of a chief's goal left out as on Home;
@@ -135,7 +137,14 @@ export function useStarted(now: number): Started[] | "failed" | undefined {
     const known = { agents, departments, chiefId };
     return [...all.values()]
       .filter((task) => task.parentTaskId === undefined && Date.parse(task.createdAt) >= from)
-      .map((task) => ({ at: Date.parse(task.createdAt), team: teamOf(task, known) }));
+      .map((task) => ({
+        at: Date.parse(task.createdAt),
+        team: teamOf(task, known),
+        tokens: task.usage.reduce(
+          (sum, use) => sum + use.inputTokens - use.cachedInputTokens + use.outputTokens,
+          0,
+        ),
+      }));
   }, [read, tasks, agents, departments, chiefId, from]);
 }
 

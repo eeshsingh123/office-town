@@ -155,14 +155,22 @@ function Bars(props: {
 
 const WEEKDAYS = ["Mon", "", "Wed", "", "Fri", "", ""];
 
-// Tasks started each day of the last 8 weeks, a column per week from Monday.
-function Calendar({ started, now }: { started: readonly Started[]; now: number }) {
+// One value per day of the last 8 weeks, a column per week from Monday: tasks started, or their
+// tokens on the day each started (the owner's choice: cheap, from the tasks already read).
+function Calendar(props: {
+  started: readonly Started[];
+  now: number;
+  title: string;
+  amount: (task: Started) => number;
+  describe: (value: number) => string;
+}) {
+  const { started, now, amount, describe } = props;
   const first = rangeStart(now);
   const today = dayOf(now);
   const counts = new Map<number, number>();
   for (const task of started) {
     const day = dayOf(task.at);
-    counts.set(day, (counts.get(day) ?? 0) + 1);
+    counts.set(day, (counts.get(day) ?? 0) + amount(task));
   }
   const days: { day: number; count: number | undefined }[] = [];
   for (let day = first; days.length < WEEKS * 7; day = nextDay(day)) {
@@ -174,7 +182,7 @@ function Calendar({ started, now }: { started: readonly Started[]; now: number }
     new Date(day).toLocaleDateString([], { weekday: "short", day: "numeric", month: "short" });
   return (
     <div className={styles.calendar}>
-      <span className={styles.rowName}>Tasks by day, last {WEEKS} weeks</span>
+      <span className={styles.rowName}>{props.title}</span>
       <div className={styles.calendarGrid}>
         <div className={styles.weekdays} aria-hidden>
           {WEEKDAYS.map((name, index) => (
@@ -187,8 +195,8 @@ function Calendar({ started, now }: { started: readonly Started[]; now: number }
           role="img"
           aria-label={
             most === 0
-              ? `No tasks started in the last ${WEEKS} weeks`
-              : `Tasks started each day for ${WEEKS} weeks; the busiest day was ${dateOf(busiest.day)} with ${plural(busiest.count ?? 0)}`
+              ? `${props.title}: none`
+              : `${props.title}; the busiest day was ${dateOf(busiest.day)} with ${describe(busiest.count ?? 0)}`
           }
         >
           {days.map(({ day, count }) => (
@@ -196,7 +204,7 @@ function Calendar({ started, now }: { started: readonly Started[]; now: number }
               key={day}
               className={styles.day}
               data-level={count === undefined ? "none" : levelOf(count, most)}
-              title={count === undefined ? undefined : `${dateOf(day)}: ${plural(count)}`}
+              title={count === undefined ? undefined : `${dateOf(day)}: ${describe(count)}`}
             />
           ))}
         </div>
@@ -268,7 +276,22 @@ export function ActivityCard({ now }: { now: number }) {
                 </ul>
               )}
             </div>
-            <Calendar started={started} now={now} />
+            <div className={styles.calendars}>
+              <Calendar
+                started={started}
+                now={now}
+                title={`Tasks by day, last ${WEEKS} weeks`}
+                amount={() => 1}
+                describe={plural}
+              />
+              <Calendar
+                started={started}
+                now={now}
+                title="Tokens by the day each task started"
+                amount={(task) => task.tokens}
+                describe={(tokens) => `${compactCount(tokens)} tokens`}
+              />
+            </div>
           </div>
         </div>
       )}
