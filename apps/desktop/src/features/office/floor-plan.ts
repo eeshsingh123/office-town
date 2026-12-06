@@ -71,9 +71,10 @@ const MARGIN = 30;
 const INNER_WIDTH = 780;
 const TOP = MARGIN + 20;
 const GAP = { x: 40, y: 50 };
-// Room for the sign, goal and usage lines above the first desk; the chief's office has no goal or usage.
+// Room for the sign, goal and usage lines above the first desk.
 const DESK_TOP = 160;
-const CHIEF_DESK_TOP = 90;
+// The chief's office holds its plan's progress line, then the chief's bubble (92 above its desk) below it.
+const CHIEF_DESK_TOP = 140;
 // A department holds its goal line, and each member its work line above its head.
 const DEPARTMENT_DESK_TOP = 170;
 const DEPARTMENT_PITCH_Y = 180;

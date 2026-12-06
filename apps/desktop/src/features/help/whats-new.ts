@@ -10,6 +10,14 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    date: "2026-12-06",
+    title: "The chief's room on the office floor",
+    icon: Wrench,
+    changes: [
+      "On the office floor, the chief's plan line (for example 2 of 3 departments) no longer covers the chief, and the chief's speech bubble no longer covers the Chief sign. The chief's room is a little taller to fit them",
+    ],
+  },
+  {
     date: "2026-12-05",
     title: "Clearer task screens",
     icon: Wrench,
