@@ -1,9 +1,8 @@
-import {
-  type AgentRecord,
-  type DepartmentRecord,
-  type LibraryAudience,
-  type LibraryItem,
-  MAX_ATTACHMENT_BYTES,
+import type {
+  AgentRecord,
+  DepartmentRecord,
+  LibraryAudience,
+  LibraryItem,
 } from "@office-town/contract";
 import { useMemo } from "react";
 import { api } from "../../api/client.ts";
@@ -80,7 +79,6 @@ export async function addFiles(
 ): Promise<string[]> {
   const results = await Promise.allSettled(
     files.map(async (file) => {
-      if (file.size > MAX_ATTACHMENT_BYTES) throw new Error("it is larger than 20 MB");
       const attachment = await api.uploadFile(file, file.name);
       await api.addLibraryItem(workspaceId, { attachmentId: attachment.id, givenTo });
     }),
@@ -98,7 +96,6 @@ export async function addFolder(workspaceId: string, path: string, givenTo: Libr
 }
 
 export async function replaceFile(itemId: string, file: File): Promise<void> {
-  if (file.size > MAX_ATTACHMENT_BYTES) throw new Error(`${file.name} is larger than 20 MB.`);
   const attachment = await api.uploadFile(file, file.name);
   await api.changeLibraryItem(itemId, { attachmentId: attachment.id });
 }

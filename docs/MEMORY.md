@@ -4,8 +4,8 @@ Last updated: 2026-12-06
 
 ## State
 
-- Merged to `main`: M1 to M12, M15, M16, the store audit (D-142), the Automations revamp (D-143 to D-146) and connector polish, and dev-test rounds 1 and 2 (PR #137 last).
-- Open: dev-test round 3 on `fix/dev-test-round-3`, awaiting the owner's review: the Home redesign, the answered card and Needs you's Waiting and Answered tabs (D-150). Rounds 1 and 2 merged as PR #137.
+- Merged to `main`: M1 to M12, M15, M16, the store audit (D-142), the Automations revamp (D-143 to D-146) and connector polish, and dev-test rounds 1 to 3 (PR #138 last).
+- Open: `fix/office-perf-library`, awaiting the owner's review: a smooth office floor (D-152), Add from Library off when nothing is left to give, Add folders picking several, Library files of any size and message files up to 100 MB (D-151).
 - Showcase runs (README, M17) are kept on disk for M18; notes in `docs/briefs/release/m17-pr2/`.
 - Next: the release track, M17 to M21 in MODULES.md; its plans are local in `docs/briefs/release/`. M13 and M14 wait until real users ask.
 - Parked (owner, 2026-12-06): closing programs agents leave open on Windows, such as browser windows from a test run. A Windows job per harness process catches them (tested); not built, as it touches every launch.

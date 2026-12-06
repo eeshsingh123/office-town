@@ -74,8 +74,15 @@ export function FilesSection({
           </Button>
           {items.length === 0 ? null : (
             <DropdownMenu.Root>
-              <DropdownMenu.Trigger asChild>
-                <Button disabled={others.length === 0}>
+              {/* Off on the trigger, not the button, or a click still opens an empty menu. */}
+              <DropdownMenu.Trigger asChild disabled={others.length === 0}>
+                <Button
+                  title={
+                    others.length === 0
+                      ? `Every file in the Library is already given to ${name}.`
+                      : undefined
+                  }
+                >
                   <Plus size={14} aria-hidden />
                   Add from Library
                 </Button>

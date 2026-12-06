@@ -68,7 +68,7 @@ export function useAttachments(draft: string) {
         name,
         kind: isImage(name) ? "image" : "file",
         bytes: file.size,
-        ...(file.size > MAX_ATTACHMENT_BYTES ? { error: "Larger than 20 MB" } : {}),
+        ...(file.size > MAX_ATTACHMENT_BYTES ? { error: "Larger than 100 MB" } : {}),
       };
       add(one, () => api.uploadFile(file, name));
     }

@@ -457,6 +457,11 @@ export interface Store {
   useWorkspace(id: string): WorkspaceRecord;
   // Copied into the data folder, read-only.
   saveFile(file: NewFile): Attachment;
+  // Streamed to disk, for a file of any size (D-151).
+  saveFileFrom(
+    file: Omit<NewFile, "content">,
+    content: AsyncIterable<Uint8Array>,
+  ): Promise<Attachment>;
   linkFolder(path: string): Attachment;
   getAttachment(id: string): Attachment | undefined;
   // The newest one at that path.

@@ -11,6 +11,16 @@ export interface Release {
 export const RELEASES: Release[] = [
   {
     date: "2026-12-06",
+    title: "A smoother office floor and a bigger Library",
+    icon: Wrench,
+    changes: [
+      "Walking on the office floor stays smooth with many teams: each step moves only you, not the whole floor",
+      "Add folders in the Library picks several folders at once. The Library takes files of any size, and a file sent with a message can be up to 100 MB, up from 20 MB",
+      "In a team's Files, Add from Library is off when every Library file is already given to the team, and says so when you point at it. Before, it opened an empty menu",
+    ],
+  },
+  {
+    date: "2026-12-06",
     title: "A new Home",
     icon: LayoutDashboard,
     changes: [
