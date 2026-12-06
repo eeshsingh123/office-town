@@ -1,4 +1,4 @@
-import { CalendarClock, type LucideIcon, Plug, Rss, ScrollText, Type, Wrench } from "lucide-react";
+import { type LucideIcon, Plug, Rss, Wrench } from "lucide-react";
 
 export interface Release {
   // YYYY-MM-DD, newest first.
@@ -9,6 +9,18 @@ export interface Release {
 }
 
 export const RELEASES: Release[] = [
+  {
+    date: "2026-12-06",
+    title: "The chief's work in Tasks, Feed previews and the office floor",
+    icon: Rss,
+    changes: [
+      "Tasks lists every department task the chief handed out, under the chief's goal and named by its part, also after the goal is finished",
+      "A chief's goal page shows the chief, each department's part and the people on it, with their status. Drag the edge of that list to widen it. A sub-agent hangs from the agent that started it and says when its result went back",
+      "Feed shows a result's files as a grid of previews, up to four with a count for the rest. Text files show their first lines",
+      "On the office floor, walking into the chief's room opens the chief, its lines to the departments it used stay after the goal ends, and holding Space while you drag moves the floor",
+      "A task on the Board opens that task. A department named in the chief's list or on a task page opens its settings. Usage by team is grouped by account or team, biggest first",
+    ],
+  },
   {
     date: "2026-12-06",
     title: "The chief's room on the office floor",
@@ -52,61 +64,6 @@ export const RELEASES: Release[] = [
       "Side panels slide in and out smoothly instead of appearing at once",
       "On a ready-made automation that reads Gmail or Google Calendar, Set up now opens the sign-in through Claude instead of scrolling the page",
       "Warnings across the app share one look: what is wrong, what it means, and a button that fixes it",
-    ],
-  },
-  {
-    date: "2026-11-29",
-    title: "Automations on one page",
-    icon: CalendarClock,
-    changes: [
-      "Setting up an automation is one page, with a summary of what you'll get beside it",
-      "Each run is given today's date, what started it and the last result, so instructions need no placeholders",
-      "When an app has something new: pick the app and what to look for, then Check now to see what it finds before saving",
-      "An automation's page lists everything it found. Retry a failed one, or run one that never ran, from its menu",
-      "Schedules your agents suggest show on Automations with their reason, ready to set up or dismiss",
-      "An automation that runs after another sits under it in the list, joined by a line, and names the one it follows",
-      "Each automation shows when it runs next, or last ran, in its own column",
-    ],
-  },
-  {
-    date: "2026-11-29",
-    title: "Pages keep their place",
-    icon: ScrollText,
-    changes: [
-      "Going back to a page opens it where you left it, scrolled to the same spot",
-      "A folded team in Tasks lists its open tasks and those to review, then its newest finished ones; Show older tasks reveals the rest",
-    ],
-  },
-  {
-    date: "2026-11-29",
-    title: "Clearer wording",
-    icon: Type,
-    changes: [
-      "Settings, automations, connectors, chats and error messages say what they mean in plainer words",
-      "When a provider stops unexpectedly, the error names it, such as Claude Code",
-      "Continue on a stopped or failed task is now called Resume",
-      "Open at login in Settings is now called Open at sign-in",
-    ],
-  },
-  {
-    date: "2026-11-28",
-    title: "Pictures in Feed",
-    icon: Rss,
-    changes: [
-      "A result that made a page, site or image shows its picture on its Feed post. Click it to open it in Outputs",
-      "The newest Feed posts now sit under a Latest heading",
-      "Going back to Feed from a task or an output returns you to the post you left",
-      "Empty pages show their message in the middle of the page",
-    ],
-  },
-  {
-    date: "2026-11-28",
-    title: "OpenCode models list again",
-    icon: Wrench,
-    changes: [
-      "The model picker lists OpenCode's models again with OpenCode 2.4, which had left the list empty",
-      "The model picker shows each provider by name only, without notes or usage under it",
-      "OpenCode agents can no longer set up OpenCode's own automations, which would run outside Office Town. Use Automations instead",
     ],
   },
 ];
