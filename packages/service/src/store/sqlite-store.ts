@@ -72,6 +72,7 @@ import {
   type WorkspaceRecord,
   type WorkspaceRequest,
 } from "@office-town/contract";
+import { AnsweredStore } from "./answered-store.ts";
 import { AttachmentFiles } from "./attachment-files.ts";
 import { AutomationEventsStore } from "./automation-events-store.ts";
 import { AutomationsStore } from "./automations-store.ts";
@@ -756,6 +757,7 @@ class SqliteStore implements Store {
   readonly automationEvents: AutomationEventsStore;
   readonly destinations: DestinationsStore;
   readonly feed: FeedStore;
+  readonly answered: AnsweredStore;
   readonly #db: DatabaseSync;
   readonly #file: string;
   readonly #results: ResultFiles;
@@ -792,6 +794,7 @@ class SqliteStore implements Store {
     this.automationEvents = new AutomationEventsStore(db);
     this.destinations = new DestinationsStore(db, (change) => this.#publish(change));
     this.feed = new FeedStore(db, (change) => this.#publish(change));
+    this.answered = new AnsweredStore(db);
     this.#statements = Object.fromEntries(
       Object.entries(queries).map(([name, sql]) => [name, db.prepare(sql)]),
     ) as Statements;
@@ -2579,9 +2582,22 @@ class SqliteStore implements Store {
       case "proposal.resolved":
       case "plan.resolved":
       case "checklist.resolved":
-      case "retry.resolved":
+      case "retry.resolved": {
+        const asked = this.#statements.pendingRequestEvent.get(
+          sessionRef,
+          event.payload.requestId,
+        ) as { type: string; payload: string; timestamp: number } | undefined;
+        if (asked !== undefined) {
+          const request = {
+            type: asked.type,
+            payload: JSON.parse(asked.payload),
+            timestamp: new Date(asked.timestamp).toISOString(),
+          } as UserRequestEvent;
+          this.answered.record(sessionRef, { event: request, at: asked.timestamp }, event);
+        }
         this.#statements.deletePendingRequest.run(sessionRef, event.payload.requestId);
         return;
+      }
       case "session.ended":
         this.#statements.deleteSessionPendingRequests.run(sessionRef);
         return;

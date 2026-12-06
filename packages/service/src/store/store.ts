@@ -57,6 +57,7 @@ import type {
   WorkspaceRecord,
   WorkspaceRequest,
 } from "@office-town/contract";
+import type { AnsweredStore } from "./answered-store.ts";
 import type { AutomationEventsStore } from "./automation-events-store.ts";
 import type { AutomationsStore } from "./automations-store.ts";
 import type { DestinationsStore } from "./destinations-store.ts";
@@ -285,6 +286,7 @@ export interface Store {
   readonly automationEvents: AutomationEventsStore;
   readonly destinations: DestinationsStore;
   readonly feed: FeedStore;
+  readonly answered: AnsweredStore;
   // Hears every record change after its write, in write order.
   subscribe(listener: ChangeListener): () => void;
   createTask(prompt: string, team?: TaskTeam, placement?: TaskPlacement): TaskRecord;

@@ -425,6 +425,11 @@ export const queries = {
     INSERT OR REPLACE INTO pending_requests (event_position, session_ref, request_id)
     VALUES (?, ?, ?)`,
   deletePendingRequest: "DELETE FROM pending_requests WHERE session_ref = ? AND request_id = ?",
+  // The request an answer closes, read before its row goes.
+  pendingRequestEvent: `
+    SELECT e.type, e.payload, e.timestamp FROM pending_requests p
+    JOIN events e ON e.position = p.event_position
+    WHERE p.session_ref = ? AND p.request_id = ?`,
   deleteSessionPendingRequests: "DELETE FROM pending_requests WHERE session_ref = ?",
   deleteUnfinishedPendingRequests: `
     DELETE FROM pending_requests WHERE session_ref IN

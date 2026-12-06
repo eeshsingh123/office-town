@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { exchangeSchema } from "./answers.ts";
 
 // What happened, told once (D-137). "living" is a task at work, drawn from its trace while it runs.
 export const feedKindSchema = z.enum([
@@ -135,6 +136,8 @@ export const feedPostSchema = z.object({
   update: progressUpdateSchema.optional(),
   updates: z.number().int().min(1).optional(),
   suggestion: suggestionSchema.optional(),
+  // An answered ask: what was asked and what the user answered (D-148).
+  exchange: exchangeSchema.optional(),
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
 });

@@ -196,8 +196,16 @@ export class FeedProjector {
 
   // Answered, the ask no longer stands for its request, so its key is free (D-138): a CLI that
   // numbers requests per run may use the same id again.
+  // It keeps what was asked and what the user answered (D-148).
   #answered(post: FeedPost): void {
-    this.#store.feed.update(post, { ...draftOf(post), state: "answered" }, { key: null });
+    const exchange =
+      post.sessionId === undefined || post.requestId === undefined
+        ? undefined
+        : this.#store.answered.exchangeOf(post.sessionId, post.requestId);
+    const draft = { ...draftOf(post), state: "answered" as const };
+    this.#store.feed.update(post, exchange === undefined ? draft : { ...draft, exchange }, {
+      key: null,
+    });
   }
 
   // `settled`: an end seen again after a pause, so a lead's gap between turns is not an end.
