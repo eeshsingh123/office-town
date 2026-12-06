@@ -3,6 +3,7 @@ import { FileText, GripVertical, MousePointerClick, Plus } from "lucide-react";
 import { Tooltip } from "radix-ui";
 import {
   type KeyboardEvent,
+  memo,
   type PointerEvent,
   type RefObject,
   type SyntheticEvent,
@@ -17,16 +18,13 @@ import type { Agent } from "../../store/agents.ts";
 import { focusAgent, navigate, useApp } from "../../store/app-store.ts";
 import type { AgentState } from "../../trace/progress.ts";
 import { ContextMenu, type MenuAction, type MenuContent } from "../../ui/ActionMenu.tsx";
-import { Avatar } from "../../ui/Avatar.tsx";
 import { Button } from "../../ui/Button.tsx";
 import { compactCount } from "../../ui/format.ts";
-import { Kbd } from "../../ui/Kbd.tsx";
 import { STATE_LABELS } from "../../ui/StatusIcon.tsx";
 import { departmentMenu } from "../departments/department-menu.tsx";
 import { modelName } from "../profiles/model-name.ts";
 import { fraction, metCount, type ShownStatus } from "../task/goal-progress.ts";
 import { Segments } from "../task/Milestones.tsx";
-import { useYou } from "../you/you.ts";
 import { agentMenu } from "./agent-menu.tsx";
 import { Character } from "./Character.tsx";
 import { DoorChips } from "./DoorChips.tsx";
@@ -49,6 +47,7 @@ import {
 } from "./floor-plan.ts";
 import styles from "./Office.module.css";
 import { OPEN_FLOOR, type PanelKind, setPlayer, useOffice } from "./office-state.ts";
+import { TalkHint, You } from "./Player.tsx";
 import { type DrawnLink, type Link, type LinkState, linkPaths } from "./plan-links.ts";
 import { useFloorPan } from "./use-floor-pan.ts";
 import { type RoomMove, useRoomDrag } from "./use-room-drag.ts";
@@ -174,12 +173,10 @@ const walksInto = (room: Room | undefined) => (room?.kind === "chief" ? room.id 
 
 const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-// Walks once per frame until every key is released.
+// Walks once per frame until every key is released. The player is kept outside the floor, so
+// another screen and back finds it where it was; until the user walks, it stands at the plan's
+// start, which moves clear of rooms as they load.
 function useWalking(plan: FloorPlan, scale: number) {
-  // Until the user walks, the player stands at the plan's start, which moves clear of rooms as they
-  // load. Kept outside the floor, so another screen and back finds the player where it was.
-  const walked = useOffice((state) => state.player);
-  const player = walked ?? plan.start;
   const held = useRef(new Set<string>());
   const frame = useRef<number | undefined>(undefined);
   const last = useRef(0);
@@ -225,7 +222,7 @@ function useWalking(plan: FloorPlan, scale: number) {
     },
     [],
   );
-  return { player, press, release };
+  return { press, release };
 }
 
 // Sends a document along a link once when it turns active; never for links seen when the app opens.
@@ -461,10 +458,7 @@ export function Floor(props: FloorProps) {
   const { onSelect, onOpenRoom, onOpenChat } = props;
   const floor = useRef<HTMLDivElement>(null);
   const scale = fitScale(paneWidth, plan.width);
-  const { player, press, release } = useWalking(plan, scale);
-  const you = useRef<HTMLButtonElement>(null);
-  const profile = useYou();
-  const yourName = profile.name.trim();
+  const { press, release } = useWalking(plan, scale);
   useWalkFromAnywhere(floor, press);
   useFloorPan(floor);
   const [drag, setDrag] = useState<{ from: Point; to: Point }>();
@@ -474,11 +468,13 @@ export function Floor(props: FloorProps) {
   const roomMenu = roomMenuOf(rooms, seated, onSelect);
   const drawn = useMemo(() => linkPaths(links, rooms), [links, rooms]);
   const { tokens, done } = useHandoffs(drawn, linksGoal);
-  const near = withinReach(player, seated);
-  // The room the user stands in. Walking into a room opens its panel; walking out closes it if it
-  // is still the one open. Set from where the player stands, so coming back reopens nothing.
-  const standing = roomAt(player, plan)?.id;
-  const inside = useRef(walksInto(roomAt(player, plan)));
+  // The floor redraws only when the agent within reach or the room stood in changes, not each step.
+  const nearId = useOffice((state) => withinReach(state.player ?? plan.start, seated)?.id);
+  const near = seated.find(({ id }) => id === nearId);
+  const standing = useOffice((state) => roomAt(state.player ?? plan.start, plan)?.id);
+  // Walking into a room opens its panel; walking out closes it if it is still the one open. Set
+  // from where the player stands, so coming back reopens nothing.
+  const inside = useRef(walksInto(roomAt(useOffice.getState().player ?? plan.start, plan)));
 
   const focus = useApp((state) => state.focus);
   // The agent's oldest waiting request, from any of its sessions, as `waitingOrder` finds it.
@@ -496,10 +492,7 @@ export function Floor(props: FloorProps) {
     if (answered) focusAgent(undefined);
   }, [answered]);
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: follows the player as it walks
-  useEffect(() => {
-    if (player === plan.start) return;
-    you.current?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  const step = (player: Point) => {
     const at = roomAt(player, plan);
     const entered = walksInto(at);
     const chiefOpen = chief !== undefined && selection.length === 1 && selection[0] === chief.id;
@@ -512,7 +505,17 @@ export function Floor(props: FloorProps) {
       if (room === left || (leftChief && chiefOpen)) onSelect([]);
     }
     inside.current = entered;
-  }, [player]);
+  };
+  // Each step, from the store rather than a render, so the floor keeps still while the user walks.
+  const stepped = useRef(step);
+  stepped.current = step;
+  useEffect(
+    () =>
+      useOffice.subscribe(({ player }, before) => {
+        if (player !== undefined && player !== before.player) stepped.current(player);
+      }),
+    [],
+  );
 
   // One agent picked, on the floor or by Find, or else the open room.
   const [picked] = selection;
@@ -588,7 +591,7 @@ export function Floor(props: FloorProps) {
       onSelect([chief.id]);
       return;
     }
-    const opened = opens(hit) ?? opens(roomAt(player, plan));
+    const opened = opens(hit) ?? opens(roomAt(useOffice.getState().player ?? plan.start, plan));
     if (opened === undefined) onSelect([]);
     else if (opened !== room) onOpenRoom(opened);
   };
@@ -633,6 +636,25 @@ export function Floor(props: FloorProps) {
   };
 
   const chiefSelected = chief !== undefined && selection.length === 1 && selection[0] === chief.id;
+  // Read when used, so each agent keeps the same handlers and redraws only when it changes.
+  const latest = useRef({ selection, onSelect, onOpenChat });
+  latest.current = { selection, onSelect, onOpenChat };
+  const seatActions = useMemo<SeatActions>(
+    () => ({
+      pick: (id, adding) => {
+        const { selection, onSelect } = latest.current;
+        if (!adding) onSelect([id]);
+        else if (selection.includes(id)) onSelect(selection.filter((one) => one !== id));
+        else onSelect([...selection, id]);
+      },
+      open: (id, kind) => latest.current.onOpenChat(id, kind),
+      onlyPick: (id) => {
+        const { selection } = latest.current;
+        return selection.length === 1 && selection[0] === id;
+      },
+    }),
+    [],
+  );
   const box = drag === undefined ? undefined : rectFrom(drag.from, drag.to);
   return (
     <div
@@ -798,141 +820,20 @@ export function Floor(props: FloorProps) {
       )}
 
       {/* Under the agents, so an agent the player stands on stays readable. */}
-      {/* Once the profile has a name, the player wears the user's face and name. */}
-      <button
-        ref={you}
-        type="button"
-        className={`${styles.you} ${yourName === "" ? "" : styles.youNamed}`}
-        style={{ left: player.x - 18, top: player.y - 18 }}
-        tabIndex={-1}
-        title="Double-click to open your profile"
-        aria-label="You. Double-click to open your profile"
-        onDoubleClick={() => navigate({ name: "you" })}
-      >
-        {yourName === "" ? (
-          "You"
-        ) : (
-          <>
-            <Avatar name={yourName} colour={profile.colour} size={36} />
-            <span className={styles.youName}>{yourName}</span>
-          </>
-        )}
-      </button>
-      {seated.map((one) => {
-        const { id, name, colour, state, position, bubble, posted, detail, where, part, asleep } =
-          one;
-        const selected = selection.includes(id);
-        const finished = state !== undefined && FINISHED.includes(state);
-        return (
-          <div key={id} className={styles.seat}>
-            {/* On the desk, as the mockup's: the name tag stays as narrow as before. */}
-            {part === undefined ? null : (
-              <div
-                className={styles.deskCount}
-                style={{ left: position.x - DESK.width / 2, top: position.y + DESK_BELOW }}
-                aria-hidden
-              >
-                {/* One fill, not a segment each, so any number of milestones fits the desk. */}
-                <span className={styles.deskBar}>
-                  <i style={{ width: `${(metCount(part) / part.length) * 100}%` }} />
-                </span>
-                <span>{fraction(part)}</span>
-              </div>
-            )}
-            {asleep !== true ? null : (
-              <div
-                className={styles.sleep}
-                style={{ left: position.x, top: position.y - 44 }}
-                aria-hidden
-              >
-                <span className={styles.doze}>z</span>
-                <span className={styles.doze}>z</span>
-              </div>
-            )}
-            {/* A post shows over a sleeping agent too: a team's members sleep once it finishes. */}
-            {bubble === undefined || (asleep === true && posted !== true) ? null : posted ===
-              true ? (
-              // A new post: it opens in Feed (D-140).
-              <button
-                type="button"
-                className={`${styles.bubble} ${styles.bubblePosted}`}
-                style={{ left: position.x, top: position.y - 46 }}
-                onClick={() => navigate({ name: "feed" })}
-              >
-                {bubble}
-              </button>
-            ) : (
-              <div
-                className={`${styles.bubble} ${state === "waiting" ? styles.bubbleWaiting : styles.bubbleWork} ${id === near?.id ? styles.bubbleNear : ""}`}
-                style={{ left: position.x, top: position.y - 46 }}
-              >
-                {bubble}
-              </div>
-            )}
-            <Tooltip.Root>
-              <ContextMenu menu={() => agentMenu(id)}>
-                <Tooltip.Trigger asChild>
-                  <button
-                    id={`agent-${id}`}
-                    type="button"
-                    className={`${styles.agent} ${finished || asleep === true ? styles.finished : ""}`}
-                    style={{ left: position.x - 60, top: position.y - 18 }}
-                    aria-pressed={selected}
-                    aria-label={`${name}, ${detail}, ${(state === undefined ? STATE_LABELS.idle : STATE_LABELS[state]).toLowerCase()}`}
-                    onClick={(event) => {
-                      const adding = event.shiftKey || event.ctrlKey || event.metaKey;
-                      if (!adding) onSelect([id]);
-                      else if (selected) onSelect(selection.filter((one) => one !== id));
-                      else onSelect([...selection, id]);
-                    }}
-                    onDoubleClick={(event) => {
-                      if (event.shiftKey || event.ctrlKey || event.metaKey) return;
-                      onOpenChat(id, id === chief?.id ? "chief" : "agent");
-                    }}
-                    onKeyDown={(event) => {
-                      if (event.key !== "Enter" || !selected || selection.length > 1) return;
-                      event.preventDefault();
-                      event.stopPropagation();
-                      onOpenChat(id, id === chief?.id ? "chief" : "agent");
-                    }}
-                  >
-                    <Character
-                      name={name}
-                      colour={colour}
-                      state={state}
-                      selected={selected}
-                      square={id === chief?.id}
-                      focused={id === focused?.id && request !== undefined}
-                    />
-                    <span className={styles.nameTag}>
-                      {name}
-                      {finished ? ` · ${STATE_LABELS[state].toLowerCase()}` : ""}
-                    </span>
-                  </button>
-                </Tooltip.Trigger>
-              </ContextMenu>
-              <Tooltip.Portal>
-                {/* Below, as the work bubble shows above the agent at the same moment. */}
-                <Tooltip.Content className={styles.tooltip} side="bottom" sideOffset={6}>
-                  {where === undefined ? null : <strong>{where}</strong>}
-                  {where === undefined ? null : <br />}
-                  {detail}
-                </Tooltip.Content>
-              </Tooltip.Portal>
-            </Tooltip.Root>
-          </div>
-        );
-      })}
+      <You start={plan.start} />
+      {seated.map((one) => (
+        <Seat
+          key={one.id}
+          {...one}
+          selected={selection.includes(one.id)}
+          near={one.id === near?.id}
+          focused={one.id === focused?.id && request !== undefined}
+          chief={one.id === chief?.id}
+          actions={seatActions}
+        />
+      ))}
 
-      {near === undefined ? null : (
-        <div
-          className={styles.hint}
-          style={{ left: player.x, top: player.y + (yourName === "" ? 26 : 44) }}
-          aria-hidden
-        >
-          <Kbd>E</Kbd>Talk to {near.name}
-        </div>
-      )}
+      {near === undefined ? null : <TalkHint start={plan.start} name={near.name} />}
       {box === undefined ? null : (
         <div
           className={styles.lasso}
@@ -951,6 +852,127 @@ export function Floor(props: FloorProps) {
     </div>
   );
 }
+
+interface SeatActions {
+  // A click picks the agent; with Shift, Ctrl or Cmd it joins or leaves the selection.
+  pick: (id: string, adding: boolean) => void;
+  open: (id: string, kind: PanelKind) => void;
+  // The one agent picked, whose chat Enter opens.
+  onlyPick: (id: string) => boolean;
+}
+
+interface SeatProps extends Seated {
+  selected: boolean;
+  // Within the player's reach.
+  near: boolean;
+  focused: boolean;
+  chief: boolean;
+  actions: SeatActions;
+}
+
+// One agent at its desk. Memoised, so a floor redraw, such as the player stepping into a room,
+// skips every agent whose own details did not change (D-152).
+const Seat = memo(function Seat(props: SeatProps) {
+  const { id, name, colour, state, position, bubble, posted, detail, where, part, asleep } = props;
+  const { selected, near, focused, chief, actions } = props;
+  const finished = state !== undefined && FINISHED.includes(state);
+  const kind: PanelKind = chief ? "chief" : "agent";
+  return (
+    <div className={styles.seat}>
+      {/* On the desk, as the mockup's: the name tag stays as narrow as before. */}
+      {part === undefined ? null : (
+        <div
+          className={styles.deskCount}
+          style={{ left: position.x - DESK.width / 2, top: position.y + DESK_BELOW }}
+          aria-hidden
+        >
+          {/* One fill, not a segment each, so any number of milestones fits the desk. */}
+          <span className={styles.deskBar}>
+            <i style={{ width: `${(metCount(part) / part.length) * 100}%` }} />
+          </span>
+          <span>{fraction(part)}</span>
+        </div>
+      )}
+      {asleep !== true ? null : (
+        <div
+          className={styles.sleep}
+          style={{ left: position.x, top: position.y - 44 }}
+          aria-hidden
+        >
+          <span className={styles.doze}>z</span>
+          <span className={styles.doze}>z</span>
+        </div>
+      )}
+      {/* A post shows over a sleeping agent too: a team's members sleep once it finishes. */}
+      {bubble === undefined || (asleep === true && posted !== true) ? null : posted === true ? (
+        // A new post: it opens in Feed (D-140).
+        <button
+          type="button"
+          className={`${styles.bubble} ${styles.bubblePosted}`}
+          style={{ left: position.x, top: position.y - 46 }}
+          onClick={() => navigate({ name: "feed" })}
+        >
+          {bubble}
+        </button>
+      ) : (
+        <div
+          className={`${styles.bubble} ${state === "waiting" ? styles.bubbleWaiting : styles.bubbleWork} ${near ? styles.bubbleNear : ""}`}
+          style={{ left: position.x, top: position.y - 46 }}
+        >
+          {bubble}
+        </div>
+      )}
+      <Tooltip.Root>
+        <ContextMenu menu={() => agentMenu(id)}>
+          <Tooltip.Trigger asChild>
+            <button
+              id={`agent-${id}`}
+              type="button"
+              className={`${styles.agent} ${finished || asleep === true ? styles.finished : ""}`}
+              style={{ left: position.x - 60, top: position.y - 18 }}
+              aria-pressed={selected}
+              aria-label={`${name}, ${detail}, ${(state === undefined ? STATE_LABELS.idle : STATE_LABELS[state]).toLowerCase()}`}
+              onClick={(event) =>
+                actions.pick(id, event.shiftKey || event.ctrlKey || event.metaKey)
+              }
+              onDoubleClick={(event) => {
+                if (event.shiftKey || event.ctrlKey || event.metaKey) return;
+                actions.open(id, kind);
+              }}
+              onKeyDown={(event) => {
+                if (event.key !== "Enter" || !actions.onlyPick(id)) return;
+                event.preventDefault();
+                event.stopPropagation();
+                actions.open(id, kind);
+              }}
+            >
+              <Character
+                name={name}
+                colour={colour}
+                state={state}
+                selected={selected}
+                square={chief}
+                focused={focused}
+              />
+              <span className={styles.nameTag}>
+                {name}
+                {finished ? ` · ${STATE_LABELS[state].toLowerCase()}` : ""}
+              </span>
+            </button>
+          </Tooltip.Trigger>
+        </ContextMenu>
+        <Tooltip.Portal>
+          {/* Below, as the work bubble shows above the agent at the same moment. */}
+          <Tooltip.Content className={styles.tooltip} side="bottom" sideOffset={6}>
+            {where === undefined ? null : <strong>{where}</strong>}
+            {where === undefined ? null : <br />}
+            {detail}
+          </Tooltip.Content>
+        </Tooltip.Portal>
+      </Tooltip.Root>
+    </div>
+  );
+});
 
 // Folded into the sign; it opens while the room is open or the user stands in it.
 function SignUsage({ usage }: { usage: NonNullable<RoomSign["usage"]> }) {
