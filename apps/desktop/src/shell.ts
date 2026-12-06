@@ -1,6 +1,8 @@
 // In browser mode there is no shell, so every caller has a way to do without it.
 interface ShellBridge {
   pickFolder(): Promise<string | null>;
+  // Empty when the user cancels.
+  pickFolders(): Promise<string[]>;
   openFolder(path: string): Promise<void>;
   showWindow(): Promise<void>;
   setTheme(theme: "light" | "dark" | "system"): Promise<void>;

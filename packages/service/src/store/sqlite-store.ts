@@ -73,7 +73,7 @@ import {
   type WorkspaceRequest,
 } from "@office-town/contract";
 import { AnsweredStore } from "./answered-store.ts";
-import { AttachmentFiles } from "./attachment-files.ts";
+import { AttachmentFiles, type SavedFile } from "./attachment-files.ts";
 import { AutomationEventsStore } from "./automation-events-store.ts";
 import { AutomationsStore } from "./automations-store.ts";
 import { FREE_PAGES_KEPT, openDatabase, readNumber, transaction } from "./database.ts";
@@ -2043,7 +2043,23 @@ class SqliteStore implements Store {
 
   saveFile({ kind, name, mimeType, content }: NewFile): Attachment {
     const id = randomUUID();
-    const saved = this.#files.save(id, name, content);
+    const file = { kind, name, ...(mimeType === undefined ? {} : { mimeType }) };
+    return this.#recordFile(id, file, this.#files.save(id, name, content));
+  }
+
+  async saveFileFrom(
+    file: Omit<NewFile, "content">,
+    content: AsyncIterable<Uint8Array>,
+  ): Promise<Attachment> {
+    const id = randomUUID();
+    return this.#recordFile(id, file, await this.#files.saveFrom(id, file.name, content));
+  }
+
+  #recordFile(
+    id: string,
+    { kind, name, mimeType }: Omit<NewFile, "content">,
+    saved: SavedFile,
+  ): Attachment {
     const createdAt = Date.now();
     this.#statements.insertAttachment.run(
       id,

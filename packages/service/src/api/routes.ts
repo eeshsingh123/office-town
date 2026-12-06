@@ -16,7 +16,6 @@ import {
   displaySchema,
   environmentSpecSchema,
   linkFolderRequestSchema,
-  MAX_ATTACHMENT_BYTES,
   newDepartmentRequestSchema,
   onboardingSchema,
   profileRequestSchema,
@@ -97,6 +96,8 @@ export interface RouteRequest {
   body(): Promise<unknown>;
   // The raw body, refused past `limit` bytes.
   bytes(limit: number): Promise<Buffer>;
+  // The raw body as it arrives, for a file of any size.
+  stream(): AsyncIterable<Uint8Array>;
 }
 
 export type Reply =
@@ -327,11 +328,13 @@ export function apiRoutes(
     {
       method: "POST",
       path: "/attachments",
-      reply: async ({ query, bytes }) => {
+      reply: async ({ query, stream }) => {
         const name = query.get("name")?.trim() ?? "";
         if (name === "") throw new RequestError(400, "invalid_request", "A file needs a name.");
-        const content = await bytes(MAX_ATTACHMENT_BYTES);
-        return { status: 201, json: store.saveFile({ ...fileKindOf(name), name, content }) };
+        // No limit here: a Library file has none, and the app holds a message's files to theirs
+        // (D-151).
+        const file = await store.saveFileFrom({ ...fileKindOf(name), name }, stream());
+        return { status: 201, json: file };
       },
     },
     {

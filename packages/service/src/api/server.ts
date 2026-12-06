@@ -163,6 +163,7 @@ export async function startApiServer(options: ApiOptions): Promise<ApiServer> {
       query: url.searchParams,
       body: () => readJson(request),
       bytes: (limit) => readBytes(request, limit),
+      stream: () => request,
     });
     send(response, reply);
   };

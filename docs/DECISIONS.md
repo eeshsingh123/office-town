@@ -78,6 +78,7 @@ Decisions that still shape the work, grouped by topic. Code cites them as `D-n`;
 - **D-127** A workspace and its Library are shared and nothing is locked. When an agent changes a file another agent changed since it last read it, the core tells it at once and both traces show it.
 - **D-64** Attachments go with a message; a workspace Library gives read-only items to everyone, departments or agents. No indexed knowledge base: search hands agents fragments, where made-up answers start.
 - **D-87** An image for a model that cannot see gets a description from a cheap model, never a paid plan.
+- **D-151** A Library file has no size limit: the core writes an upload to disk as it arrives, never whole in memory. A file sent with a message stays capped, at 100 MB (owner).
 - **D-149** The user can read, copy and edit an output's text in the viewer; a page has Code beside Preview. Only the file as it is now is saved, never a version or handover, and a save is refused if the file changed since it was read.
 - **D-74** An output is a file or a local site. An agent's page is untrusted: it loads from a separate preview port that never sees the app's token.
 
@@ -129,6 +130,7 @@ Decisions that still shape the work, grouped by topic. Code cites them as `D-n`;
 - **D-110, D-112** One way to do each thing: first run is two setup steps ending on a first task; a department is made only through New department.
 - **D-113, D-114** Usage is one card per provider, a row per account; its warning shows only at a limit or when the pace reaches it. People show Working, Needs you or Idle, never "Free", which means a free model.
 - **D-150** Home is a dashboard under the Describe box: tiles, a wide column to act on (Needs you, Tasks, Activity) and a narrow one to glance at (Feed, upcoming runs, plan usage); no team list. Activity shows only recorded numbers: tokens per day or week are differences of the core's usage sums (no new API); its 8-week calendar counts each task's tokens on its start day (owner). An answered ask shows the question shaded and the answer as plain text.
+- **D-152** The office floor redraws only what changed: a walking step moves only the player, and an agent redraws only when its own details change. Anything new on the floor keeps a step from redrawing it.
 
 ## Remote
 

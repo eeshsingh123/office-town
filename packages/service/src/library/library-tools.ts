@@ -1,12 +1,7 @@
 import { randomUUID } from "node:crypto";
-import { readFileSync, type Stats, statSync } from "node:fs";
+import { createReadStream, type Stats, statSync } from "node:fs";
 import { basename, isAbsolute, relative, resolve } from "node:path";
-import {
-  type Attachment,
-  type LibraryAudience,
-  type LibraryItem,
-  MAX_ATTACHMENT_BYTES,
-} from "@office-town/contract";
+import type { Attachment, LibraryAudience, LibraryItem } from "@office-town/contract";
 import { environmentPath, hostPath } from "@office-town/harness";
 import { z } from "zod";
 import { fileKindOf } from "../attachments/attachments.ts";
@@ -62,8 +57,12 @@ const inside = (folder: string, path: string) => {
 };
 
 // Copied, or linked if a folder. Only from the folders the agent works in, so the Library never
-// opens up anything the agent could not already read.
-function keepFile({ store }: TeamContext, caller: Caller, given: string): Attachment {
+// opens up anything the agent could not already read. Any size (D-151).
+async function keepFile(
+  { store }: TeamContext,
+  caller: Caller,
+  given: string,
+): Promise<Attachment> {
   const options = store.getSession(caller.sessionId)?.options;
   if (options === undefined) throw new RecordNotFoundError("session");
   const base = options.workspacePath ?? "";
@@ -82,9 +81,8 @@ function keepFile({ store }: TeamContext, caller: Caller, given: string): Attach
     throw new ToolError(`${given} does not exist.`);
   }
   if (stats.isDirectory()) return store.linkFolder(path);
-  if (stats.size > MAX_ATTACHMENT_BYTES) throw new ToolError(`${given} is larger than 20 MB.`);
   const name = basename(path);
-  return store.saveFile({ ...fileKindOf(name), name, content: readFileSync(path) });
+  return store.saveFileFrom({ ...fileKindOf(name), name }, createReadStream(path));
 }
 
 // By name, or by its path as the agent sees it.
@@ -120,10 +118,10 @@ export function addToLibrary(context: TeamContext) {
       givenTo: givenToSchema.optional(),
     }),
     offeredTo: hasWorkspace(context),
-    call({ path, givenTo }, caller) {
+    async call({ path, givenTo }, caller) {
       const workspaceId = workspaceOf(context, caller);
       const audience = audienceOf(context, caller, givenTo);
-      const file = keepFile(context, caller, path);
+      const file = await keepFile(context, caller, path);
       store.addLibraryItem({
         workspaceId,
         attachmentId: file.id,
@@ -148,12 +146,12 @@ interface Change {
   apply(): Promise<unknown>;
 }
 
-function changeOf(
+async function changeOf(
   context: TeamContext,
   caller: Caller,
   item: LibraryItem,
   { change, path, givenTo }: z.infer<typeof changeSchema>,
-): Change {
+): Promise<Change> {
   const { store } = context;
   const name = item.file.name;
   if (change === "remove") {
@@ -172,7 +170,7 @@ function changeOf(
   }
   if (path === undefined) throw new ToolError("Give the new file's path.");
   // Copied now, so the user approves the very file that goes in.
-  const file = keepFile(context, caller, path);
+  const file = await keepFile(context, caller, path);
   return {
     title: `Replace "${name}" in the Library with ${file.name}`,
     apply: () => store.changeLibraryItem(item.id, { attachmentId: file.id }),
@@ -189,9 +187,9 @@ export function changeLibrary(context: TeamContext) {
       "It returns at once; the user's answer reaches you later as a message.",
     input: changeSchema,
     offeredTo: hasWorkspace(context),
-    call(input, caller) {
+    async call(input, caller) {
       const item = findItem(context, caller, input.item);
-      const { title, apply } = changeOf(context, caller, item, input);
+      const { title, apply } = await changeOf(context, caller, item, input);
       const requestId = `library-${randomUUID()}`;
       const tell = (text: string, summary: string) =>
         registry.tell(caller.sessionId, { text, origin: { kind: "notice", summary } });
