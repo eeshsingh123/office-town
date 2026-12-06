@@ -70,7 +70,11 @@ export class AdmissionQueue {
     const oldest = waiting[0];
     if (waiting.length >= MAX_WAITING && oldest !== undefined && this.entryOf(what) === undefined) {
       const verb = oldest.what.kind === "run" ? "run" : "resumed";
-      queue.update(oldest.id, "skipped", `Too many were waiting, so it was not ${verb}.`);
+      queue.update(
+        oldest.id,
+        "skipped",
+        `Too many tasks were waiting to start, so it was not ${verb}.`,
+      );
     }
     const longest = new Date(Date.now() + LONGEST_WAIT_HOURS * 60 * 60 * 1000);
     const until = waitUntil === undefined || waitUntil > longest ? longest : waitUntil;

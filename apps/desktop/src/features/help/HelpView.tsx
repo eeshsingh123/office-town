@@ -29,7 +29,8 @@ function Tutorials() {
           variant="ghost"
           ask={{
             title: "Run setup again?",
-            description: "The setup steps replace the app until you finish or skip them.",
+            description:
+              "You see the setup steps instead of the app until you finish or skip them.",
             confirmLabel: "Run setup",
             run: () => saveOnboarding({ setupDone: false }),
           }}

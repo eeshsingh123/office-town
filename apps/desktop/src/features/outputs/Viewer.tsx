@@ -335,7 +335,7 @@ export function Viewer({
           {kind === "page" ? (
             <span
               className={styles.sandboxed}
-              title="It cannot reach the app, or files outside this task's folders"
+              title="This page cannot reach Office Town or files outside this task's folders"
             >
               <Lock size={13} aria-hidden />
               Safe mode
@@ -679,8 +679,8 @@ function StoppedSite({
   if (asked) {
     return (
       <Note
-        title={`${agentName} is starting it`}
-        text="It opens here once it answers. You can keep working in the meantime."
+        title={`${agentName} is starting the site`}
+        text="The site opens here once it is running. You can keep working while you wait."
       />
     );
   }

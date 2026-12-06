@@ -110,7 +110,9 @@ function Found({
           disabled={!canRun && !running}
           busy={running}
           title={
-            canRun ? undefined : "Finish setting it up first. This saves it, then runs on these."
+            canRun
+              ? undefined
+              : "Fill in the rest of the automation first. This button saves it, then runs it on these."
           }
         >
           Run on these now

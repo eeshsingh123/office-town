@@ -55,7 +55,8 @@ export function RetryCard({ event, context }: { event: RetryEvent; context?: Rea
             disabled={sending}
             ask={{
               title: "Stop this task?",
-              description: "Everyone on it stops now. Send a message to resume.",
+              description:
+                "Every agent on this task stops now. Send a message in the task's chat to start it again.",
               confirmLabel: "Stop",
               run: () => answer("stop"),
             }}
