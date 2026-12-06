@@ -30,6 +30,7 @@ import { Markdown } from "../../ui/Markdown.tsx";
 import { showToast } from "../../ui/Toast.tsx";
 import { useWidth } from "../../ui/use-width.ts";
 import { TARGET_DRAFT } from "../new-task/targets.ts";
+import { Exchange } from "../requests/Exchange.tsx";
 import { RequestCard } from "../requests/RequestCard.tsx";
 import { RequestContext } from "../requests/RequestContext.tsx";
 import { goalStatuses, metCount, pieceStatuses } from "../task/goal-progress.ts";
@@ -493,8 +494,8 @@ function Suggested({ post, author, now }: { post: FeedPost; author: Author; now:
 
 // One line for what is folded or settled.
 function Row({ post, author, now }: { post: FeedPost; author: Author; now: number }) {
-  return (
-    <div className={styles.row}>
+  const head = (
+    <>
       {post.kind === "needs-you" ? (
         tile(<Check size={13} />, true)
       ) : (
@@ -522,6 +523,14 @@ function Row({ post, author, now }: { post: FeedPost; author: Author; now: numbe
           Open
         </Button>
       )}
+    </>
+  );
+  if (post.exchange === undefined) return <div className={styles.row}>{head}</div>;
+  // An answered ask shows what was asked and what the user answered (D-148).
+  return (
+    <div className={`${styles.row} ${styles.rowAsked}`}>
+      <div className={styles.rowHead}>{head}</div>
+      <Exchange lines={post.exchange} className={styles.rowExchange} />
     </div>
   );
 }

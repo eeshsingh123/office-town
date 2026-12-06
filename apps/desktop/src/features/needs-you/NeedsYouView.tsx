@@ -17,11 +17,13 @@ import { Fact, Facts } from "../../ui/Facts.tsx";
 import page from "../../ui/Page.module.css";
 import { PageHeader } from "../../ui/PageHeader.tsx";
 import { SearchBox } from "../../ui/SearchBox.tsx";
+import { Segments } from "../../ui/Segments.tsx";
 import { TabRow } from "../../ui/TabRow.tsx";
 import { RequestCard } from "../requests/RequestCard.tsx";
 import { RequestContext } from "../requests/RequestContext.tsx";
 import { LimitStops } from "../usage/LimitStops.tsx";
 import { UsagePauses } from "../usage/UsagePauses.tsx";
+import { AnsweredList } from "./AnsweredList.tsx";
 import { type BulkAnswer, BulkConfirm } from "./BulkConfirm.tsx";
 import styles from "./NeedsYouView.module.css";
 import {
@@ -85,6 +87,8 @@ const SHOWN = forSession<Record<string, number>>("needs-you.shown", {});
 const GROUPS_SHOWN = forSession("needs-you.groups-shown", GROUP_PAGE);
 const OPEN_KEY = forSession<string | undefined>("needs-you.open", undefined);
 const PICKED = forSession("needs-you.picked", NONE);
+// Past answers are a second list, read from the core a page at a time (D-148).
+const VIEW = forSession<"waiting" | "answered">("needs-you.view", "waiting");
 
 function useNow(): number {
   const [now, setNow] = useState(Date.now);
@@ -286,6 +290,7 @@ export function NeedsYouView() {
   const [groupsShown, setGroupsShown] = useKept(GROUPS_SHOWN);
   const [openKey, setOpenKey] = useKept(OPEN_KEY);
   const [picked, setPicked] = useKept(PICKED);
+  const [view, setView] = useKept(VIEW);
   const scroll = useKeptScroll("needs-you");
   const [bulk, setBulk] = useState<BulkAnswer>();
   const [notice, setNotice] = useState<string>();
@@ -372,6 +377,17 @@ export function NeedsYouView() {
         <PageHeader
           id="needs-you-title"
           title="Needs you"
+          actions={
+            <Segments
+              label="Show"
+              value={view}
+              options={[
+                { value: "waiting", label: "Waiting" },
+                { value: "answered", label: "Answered" },
+              ]}
+              onChange={setView}
+            />
+          }
           lead={
             asks.length === 0 ? (
               "No requests are waiting for you."
@@ -409,144 +425,157 @@ export function NeedsYouView() {
           </p>
         )}
 
-        {asks.length === 0 ? null : (
-          <div className={styles.tools}>
-            <div className={styles.tabsRow}>
-              <TabRow
-                label="Show"
-                tabs={TYPES.map((choice) => ({ ...choice, count: counts[choice.value] }))}
-                value={filters.type}
-                onChange={(type) => update({ type })}
-              />
-            </div>
-            <div className={styles.filters}>
-              <SearchBox
-                value={filters.query}
-                onChange={(value) => update({ query: value })}
-                label="Search what needs you"
-                placeholder="Search requests, tasks, agents, commands"
-              />
-              {/* Search alone can match nothing, so this shows with or without the filters. */}
-              <ClearFilters
-                shown={filtering}
-                onClear={() => {
-                  setFilters({ ...NO_FILTERS, type: filters.type });
-                  setOlderThanHour(false);
-                }}
-              />
-              {/* A few requests need no filters (a3-15). */}
-              {asks.length < FILTERS_FROM ? null : (
-                <>
-                  <FilterSelect
-                    label="Workspace"
-                    value={filters.workspaceId}
-                    options={workspaceOptions}
-                    onChange={(workspaceId) => update({ workspaceId })}
-                  />
-                  <FilterSelect
-                    label="Department"
-                    value={filters.departmentId}
-                    options={departmentOptions}
-                    onChange={(departmentId) => update({ departmentId })}
-                  />
-                  <FilterSelect
-                    label="Provider"
-                    value={filters.harness}
-                    options={harnessOptions}
-                    onChange={(harness) => update({ harness })}
-                  />
-                  <ChoiceMenu
-                    label="Waiting"
-                    value={olderThanHour ? "hour" : "any"}
-                    choices={[
-                      { value: "any", label: "Any time" },
-                      { value: "hour", label: `Over 1 h (${oldCount})` },
-                    ]}
-                    onChange={(value) => setOlderThanHour(value === "hour")}
-                  />
-                  <span className={styles.spacer} />
-                  <ChoiceMenu label="Group by" value={by} choices={GROUP_BY} onChange={chooseBy} />
-                </>
-              )}
-            </div>
-            {narrowing && visibleApprovals.length > 0 ? (
-              <div className={styles.filteredBar}>
-                <span>
-                  {plural(visibleApprovals.length, "approval matches", "approvals match")}
-                </span>
-                <div className={styles.groupActions}>
-                  <Button
-                    onClick={() =>
-                      setBulk({ decision: "reject", asks: visibleApprovals, scope: "filtered" })
-                    }
-                  >
-                    Deny {visibleApprovals.length}
-                  </Button>
-                  <Button
-                    variant="primary"
-                    onClick={() =>
-                      setBulk({ decision: "allow", asks: visibleApprovals, scope: "filtered" })
-                    }
-                  >
-                    Allow {visibleApprovals.length}
-                  </Button>
-                </div>
-              </div>
-            ) : null}
-          </div>
-        )}
-
-        {asks.length === 0 ? (
-          <EmptyState
-            icon={CheckCheck}
-            title="You're all caught up"
-            hint="Questions and approvals from your agents show up here."
-            tone="good"
-          />
-        ) : visible.length > 0 ? null : filtering ? (
-          <NoMatch />
+        {view === "answered" ? (
+          <AnsweredList waitingCount={asks.length} />
         ) : (
-          <EmptyState icon={CheckCheck} title={EMPTY_TYPE[filters.type]} tone="good" />
-        )}
+          <>
+            {asks.length === 0 ? null : (
+              <div className={styles.tools}>
+                <div className={styles.tabsRow}>
+                  <TabRow
+                    label="Show"
+                    tabs={TYPES.map((choice) => ({ ...choice, count: counts[choice.value] }))}
+                    value={filters.type}
+                    onChange={(type) => update({ type })}
+                  />
+                </div>
+                <div className={styles.filters}>
+                  <SearchBox
+                    value={filters.query}
+                    onChange={(value) => update({ query: value })}
+                    label="Search what needs you"
+                    placeholder="Search requests, tasks, agents, commands"
+                  />
+                  {/* Search alone can match nothing, so this shows with or without the filters. */}
+                  <ClearFilters
+                    shown={filtering}
+                    onClear={() => {
+                      setFilters({ ...NO_FILTERS, type: filters.type });
+                      setOlderThanHour(false);
+                    }}
+                  />
+                  {/* A few requests need no filters (a3-15). */}
+                  {asks.length < FILTERS_FROM ? null : (
+                    <>
+                      <FilterSelect
+                        label="Workspace"
+                        value={filters.workspaceId}
+                        options={workspaceOptions}
+                        onChange={(workspaceId) => update({ workspaceId })}
+                      />
+                      <FilterSelect
+                        label="Department"
+                        value={filters.departmentId}
+                        options={departmentOptions}
+                        onChange={(departmentId) => update({ departmentId })}
+                      />
+                      <FilterSelect
+                        label="Provider"
+                        value={filters.harness}
+                        options={harnessOptions}
+                        onChange={(harness) => update({ harness })}
+                      />
+                      <ChoiceMenu
+                        label="Waiting"
+                        value={olderThanHour ? "hour" : "any"}
+                        choices={[
+                          { value: "any", label: "Any time" },
+                          { value: "hour", label: `Over 1 h (${oldCount})` },
+                        ]}
+                        onChange={(value) => setOlderThanHour(value === "hour")}
+                      />
+                      <span className={styles.spacer} />
+                      <ChoiceMenu
+                        label="Group by"
+                        value={by}
+                        choices={GROUP_BY}
+                        onChange={chooseBy}
+                      />
+                    </>
+                  )}
+                </div>
+                {narrowing && visibleApprovals.length > 0 ? (
+                  <div className={styles.filteredBar}>
+                    <span>
+                      {plural(visibleApprovals.length, "approval matches", "approvals match")}
+                    </span>
+                    <div className={styles.groupActions}>
+                      <Button
+                        onClick={() =>
+                          setBulk({ decision: "reject", asks: visibleApprovals, scope: "filtered" })
+                        }
+                      >
+                        Deny {visibleApprovals.length}
+                      </Button>
+                      <Button
+                        variant="primary"
+                        onClick={() =>
+                          setBulk({ decision: "allow", asks: visibleApprovals, scope: "filtered" })
+                        }
+                      >
+                        Allow {visibleApprovals.length}
+                      </Button>
+                    </div>
+                  </div>
+                ) : null}
+              </div>
+            )}
 
-        <div className={styles.groups}>
-          {groups.slice(0, groupsShown).map((group) => (
-            <GroupSection
-              key={group.key}
-              group={group}
-              by={by}
-              now={now}
-              folded={folded.has(group.key)}
-              shown={shown[group.key] ?? PAGE}
-              openKey={openKey}
-              selected={selectedKeys}
-              onFold={() => {
-                const copy = new Set(folded);
-                if (copy.has(group.key)) copy.delete(group.key);
-                else copy.add(group.key);
-                setFolded(copy);
-              }}
-              onMore={() => setShown({ ...shown, [group.key]: (shown[group.key] ?? PAGE) + PAGE })}
-              onOpen={(key) => setOpenKey(openKey === key ? undefined : key)}
-              onSelect={select}
-              onBulk={setBulk}
-            />
-          ))}
-          {groups.length > groupsShown ? (
-            <Button
-              className={styles.moreGroups}
-              onClick={() => setGroupsShown(groupsShown + GROUP_PAGE)}
-            >
-              Show {Math.min(GROUP_PAGE, groups.length - groupsShown)} more of{" "}
-              {groups.length - groupsShown} groups (
-              {groups.slice(groupsShown).reduce((sum, group) => sum + group.asks.length, 0)}{" "}
-              requests)
-            </Button>
-          ) : null}
-        </div>
+            {asks.length === 0 ? (
+              <EmptyState
+                icon={CheckCheck}
+                title="You're all caught up"
+                hint="Questions and approvals from your agents show up here."
+                tone="good"
+              />
+            ) : visible.length > 0 ? null : filtering ? (
+              <NoMatch />
+            ) : (
+              <EmptyState icon={CheckCheck} title={EMPTY_TYPE[filters.type]} tone="good" />
+            )}
+
+            <div className={styles.groups}>
+              {groups.slice(0, groupsShown).map((group) => (
+                <GroupSection
+                  key={group.key}
+                  group={group}
+                  by={by}
+                  now={now}
+                  folded={folded.has(group.key)}
+                  shown={shown[group.key] ?? PAGE}
+                  openKey={openKey}
+                  selected={selectedKeys}
+                  onFold={() => {
+                    const copy = new Set(folded);
+                    if (copy.has(group.key)) copy.delete(group.key);
+                    else copy.add(group.key);
+                    setFolded(copy);
+                  }}
+                  onMore={() =>
+                    setShown({ ...shown, [group.key]: (shown[group.key] ?? PAGE) + PAGE })
+                  }
+                  onOpen={(key) => setOpenKey(openKey === key ? undefined : key)}
+                  onSelect={select}
+                  onBulk={setBulk}
+                />
+              ))}
+              {groups.length > groupsShown ? (
+                <Button
+                  className={styles.moreGroups}
+                  onClick={() => setGroupsShown(groupsShown + GROUP_PAGE)}
+                >
+                  Show {Math.min(GROUP_PAGE, groups.length - groupsShown)} more of{" "}
+                  {groups.length - groupsShown} groups (
+                  {groups.slice(groupsShown).reduce((sum, group) => sum + group.asks.length, 0)}{" "}
+                  requests)
+                </Button>
+              ) : null}
+            </div>
+          </>
+        )}
       </div>
 
-      {selected.length === 0 ? null : (
+      {selected.length === 0 || view === "answered" ? null : (
         <section className={styles.selection} aria-label="Selected approvals">
           <span className={styles.selectionText}>
             {plural(selected.length, "approval", "approvals")} selected

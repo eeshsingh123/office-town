@@ -562,6 +562,25 @@
 }
 
 /* Who, then what, spaced rather than joined by a dot. */
+.rowAsked {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  padding-bottom: 12px;
+}
+
+.rowHead {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* Under the title, past the tile. */
+.rowExchange {
+  margin-left: 36px;
+  margin-right: 8px;
+}
+
 .rowText {
   display: flex;
   flex: 1;

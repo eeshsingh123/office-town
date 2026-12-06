@@ -1,0 +1,109 @@
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.tools {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.rows {
+  overflow: hidden;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  list-style: none;
+}
+
+.row {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 20px 16px;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 120px;
+}
+
+.row + .row {
+  border-top: 1px solid var(--border);
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  font-size: var(--size-meta);
+}
+
+/* As the waiting list's kind chips. */
+.kind {
+  flex: none;
+  width: 74px;
+  padding: 3px 0;
+  border-radius: var(--radius-small);
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  font-size: var(--size-label);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.kind[data-kind="question"] {
+  background: var(--warn-soft);
+  color: var(--warn);
+}
+
+.kind[data-kind="decisions"] {
+  background: var(--hover);
+  color: var(--ok);
+}
+
+.what {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text-2);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.what strong {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.task {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent-text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.task:hover {
+  text-decoration: underline;
+}
+
+.age {
+  flex: none;
+  color: var(--text-3);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Under the agent's line, past the kind chip. */
+.exchange {
+  margin-left: 84px;
+}
+
+.more {
+  align-self: center;
+}
