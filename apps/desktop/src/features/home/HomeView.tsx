@@ -1,43 +1,37 @@
-import { GraduationCap, Network, Plus } from "lucide-react";
-import { Fragment, type ReactNode } from "react";
-import { type Agent, stateOf, useAgents, useWaitingSessions } from "../../store/agents.ts";
+import { GraduationCap, Plus } from "lucide-react";
+import { Fragment } from "react";
 import { navigate, useApp } from "../../store/app-store.ts";
-import { isOpen } from "../../store/records.ts";
-import { progressOf } from "../../trace/progress.ts";
-import type { Trace } from "../../trace/trace.ts";
-import { Avatar } from "../../ui/Avatar.tsx";
 import { Button } from "../../ui/Button.tsx";
-import { Count } from "../../ui/Count.tsx";
 import { Fact, Facts } from "../../ui/Facts.tsx";
-import { ago, taskName } from "../../ui/format.ts";
-import { STATE_LABELS } from "../../ui/StatusIcon.tsx";
-import { AutomationsCard } from "../automations/AutomationsCard.tsx";
-import { peopleLine } from "../departments/team-line.ts";
+import { ago, compactCount } from "../../ui/format.ts";
+import { UpcomingRunsCard } from "../automations/UpcomingRunsCard.tsx";
 import { useNewPosts } from "../feed/feed.ts";
+import { type Ask, waitedFor } from "../needs-you/queue.ts";
+import { useAsks } from "../needs-you/use-asks.ts";
 import { Composer } from "../new-task/Composer.tsx";
 import { selectAgent, selectRoom } from "../office/office-state.ts";
 import { saveOnboarding } from "../onboarding/onboarding.ts";
 import { useNextTutorial } from "../onboarding/TutorialList.tsx";
 import { startTutorial } from "../onboarding/tutorial-state.ts";
-import { TaskStatusIcon, TaskStatusOf, TaskStatusTag } from "../tasks/TaskStatusIcon.tsx";
 import { showTasksTab } from "../tasks/TasksView.tsx";
 import type { Item, RowStatus } from "../tasks/task-list.ts";
 import { useNow, useTaskItems } from "../tasks/use-items.ts";
-import { WorkerName } from "../tasks/WorkerName.tsx";
 import { LimitStops } from "../usage/LimitStops.tsx";
 import { PlanUsageCard } from "../usage/PlanUsageCard.tsx";
 import { UsagePauses } from "../usage/UsagePauses.tsx";
+import { ActivityCard } from "./ActivityCard.tsx";
+import { useTokens } from "./activity.ts";
+import { FeedCard } from "./FeedCard.tsx";
 import { useGreeting } from "./greeting.ts";
 import styles from "./Home.module.css";
+import { NeedsYouCard } from "./NeedsYouCard.tsx";
 import { StoppedTasksCard } from "./StoppedTasksCard.tsx";
-
-// Rows per task list on Home, then a link to the rest.
-const SHOWN = 3;
-const SHOWN_RECENT = 6;
-const SHOWN_TEAM = 6;
+import { TasksCard } from "./TasksCard.tsx";
 
 // Names shown before the rest fold into "and N more".
 const SHOWN_WORKERS = 2;
+// Harnesses named under the tokens tile.
+const SHOWN_HARNESSES = 2;
 
 interface Worker {
   key: string;
@@ -105,9 +99,8 @@ function WorkingLine({ workers }: { workers: Worker[] }) {
 
 // Who is working, then counts that each open their list; tasks are counted as the Tasks tabs
 // count them. With nothing going on, an invitation to start one.
-function StatusLine({ items }: { items: Item[] }) {
+function StatusLine({ items, workers }: { items: Item[]; workers: Worker[] }) {
   const count = (status: RowStatus) => items.filter((item) => item.status === status).length;
-  const workers = useWorkers(items.filter((item) => item.status === "working"));
   const hasTeam = useApp(
     (state) => state.chiefId !== undefined || Object.keys(state.departments).length > 0,
   );
@@ -154,275 +147,141 @@ function StatusLine({ items }: { items: Item[] }) {
   );
 }
 
-function TaskItemRow({ item, meta, now }: { item: Item; meta: "line" | "ago"; now: number }) {
-  const [first] = item.agents;
-  const answerTaskId = item.status === "needs" ? item.answerTaskId : undefined;
-  const detail = meta === "ago" ? ago(item.activityAt, now) : item.line?.text;
-  return (
-    <li className={`${styles.item} ${item.status === "needs" ? styles.itemNeeds : ""}`}>
-      <button
-        type="button"
-        className={styles.itemOpen}
-        onClick={() => navigate({ name: "task", taskId: item.id })}
-      >
-        <TaskStatusIcon status={item.status} />
-        <span className={styles.rowText}>
-          <span className={styles.rowName}>{item.title}</span>
-          <span className={styles.rowLine}>
-            {first === undefined ? null : <WorkerName agent={first} />}
-            {detail === undefined ? null : `${first === undefined ? "" : " · "}${detail}`}
-          </span>
-        </span>
-      </button>
-      {answerTaskId === undefined ? null : (
-        <Button
-          className={styles.answer}
-          onClick={() => navigate({ name: "task", taskId: answerTaskId })}
-        >
-          Answer
-        </Button>
-      )}
-    </li>
-  );
-}
-
-function TaskSection(props: {
-  id: string;
-  title: string;
-  items: Item[];
-  meta: "line" | "ago";
-  now: number;
-  all?: { label: string; open: () => void };
-}) {
-  if (props.items.length === 0) return null;
-  return (
-    <section className={styles.section} aria-labelledby={props.id}>
-      <div className={styles.sectionHead}>
-        <h2 id={props.id} className={styles.sectionTitle}>
-          {props.title}
-        </h2>
-        <Count value={props.items.length} />
-        {props.all === undefined || props.items.length <= SHOWN ? null : (
-          <button type="button" className={styles.sectionLink} onClick={props.all.open}>
-            {props.all.label}
-          </button>
-        )}
-      </div>
-      <ul className={styles.panel}>
-        {props.items.slice(0, SHOWN).map((item) => (
-          <TaskItemRow key={item.id} item={item} meta={props.meta} now={props.now} />
-        ))}
-      </ul>
-    </section>
-  );
-}
-
-function TeamRow(props: {
-  icon: ReactNode;
-  name: ReactNode;
+function Tile(props: {
+  label: string;
+  value: string | number;
   line: string;
-  state?: ReactNode;
-  onOpen: () => void;
+  tone?: "attention" | "accent" | "review";
+  urgent?: boolean;
+  open: () => void;
 }) {
   return (
-    <li>
-      <button type="button" className={styles.row} onClick={props.onOpen}>
-        {props.icon}
-        <span className={styles.rowText}>
-          <span className={styles.rowName}>{props.name}</span>
-          <span className={styles.rowLine}>{props.line}</span>
-        </span>
-        {props.state}
-      </button>
-    </li>
+    <button type="button" className={styles.tile} onClick={props.open}>
+      <span className={styles.tileLabel}>
+        {props.tone === undefined ? null : (
+          <span className={styles.dot} data-tone={props.tone} aria-hidden />
+        )}
+        {props.label}
+      </span>
+      <span className={styles.tileValue} data-urgent={props.urgent === true}>
+        {props.value}
+      </span>
+      <span className={styles.tileLine}>{props.line}</span>
+    </button>
   );
 }
 
-// What an agent at work does now, in one line.
-function nowLine(agent: Agent, waiting: boolean, traces: Record<string, Trace>) {
-  if (waiting) return "Needs you";
-  const trace = traces[agent.latest.id];
-  const progress = trace === undefined ? undefined : progressOf(trace);
-  if (progress?.step !== undefined) {
-    return `Step ${progress.step.number} of ${progress.stepCount} · ${progress.step.title}`;
+// Tokens of the last 7 days, the busiest harnesses named.
+function TokensTile({ now }: { now: number }) {
+  const tokens = useTokens("day", now);
+  const accounts = useApp((state) => state.accounts);
+  const harnesses = useApp((state) => state.harnesses);
+  const open = () => navigate({ name: "usage" });
+  if (tokens === undefined || tokens === "failed") {
+    return (
+      <Tile
+        label="Tokens, last 7 days"
+        value="–"
+        line={tokens === "failed" ? "Could not be read" : ""}
+        open={open}
+      />
+    );
   }
-  return progress?.current?.title ?? taskName(agent.task);
+  const byHarness = new Map<string, number>();
+  for (const row of tokens.rows) {
+    const harness = accounts.find((account) => account.id === row.accountId)?.harness;
+    const name = harnesses.find((known) => known.harness === harness)?.name ?? harness ?? "Other";
+    const used = row.inputTokens - row.cachedInputTokens + row.outputTokens;
+    byHarness.set(name, (byHarness.get(name) ?? 0) + used);
+  }
+  const total = tokens.totals.reduce((sum, value) => sum + value, 0);
+  const line = [...byHarness]
+    .filter(([, used]) => used > 0)
+    .toSorted((a, b) => b[1] - a[1])
+    .slice(0, SHOWN_HARNESSES)
+    .map(([name, used]) => `${name} ${compactCount(used)}`)
+    .join(", ");
+  return (
+    <Tile
+      label="Tokens, last 7 days"
+      value={compactCount(total)}
+      line={line === "" ? "None used" : line}
+      open={open}
+    />
+  );
 }
 
-// With no department yet, Home offers one only after a task finishes, built from that task.
-function Suggest({ item }: { item: Item }) {
-  const prompt = useApp((state) => state.tasks[item.id]?.task.prompt ?? item.title);
+function Tiles(props: { asks: readonly Ask[]; items: Item[]; workers: Worker[]; now: number }) {
+  const { asks, items, now } = props;
+  const working = items.filter((item) => item.status === "working");
+  const review = items
+    .filter((item) => item.status === "review")
+    .toSorted((a, b) => b.activityAt.localeCompare(a.activityAt));
+  const oldest = asks.reduce((least, ask) => Math.min(least, ask.askedAt), now);
+  const newest = review[0];
   return (
-    <div className={styles.suggest}>
-      <p>
-        A department can take on work like "{item.title}": a lead plans it and hands parts to its
-        people.
-      </p>
-      <Button
-        onClick={() =>
-          navigate({ name: "new-department", describe: `A team for work like this: ${prompt}` })
+    <div className={styles.tiles}>
+      <Tile
+        label="Needs you"
+        tone="attention"
+        value={asks.length}
+        urgent={asks.length > 0}
+        line={asks.length === 0 ? "Nothing waiting" : `Oldest waiting ${waitedFor(oldest, now)}`}
+        open={() => navigate({ name: "needs-you" })}
+      />
+      <Tile
+        label="Working"
+        tone="accent"
+        value={working.length}
+        line={
+          props.workers.length === 0
+            ? "No task at work"
+            : props.workers.map((worker) => worker.name).join(", ")
         }
-      >
-        <Plus size={14} aria-hidden />
-        Make this a department
-      </Button>
+        open={() => showTasksTab("active")}
+      />
+      <Tile
+        label="To review"
+        tone="review"
+        value={review.length}
+        line={newest === undefined ? "Nothing to review" : `Newest ${ago(newest.activityAt, now)}`}
+        open={() => showTasksTab("review")}
+      />
+      <TokensTile now={now} />
     </div>
   );
 }
 
-function Team({ items }: { items: Item[] }) {
-  const chiefId = useApp((state) => state.chiefId);
-  const records = useApp((state) => state.agents);
-  const departments = useApp((state) => state.departments);
-  const tasks = useApp((state) => state.tasks);
-  const traces = useApp((state) => state.traces);
-  const waitingSessions = useWaitingSessions();
-  const agents = useAgents();
-
-  const activeGoal = (match: (lead?: string, department?: string) => boolean) =>
-    Object.values(tasks)
-      .map(({ task }) => task)
-      .filter(
-        (task) =>
-          task.state !== "ended" &&
-          task.parentTaskId === undefined &&
-          match(task.leadAgentId, task.departmentId),
-      )
-      .toSorted((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
-
-  const chiefGoal = chiefId === undefined ? undefined : activeGoal((lead) => lead === chiefId);
-  const list = Object.values(departments).toSorted((a, b) => a.name.localeCompare(b.name));
-  const solo = agents.filter(
-    (agent) =>
-      agent.id !== chiefId &&
-      agent.record.departmentId === undefined &&
-      agent.record.guest !== true &&
-      isOpen(agent.latest),
+// With no department yet, Home offers one only after a task finishes, built from that task.
+function Suggest({ items }: { items: Item[] }) {
+  const hasTeam = useApp(
+    (state) => state.chiefId !== undefined || Object.keys(state.departments).length > 0,
   );
-  const hasTeam = chiefId !== undefined || list.length > 0;
-  const finished = hasTeam
-    ? undefined
-    : items
-        .filter(
-          (item) => item.team === "solo" && (item.status === "review" || item.status === "done"),
-        )
-        .toSorted((a, b) => b.activityAt.localeCompare(a.activityAt))[0];
-  if (!hasTeam && solo.length === 0 && finished === undefined) return null;
-
-  return (
-    <section className={styles.card} aria-labelledby="team-title">
-      <h2 id="team-title" className={styles.cardTitle}>
-        Your team
-      </h2>
-      {!hasTeam && solo.length === 0 ? null : (
-        <ul className={styles.list}>
-          {chiefId === undefined ? null : (
-            <TeamRow
-              icon={<Network size={16} className={styles.rowIcon} aria-hidden />}
-              name={records[chiefId]?.name ?? "Chief"}
-              line={chiefGoal === undefined ? "No goal in progress" : taskName(chiefGoal)}
-              state={chiefGoal === undefined ? undefined : <TaskStatusOf taskId={chiefGoal.id} />}
-              onOpen={() => navigate({ name: "chief" })}
-            />
-          )}
-          {list.slice(0, SHOWN_TEAM).map((department) => {
-            const goal = activeGoal((_, id) => id === department.id);
-            const members = Object.values(records).filter(
-              (agent) => agent.departmentId === department.id,
-            ).length;
-            return (
-              <TeamRow
-                key={department.id}
-                icon={
-                  <Avatar
-                    name={department.name}
-                    colour={records[department.leadAgentId]?.colour ?? "var(--text-3)"}
-                    size={20}
-                  />
-                }
-                name={department.name}
-                line={
-                  goal === undefined
-                    ? `${peopleLine(members)} · no task in progress`
-                    : taskName(goal)
-                }
-                state={goal === undefined ? undefined : <TaskStatusOf taskId={goal.id} />}
-                onOpen={() => navigate({ name: "department", departmentId: department.id })}
-              />
-            );
-          })}
-          {solo.map((agent) => {
-            const waiting = waitingSessions.has(agent.latest.id);
-            return (
-              <TeamRow
-                key={agent.id}
-                icon={<Avatar name={agent.name} colour={agent.colour} size={20} />}
-                name={<WorkerName agent={agent} />}
-                line={nowLine(agent, waiting, traces)}
-                state={
-                  <span className={styles.chip}>
-                    {STATE_LABELS[stateOf(agent, traces, waiting)]}
-                  </span>
-                }
-                onOpen={() => selectAgent(agent.id)}
-              />
-            );
-          })}
-        </ul>
-      )}
-      {list.length > SHOWN_TEAM ? (
-        <Button variant="ghost" onClick={() => navigate({ name: "team" })}>
-          All {list.length} departments
-        </Button>
-      ) : null}
-      {hasTeam ? (
-        <div className={styles.create}>
-          <Button onClick={() => navigate({ name: "new-department" })}>
-            <Plus size={14} aria-hidden />
-            New department
-          </Button>
-        </div>
-      ) : finished === undefined ? null : (
-        <div className={solo.length > 0 ? styles.create : undefined}>
-          <Suggest item={finished} />
-        </div>
-      )}
-    </section>
+  const finished = items
+    .filter((item) => item.team === "solo" && (item.status === "review" || item.status === "done"))
+    .toSorted((a, b) => b.activityAt.localeCompare(a.activityAt))[0];
+  const prompt = useApp((state) =>
+    finished === undefined ? undefined : (state.tasks[finished.id]?.task.prompt ?? finished.title),
   );
-}
-
-function Recent({ items, now }: { items: Item[]; now: number }) {
-  const shown = items.toSorted((a, b) => b.createdAt.localeCompare(a.createdAt));
+  if (hasTeam || finished === undefined) return null;
   return (
-    <section className={styles.card} aria-labelledby="recent-title">
-      <h2 id="recent-title" className={styles.cardTitle}>
-        Recent tasks
-      </h2>
-      <ul className={styles.list}>
-        {shown.slice(0, SHOWN_RECENT).map((item) => (
-          <li key={item.id}>
-            <button
-              type="button"
-              className={styles.row}
-              onClick={() => navigate({ name: "task", taskId: item.id })}
-            >
-              <span className={styles.rowText}>
-                <span className={styles.rowName}>{item.title}</span>
-                <span className={styles.rowLine}>
-                  {item.agents[0] === undefined ? null : <WorkerName agent={item.agents[0]} />}
-                  {` · ${ago(item.createdAt, now)}`}
-                </span>
-              </span>
-              <TaskStatusTag status={item.status} />
-            </button>
-          </li>
-        ))}
-      </ul>
-      {shown.length > SHOWN_RECENT ? (
-        <Button variant="ghost" onClick={() => navigate({ name: "tasks" })}>
-          All tasks
+    <section className={styles.next} aria-label="Make a department">
+      <Plus size={18} className={styles.nextIcon} aria-hidden />
+      <span className={styles.nextText}>
+        <span className={styles.nextLine}>
+          A department can take on work like "{finished.title}": a lead plans it and hands parts to
+          its people.
+        </span>
+      </span>
+      <span className={styles.nextActions}>
+        <Button
+          onClick={() =>
+            navigate({ name: "new-department", describe: `A team for work like this: ${prompt}` })
+          }
+        >
+          Make this a department
         </Button>
-      ) : null}
+      </span>
     </section>
   );
 }
@@ -456,17 +315,15 @@ function NextStep() {
   );
 }
 
-// The screen the app opens on: what needs you, what is at work and what to review, then the rest.
+// The screen the app opens on (D-150): the Describe box, then what needs you, what is at work and
+// what to review at a glance, with Feed, upcoming runs and plan usage beside them.
 export function HomeView() {
   const greeting = useGreeting();
   const now = useNow();
   const items = useTaskItems(now).filter((item) => item.goalId === undefined);
-  const byActivity = (status: RowStatus) =>
-    items
-      .filter((item) => item.status === status)
-      .toSorted((a, b) => b.activityAt.localeCompare(a.activityAt));
-  const working = byActivity("working");
-  const review = byActivity("review");
+  const asks = useAsks();
+  const workers = useWorkers(items.filter((item) => item.status === "working"));
+  const started = items.length > 0;
   return (
     <section className={styles.page} aria-labelledby="home-title">
       <div className={styles.column}>
@@ -475,7 +332,7 @@ export function HomeView() {
             {greeting}
           </h1>
           <p className={styles.summary}>
-            <StatusLine items={items} />
+            <StatusLine items={items} workers={workers} />
           </p>
         </header>
         <NextStep />
@@ -483,40 +340,20 @@ export function HomeView() {
         <StoppedTasksCard />
         <UsagePauses />
         <LimitStops />
-        <TaskSection
-          id="needs-title"
-          title="Needs you"
-          items={byActivity("needs")}
-          meta="line"
-          now={now}
-          all={{ label: "All in Needs you", open: () => navigate({ name: "needs-you" }) }}
-        />
-        {working.length + review.length === 0 ? null : (
-          <div className={styles.columns}>
-            <TaskSection
-              id="working-title"
-              title="Working"
-              items={working}
-              meta="line"
-              now={now}
-              all={{ label: "All in Tasks", open: () => showTasksTab("active") }}
-            />
-            <TaskSection
-              id="review-title"
-              title="To review"
-              items={review}
-              meta="ago"
-              now={now}
-              all={{ label: "All in Tasks", open: () => showTasksTab("review") }}
-            />
+        <Suggest items={items} />
+        {started ? <Tiles asks={asks} items={items} workers={workers} now={now} /> : null}
+        <div className={styles.grid}>
+          <div className={styles.main}>
+            <NeedsYouCard asks={asks} now={now} />
+            {started ? <TasksCard items={items} now={now} /> : null}
+            {started ? <ActivityCard now={now} /> : null}
           </div>
-        )}
-        <div className={styles.columns}>
-          {items.length === 0 ? null : <Recent items={items} now={now} />}
-          <Team items={items} />
+          <div className={styles.side}>
+            <FeedCard now={now} />
+            <UpcomingRunsCard />
+            <PlanUsageCard />
+          </div>
         </div>
-        <AutomationsCard />
-        <PlanUsageCard className={styles.card} />
       </div>
     </section>
   );

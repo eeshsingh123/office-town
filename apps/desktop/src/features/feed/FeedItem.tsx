@@ -93,7 +93,8 @@ export function useAuthor(post: FeedPost): Author {
   };
 }
 
-const KIND: Record<FeedPost["kind"], { label: string; tone?: string | undefined }> = {
+// Each kind's chip, also on Home's Latest in Feed.
+export const POST_KINDS: Record<FeedPost["kind"], { label: string; tone?: string | undefined }> = {
   "needs-you": { label: "Needs you", tone: styles.kindNeeds },
   living: { label: "Working", tone: styles.kindLive },
   result: { label: "Result", tone: styles.kindResult },
@@ -119,7 +120,7 @@ function Head({ post, author, now }: { post: FeedPost; author: Author; now: numb
       post.taskId !== undefined &&
       statusOfTask(state, post.taskId) === "queued",
   );
-  const kind = queued ? { label: "Queued" } : KIND[post.kind];
+  const kind = queued ? { label: "Queued" } : POST_KINDS[post.kind];
   const label = post.stopped === undefined ? kind.label : STOPPED[post.stopped];
   return (
     <div className={styles.head}>
@@ -530,7 +531,7 @@ function Row({ post, author, now }: { post: FeedPost; author: Author; now: numbe
   return (
     <div className={`${styles.row} ${styles.rowAsked}`}>
       <div className={styles.rowHead}>{head}</div>
-      <Exchange lines={post.exchange} className={styles.rowExchange} />
+      <Exchange lines={post.exchange} size="compact" className={styles.rowExchange} />
     </div>
   );
 }

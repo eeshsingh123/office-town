@@ -128,6 +128,7 @@ Decisions that still shape the work, grouped by topic. Code cites them as `D-n`;
 - **D-111** Settings rows: label left, control right, saved at once and put back if refused. Every agent editor (profile, team member, template) shares one field set.
 - **D-110, D-112** One way to do each thing: first run is two setup steps ending on a first task; a department is made only through New department.
 - **D-113, D-114** Usage is one card per provider, a row per account; its warning shows only at a limit or when the pace reaches it. People show Working, Needs you or Idle, never "Free", which means a free model.
+- **D-150** Home is a dashboard under the Describe box: tiles, a wide column to act on (Needs you, Tasks, Activity) and a narrow one to glance at (Feed, upcoming runs, plan usage); no team list. Activity shows only recorded numbers: tokens per day or week are differences of the core's usage sums (no new API); its 8-week calendar counts each task's tokens on its start day (owner). An answered ask shows the question shaded and the answer as plain text.
 
 ## Remote
 

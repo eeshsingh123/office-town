@@ -9,7 +9,7 @@ export function Facts({ children }: { children: ReactNode }) {
 
 // One fact: its number in the app's count pill, then its words, centred on one line.
 export function Fact(props: {
-  count?: number | undefined;
+  count?: number | string | undefined;
   // Urgent only for what needs the user, as the tabs show it.
   urgent?: boolean;
   onClick?: () => void;
