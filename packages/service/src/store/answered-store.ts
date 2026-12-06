@@ -229,8 +229,12 @@ export class AnsweredStore {
       values.push(type);
     }
     if (search !== undefined) {
-      where.push("instr(a.search, ?) > 0");
-      values.push(search.toLowerCase());
+      // Its task and agent by name too, as the list shows them.
+      where.push(
+        "(instr(a.search, ?) > 0 OR instr(lower(coalesce(t.title, t.prompt)), ?) > 0 OR instr(lower(ag.name), ?) > 0)",
+      );
+      const lower = search.toLowerCase();
+      values.push(lower, lower, lower);
     }
     if (before !== undefined) {
       // An id, so a page never skips or repeats one.

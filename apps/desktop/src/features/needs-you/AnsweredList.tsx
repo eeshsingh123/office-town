@@ -49,18 +49,19 @@ function AnsweredRow({ item, now }: { item: AnsweredRequest; now: number }) {
         </span>
         <Avatar name={name} colour={agent?.colour ?? "#8f897f"} size={20} />
         <span className={styles.what}>
-          <strong>{name}</strong> {item.want}
+          <span className={styles.who}>
+            <strong>{name}</strong> {item.want}
+            {task === undefined ? null : " in"}
+          </span>
           {task === undefined ? null : (
-            <>
-              {" in "}
-              <button
-                type="button"
-                className={styles.task}
-                onClick={() => navigate({ name: "task", taskId: item.taskId })}
-              >
-                {taskName(task)}
-              </button>
-            </>
+            <button
+              type="button"
+              className={styles.task}
+              title={taskName(task)}
+              onClick={() => navigate({ name: "task", taskId: item.taskId })}
+            >
+              {taskName(task)}
+            </button>
           )}
         </span>
         <time className={styles.age} dateTime={item.answeredAt}>
@@ -133,12 +134,14 @@ export function AnsweredList({ waitingCount }: { waitingCount: number }) {
     <div className={styles.list}>
       <div className={styles.tools}>
         <TabRow label="Show" tabs={TYPES} value={type} onChange={setType} />
-        <SearchBox
-          value={search}
-          onChange={setSearch}
-          label="Search what you answered"
-          placeholder="Search questions and answers"
-        />
+        <div className={styles.search}>
+          <SearchBox
+            value={search}
+            onChange={setSearch}
+            label="Search what you answered"
+            placeholder="Search questions and answers"
+          />
+        </div>
       </div>
       {failed ? (
         <EmptyState icon={CircleAlert} title="Answered requests could not be read" tone="bad">

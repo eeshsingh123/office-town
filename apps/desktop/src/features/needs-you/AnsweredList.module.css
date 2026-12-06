@@ -10,6 +10,10 @@
   gap: 14px;
 }
 
+.search {
+  display: flex;
+}
+
 .rows {
   overflow: hidden;
   margin: 0;
@@ -67,12 +71,17 @@
 }
 
 .what {
+  display: flex;
   flex: 1;
+  align-items: baseline;
+  gap: 4px;
   min-width: 0;
-  overflow: hidden;
   color: var(--text-2);
+}
+
+.who {
+  flex: none;
   white-space: nowrap;
-  text-overflow: ellipsis;
 }
 
 .what strong {
@@ -81,11 +90,15 @@
 }
 
 .task {
+  min-width: 0;
+  overflow: hidden;
   padding: 0;
   border: 0;
   background: none;
   color: var(--accent-text);
   font: inherit;
+  white-space: nowrap;
+  text-overflow: ellipsis;
   cursor: pointer;
 }
 
