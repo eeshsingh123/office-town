@@ -1,4 +1,5 @@
 import { CircleAlert } from "lucide-react";
+import { memo } from "react";
 import { forSession, useKept } from "../../store/kept.ts";
 import card from "../../ui/Card.module.css";
 import { Card } from "../../ui/Card.tsx";
@@ -225,7 +226,7 @@ function Calendar(props: {
 
 // Tasks started and tokens used, by day for a week or by week for two months: only what the
 // core recorded.
-export function ActivityCard({ now }: { now: number }) {
+export const ActivityCard = memo(function ActivityCard({ now }: { now: number }) {
   const [span, setSpan] = useKept(SPAN);
   const started = useStarted(now);
   const tokens = useTokens(span, now);
@@ -299,4 +300,4 @@ export function ActivityCard({ now }: { now: number }) {
       )}
     </Card>
   );
-}
+});

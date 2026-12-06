@@ -8,6 +8,7 @@ import { CornerDownLeft, LayoutTemplate, ShieldCheck, X } from "lucide-react";
 import {
   Fragment,
   type KeyboardEvent,
+  memo,
   type ReactNode,
   useEffect,
   useId,
@@ -105,7 +106,7 @@ interface ComposerProps {
 
 // The one box a task starts from, on New task and on Home. Every choice is a chip filled with
 // the last one used, so most tasks need only the text.
-export function Composer({ home = false }: ComposerProps) {
+export const Composer = memo(function Composer({ home = false }: ComposerProps) {
   const harnesses = useApp((state) => state.harnesses);
   const departments = useApp((state) => state.departments);
   const handed = useApp((state) => (state.view.name === "new-task" ? state.view : undefined));
@@ -738,4 +739,4 @@ export function Composer({ home = false }: ComposerProps) {
       {gate.confirm}
     </div>
   );
-}
+});
