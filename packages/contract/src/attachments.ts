@@ -1,7 +1,8 @@
 import { z } from "zod";
 import { absolutePathSchema } from "./options.ts";
 
-export const MAX_ATTACHMENT_BYTES = 20 * 1024 * 1024;
+// A file sent with a message; a Library file has no limit (D-151).
+export const MAX_ATTACHMENT_BYTES = 100 * 1024 * 1024;
 export const MAX_INLINE_IMAGE_BYTES = 5 * 1024 * 1024;
 export const MAX_ATTACHMENTS = 20;
 

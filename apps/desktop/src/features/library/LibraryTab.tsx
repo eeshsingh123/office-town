@@ -174,9 +174,9 @@ export function LibraryTab({ workspaceId }: { workspaceId: string }) {
         (failure: unknown) => [`Could not add ${path}: ${errorText(failure)}`],
       ),
     );
-  const pickFolder = async () => {
-    const path = await shell?.pickFolder();
-    if (path) await link(path);
+  const pickFolders = async () => {
+    const paths = (await shell?.pickFolders()) ?? [];
+    await Promise.all(paths.map(link));
   };
   const drop = {
     onDragOver: (event: DragEvent) => {
@@ -285,9 +285,9 @@ export function LibraryTab({ workspaceId }: { workspaceId: string }) {
         )}
         <span className={styles.add} data-tour="library-add">
           {shell === undefined ? null : (
-            <Button onClick={() => void pickFolder()}>
+            <Button onClick={() => void pickFolders()}>
               <FolderOpen size={14} aria-hidden />
-              Add folder
+              Add folders
             </Button>
           )}
           <Button variant="primary" onClick={() => input.current?.click()}>

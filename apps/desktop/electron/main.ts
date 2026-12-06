@@ -382,16 +382,27 @@ async function existingFile(path: unknown): Promise<string> {
 }
 
 function registerBridge(): void {
-  ipcMain.handle("pick-folder", async (event) => {
-    fromApp(event);
+  const chooseFolders = async (several: boolean): Promise<string[]> => {
     const options: Electron.OpenDialogOptions = {
-      properties: ["openDirectory", "createDirectory"],
+      properties: [
+        "openDirectory",
+        "createDirectory",
+        ...(several ? ["multiSelections" as const] : []),
+      ],
     };
     const picked =
       window === undefined
         ? await dialog.showOpenDialog(options)
         : await dialog.showOpenDialog(window, options);
-    return picked.canceled ? null : (picked.filePaths[0] ?? null);
+    return picked.canceled ? [] : picked.filePaths;
+  };
+  ipcMain.handle("pick-folder", async (event) => {
+    fromApp(event);
+    return (await chooseFolders(false))[0] ?? null;
+  });
+  ipcMain.handle("pick-folders", async (event) => {
+    fromApp(event);
+    return chooseFolders(true);
   });
   ipcMain.handle("open-folder", async (event, path: unknown) => {
     fromApp(event);
