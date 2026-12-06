@@ -5,7 +5,8 @@ Last updated: 2026-12-06
 ## State
 
 - Merged to `main`: M1 to M12, M15, M16, the store audit (D-142), the Automations revamp (D-143 to D-146) and connector polish (PR #121 last).
-- Open: M17 PR 2 part 2 on `docs/readme-showcase`: the README hero is now the office floor from the showcase runs, plus "A look inside" (four tiles). Part 1 (How it works) merged as PR #133. Showcase results: bakery and game finished; Kyoto weak (Codex crashed on start, page builder swapped to Hy4 Flash); interview kit weak (blank step badges). Kept on disk for M18; notes in `docs/briefs/release/m17-pr2/`.
+- Open: the owner's dev-test fixes in three rounds. Round 1 is on `fix/dev-test-round-1` (Tasks, the chief's goal tree, office floor, Board, Feed previews, usage). Round 2: view, edit and copy an output's code; a question's answer on its Feed post and past questions in Needs you (both save new data in the core); close programs agents leave open on Windows (after the paper boat run, four game windows stayed in Alt+Tab). Round 3: the Home page redesign, mockup first.
+- Showcase runs (README, M17) are kept on disk for M18; notes in `docs/briefs/release/m17-pr2/`.
 - Next: the release track, M17 to M21 in MODULES.md; its plans are local in `docs/briefs/release/`. M13 and M14 wait until real users ask.
 - Parked: OpenCode's own automations. OpenCode 2.4's HTTP API lists, pauses, resumes and deletes them (`/api/experimental/automation`, via `opencode api --standalone`); its event stream has no automation events.
 - CI is the `checks` workflow, Linux only (D-135, D-147). Nothing tests the Mac before a merge; the Mac beta built after each merge is its only check.
