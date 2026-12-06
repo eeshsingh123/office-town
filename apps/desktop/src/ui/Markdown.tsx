@@ -1,7 +1,8 @@
-import { Children, memo, type ReactNode } from "react";
+import { Children, Fragment, memo, type ReactNode } from "react";
 import ReactMarkdown, { type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
 import styles from "./Markdown.module.css";
+import { markdownPieces } from "./markdown-pieces.ts";
 
 // Links leave the app for the user's browser; the shell refuses to navigate the window itself.
 const components: Components = {
@@ -43,3 +44,27 @@ export const Markdown = memo(function Markdown({
     </div>
   );
 });
+
+const Piece = memo(function Piece({ text }: { text: string }) {
+  return (
+    <ReactMarkdown remarkPlugins={plugins} components={components}>
+      {text}
+    </ReactMarkdown>
+  );
+});
+
+// Text still being written, read a piece at a time so each update reads only the piece that
+// changed. The line breaks between pieces are the ones the whole text puts between its blocks.
+export function StreamedMarkdown({ text }: { text: string }) {
+  return (
+    <div className={styles.markdown}>
+      {markdownPieces(text).map((piece, index) => (
+        // biome-ignore lint/suspicious/noArrayIndexKey: a piece's place is its identity
+        <Fragment key={index}>
+          {index === 0 ? null : "\n"}
+          <Piece text={piece} />
+        </Fragment>
+      ))}
+    </div>
+  );
+}

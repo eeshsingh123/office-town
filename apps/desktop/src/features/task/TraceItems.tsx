@@ -38,7 +38,7 @@ import {
 } from "../../trace/trace.ts";
 import { Avatar } from "../../ui/Avatar.tsx";
 import { byteSize, elapsed } from "../../ui/format.ts";
-import { Markdown } from "../../ui/Markdown.tsx";
+import { Markdown, StreamedMarkdown } from "../../ui/Markdown.tsx";
 import { SentFiles, useFileUses } from "../attachments/SentFiles.tsx";
 import { MessageMenu } from "../chat/MessageMenu.tsx";
 import { AppLogo } from "../connectors/AppLogo.tsx";
@@ -84,7 +84,7 @@ export function Streaming({ place, parent = "" }: { place: Place; parent?: strin
   if (text === undefined) return null;
   return (
     <div className={styles.text} aria-live="polite">
-      <Markdown text={text} />
+      <StreamedMarkdown text={text} />
       <span className={styles.caret} aria-hidden />
     </div>
   );
