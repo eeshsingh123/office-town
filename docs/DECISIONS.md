@@ -110,7 +110,7 @@ Decisions that still shape the work, grouped by topic. Code cites them as `D-n`;
 
 ## Feed
 
-- **D-137** Feed is the office's story in moments, not steps: results, asks, stops, runs, heads-ups, suggestions. An ask there is the Needs you card itself; a reply messages the agent in its task. Posts are kept for stated times under a cap.
+- **D-137** Feed is the office's story in moments, not steps: results, asks, stops, runs, heads-ups, suggestions. An ask there is the Needs you card itself; a reply messages the agent in its task. Posts are kept for stated times under a cap. A task is one card: a follow-up after its result takes the same card up again, which rises with the newest result and says Updated.
 - **D-138** Posts are a projection the core writes from what it already records, never per step; keys keep them single across a restart. Agents post with `post_update`, capped per task and across the app.
 - **D-139** Suggestions never start anything; they open a filled-in form. At most 3 a day, none while something waits on the user, and one switch turns them off.
 - **D-140** The floor's bubble shows a new post over its agent for a few seconds; a waiting ask's bubble wins.

@@ -15,6 +15,9 @@ export const RELEASES: Release[] = [
     icon: Wrench,
     changes: [
       "Home, the office floor and the sidebar stay smooth while agents write, and a long answer keeps up as it streams in",
+      "A page's picture on a Feed post is sharp: it is taken at the page's full width, and an older, smaller one is taken again when you next see it",
+      "A Feed post you have seen before keeps its picture's colours; only its text reads quieter",
+      "A follow-up message to a finished task goes on the task's same Feed post, which moves to the top with the newest result and says Updated, instead of a second post",
     ],
   },
   {

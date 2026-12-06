@@ -55,6 +55,12 @@ const queries = {
   latestFold: `
     SELECT data FROM feed_posts WHERE fold_key = ? AND created_at >= ?
     ORDER BY created_at DESC LIMIT 1`,
+  // A task's newest finished card, which its follow-up work takes up again.
+  endedCard: `
+    SELECT data FROM feed_posts
+    WHERE task_ref = (SELECT ref FROM tasks WHERE id = ?)
+      AND kind IN ('result', 'stopped', 'automation') AND key IS NULL
+    ORDER BY created_at DESC, ref DESC LIMIT 1`,
   position: "SELECT created_at AS at, ref, key FROM feed_posts WHERE id = ?",
   remove: "DELETE FROM feed_posts WHERE id = ?",
   countOf: "SELECT count(*) AS count FROM feed_posts WHERE kind = ? AND created_at >= ?",
@@ -173,6 +179,10 @@ export class FeedStore {
     return (this.#statements.keyed.all(`${prefix}%`) as unknown as DataRow[]).flatMap(
       (row) => parse(row) ?? [],
     );
+  }
+
+  endedCard(taskId: string): FeedPost | undefined {
+    return parse(this.#statements.endedCard.get(taskId) as DataRow | undefined);
   }
 
   latestFold(foldKey: string, since: number): FeedPost | undefined {

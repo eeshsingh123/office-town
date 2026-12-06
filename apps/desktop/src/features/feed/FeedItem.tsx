@@ -137,7 +137,10 @@ function Head({ post, author, now }: { post: FeedPost; author: Author; now: numb
           {label}
         </span>
         <time className={styles.when} dateTime={post.createdAt}>
-          {ago(post.createdAt, now)}
+          {/* A task continued after its result keeps its one card, which says it was updated. */}
+          {post.count === undefined
+            ? ago(post.createdAt, now)
+            : `Updated ${ago(post.createdAt, now)}`}
         </time>
         {post.state === "ended" && post.updates !== undefined ? <DeleteCard post={post} /> : null}
       </div>
