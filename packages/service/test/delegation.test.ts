@@ -108,6 +108,11 @@ describe("delegation", () => {
     });
     playTurn(core.sessions[2], "The page works in Chrome.");
     await settle();
+    // The answer is kept with what was asked, for Needs you's Answered list (D-148).
+    const answered = await core.call("GET", "/answered-requests?type=question");
+    expect(answered.json.items).toMatchObject([
+      { want: "asked a question", exchange: [{ asked: "Which browser?", answer: "Chrome" }] },
+    ]);
     const resumed = core.sessions.at(-1);
     expect(core.store.getSession(resumed?.id ?? "")?.resumedFrom).toBe(lead?.id);
     expect(resumed?.sent.at(-1)).toMatchObject({

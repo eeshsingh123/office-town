@@ -2,7 +2,7 @@ import type { Account } from "@office-town/contract";
 import { Plus, RefreshCw } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { navigate, useApp } from "../../store/app-store.ts";
-import { forSession, useKept } from "../../store/kept.ts";
+import { forSession, type Keep, oneOf, useKept } from "../../store/kept.ts";
 import { Button } from "../../ui/Button.tsx";
 import { ChoiceMenu } from "../../ui/ChoiceMenu.tsx";
 import { ago, compactCount } from "../../ui/format.ts";
@@ -27,6 +27,12 @@ const LEFT = forSession("usage.left", false);
 const PERIOD = forSession<Period>("usage.period", "week");
 
 const TEAMS_SHOWN = 8;
+const GROUP_BY: Keep<"account" | "team"> = {
+  name: "usage.group-by",
+  lasts: "saved",
+  start: "account",
+  parse: oneOf(["account", "team"] as const),
+};
 
 // How much is left on each account, one card per provider (D-61). Accounts are set up on
 // Providers, except Add account and Sign in, which open their dialog here.
@@ -46,6 +52,7 @@ export function UsageView() {
   const [adding, setAdding] = useState(false);
   const [signingIn, setSigningIn] = useState<Account>();
   const [allTeams, setAllTeams] = useState(false);
+  const [groupBy, setGroupBy] = useKept(GROUP_BY);
 
   useEffect(() => {
     void reloadAccounts().catch(() => {});
@@ -131,6 +138,22 @@ export function UsageView() {
       .map((entry) => ({ ...entry, share: entry.tokens / (total.get(entry.accountId) || 1) }))
       .toSorted((a, b) => b.tokens - a.tokens);
   }, [periodRows, departments]);
+  // Under each account, or each team, the biggest first; a share is always of its own account.
+  const groups = useMemo(() => {
+    const found = new Map<
+      string,
+      { key: string; rows: typeof byTeam; tokens: number; tasks: number }
+    >();
+    for (const entry of byTeam) {
+      const key = groupBy === "account" ? entry.accountId : (entry.key.split("/")[0] ?? entry.team);
+      const group = found.get(key) ?? { key, rows: [], tokens: 0, tasks: 0 };
+      group.rows.push(entry);
+      group.tokens += entry.tokens;
+      group.tasks += entry.tasks;
+      found.set(key, group);
+    }
+    return [...found.values()].toSorted((a, b) => b.tokens - a.tokens);
+  }, [byTeam, groupBy]);
 
   const nameOfAccount = (accountId: string) => {
     const account = accounts.find((known) => known.id === accountId);
@@ -211,15 +234,26 @@ export function UsageView() {
             <h2 id="spend-title" className={page.sectionTitle}>
               Usage by team
             </h2>
-            <ChoiceMenu
-              label="Period"
-              value={period}
-              choices={[
-                { value: "today", label: "Today" },
-                { value: "week", label: "Last 7 days" },
-              ]}
-              onChange={setPeriod}
-            />
+            <div className={styles.sectionTools}>
+              <ChoiceMenu
+                label="Group by"
+                value={groupBy}
+                choices={[
+                  { value: "account", label: "Account" },
+                  { value: "team", label: "Team" },
+                ]}
+                onChange={setGroupBy}
+              />
+              <ChoiceMenu
+                label="Period"
+                value={period}
+                choices={[
+                  { value: "today", label: "Today" },
+                  { value: "week", label: "Last 7 days" },
+                ]}
+                onChange={setPeriod}
+              />
+            </div>
           </div>
           {byTeam.length === 0 ? (
             <p className={styles.empty}>
@@ -230,31 +264,41 @@ export function UsageView() {
               <table>
                 <thead>
                   <tr>
-                    <th>Team</th>
-                    <th>Account</th>
+                    <th>{groupBy === "account" ? "Team" : "Account"}</th>
                     <th>Share of account</th>
                     <th className={styles.number}>Tasks</th>
                     <th className={styles.number}>Tokens</th>
                   </tr>
                 </thead>
-                <tbody>
-                  {(allTeams ? byTeam : byTeam.slice(0, TEAMS_SHOWN)).map((entry) => (
-                    <tr key={entry.key}>
-                      <td>
-                        <span className={styles.team}>{entry.team}</span>
-                      </td>
-                      <td>{nameOfAccount(entry.accountId)}</td>
-                      <td>
-                        <div className={styles.share}>
-                          <Meter usedFraction={entry.share} thin neutral />
-                          {Math.round(entry.share * 100)}%
-                        </div>
-                      </td>
-                      <td className={styles.number}>{entry.tasks}</td>
-                      <td className={styles.number}>{compactCount(entry.tokens)}</td>
+                {(allTeams ? groups : shownGroups(groups, TEAMS_SHOWN)).map((group) => (
+                  <tbody key={group.key}>
+                    <tr className={styles.groupRow}>
+                      <th scope="rowgroup">
+                        {groupBy === "account"
+                          ? nameOfAccount(group.key)
+                          : (group.rows[0]?.team ?? group.key)}
+                      </th>
+                      <td />
+                      <td className={styles.number}>{group.tasks}</td>
+                      <td className={styles.number}>{compactCount(group.tokens)}</td>
                     </tr>
-                  ))}
-                </tbody>
+                    {group.rows.map((entry) => (
+                      <tr key={entry.key}>
+                        <td className={styles.nested}>
+                          {groupBy === "account" ? entry.team : nameOfAccount(entry.accountId)}
+                        </td>
+                        <td>
+                          <div className={styles.share}>
+                            <Meter usedFraction={entry.share} thin neutral />
+                            {Math.round(entry.share * 100)}%
+                          </div>
+                        </td>
+                        <td className={styles.number}>{entry.tasks}</td>
+                        <td className={styles.number}>{compactCount(entry.tokens)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                ))}
               </table>
               {allTeams || byTeam.length <= TEAMS_SHOWN ? null : (
                 <Button variant="ghost" onClick={() => setAllTeams(true)}>
@@ -271,4 +315,17 @@ export function UsageView() {
       )}
     </section>
   );
+}
+
+// The first groups, cut so about `rows` rows show in all.
+function shownGroups<T extends { rows: readonly unknown[] }>(groups: readonly T[], rows: number) {
+  const shown: T[] = [];
+  let count = 0;
+  for (const group of groups) {
+    if (count >= rows) break;
+    const room = rows - count;
+    shown.push(group.rows.length <= room ? group : { ...group, rows: group.rows.slice(0, room) });
+    count += group.rows.length;
+  }
+  return shown;
 }

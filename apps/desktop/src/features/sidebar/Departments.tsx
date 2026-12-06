@@ -48,7 +48,8 @@ function StateMark({ state }: { state: DepartmentState | undefined }) {
   );
 }
 
-// Shown once a chief exists; it spins while one of its goals is at work.
+// Shown once a chief exists, apart from the departments it plans across; it spins while one of
+// its goals is at work.
 function ChiefEntry() {
   const chief = useApp((state) =>
     state.chiefId === undefined ? undefined : state.agents[state.chiefId],
@@ -66,13 +67,14 @@ function ChiefEntry() {
   return (
     <button
       type="button"
-      className={styles.nav}
+      className={`${styles.nav} ${styles.chief}`}
       aria-current={current ? "page" : undefined}
       onClick={() => navigate({ name: "chief" })}
     >
-      <Avatar name={chief.name} colour={chief.colour} size={18} />
-      <span className={styles.text}>{chief.name}</span>
-      <span className={styles.members}>Chief</span>
+      <span className={styles.chiefIcon} style={{ background: chief.colour }} aria-hidden>
+        <Network size={11} />
+      </span>
+      <span className={styles.text}>Chief</span>
       {working ? (
         <LoaderCircle size={12} className={`${styles.stateWorking} spin`} aria-label="Working" />
       ) : null}
@@ -138,11 +140,11 @@ export function Departments() {
   const shown = matching.slice(0, SHOWN);
   return (
     <>
+      <ChiefEntry />
       <div className={`${styles.label} ${styles.labelRow}`}>
         Departments
         <AddMenu withChief={all.length > 0 && !hasChief} />
       </div>
-      <ChiefEntry />
       {all.length === 0 && !hasChief ? (
         <span className={styles.none}>No departments yet</span>
       ) : null}

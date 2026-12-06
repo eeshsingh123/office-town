@@ -1,0 +1,80 @@
+import type { Agent } from "../../store/agents.ts";
+import { useApp, useHarnessName } from "../../store/app-store.ts";
+import { type AgentState, progressOf, stageOf } from "../../trace/progress.ts";
+import { Avatar } from "../../ui/Avatar.tsx";
+import { StatusIcon, stateLabel } from "../../ui/StatusIcon.tsx";
+import { useModelName } from "../profiles/model-line.ts";
+import team from "./TeamTaskView.module.css";
+
+export function MemberRow({
+  agent,
+  state,
+  chosen,
+  lead = false,
+  number,
+  visiting = false,
+  compact = false,
+  branches = false,
+  onChoose,
+}: {
+  agent: Agent;
+  state: AgentState;
+  chosen: boolean;
+  lead?: boolean;
+  number?: number | undefined;
+  visiting?: boolean;
+  // A department lead inside a chief's tree: marked as lead, sized as a worker.
+  compact?: boolean;
+  // Sub-agents hang below, so a line runs down from the avatar to them.
+  branches?: boolean;
+  onChoose: () => void;
+}) {
+  const traces = useApp((state) => state.traces);
+  const harness = useHarnessName(agent.latest.options.harness);
+  const trace = traces[agent.latest.id];
+  const model = useModelName(agent.latest.options, trace?.model ?? agent.latest.options.model);
+  const progress = trace === undefined ? undefined : progressOf(trace);
+  const step = progress?.step;
+  const doing =
+    stageOf(state, trace) ??
+    (state === "working" && step !== undefined
+      ? `Step ${step.number} of ${progress?.stepCount} · ${step.title}`
+      : state === "waiting"
+        ? "Needs you"
+        : stateLabel(state, progress?.subAgents.length ?? 0));
+  const role = agent.record.role?.trim();
+  const classes = [
+    team.member,
+    lead && !compact ? team.lead : "",
+    visiting ? team.visitor : "",
+    branches ? team.branches : "",
+    state === "stopped" || state === "interrupted" ? team.quiet : "",
+  ];
+  return (
+    <button
+      type="button"
+      className={classes.join(" ")}
+      aria-current={chosen ? "true" : undefined}
+      onClick={onChoose}
+    >
+      <Avatar name={agent.name} colour={agent.colour} size={lead && !compact ? 32 : 26} />
+      <span className={team.memberText}>
+        <span className={team.nameLine}>
+          <strong>{agent.name}</strong>
+          {lead ? <span className={team.leadChip}>Lead</span> : null}
+          {number === undefined ? null : <span className={team.number}>No. {number}</span>}
+        </span>
+        {((lead && !compact) || visiting) && role !== undefined && role.toLowerCase() !== "lead" ? (
+          <span className={team.role}>{role}</span>
+        ) : null}
+        <span className={`${team.doing} ${state === "waiting" ? team.waiting : ""}`}>
+          <StatusIcon state={state} size={12} />
+          <span className={team.ellipsis}>{doing}</span>
+        </span>
+        <span className={team.model}>
+          {harness} · {model}
+        </span>
+      </span>
+    </button>
+  );
+}

@@ -417,3 +417,30 @@ div.empty p {
   max-height: 260px;
   overflow-y: auto;
 }
+
+.sectionTools {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+/* An account's (or a team's) totals, with its rows below. */
+.table tr.groupRow th,
+.table tr.groupRow td {
+  padding-top: 12px;
+  padding-bottom: 12px;
+  background: var(--bg);
+  color: var(--text);
+  font-size: var(--size-ui);
+  font-weight: 600;
+}
+
+.table tbody + tbody tr.groupRow th,
+.table tbody + tbody tr.groupRow td {
+  border-top: 1px solid var(--border);
+}
+
+.table td.nested {
+  padding-left: 36px;
+  color: var(--text-2);
+}

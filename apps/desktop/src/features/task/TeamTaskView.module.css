@@ -1,15 +1,23 @@
 /* The tree's line runs down from the centre of the lead's avatar (12 + 12 + 16 px in) and
    meets each worker at the centre of its avatar (8 + 13 px down). */
+.membersPane {
+  position: relative;
+  display: flex;
+  flex: 0 0 auto;
+  min-width: 0;
+  min-height: 0;
+  border-right: 1px solid var(--border);
+  background: var(--bg);
+}
+
 .members {
   display: flex;
-  flex: 0 0 300px;
+  flex: 1 1 auto;
   flex-direction: column;
   gap: 2px;
   min-width: 0;
   padding: 16px 12px;
   overflow-y: auto;
-  border-right: 1px solid var(--border);
-  background: var(--bg);
 }
 
 .heading {
@@ -50,6 +58,25 @@
 
 .member:hover {
   background: var(--hover);
+}
+
+/* The line from the avatar down to its sub-agents, drawn as the team's tree is. */
+.branches {
+  position: relative;
+}
+
+.branches::after {
+  position: absolute;
+  top: 34px;
+  bottom: 0;
+  left: 20px;
+  border-left: 1.5px solid var(--border-strong);
+  content: "";
+}
+
+.lead.branches::after {
+  top: 44px;
+  left: 27px;
 }
 
 .lead {
@@ -268,6 +295,12 @@
 
 .visitor {
   border: 1px dashed var(--border-strong);
+}
+
+.partBranch {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
 }
 
 .part {

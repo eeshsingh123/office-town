@@ -1,11 +1,10 @@
-import type { FeedPost, OutputRecord } from "@office-town/contract";
+import type { FeedPost } from "@office-town/contract";
 import {
   BellOff,
   Check,
   ChevronDown,
   ChevronUp,
   EyeOff,
-  FileText,
   MessageSquareReply,
   PowerOff,
   Sparkles,
@@ -31,11 +30,7 @@ import { Markdown } from "../../ui/Markdown.tsx";
 import { showToast } from "../../ui/Toast.tsx";
 import { useWidth } from "../../ui/use-width.ts";
 import { TARGET_DRAFT } from "../new-task/targets.ts";
-import { type ViewKind, viewKindOf } from "../outputs/kinds.ts";
-import { openOutput } from "../outputs/OutputCards.tsx";
-import { pictureSource } from "../outputs/Picture.tsx";
-import { usePagePicture } from "../outputs/use-page-picture.ts";
-import { useResults } from "../outputs/use-task-outputs.ts";
+import { Exchange } from "../requests/Exchange.tsx";
 import { RequestCard } from "../requests/RequestCard.tsx";
 import { RequestContext } from "../requests/RequestContext.tsx";
 import { goalStatuses, metCount, pieceStatuses } from "../task/goal-progress.ts";
@@ -43,6 +38,7 @@ import { statusOfTask } from "../tasks/task-list.ts";
 import styles from "./Feed.module.css";
 import { UpdateBlock } from "./ProgressUpdate.tsx";
 import { ReplyBox } from "./ReplyBox.tsx";
+import { ResultMedia } from "./ResultMedia.tsx";
 
 interface Author {
   name: string;
@@ -407,65 +403,6 @@ function ResultPreview({ text }: { text: string }) {
   );
 }
 
-const FILES_SHOWN = 4;
-const PICTURED = new Set<ViewKind>(["page", "site", "image"]);
-
-// The newest page, site or image shows as the post's picture, as on a social feed.
-function ResultMedia({ output }: { output: OutputRecord }) {
-  usePagePicture(output);
-  const source = pictureSource(output);
-  if (source === undefined) return null;
-  return (
-    <button
-      type="button"
-      className={`${styles.media} ${viewKindOf(output.target) === "image" ? styles.mediaImage : ""}`}
-      aria-label={`Open ${output.title}`}
-      onClick={() => openOutput(output)}
-    >
-      <img src={source} alt="" loading="lazy" decoding="async" />
-    </button>
-  );
-}
-
-function ResultFiles({ taskId }: { taskId: string }) {
-  const results = useResults(taskId);
-  const lead = results.find((output) => PICTURED.has(viewKindOf(output.target)));
-  const pictured = lead !== undefined && pictureSource(lead) !== undefined;
-  const outputs = pictured ? results.filter((output) => output !== lead) : results;
-  if (results.length === 0) return null;
-  const hidden = outputs.length - FILES_SHOWN;
-  return (
-    <>
-      {lead === undefined ? null : <ResultMedia output={lead} />}
-      {outputs.length === 0 ? null : (
-        <div className={styles.files}>
-          {outputs.slice(0, FILES_SHOWN).map((output) => (
-            <button
-              key={output.id}
-              type="button"
-              className={styles.file}
-              onClick={() => openOutput(output)}
-            >
-              <FileText size={13} aria-hidden />
-              {output.title}
-            </button>
-          ))}
-          {hidden <= 0 ? null : (
-            <button
-              type="button"
-              className={styles.file}
-              onClick={() => navigate({ name: "task", taskId, tab: "outputs" })}
-            >
-              All files
-              <Count value={results.length} />
-            </button>
-          )}
-        </div>
-      )}
-    </>
-  );
-}
-
 function ResultActions({
   post,
   reply,
@@ -557,8 +494,8 @@ function Suggested({ post, author, now }: { post: FeedPost; author: Author; now:
 
 // One line for what is folded or settled.
 function Row({ post, author, now }: { post: FeedPost; author: Author; now: number }) {
-  return (
-    <div className={styles.row}>
+  const head = (
+    <>
       {post.kind === "needs-you" ? (
         tile(<Check size={13} />, true)
       ) : (
@@ -586,6 +523,14 @@ function Row({ post, author, now }: { post: FeedPost; author: Author; now: numbe
           Open
         </Button>
       )}
+    </>
+  );
+  if (post.exchange === undefined) return <div className={styles.row}>{head}</div>;
+  // An answered ask shows what was asked and what the user answered (D-148).
+  return (
+    <div className={`${styles.row} ${styles.rowAsked}`}>
+      <div className={styles.rowHead}>{head}</div>
+      <Exchange lines={post.exchange} className={styles.rowExchange} />
     </div>
   );
 }
@@ -645,7 +590,7 @@ export function FeedItem({ post, now, older, arrived }: FeedItemProps) {
       <UpdateBlock post={post} now={now} />
       {post.kind === "heads-up" ? <TaskLink post={post} /> : null}
       {post.kind === "result" && post.taskId !== undefined ? (
-        <ResultFiles taskId={post.taskId} />
+        <ResultMedia taskId={post.taskId} />
       ) : null}
       {post.kind === "result" || post.kind === "automation" ? (
         <ResultActions post={post} reply={reply.button} menu={menu} />

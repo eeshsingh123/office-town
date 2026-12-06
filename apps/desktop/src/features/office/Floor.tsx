@@ -50,6 +50,7 @@ import {
 import styles from "./Office.module.css";
 import { OPEN_FLOOR, type PanelKind, setPlayer, useOffice } from "./office-state.ts";
 import { type DrawnLink, type Link, type LinkState, linkPaths } from "./plan-links.ts";
+import { useFloorPan } from "./use-floor-pan.ts";
 import { type RoomMove, useRoomDrag } from "./use-room-drag.ts";
 import { keysOwnedAt, typingIn } from "./waiting-keys.ts";
 
@@ -168,6 +169,8 @@ const LEGEND: [LinkState, string][] = [
 // The rooms that open in the side panel: a department's and the open floor.
 const opens = (room: Room | undefined) =>
   room?.kind === "department" || room?.kind === "open" ? room.id : undefined;
+// The chief's room counts too when walking: stepping in opens the chief's panel.
+const walksInto = (room: Room | undefined) => (room?.kind === "chief" ? room.id : opens(room));
 
 const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -463,6 +466,7 @@ export function Floor(props: FloorProps) {
   const profile = useYou();
   const yourName = profile.name.trim();
   useWalkFromAnywhere(floor, press);
+  useFloorPan(floor);
   const [drag, setDrag] = useState<{ from: Point; to: Point }>();
   const { move, handlers, wasClick } = useRoomDrag(plan, scale);
   const rooms = useMemo(() => movedRooms(plan.rooms, move), [plan.rooms, move]);
@@ -474,7 +478,7 @@ export function Floor(props: FloorProps) {
   // The room the user stands in. Walking into a room opens its panel; walking out closes it if it
   // is still the one open. Set from where the player stands, so coming back reopens nothing.
   const standing = roomAt(player, plan)?.id;
-  const inside = useRef(opens(roomAt(player, plan)));
+  const inside = useRef(walksInto(roomAt(player, plan)));
 
   const focus = useApp((state) => state.focus);
   // The agent's oldest waiting request, from any of its sessions, as `waitingOrder` finds it.
@@ -496,10 +500,17 @@ export function Floor(props: FloorProps) {
   useEffect(() => {
     if (player === plan.start) return;
     you.current?.scrollIntoView({ block: "nearest", inline: "nearest" });
-    const entered = opens(roomAt(player, plan));
-    if (entered !== undefined && entered !== inside.current) onOpenRoom(entered);
-    else if (entered === undefined && inside.current !== undefined && room === inside.current)
-      onSelect([]);
+    const at = roomAt(player, plan);
+    const entered = walksInto(at);
+    const chiefOpen = chief !== undefined && selection.length === 1 && selection[0] === chief.id;
+    const left = inside.current;
+    if (entered !== undefined && entered !== left) {
+      if (at?.kind !== "chief") onOpenRoom(entered);
+      else if (chief !== undefined) onSelect([chief.id]);
+    } else if (entered === undefined && left !== undefined) {
+      const leftChief = rooms.some((one) => one.id === left && one.kind === "chief");
+      if (room === left || (leftChief && chiefOpen)) onSelect([]);
+    }
     inside.current = entered;
   }, [player]);
 
@@ -630,7 +641,7 @@ export function Floor(props: FloorProps) {
       style={{ width: plan.width, height: plan.height, zoom: scale }}
       role="application"
       aria-roledescription="office floor"
-      aria-label="Office floor. Walk with the arrow keys or WASD and press E to talk to the agent beside you. Enter opens the chat of the agent or department picked. Tab moves between agents. Alt and an arrow key move a room whose sign has focus."
+      aria-label="Office floor. Walk with the arrow keys or WASD and press E to talk to the agent beside you. Hold Space and drag, or drag with the middle button, to move around. Enter opens the chat of the agent or department picked. Tab moves between agents. Alt and an arrow key move a room whose sign has focus."
       // biome-ignore lint/a11y/noNoninteractiveTabindex: the floor takes the walking keys
       tabIndex={0}
       onKeyDown={onKeyDown}

@@ -1,0 +1,152 @@
+/* A result's outputs in one fixed frame, as social feeds lay out several pictures. */
+.grid {
+  display: grid;
+  gap: 4px;
+  width: 100%;
+  overflow: hidden;
+  border-radius: var(--radius-card);
+}
+
+.one {
+  grid-template-columns: 1fr;
+  height: 260px;
+}
+
+.two {
+  grid-template-columns: 1fr 1fr;
+  height: 200px;
+}
+
+/* One large on the left, two stacked on the right. */
+.three {
+  grid-template-columns: 3fr 2fr;
+  grid-template-rows: 1fr 1fr;
+  height: 260px;
+}
+
+.three > :first-child {
+  grid-row: span 2;
+}
+
+.four {
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: 1fr 1fr;
+  height: 280px;
+}
+
+.tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--bg);
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.tile:hover {
+  border-color: var(--border-strong);
+}
+
+.tile img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* A page's picture reads from its top; an image shows whole. */
+.fromTop {
+  object-fit: cover;
+  object-position: top;
+}
+
+.whole {
+  object-fit: contain;
+  object-position: center;
+}
+
+/* A text file's first lines, as a page seen from afar. */
+.paper {
+  flex: 1;
+  min-height: 0;
+  padding: 12px 14px 0;
+  overflow: hidden;
+  background: var(--surface);
+  color: var(--text-2);
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  mask-image: linear-gradient(to bottom, #000 60%, transparent);
+}
+
+.blank {
+  display: grid;
+  flex: 1;
+  place-items: center;
+  min-height: 0;
+  background: var(--surface);
+  color: var(--text-3);
+}
+
+.caption,
+.captionOver {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 7px 10px;
+  font-size: var(--size-small);
+}
+
+.caption {
+  border-top: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-2);
+}
+
+/* Over a picture, on a shade so it reads on any page. */
+.captionOver {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  background: linear-gradient(to top, rgb(0 0 0 / 62%), transparent);
+  color: #fff;
+  padding-top: 18px;
+}
+
+.captionText {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kind {
+  flex: none;
+  opacity: 0.75;
+}
+
+.more {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgb(0 0 0 / 52%);
+  color: #fff;
+  font-size: 22px;
+  font-weight: 700;
+}

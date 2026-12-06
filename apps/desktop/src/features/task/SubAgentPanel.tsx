@@ -1,4 +1,4 @@
-import { LoaderCircle, X } from "lucide-react";
+import { CornerDownLeft, LoaderCircle, X } from "lucide-react";
 import { useState } from "react";
 import { useApp, useHarnessName } from "../../store/app-store.ts";
 import { useTraces } from "../../store/live.ts";
@@ -7,6 +7,7 @@ import { stepCount, subAgentDetails, subAgentTitle } from "../../trace/sub-agent
 import type { Trace, TraceAction } from "../../trace/trace.ts";
 import { Avatar } from "../../ui/Avatar.tsx";
 import { Button } from "../../ui/Button.tsx";
+import { clockTime } from "../../ui/format.ts";
 import { Markdown } from "../../ui/Markdown.tsx";
 import { type PaneSize, usePaneWidth } from "../../ui/pane.ts";
 import { ResizeHandle } from "../../ui/ResizeHandle.tsx";
@@ -128,9 +129,17 @@ function Panel({
               Shows here when the sub-agent finishes, and goes to {name}.
             </span>
           ) : (
-            <div className={styles.result}>
-              <Markdown text={action.result} />
-            </div>
+            <>
+              {action.endedAt === undefined ? null : (
+                <span className={styles.handedBack}>
+                  <CornerDownLeft size={13} aria-hidden />
+                  Went back to {name} at {clockTime(action.endedAt)}
+                </span>
+              )}
+              <div className={styles.result}>
+                <Markdown text={action.result} />
+              </div>
+            </>
           )}
         </section>
       </div>

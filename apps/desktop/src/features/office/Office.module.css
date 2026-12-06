@@ -1074,3 +1074,15 @@
     animation: none;
   }
 }
+
+/* Space held over the floor, or the middle button, drags it around. */
+.scroll[data-pan="ready"],
+.scroll[data-pan="ready"] * {
+  cursor: grab;
+}
+
+.scroll[data-pan="moving"],
+.scroll[data-pan="moving"] * {
+  cursor: grabbing;
+  user-select: none;
+}

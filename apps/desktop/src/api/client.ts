@@ -9,6 +9,8 @@ import {
   type AgentProfileRequest,
   type AgentRecord,
   type AgentSettings,
+  type AnsweredPage,
+  type AnsweredQuery,
   type AnswerPermissionsRequest,
   type AnswerPermissionsResult,
   type ApiError,
@@ -27,6 +29,7 @@ import {
   accountStatusSchema,
   accountUsageSchema,
   agentRecordSchema,
+  answeredPageSchema,
   answerPermissionsResultSchema,
   apiErrorSchema,
   attachmentSchema,
@@ -128,6 +131,8 @@ import {
   type RunPageQuery,
   reviewerRecordSchema,
   runPageSchema,
+  type SaveFileReply,
+  type SaveFileRequest,
   type SessionPage,
   type SessionRecord,
   type Settings,
@@ -136,6 +141,7 @@ import {
   type StepRequest,
   type StoppedTasks,
   type StoreSize,
+  saveFileReplySchema,
   sessionPageSchema,
   sessionRecordSchema,
   settingsSchema,
@@ -260,6 +266,9 @@ export const api = {
   listOutputs: (): Promise<OutputRecord[]> => read("/outputs", listOf(outputRecordSchema)),
   taskOutputs: (taskId: string): Promise<TaskOutputs> =>
     read(`/tasks/${id(taskId)}/outputs`, taskOutputsSchema),
+  // Refused when the file changed after `modifiedAt` (D-149).
+  saveFile: (taskId: string, request: SaveFileRequest): Promise<SaveFileReply> =>
+    write("PUT", `/tasks/${id(taskId)}/file`, request, saveFileReplySchema),
   preview: (taskId: string, query: OutputFileQuery): Promise<PreviewReply> =>
     write("POST", `/tasks/${id(taskId)}/preview`, query, previewReplySchema),
   // Uncommitted changes or the latest commit's; empty outside git.
@@ -341,6 +350,15 @@ export const api = {
     (await call("GET", `/sessions/${id(sessionId)}/results/${sequence}`)).text(),
   listPendingRequests: (): Promise<PendingRequestList> =>
     read("/pending-requests", pendingRequestListSchema),
+  // Newest first; `before` is the oldest one already shown.
+  answeredRequests: ({ before, type, search }: AnsweredQuery = {}): Promise<AnsweredPage> => {
+    const query = new URLSearchParams({
+      ...(before === undefined ? {} : { before }),
+      ...(type === undefined ? {} : { type }),
+      ...(search === undefined ? {} : { search }),
+    });
+    return read(`/answered-requests?${query}`, answeredPageSchema);
+  },
   answerPermissions: (request: AnswerPermissionsRequest): Promise<AnswerPermissionsResult> =>
     write("POST", "/pending-requests/answer", request, answerPermissionsResultSchema),
   startTask: (request: StartTaskRequest): Promise<SessionRecord> =>

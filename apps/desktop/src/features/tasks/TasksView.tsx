@@ -124,8 +124,8 @@ export function useTeams(): Map<string, TeamInfo> {
     const teams = new Map<string, TeamInfo>();
     const chief = chiefId === undefined ? undefined : agents[chiefId];
     if (chief !== undefined) {
-      const team = { key: "chief", name: chief.name, colour: chief.colour };
-      teams.set("chief", { ...team, leadId: chief.id, role: "Chief" });
+      const team = { key: "chief", name: "Chief", colour: chief.colour };
+      teams.set("chief", { ...team, leadId: chief.id, role: "" });
     }
     for (const department of Object.values(departments).toSorted((a, b) =>
       a.name.localeCompare(b.name),

@@ -55,7 +55,7 @@ export function TopBar() {
         <ToggleGroup.Item
           value="floor"
           className={styles.segment}
-          title="Walk with WASD or the arrow keys. Double-click someone to chat, drag to select several."
+          title="Walk with WASD or the arrow keys. Double-click someone to chat, drag to select several. Hold Space and drag to move around."
         >
           <MapIcon size={14} aria-hidden />
           Floor

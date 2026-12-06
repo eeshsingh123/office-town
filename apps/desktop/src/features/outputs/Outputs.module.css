@@ -689,7 +689,60 @@
   padding: 24px 28px;
 }
 
-.code,
+/* A file's text to read, copy and edit (D-149). */
+.codeStage {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.codeBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+  padding: 4px 12px 4px 20px;
+  border-bottom: 1px solid var(--border);
+}
+
+.codeState {
+  color: var(--text-3);
+  font-size: var(--size-meta);
+}
+
+.codeState[data-edited="true"] {
+  color: var(--warn);
+  font-weight: 600;
+}
+
+.codeActions {
+  display: flex;
+  gap: 6px;
+}
+
+.codeEdit {
+  flex: 1;
+  min-height: 240px;
+  margin: 0;
+  padding: 16px 20px;
+  border: 0;
+  outline: none;
+  resize: none;
+  background: transparent;
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: var(--size-meta);
+  line-height: 1.6;
+  white-space: pre;
+  tab-size: 2;
+}
+
+.codeEdit:focus-visible {
+  box-shadow: inset var(--ring);
+}
+
 .diff {
   margin: 0;
   padding: 16px 20px;

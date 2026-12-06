@@ -2,7 +2,9 @@ import { randomUUID } from "node:crypto";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import type { DatabaseSync } from "node:sqlite";
+import { EXCHANGE_LINES, type SessionEvent, type UserRequestEvent } from "@office-town/contract";
 import { identityOf } from "../agents/names.ts";
+import { ANSWERED_TABLE, INSERT_ANSWERED, insertAnswered } from "./answered-store.ts";
 
 // A merged entry is never edited; every index serves a named query the store test checks.
 export type Migration = string | ((db: DatabaseSync) => void);
@@ -764,6 +766,70 @@ function listFoundItems(db: DatabaseSync): void {
   `);
 }
 
+// Requests answered before D-148 are found in their sessions' events, each answer paired with
+// the newest request of its id before it: a CLI may number requests per run.
+function keepAnswers(db: DatabaseSync): void {
+  db.exec(ANSWERED_TABLE);
+  const insert = db.prepare(INSERT_ANSWERED);
+  const answers = db.prepare(`
+    SELECT a.session_ref AS sessionRef, a.type, a.payload, a.timestamp,
+      (SELECT r.position FROM events r
+       WHERE r.session_ref = a.session_ref AND r.position < a.position
+         AND r.type = replace(a.type, '.resolved', '.requested')
+         AND r.payload ->> '$.requestId' = a.payload ->> '$.requestId'
+       ORDER BY r.position DESC LIMIT 1) AS requestPosition
+    FROM events a
+    WHERE a.type IN ('permission.resolved', 'question.resolved', 'proposal.resolved',
+      'plan.resolved', 'checklist.resolved', 'retry.resolved')`);
+  const request = db.prepare("SELECT type, payload, timestamp FROM events WHERE position = ?");
+  for (const row of answers.iterate() as Iterable<EventRow & AnswerRow>) {
+    if (row.requestPosition === null) continue;
+    const asked = request.get(row.requestPosition) as unknown as EventRow;
+    insertAnswered(
+      insert,
+      row.sessionRef,
+      { event: eventOf(asked) as UserRequestEvent, at: asked.timestamp },
+      eventOf(row),
+    );
+  }
+  // Feed's answered asks show the same lines.
+  const posts = db.prepare(
+    "SELECT ref, data FROM feed_posts WHERE kind = 'needs-you' AND state = 'answered'",
+  );
+  const linesOf = db.prepare(`
+    SELECT data FROM answered_requests
+    WHERE session_ref = (SELECT ref FROM sessions WHERE id = ?) AND request_id = ?
+    ORDER BY ref DESC LIMIT 1`);
+  const update = db.prepare("UPDATE feed_posts SET data = ? WHERE ref = ?");
+  for (const post of posts.all() as unknown as { ref: number; data: string }[]) {
+    const data = JSON.parse(post.data) as { sessionId?: string; requestId?: string };
+    if (data.sessionId === undefined || data.requestId === undefined) continue;
+    const found = linesOf.get(data.sessionId, data.requestId) as { data: string } | undefined;
+    if (found === undefined) continue;
+    const { lines } = JSON.parse(found.data) as { lines: unknown[] };
+    update.run(JSON.stringify({ ...data, exchange: lines.slice(0, EXCHANGE_LINES) }), post.ref);
+  }
+}
+
+interface EventRow {
+  type: string;
+  payload: string;
+  timestamp: number;
+}
+
+interface AnswerRow {
+  sessionRef: number;
+  requestPosition: number | null;
+}
+
+// Stored events were checked when they were written; the pairing reads only these fields.
+const eventOf = ({ type, payload, timestamp }: EventRow) =>
+  ({
+    type,
+    payload: JSON.parse(payload),
+    timestamp: new Date(timestamp).toISOString(),
+  }) as SessionEvent;
+
 // A call outlives its task and session (kept 90 days), so it names them by id too.
 function keepConnectorCalls(db: DatabaseSync): void {
   if (hasColumn(db, "connector_calls", "task_id")) return;
@@ -1303,4 +1369,5 @@ export const migrations: readonly Migration[] = [
   `,
   keepConnectorCalls,
   listFoundItems,
+  keepAnswers,
 ];

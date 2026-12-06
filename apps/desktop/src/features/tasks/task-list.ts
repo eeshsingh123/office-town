@@ -286,6 +286,9 @@ export function buildItems(known: Known, now: number, before?: BuiltRows): Item[
   const waiting = new Set(Object.values(known.waiting).map(({ event }) => event.sessionId));
   // A goal's row is filled in from its parts below, so it is always built anew.
   const goals = new Set(Object.values(known.pieces).map((piece) => piece.taskId));
+  for (const { task } of Object.values(known.tasks)) {
+    if (task.parentTaskId !== undefined) goals.add(task.parentTaskId);
+  }
   const items = new Map<string, Item>();
   for (const { task } of Object.values(known.tasks)) {
     const kept =
@@ -294,15 +297,31 @@ export function buildItems(known: Known, now: number, before?: BuiltRows): Item[
         : before.rows.get(task.id);
     items.set(task.id, kept ?? taskItem(task, known, waiting, now));
   }
+  // The plan is read only for goals still open, so a finished goal finds its parts by their tasks.
+  const started = new Map<string, Item[]>();
+  for (const item of items.values()) {
+    if (item.goalId === undefined) continue;
+    started.set(item.goalId, [...(started.get(item.goalId) ?? []), item]);
+  }
   for (const goal of items.values()) {
     if (goal.task === undefined) continue;
     const pieces = Object.values(known.pieces)
       .filter((piece) => piece.taskId === goal.id && piece.status !== "dropped")
       .toSorted((a, b) => a.createdAt.localeCompare(b.createdAt));
-    if (pieces.length === 0) continue;
+    if (pieces.length === 0) {
+      const parts = started.get(goal.id);
+      if (parts === undefined) continue;
+      goal.parts = parts.toSorted((a, b) => a.createdAt.localeCompare(b.createdAt));
+      const done = parts.filter((part) => part.status === "done").length;
+      goal.progress = { done, total: parts.length, unit: "parts" };
+      continue;
+    }
     goal.parts = pieces.map((piece) => {
       const part = piece.pieceTaskId === undefined ? undefined : items.get(piece.pieceTaskId);
-      return part ?? pieceItem(piece, known, goal.task as TaskRecord);
+      if (part === undefined) return pieceItem(piece, known, goal.task as TaskRecord);
+      // A part's task has no title of its own; the plan names it.
+      if (part.task?.title === undefined) part.title = piece.title;
+      return part;
     });
     const done = pieces.filter((piece) => piece.status === "done").length;
     goal.progress = { done, total: pieces.length, unit: "parts" };

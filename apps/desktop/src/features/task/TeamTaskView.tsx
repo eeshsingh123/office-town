@@ -1,20 +1,21 @@
 import { Fragment, useMemo, useState } from "react";
 import { type Agent, agentsInTask, stateOf, useWaitingSessions } from "../../store/agents.ts";
-import { useApp, useHarnessName } from "../../store/app-store.ts";
+import { useApp } from "../../store/app-store.ts";
 import { forSession, useKept } from "../../store/kept.ts";
 import { useLoadProgress } from "../../store/milestones.ts";
 import { isOpen, teamAtWork } from "../../store/records.ts";
-import { type AgentState, isBusy, progressOf, stageOf } from "../../trace/progress.ts";
-import { Avatar } from "../../ui/Avatar.tsx";
+import { type AgentState, isBusy } from "../../trace/progress.ts";
 import { Count } from "../../ui/Count.tsx";
-import { StatusIcon, stateLabel } from "../../ui/StatusIcon.tsx";
+import { type PaneSize, usePaneWidth } from "../../ui/pane.ts";
+import { ResizeHandle } from "../../ui/ResizeHandle.tsx";
 import { byRole, roleNumber } from "../departments/team-form.ts";
+import { peopleLine } from "../departments/team-line.ts";
 import { OutputsPane } from "../outputs/OutputsPane.tsx";
 import { TaskTabs, useTaskTab } from "../outputs/TaskTabs.tsx";
-import { useModelName } from "../profiles/model-line.ts";
 import { DeliveryLine } from "../updates/Delivery.tsx";
 import { useFollow } from "./follow.ts";
 import { GoalParts } from "./GoalParts.tsx";
+import { MemberRow } from "./MemberRow.tsx";
 import { MessageBox } from "./MessageBox.tsx";
 import { MemberLinks } from "./members.ts";
 import { PermissionChip } from "./PermissionChip.tsx";
@@ -25,78 +26,14 @@ import { ReviewOffer } from "./ReviewOffer.tsx";
 import { ModelLine, RunDetailsButton } from "./RunCard.tsx";
 import { AgentTrace } from "./SessionTrace.tsx";
 import { StopTeamButton } from "./StopButton.tsx";
-import { SubAgentRows } from "./SubAgentCard.tsx";
+import { SubAgentRows, useSubAgentRows } from "./SubAgentCard.tsx";
 import { SideColumn } from "./SubAgentPanel.tsx";
 import { TaskHeader } from "./TaskHeader.tsx";
 import { ReviewAction } from "./TaskTools.tsx";
 import styles from "./TaskView.module.css";
 import team from "./TeamTaskView.module.css";
 
-function MemberRow({
-  agent,
-  state,
-  chosen,
-  lead = false,
-  number,
-  visiting = false,
-  onChoose,
-}: {
-  agent: Agent;
-  state: AgentState;
-  chosen: boolean;
-  lead?: boolean;
-  number?: number | undefined;
-  visiting?: boolean;
-  onChoose: () => void;
-}) {
-  const traces = useApp((state) => state.traces);
-  const harness = useHarnessName(agent.latest.options.harness);
-  const trace = traces[agent.latest.id];
-  const model = useModelName(agent.latest.options, trace?.model ?? agent.latest.options.model);
-  const progress = trace === undefined ? undefined : progressOf(trace);
-  const step = progress?.step;
-  const doing =
-    stageOf(state, trace) ??
-    (state === "working" && step !== undefined
-      ? `Step ${step.number} of ${progress?.stepCount} · ${step.title}`
-      : state === "waiting"
-        ? "Needs you"
-        : stateLabel(state, progress?.subAgents.length ?? 0));
-  const role = agent.record.role?.trim();
-  const classes = [
-    team.member,
-    lead ? team.lead : "",
-    visiting ? team.visitor : "",
-    state === "stopped" || state === "interrupted" ? team.quiet : "",
-  ];
-  return (
-    <button
-      type="button"
-      className={classes.join(" ")}
-      aria-current={chosen ? "true" : undefined}
-      onClick={onChoose}
-    >
-      <Avatar name={agent.name} colour={agent.colour} size={lead ? 32 : 26} />
-      <span className={team.memberText}>
-        <span className={team.nameLine}>
-          <strong>{agent.name}</strong>
-          {lead ? <span className={team.leadChip}>Lead</span> : null}
-          {number === undefined ? null : <span className={team.number}>No. {number}</span>}
-        </span>
-        {(lead || visiting) && role !== undefined && role.toLowerCase() !== "lead" ? (
-          <span className={team.role}>{role}</span>
-        ) : null}
-        <span className={`${team.doing} ${state === "waiting" ? team.waiting : ""}`}>
-          <StatusIcon state={state} size={12} />
-          <span className={team.ellipsis}>{doing}</span>
-        </span>
-        <span className={team.model}>
-          {harness} · {model}
-        </span>
-      </span>
-    </button>
-  );
-}
+const MEMBERS_SIZE: PaneSize = { initial: 300, min: 240, max: 520 };
 
 const SUMMARY: [string, readonly AgentState[]][] = [
   ["need you", ["waiting"]],
@@ -119,10 +56,11 @@ type MemberProps = Parameters<typeof MemberRow>[0] & { taskId: string };
 
 function Member({ taskId, ...row }: MemberProps) {
   const sessions = row.agent.sessions.map((session) => ({ id: session.id, live: isOpen(session) }));
+  const subAgents = useSubAgentRows(sessions);
   return (
     <>
-      <MemberRow {...row} />
-      <SubAgentRows taskId={taskId} sessions={sessions} />
+      <MemberRow {...row} branches={subAgents.length > 0} />
+      <SubAgentRows taskId={taskId} rows={subAgents} lead={row.lead === true} />
     </>
   );
 }
@@ -141,6 +79,15 @@ export function TeamTaskView({ taskId }: { taskId: string }) {
     () => agentsInTask({ agents, tasks, sessions }, taskId),
     [agents, tasks, sessions, taskId],
   );
+  // A chief's goal counts the people on its parts too.
+  const partPeople = useMemo(
+    () =>
+      Object.values(tasks)
+        .filter((entry) => entry.task.parentTaskId === taskId)
+        .flatMap((entry) => agentsInTask({ agents, tasks, sessions }, entry.task.id))
+        .filter((agent) => agent.record.guest !== true).length,
+    [agents, tasks, sessions, taskId],
+  );
   const lead = members.find((member) => member.id === task?.leadAgentId) ?? members[0];
   // Which member's work is shown, so leaving the task and coming back shows the same one.
   const [chosenId, setChosenId] = useKept(
@@ -150,6 +97,7 @@ export function TeamTaskView({ taskId }: { taskId: string }) {
   const [reviewing, setReviewing] = useState<Agent>();
   const [details, setDetails] = useState(false);
   const tab = useTaskTab(taskId);
+  const [membersWidth, resizeMembers] = usePaneWidth("task-members", MEMBERS_SIZE);
   const reviewBar = useReviewBarShown(taskId);
   useLoadProgress(taskId);
   const shown = members.find((member) => member.id === chosenId) ?? lead;
@@ -185,7 +133,12 @@ export function TeamTaskView({ taskId }: { taskId: string }) {
         crumbs={[
           { label: "Tasks", view: { name: "tasks" } },
           ...(department !== undefined
-            ? [{ label: department.name, view: { name: "office", room: department.id } as const }]
+            ? [
+                {
+                  label: department.name,
+                  view: { name: "department", departmentId: department.id } as const,
+                },
+              ]
             : task.leadAgentId !== undefined && task.leadAgentId === chiefId
               ? [{ label: "Chief", view: { name: "chief" } as const }]
               : []),
@@ -205,79 +158,88 @@ export function TeamTaskView({ taskId }: { taskId: string }) {
         </>
       ) : (
         <div className={styles.body}>
-          <nav className={team.members} aria-label="Who works on this">
-            <div className={team.heading}>
-              <span className={team.label}>Who works on this</span>
-              <span className={team.headCount}>
-                {members.length - visitors.length} people
-                {working === 0 ? "" : ` · ${working} at work`}
-              </span>
-            </div>
-            <Member
-              taskId={taskId}
-              agent={lead}
-              state={stateById.get(lead.id) ?? "idle"}
-              chosen={shown.id === lead.id}
-              lead
-              onChoose={() => setChosenId(lead.id)}
-            />
-            {workers.length === 0 ? null : (
-              <div className={team.tree}>
-                {groups.map(({ role, people }, index) => (
-                  <Fragment key={role}>
-                    <div className={`${team.branch} ${team.group}`}>
-                      <span className={team.groupName}>{role || "Team"}</span>
-                      <Count value={people.length} />
-                      <span className={team.groupSummary}>
-                        {summaryOf(people.map((one) => stateById.get(one.id) ?? "idle"))}
-                      </span>
-                    </div>
-                    {people.map((worker, at) => {
-                      const state = stateById.get(worker.id) ?? "idle";
-                      const last = index === groups.length - 1 && at === people.length - 1;
-                      const live = isBusy(state);
-                      return (
-                        <div
-                          key={worker.id}
-                          className={`${team.branch} ${last ? team.last : ""} ${live ? team.live : ""}`}
-                        >
-                          <Member
-                            taskId={taskId}
-                            agent={worker}
-                            state={state}
-                            chosen={shown.id === worker.id}
-                            number={
-                              people.length > 1 ? roleNumber(worker.record.role ?? "") : undefined
-                            }
-                            onChoose={() => setChosenId(worker.id)}
-                          />
-                        </div>
-                      );
-                    })}
-                  </Fragment>
-                ))}
+          <div className={team.membersPane} style={{ width: membersWidth }}>
+            <nav className={team.members} aria-label="Who works on this">
+              <div className={team.heading}>
+                <span className={team.label}>Who works on this</span>
+                <span className={team.headCount}>
+                  {peopleLine(members.length - visitors.length + partPeople)}
+                  {working === 0 ? "" : ` · ${working} at work`}
+                </span>
               </div>
-            )}
-            {task.leadAgentId !== undefined && task.leadAgentId === chiefId ? (
-              <GoalParts taskId={taskId} />
-            ) : null}
-            {visitors.length === 0 ? null : (
-              <>
-                <span className={`${team.label} ${team.visiting}`}>Reviewers</span>
-                {visitors.map((visitor) => (
-                  <Member
-                    taskId={taskId}
-                    key={visitor.id}
-                    agent={visitor}
-                    chosen={shown.id === visitor.id}
-                    state={stateById.get(visitor.id) ?? "idle"}
-                    visiting
-                    onChoose={() => setChosenId(visitor.id)}
-                  />
-                ))}
-              </>
-            )}
-          </nav>
+              <Member
+                taskId={taskId}
+                agent={lead}
+                state={stateById.get(lead.id) ?? "idle"}
+                chosen={shown.id === lead.id}
+                lead
+                onChoose={() => setChosenId(lead.id)}
+              />
+              {workers.length === 0 ? null : (
+                <div className={team.tree}>
+                  {groups.map(({ role, people }, index) => (
+                    <Fragment key={role}>
+                      <div className={`${team.branch} ${team.group}`}>
+                        <span className={team.groupName}>{role || "Team"}</span>
+                        <Count value={people.length} />
+                        <span className={team.groupSummary}>
+                          {summaryOf(people.map((one) => stateById.get(one.id) ?? "idle"))}
+                        </span>
+                      </div>
+                      {people.map((worker, at) => {
+                        const state = stateById.get(worker.id) ?? "idle";
+                        const last = index === groups.length - 1 && at === people.length - 1;
+                        const live = isBusy(state);
+                        return (
+                          <div
+                            key={worker.id}
+                            className={`${team.branch} ${last ? team.last : ""} ${live ? team.live : ""}`}
+                          >
+                            <Member
+                              taskId={taskId}
+                              agent={worker}
+                              state={state}
+                              chosen={shown.id === worker.id}
+                              number={
+                                people.length > 1 ? roleNumber(worker.record.role ?? "") : undefined
+                              }
+                              onChoose={() => setChosenId(worker.id)}
+                            />
+                          </div>
+                        );
+                      })}
+                    </Fragment>
+                  ))}
+                </div>
+              )}
+              {task.leadAgentId !== undefined && task.leadAgentId === chiefId ? (
+                <GoalParts taskId={taskId} />
+              ) : null}
+              {visitors.length === 0 ? null : (
+                <>
+                  <span className={`${team.label} ${team.visiting}`}>Reviewers</span>
+                  {visitors.map((visitor) => (
+                    <Member
+                      taskId={taskId}
+                      key={visitor.id}
+                      agent={visitor}
+                      chosen={shown.id === visitor.id}
+                      state={stateById.get(visitor.id) ?? "idle"}
+                      visiting
+                      onChoose={() => setChosenId(visitor.id)}
+                    />
+                  ))}
+                </>
+              )}
+            </nav>
+            <ResizeHandle
+              label="Resize who works on this"
+              width={membersWidth}
+              size={MEMBERS_SIZE}
+              edge="right"
+              onResize={resizeMembers}
+            />
+          </div>
           <MemberLinks.Provider value={setChosenId}>
             <div className={styles.column}>
               <div className={styles.scroll} ref={follow.ref} onScroll={follow.onScroll}>

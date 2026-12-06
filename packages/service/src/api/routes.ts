@@ -3,6 +3,7 @@ import {
   agentListQuerySchema,
   agentMessageRequestSchema,
   agentProfileRequestSchema,
+  answeredQuerySchema,
   answerPermissionsRequestSchema,
   checkRequestSchema,
   chiefDraftRequestSchema,
@@ -397,6 +398,18 @@ export function apiRoutes(
       method: "GET",
       path: "/pending-requests",
       reply: () => ({ status: 200, json: store.listPendingRequests() }),
+    },
+    {
+      method: "GET",
+      path: "/answered-requests",
+      reply: ({ query }) => {
+        const request = answeredQuerySchema.parse({
+          before: query.get("before") ?? undefined,
+          type: query.get("type") ?? undefined,
+          search: query.get("search") ?? undefined,
+        });
+        return { status: 200, json: store.answered.page(request) };
+      },
     },
     {
       method: "POST",
