@@ -1,0 +1,240 @@
+.loading {
+  height: 260px;
+}
+
+.body {
+  container: activity / inline-size;
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 32px;
+  align-items: start;
+}
+
+.main {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.chart {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.bars {
+  display: grid;
+  column-gap: 10px;
+  row-gap: 6px;
+  align-items: end;
+}
+
+.column {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  /* The tallest bar, its number above it. */
+  height: 136px;
+}
+
+.value,
+.label {
+  color: var(--text-3);
+  font-size: var(--size-label);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.25;
+  text-align: center;
+}
+
+.value,
+.label {
+  white-space: nowrap;
+}
+
+.label[data-current="true"] {
+  white-space: normal;
+}
+
+.column[data-current="true"] .value,
+.label[data-current="true"] {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.stack {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 2px;
+  width: 100%;
+  max-width: 44px;
+  overflow: hidden;
+  border-radius: 4px;
+}
+
+.stack i {
+  min-height: 2px;
+}
+
+.none {
+  width: 100%;
+  max-width: 44px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--border);
+}
+
+.tokens {
+  display: grid;
+  column-gap: 10px;
+  align-items: center;
+}
+
+.rowName {
+  color: var(--text-3);
+  font-size: var(--size-small);
+  font-weight: 600;
+}
+
+/* Tokens as a strip under the bars, darker for more. */
+.heat {
+  height: 24px;
+  overflow: hidden;
+  border-radius: var(--radius-small);
+  color: var(--text-2);
+  font-size: var(--size-label);
+  font-variant-numeric: tabular-nums;
+  line-height: 24px;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.heat[data-level="0"],
+.day[data-level="0"] {
+  background: var(--hover);
+}
+
+.heat[data-level="1"],
+.day[data-level="1"] {
+  background: color-mix(in srgb, var(--accent) 22%, var(--surface));
+}
+
+.heat[data-level="2"],
+.day[data-level="2"] {
+  background: color-mix(in srgb, var(--accent) 42%, var(--surface));
+}
+
+.heat[data-level="3"],
+.day[data-level="3"] {
+  background: color-mix(in srgb, var(--accent) 66%, var(--surface));
+}
+
+.heat[data-level="4"],
+.day[data-level="4"] {
+  background: var(--accent);
+}
+
+.heat[data-level="3"],
+.heat[data-level="4"] {
+  color: var(--on-accent);
+  font-weight: 600;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  margin: 0;
+  padding: 0 0 0 66px;
+  color: var(--text-2);
+  font-size: var(--size-meta);
+  list-style: none;
+}
+
+.legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.legend i {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+}
+
+.legend strong {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.calendar {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.calendarGrid {
+  display: flex;
+  gap: 6px;
+}
+
+.weekdays,
+.days {
+  display: grid;
+  grid-template-rows: repeat(7, 14px);
+  gap: 3px;
+}
+
+.weekdays {
+  color: var(--text-3);
+  font-size: 10px;
+  line-height: 14px;
+}
+
+.days {
+  grid-auto-columns: 14px;
+  grid-auto-flow: column;
+}
+
+.day {
+  width: 14px;
+  height: 14px;
+  border-radius: 3px;
+}
+
+.day[data-level="none"] {
+  background: transparent;
+}
+
+.scale {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  color: var(--text-3);
+  font-size: var(--size-label);
+}
+
+.scale .day {
+  width: 10px;
+  height: 10px;
+}
+
+.scale .day:first-of-type {
+  margin-left: 4px;
+}
+
+.scale .day:last-of-type {
+  margin-right: 4px;
+}
+
+@container activity (width < 560px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

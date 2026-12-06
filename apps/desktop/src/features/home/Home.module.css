@@ -9,10 +9,11 @@
 .column {
   display: flex;
   flex-direction: column;
-  gap: var(--section-gap);
+  gap: 28px;
   width: 100%;
   max-width: var(--page-list);
   margin: 0 auto;
+  container: home / inline-size;
 }
 
 .title {
@@ -51,196 +52,209 @@
   color: var(--accent-text);
 }
 
-.section {
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.tile {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 6px;
   min-width: 0;
-}
-
-.sectionHead {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.sectionTitle {
-  margin: 0;
-  font-size: var(--size-title);
-  font-weight: 700;
-}
-
-.sectionLink {
-  margin-left: auto;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--accent-text);
-  font-size: var(--size-meta);
-  cursor: pointer;
-}
-
-.sectionLink:hover {
-  text-decoration: underline;
-}
-
-/* One task per row, as in Tasks, in one bordered panel. */
-.panel {
-  margin: 0;
-  padding: 0;
-  overflow: hidden;
+  padding: 16px 20px;
   border: 1px solid var(--border);
   border-radius: var(--radius-card);
   background: var(--surface);
-  list-style: none;
-}
-
-.item {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding-right: 16px;
-  border-top: 1px solid var(--border);
-}
-
-.item:first-child {
-  border-top: 0;
-}
-
-.itemNeeds {
-  background: var(--warn-soft);
-}
-
-.itemOpen {
-  display: flex;
-  flex: 1;
-  align-items: center;
-  gap: 14px;
-  min-width: 0;
-  padding: 11px 0 11px 16px;
-  border: 0;
-  background: transparent;
+  color: inherit;
+  font: inherit;
   text-align: left;
   cursor: pointer;
 }
 
-.answer {
-  flex: none;
+.tile:hover {
+  border-color: var(--border-strong);
 }
 
-.columns {
+.tileLabel {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-2);
+  font-size: var(--size-meta);
+  font-weight: 600;
+}
+
+.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.dot[data-tone="attention"] {
+  background: var(--attention);
+}
+
+.dot[data-tone="review"] {
+  background: var(--review);
+}
+
+.tileValue {
+  font-size: 26px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+
+.tileValue[data-urgent="true"] {
+  color: var(--attention);
+}
+
+.tileLine {
+  overflow: hidden;
+  min-height: 1.4em;
+  color: var(--text-3);
+  font-size: var(--size-meta);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* A wide column of what to act on, a narrow one of what to glance at. */
+.grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
   gap: 24px;
   align-items: start;
 }
 
-.card {
-  padding: 22px 24px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-card);
-  background: var(--surface);
-}
-
-.cardTitle {
-  margin: 0 0 16px;
-  font-size: var(--size-title);
-  font-weight: 600;
-}
-
-.list {
+.main,
+.side {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  margin: 0 0 12px;
-  padding: 0;
-  list-style: none;
+  gap: 24px;
+  min-width: 0;
 }
 
-.row {
+/* With nothing to act on yet, the rest takes the full width. */
+.main:empty {
+  display: none;
+}
+
+.main:empty + .side {
+  grid-column: 1 / -1;
+}
+
+.rowAction {
+  flex: none;
+}
+
+/* The Tasks card's tabs sit in its header, the full header's height. */
+.tabs {
   display: flex;
+  align-self: stretch;
+  gap: 4px;
+}
+
+.tab {
+  display: inline-flex;
   align-items: center;
-  gap: 12px;
-  width: 100%;
-  padding: 10px;
+  gap: 8px;
+  margin-bottom: -1px;
+  padding: 0 10px;
   border: 0;
-  border-radius: var(--radius-control);
+  border-bottom: 2px solid transparent;
   background: transparent;
-  text-align: left;
+  color: var(--text-2);
+  font: inherit;
+  font-size: var(--size-ui);
+  font-weight: 600;
+  white-space: nowrap;
   cursor: pointer;
 }
 
-.row:hover {
-  background: var(--hover);
+.tab:hover {
+  color: var(--text);
 }
 
-.rowIcon {
-  flex: none;
-  color: var(--text-3);
+.tab[data-state="active"] {
+  border-bottom-color: var(--accent);
+  color: var(--text);
 }
 
-.rowText {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  min-width: 0;
-  font-size: var(--size-ui);
+.tabPanel {
+  outline: 0;
 }
 
-.rowName {
-  overflow: hidden;
-  font-weight: 500;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+.taskRow {
+  gap: 16px;
 }
 
-.rowLine {
-  overflow: hidden;
-  font-size: var(--size-meta);
-  color: var(--text-2);
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
-.chip {
-  flex: none;
-  padding: 2px 7px;
-  border-radius: var(--radius-chip);
-  background: var(--hover);
-  font-size: var(--size-label);
+.team {
   font-weight: 600;
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
-  color: var(--text-2);
 }
 
-.create {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  padding-top: 16px;
-  border-top: 1px solid var(--border);
+.progress {
+  flex: none;
+  width: 140px;
+  height: 6px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: var(--hover);
 }
 
-/* After the first finished task, while there is no department yet. */
-.suggest {
-  display: flex;
+.progress[data-empty] {
+  background: transparent;
+}
+
+.progress i {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--accent);
+}
+
+.since {
+  flex: none;
+  width: 80px;
+  color: var(--text-3);
+  font-size: var(--size-meta);
+  text-align: right;
+  white-space: nowrap;
+}
+
+.post {
   flex-direction: column;
-  align-items: flex-start;
-  gap: 12px;
+  align-items: stretch;
+  gap: 8px;
 }
 
-.suggest p {
-  margin: 0;
-  color: var(--text-2);
-  line-height: 1.5;
-}
-
-.cardHead {
+.postHead {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
+  gap: 10px;
+  min-width: 0;
+}
+
+.postTitle {
+  display: -webkit-box;
+  overflow: hidden;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+.postTitle:hover {
+  text-decoration: underline;
 }
 
 .next {
@@ -283,12 +297,19 @@
   margin-left: auto;
 }
 
-@media (width < 760px) {
-  .columns {
+@container home (width < 900px) {
+  .grid {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
-.itemOpen:hover .rowName {
-  text-decoration: underline;
+@container home (width < 600px) {
+  .progress,
+  .since {
+    display: none;
+  }
 }
