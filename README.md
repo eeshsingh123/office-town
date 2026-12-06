@@ -15,10 +15,9 @@
   </p>
 </div>
 
-<!-- PR 1: one quick capture in light and dark. PR 2: the showcase capture. -->
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/media/home-dark.png">
-  <img src="docs/media/home-light.png" alt="Office Town's Home page: an assistant at work on a task, with the box for describing the next one">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/media/office-dark.png">
+  <img src="docs/media/office-light.png" alt="Office Town's office floor: a chief above six departments, each with a lead and workers, every agent marked as working or idle">
 </picture>
 
 ## What it is
@@ -65,7 +64,42 @@ You decide how big your team is. Use one assistant, a department, or a whole com
 
 **A chief with departments.** For big jobs, a chief plans the task and hands each part to the right department. You still make the calls that matter in Needs you.
 
-<!-- "A look inside" (a two-column table of four showcase captures) is added in PR 2. -->
+## A look inside
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="docs/media/look-agent-dark.png">
+        <img src="docs/media/look-agent-light.png" width="100%" alt="An agent's side panel on the office floor: what it is working on, its last steps and the model it runs on">
+      </picture>
+      Click anyone on the floor to see what they're working on, their last steps and the model they run on.
+    </td>
+    <td width="50%" valign="top">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="docs/media/look-plan-dark.png">
+        <img src="docs/media/look-plan-light.png" width="100%" alt="Needs you with a chief's three-part plan waiting for approval">
+      </picture>
+      A chief's plan waits in Needs you until you approve it.
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="docs/media/look-result-dark.png">
+        <img src="docs/media/look-result-light.png" width="100%" alt="A paper-boat browser game open in the app's viewer">
+      </picture>
+      Results open in the app. Low-cost models built and playtested this game.
+    </td>
+    <td width="50%" valign="top">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="docs/media/look-feed-dark.png">
+        <img src="docs/media/look-feed-light.png" width="100%" alt="Feed with progress updates from a bakery launch: research findings with a chart, then the finished launch kit">
+      </picture>
+      Each department posts a short update to Feed when its part is done.
+    </td>
+  </tr>
+</table>
 
 ## What you need
 
