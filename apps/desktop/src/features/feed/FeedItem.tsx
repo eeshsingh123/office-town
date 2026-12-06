@@ -591,7 +591,7 @@ export function FeedItem({ post, now, older, arrived }: FeedItemProps) {
       <UpdateBlock post={post} now={now} />
       {post.kind === "heads-up" ? <TaskLink post={post} /> : null}
       {post.kind === "result" && post.taskId !== undefined ? (
-        <ResultMedia taskId={post.taskId} />
+        <ResultMedia taskId={post.taskId} className={styles.media} />
       ) : null}
       {post.kind === "result" || post.kind === "automation" ? (
         <ResultActions post={post} reply={reply.button} menu={menu} />

@@ -5,7 +5,7 @@ import { navigate } from "../../store/app-store.ts";
 import { KIND_LABELS, type ViewKind, viewKindOf } from "../outputs/kinds.ts";
 import { openOutput } from "../outputs/OutputCards.tsx";
 import { KindIcon, pictureSource } from "../outputs/Picture.tsx";
-import { usePagePicture } from "../outputs/use-page-picture.ts";
+import { sharpen, usePagePicture } from "../outputs/use-page-picture.ts";
 import { useResults } from "../outputs/use-task-outputs.ts";
 import styles from "./ResultMedia.module.css";
 
@@ -77,6 +77,7 @@ function Tile({ output, more, taskId }: { output: OutputRecord; more: number; ta
           alt=""
           loading="lazy"
           decoding="async"
+          onLoad={(event) => sharpen(output, event.currentTarget)}
         />
       ) : text !== undefined && text.trim() !== "" ? (
         <span className={styles.paper} aria-hidden>
@@ -98,13 +99,19 @@ function Tile({ output, more, taskId }: { output: OutputRecord; more: number; ta
 }
 
 // A result post's outputs, newest first, each one click from its viewer.
-export function ResultMedia({ taskId }: { taskId: string }) {
+export function ResultMedia({
+  taskId,
+  className,
+}: {
+  taskId: string;
+  className?: string | undefined;
+}) {
   const results = useResults(taskId);
   if (results.length === 0) return null;
   const shown = results.slice(0, TILES);
   const rest = results.length - shown.length;
   return (
-    <div className={`${styles.grid} ${LAYOUTS[shown.length]}`}>
+    <div className={`${styles.grid} ${LAYOUTS[shown.length]} ${className ?? ""}`}>
       {shown.map((output, index) => (
         <Tile
           key={output.id}
