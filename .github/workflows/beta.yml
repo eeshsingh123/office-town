@@ -82,11 +82,23 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           SHA: ${{ github.sha }}
+        # A re-run keeps the run number, so its beta may already be out (say, without the Mac
+        # build that failed the first time). Then only the missing files are added: files people
+        # may have downloaded are never replaced.
         run: |
           version=$(sed -n 's/^version: //p' release/beta.yml)
-          gh release create "v$version" release/* \
-            --repo "$GITHUB_REPOSITORY" \
-            --target "$SHA" \
-            --prerelease \
-            --title "Office Town $version" \
-            --notes "Beta of $SHA, for testing. Not a release."
+          tag="v$version"
+          if existing=$(gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json assets -q '.assets[].name'); then
+            for file in release/*; do
+              if ! grep -qxF "$(basename "$file")" <<< "$existing"; then
+                gh release upload "$tag" "$file" --repo "$GITHUB_REPOSITORY"
+              fi
+            done
+          else
+            gh release create "$tag" release/* \
+              --repo "$GITHUB_REPOSITORY" \
+              --target "$SHA" \
+              --prerelease \
+              --title "Office Town $version" \
+              --notes "Beta of $SHA, for testing. Not a release."
+          fi
