@@ -189,8 +189,7 @@ export function Page() {
             <div className="hhead">
               <div>
                 <span className="early">
-                  <i />
-                  Early access · Free and open source
+                  <mark>Early access</mark> · Free and open source
                 </span>
                 <h1>Describe a task. A team of AI agents gets it done.</h1>
               </div>
