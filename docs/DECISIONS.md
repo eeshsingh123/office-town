@@ -6,7 +6,7 @@ Decisions that still shape the work, grouped by topic. Code cites them as `D-n`;
 
 - **D-1, D-2, D-4** A desktop app, since it drives CLIs on the user's machine. The core is its own local process; Electron is a thin shell.
 - **D-3, D-12, D-19** TypeScript on Node 24: pnpm, Zod, `node:sqlite`, Electron, React, Vite, Zustand, Biome, Vitest. No build step in development; only the installer is built.
-- **D-7, D-147** Open source under MIT; free and low-cost models are first class. Issues and Discussions first; only collaborators open PRs, the owner merges. PRs run lint, type checks, tests and a dependency review; `checks` is required on `main`. GitHub's security alerts are on; Dependabot opens no pull requests, as its fixes kept failing on major bumps and build-tool libraries it cannot move. Before each release we review the alerts, update what needs it in one PR, and check the app still works.
+- **D-7, D-147** Open source under MIT; free and low-cost models are first class. Issues and Discussions first; only collaborators open PRs and the owner merges. `checks` (lint, types, tests, dependency review) is required on `main`. Dependabot opens no PRs (its fixes kept failing); before each release the security alerts are fixed in one PR and the app checked.
 - **D-8, D-9, D-11** A command center across harnesses, task agnostic, with connectors as plugins. A harness's own sub-agents show as nested activity.
 - **D-29** No per-agent budgets or dollar tracking; each provider's own limit is the truth.
 - **D-115** No Office Town cloud: "cloud" is an always-on machine the user owns running the same core, with no relay of ours. Computer use: a browser connector now; desktop control only in a future sandbox, never on the real desktop.
@@ -40,8 +40,8 @@ Decisions that still shape the work, grouped by topic. Code cites them as `D-n`;
 
 - **D-34** Closing the window keeps agents running in the tray by default; quitting with agents running asks first. The core stops when its stdin closes. Why: Windows cannot send a child SIGTERM.
 - **D-75** A per-user Windows installer and a Linux AppImage, updated by electron-updater. Every merge publishes a beta only the owner follows; a stable release only when the owner asks, never by the agent; bump the version after each release. Updates never install under a running agent.
-- **D-116** macOS 13 or later on Apple silicon, from the same code; ad-hoc signed betas until an Apple Developer ID is bought. Every module from M11 on works on Windows, Linux and macOS.
-- **D-135** CI is the `checks` workflow on every PR and merge, Linux only (D-147). Mac builds run apart so a Mac failure never holds back the others.
+- **D-116** macOS 13 or later on Apple silicon, from the same code; ad-hoc signed until an Apple Developer ID is bought. Everything works on Windows, Linux and macOS.
+- **D-135** `checks` runs on Linux only (D-147). Mac builds run apart, so a Mac failure never holds back the others; the Mac beta built after a merge is its only check.
 - **D-89** The shell adds the usual text menu; app objects get menus that only repeat existing actions. Every Stop asks first.
 - **D-123** While agents work, the shell keeps the app from being suspended (never the display), unless Settings turns it off. The app never promises to wake the computer.
 
@@ -129,9 +129,8 @@ Decisions that still shape the work, grouped by topic. Code cites them as `D-n`;
 - **D-111** Settings rows: label left, control right, saved at once and put back if refused. Every agent editor (profile, team member, template) shares one field set.
 - **D-110, D-112** One way to do each thing: first run is two setup steps ending on a first task; a department is made only through New department.
 - **D-113, D-114** Usage is one card per provider, a row per account; its warning shows only at a limit or when the pace reaches it. People show Working, Needs you or Idle, never "Free", which means a free model.
-- **D-150** Home is a dashboard under the Describe box: tiles, a wide column to act on (Needs you, Tasks, Activity) and a narrow one to glance at (Feed, upcoming runs, plan usage); no team list. Activity shows only recorded numbers: tokens per day or week are differences of the core's usage sums (no new API); its 8-week calendar counts each task's tokens on its start day (owner). An answered ask shows the question shaded and the answer as plain text.
-- **D-152** The office floor redraws only what changed: a walking step moves only the player, and a desk redraws only when its agent's details change in value. Anything new on the floor keeps a step from redrawing it.
-- **D-153** A view redraws only for what it shows: text an agent streams lives apart from its work record, so only the views showing it redraw; a message being written is read in settled pieces, drawn as the whole would be; dates use one shared formatter per format.
+- **D-150** Home is a dashboard under the Describe box: a wide column to act on (Needs you, Tasks, Activity) and a narrow one to glance at (Feed, upcoming runs, plan usage); no team list. Activity shows only numbers the core already records, never new estimates.
+- **D-152, D-153** A view redraws only for what it shows. On the floor a walking step moves only the player and a desk redraws only when its agent's details change; streamed text lives apart from the work record, so only views showing it redraw.
 
 ## Remote
 
