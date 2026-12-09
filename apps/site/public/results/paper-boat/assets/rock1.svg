@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 60" width="60" height="60" role="img" aria-label="Round river rock">
+  <defs>
+    <clipPath id="rock1Clip">
+      <path d="M7 40 C4 30 7 18 17 11 C27 4 41 4 49 12 C57 20 58 33 53 43 C48 53 36 56 25 54 C14 52 9 47 7 40 Z"/>
+    </clipPath>
+  </defs>
+
+  <g clip-path="url(#rock1Clip)">
+    <rect width="60" height="60" fill="#A9B1B7"/>
+    <!-- sunlit facet (upper left) -->
+    <path d="M-4 -4 L64 -4 L60 14 L0 42 L-4 42 Z" fill="#CFD6DB"/>
+    <path d="M12 22 L24 6 L42 4 L36 18 L18 30 Z" fill="#E4EAEE"/>
+    <!-- shaded belly (lower right) -->
+    <path d="M62 36 L64 64 L0 64 L4 60 Z" fill="#838C93"/>
+    <path d="M46 40 L58 44 L52 54 L40 52 Z" fill="#78818A" opacity="0.7"/>
+    <!-- speckles -->
+    <g fill="#67707A" opacity="0.45">
+      <ellipse cx="22" cy="46" rx="2.4" ry="1.5" transform="rotate(-12 22 46)"/>
+      <ellipse cx="34" cy="38" rx="1.7" ry="1.1" transform="rotate(18 34 38)"/>
+      <ellipse cx="14" cy="34" rx="1.4" ry="1" transform="rotate(-8 14 34)"/>
+    </g>
+  </g>
+
+  <path d="M7 40 C4 30 7 18 17 11 C27 4 41 4 49 12 C57 20 58 33 53 43 C48 53 36 56 25 54 C14 52 9 47 7 40 Z"
+        fill="none" stroke="#79828A" stroke-width="1.1" stroke-opacity="0.55" stroke-linejoin="round"/>
+</svg>

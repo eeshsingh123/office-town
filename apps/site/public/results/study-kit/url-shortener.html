@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>URL shortener design — System Design Study Kit</title>
+<meta name="description" content="A step-by-step, labelled diagram of a URL shortener design, with the write path, read path and the trade-offs explained.">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<a class="skip-link" href="#walkthrough">Skip to the walkthrough</a>
+
+<header class="site-header">
+  <div class="container site-header__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__mark" aria-hidden="true">SD</span>
+      <span>System Design <span class="brand__sub">Study Kit</span></span>
+    </a>
+    <nav class="nav" aria-label="Main">
+      <a href="index.html">Cheat sheet</a>
+      <a href="flashcards.html">Flashcards</a>
+      <a href="quiz.html">Quiz</a>
+      <a href="url-shortener.html" aria-current="page">URL shortener</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <section class="container page-head">
+    <span class="eyebrow">Worked example · read-heavy system</span>
+    <h1>Design a URL shortener</h1>
+    <p>Write a long link, get a short one back, and redirect every click. The whole design is a key-value lookup in front of a database — the interesting parts are the ID scheme, the cache and the trade-offs.</p>
+  </section>
+
+  <section class="container" aria-label="URL shortener architecture diagram">
+    <figure class="diagram-panel" id="diagram-panel" style="margin-bottom:1rem">
+      <img id="design-diagram" src="diagrams/url-shortener.svg" width="960" height="640"
+           alt="Architecture diagram of a URL shortener with eight numbered steps: client writes a long URL, load balancer, app server, ID service and Base62 encoding, database write with TTL, write-through cache, read path through DNS and load balancer, cache hit or database read then redirect, and click events queued for analytics.">
+      <div class="diagram-fallback" style="aspect-ratio:960/640">The full diagram isn’t available yet.<br>Expected at <code>diagrams/url-shortener.svg</code>.</div>
+      <figcaption class="diagram-caption">
+        <span>Follow the numbered steps 1–8. Steps 1–5 are the write path; 6–8 are the read and analytics path.</span>
+        <span><a href="diagrams/url-shortener.svg" target="_blank" rel="noopener">Open full size ↗</a></span>
+      </figcaption>
+    </figure>
+  </section>
+
+  <section class="container url-layout" id="walkthrough">
+    <article class="doc-card">
+      <h2><span class="kicker">Step by step</span>How it works</h2>
+      <div class="prose" id="how-body">
+        <div class="load-note">
+          <strong>Loading the walkthrough…</strong>
+          Fetching <code>data/url-shortener.md</code>.
+        </div>
+      </div>
+    </article>
+
+    <aside class="doc-card" aria-labelledby="tradeoffs-heading">
+      <h2 id="tradeoffs-heading"><span class="kicker">What to say in the interview</span>Trade-offs</h2>
+      <div class="prose prose--tradeoffs" id="tradeoffs-body">
+        <p>Loading trade-offs…</p>
+      </div>
+      <div class="callout">
+        <b>Back-of-envelope:</b> 100M URLs/year is about 3 writes per second. Reads run roughly 30× writes, so the system is read-heavy — which is exactly why the cache is worth the complexity.
+      </div>
+    </aside>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="container site-footer__inner">
+    <span>System Design Study Kit</span>
+    <span><a href="index.html">Cheat sheet</a> · <a href="flashcards.html">Flashcards</a> · <a href="quiz.html">Quiz</a></span>
+  </div>
+</footer>
+
+<noscript>
+  <div class="container"><div class="load-note"><strong>JavaScript is off.</strong> The walkthrough text needs JavaScript to load.</div></div>
+</noscript>
+
+<script>
+(function () {
+  "use strict";
+
+  var howBody = document.getElementById("how-body");
+  var tradeBody = document.getElementById("tradeoffs-body");
+
+  var FALLBACK_MD = [
+    "## How it works",
+    "",
+    "1. **Client writes.** The client sends a `POST` with the long URL to the shortener app.",
+    "2. **Load balancer.** The load balancer forwards the request to one of many stateless app servers.",
+    "3. **Generate the code.** The app gets a unique ID from an auto-increment counter or ID service, then Base62-encodes it. Because every ID is unique, the short code can’t collide.",
+    "4. **Store it.** The app writes the short code → long URL mapping to the key-value or SQL store, with an optional expiry (TTL) so old links can be cleaned up.",
+    "5. **Write through.** The same mapping is written to the cache, so the first read is already a cache hit.",
+    "6. **Read path starts.** A user clicks `short.io/abc123`; DNS resolves the domain, and the request reaches the same load balancer and app tier.",
+    "7. **Look up and redirect.** The app checks the cache. On a hit it returns a `302` redirect immediately; on a miss it reads the database, fills the cache, then redirects.",
+    "8. **Analytics, asynchronously.** The app drops a click event onto a message queue. An analytics service consumes it in the background, so logging never slows the redirect.",
+    "",
+    "## Trade-offs",
+    "",
+    "**301 vs 302 redirect.** A `301` is cached by browsers and CDNs, so repeat clicks skip your servers — fewer lookups, but you stop seeing those clicks. A `302` is temporary, so every click comes back to you and can be counted. Pick `302` when analytics matters.",
+    "",
+    "**Counter + Base62 vs hashing the URL.** Base62-encoding a unique counter is simple and collision-free, but the counter or ID service is a single hot spot and can become a bottleneck. Hashing the URL is stateless and spreadable, but two URLs can hash to the same code, so you need collision checks and retries.",
+    "",
+    "**Cache-first reads.** Serving from cache keeps redirect latency low and takes load off the database. The cost is staleness: an edited or deleted link can keep redirecting until the cache entry expires. A TTL bounds how stale it can get.",
+    "",
+    "**SQL vs key-value store.** SQL gives you transactions, constraints and easy analytical queries. A key-value store is a natural fit for `code → URL` lookups and scales reads more cheaply. Many designs start with SQL and move the hot lookup path to a KV cache or store.",
+    "",
+    "**Read-heavy by a wide margin.** At 100M new URLs per year you need only about 3 writes per second, while reads are roughly 30× that. Optimise the read path first: cache, CDN-friendly redirects and a store that can serve point lookups."
+  ].join("\n");
+
+  function el(tag, className, text) {
+    var node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text != null) node.textContent = text;
+    return node;
+  }
+
+  /* --- tiny, safe markdown renderer (headings, lists, bold, italics, code, links) --- */
+
+  function appendInline(parent, text) {
+    var pattern = /(\*\*[^*]+\*\*|\*[^*]+\*|`[^`]+`|\[[^\]]+\]\([^)]+\))/g;
+    var last = 0;
+    var match;
+    while ((match = pattern.exec(text)) !== null) {
+      if (match.index > last) parent.appendChild(document.createTextNode(text.slice(last, match.index)));
+      var token = match[0];
+      if (token.slice(0, 2) === "**") {
+        parent.appendChild(el("strong", null, token.slice(2, -2)));
+      } else if (token.charAt(0) === "*") {
+        parent.appendChild(el("em", null, token.slice(1, -1)));
+      } else if (token.charAt(0) === "`") {
+        parent.appendChild(el("code", null, token.slice(1, -1)));
+      } else {
+        var linkMatch = /^\[([^\]]+)\]\(([^)]+)\)$/.exec(token);
+        var link = el("a", null, linkMatch[1]);
+        link.href = linkMatch[2];
+        link.target = "_blank";
+        link.rel = "noopener";
+        parent.appendChild(link);
+      }
+      last = match.index + token.length;
+    }
+    if (last < text.length) parent.appendChild(document.createTextNode(text.slice(last)));
+  }
+
+  function renderBlock(lines, parent) {
+    var i = 0;
+    while (i < lines.length) {
+      var line = lines[i];
+      if (!line.trim()) { i++; continue; }
+
+      var heading = /^(#{1,4})\s+(.*)$/.exec(line);
+      if (heading) {
+        var level = Math.min(heading[1].length + 1, 4);
+        var h = document.createElement("h" + level);
+        appendInline(h, heading[2].trim());
+        parent.appendChild(h);
+        i++;
+        continue;
+      }
+
+      // The shared walkthrough writes steps as "**1. Title.** body…" paragraphs.
+      var boldNumber = /^\*\*(\d+)[.)]\s+(.*?)\*\*\s*$/.exec(line);
+      if (boldNumber) {
+        var stepList = document.createElement("ol");
+        stepList.className = "steps-md";
+        while (i < lines.length) {
+          var stepMatch = /^\*\*(\d+)[.)]\s+(.*?)\*\*\s*$/.exec(lines[i]);
+          if (!stepMatch) break;
+          var stepItem = document.createElement("li");
+          var stepStrong = document.createElement("strong");
+          appendInline(stepStrong, stepMatch[2]);
+          stepItem.appendChild(stepStrong);
+          i++;
+          var stepBody = [];
+          while (i < lines.length && lines[i].trim() &&
+                 !/^\*\*\d+[.)]\s+/.test(lines[i]) &&
+                 !/^#{1,4}\s+/.test(lines[i])) {
+            stepBody.push(lines[i].trim());
+            i++;
+          }
+          if (stepBody.length) appendInline(stepItem, " " + stepBody.join(" "));
+          stepList.appendChild(stepItem);
+          while (i < lines.length && !lines[i].trim()) {
+            var peek = i;
+            while (peek < lines.length && !lines[peek].trim()) peek++;
+            if (peek < lines.length && /^\*\*\d+[.)]\s+/.test(lines[peek])) i = peek;
+            else break;
+          }
+        }
+        parent.appendChild(stepList);
+        continue;
+      }
+
+      var ordered = /^\s*\d+[.)]\s+/.test(line);
+      var unordered = /^\s*[-*+]\s+/.test(line);
+      if (ordered || unordered) {
+        var list = document.createElement(ordered ? "ol" : "ul");
+        var itemPattern = ordered ? /^\s*\d+[.)]\s+(.*)$/ : /^\s*[-*+]\s+(.*)$/;
+        while (i < lines.length && itemPattern.test(lines[i])) {
+          var item = document.createElement("li");
+          appendInline(item, itemPattern.exec(lines[i])[1]);
+          list.appendChild(item);
+          i++;
+        }
+        parent.appendChild(list);
+        continue;
+      }
+
+      var para = [];
+      while (i < lines.length && lines[i].trim() &&
+             !/^(#{1,4})\s+/.test(lines[i]) &&
+             !/^\s*\d+[.)]\s+/.test(lines[i]) &&
+             !/^\s*[-*+]\s+/.test(lines[i])) {
+        para.push(lines[i].trim());
+        i++;
+      }
+      var p = document.createElement("p");
+      appendInline(p, para.join(" "));
+      parent.appendChild(p);
+    }
+  }
+
+  function parseSections(markdown) {
+    var lines = markdown.replace(/\r\n?/g, "\n").split("\n");
+    var sections = [{ title: "", lines: [] }];
+    lines.forEach(function (line) {
+      var match = /^##\s+(.*)$/.exec(line);
+      if (match) {
+        sections.push({ title: match[1].trim(), lines: [] });
+      } else {
+        sections[sections.length - 1].lines.push(line);
+      }
+    });
+    return sections;
+  }
+
+  function showFallbackNote() {
+    var note = el("div", "callout");
+    note.style.margin = "0 0 1.2rem";
+    note.appendChild(el("b", null, "Offline copy. "));
+    note.appendChild(document.createTextNode(
+      "The live file data/url-shortener.md couldn’t be read by the browser, so this built-in copy of the walkthrough is shown. Serve the folder over HTTP to load the shared version."
+    ));
+    howBody.appendChild(note);
+  }
+
+  function renderMarkdown(markdown, usedFallback) {
+    var sections = parseSections(markdown);
+    var tradeIndex = -1;
+    var howIndex = -1;
+
+    sections.forEach(function (section, index) {
+      if (/trade[\s-]?offs?/i.test(section.title)) tradeIndex = index;
+      if (/how it works/i.test(section.title)) howIndex = index;
+    });
+
+    howBody.replaceChildren();
+    tradeBody.replaceChildren();
+
+    if (usedFallback) showFallbackNote();
+
+    // "How it works": prefer the titled section; otherwise everything except trade-offs.
+    var howSections = [];
+    if (howIndex >= 0) {
+      howSections.push(sections[howIndex]);
+    } else {
+      sections.forEach(function (section, index) {
+        if (index !== tradeIndex && (section.title || section.lines.join("").trim())) {
+          howSections.push(section);
+        }
+      });
+    }
+
+    howSections.forEach(function (section) {
+      if (section.title && !/how it works/i.test(section.title)) {
+        var h = el("h3", null, section.title);
+        howBody.appendChild(h);
+      }
+      renderBlock(section.lines, howBody);
+    });
+
+    if (tradeIndex >= 0) {
+      var tradeLines = sections[tradeIndex].lines;
+      // Turn top-level paragraphs into list items so each trade-off reads as its own card row.
+      var temp = document.createElement("div");
+      renderBlock(tradeLines, temp);
+      var hasList = temp.querySelector("ol, ul");
+      if (hasList) {
+        while (temp.firstChild) tradeBody.appendChild(temp.firstChild);
+      } else {
+        var list = el("ul", "tradeoffs");
+        Array.prototype.slice.call(temp.children).forEach(function (child) {
+          if (child.tagName === "P") {
+            var li = document.createElement("li");
+            while (child.firstChild) li.appendChild(child.firstChild);
+            list.appendChild(li);
+          } else if (child.tagName === "H3" || child.tagName === "H2") {
+            list.appendChild(el("li", "tradeoffs__heading", child.textContent));
+          } else {
+            list.appendChild(child);
+          }
+        });
+        tradeBody.appendChild(list);
+      }
+    } else {
+      tradeBody.appendChild(el("p", null, "The trade-offs section wasn’t found in data/url-shortener.md."));
+    }
+
+    if (!howBody.childElementCount && !howBody.textContent.trim()) {
+      howBody.appendChild(el("p", null, "The “How it works” section wasn’t found in data/url-shortener.md."));
+    }
+  }
+
+  function load() {
+    fetch("data/url-shortener.md", { cache: "no-store" })
+      .then(function (response) {
+        if (!response.ok) throw new Error("HTTP " + response.status);
+        return response.text();
+      })
+      .then(function (markdown) {
+        if (!markdown.trim()) throw new Error("Empty markdown file");
+        renderMarkdown(markdown, false);
+      })
+      .catch(function () {
+        renderMarkdown(FALLBACK_MD, true);
+      });
+  }
+
+  var diagram = document.getElementById("design-diagram");
+  diagram.addEventListener("error", function () {
+    document.getElementById("diagram-panel").classList.add("is-missing");
+  });
+
+  load();
+})();
+</script>
+</body>
+</html>

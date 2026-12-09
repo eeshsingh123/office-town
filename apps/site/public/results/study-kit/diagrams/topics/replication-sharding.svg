@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 260" font-family="system-ui, sans-serif" fill="#1f2937">
+  <defs>
+    <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 Z" fill="#1f2937"/>
+    </marker>
+  </defs>
+  <rect width="400" height="260" fill="#ffffff"/>
+  <text x="200" y="26" font-size="15" font-weight="bold" text-anchor="middle">Replication &amp; sharding</text>
+  <rect x="40" y="54" width="90" height="36" rx="6" fill="#eef2ff" stroke="#4f46e5" stroke-width="1.5"/>
+  <text x="85" y="77" font-size="13" text-anchor="middle">Primary</text>
+  <rect x="240" y="46" width="100" height="34" rx="6" fill="#eef2ff" stroke="#4f46e5" stroke-width="1.5"/>
+  <rect x="240" y="90" width="100" height="34" rx="6" fill="#eef2ff" stroke="#4f46e5" stroke-width="1.5"/>
+  <text x="290" y="40" font-size="12" text-anchor="middle">replicas</text>
+  <line x1="132" y1="66" x2="237" y2="57" stroke="#1f2937" stroke-width="2" marker-end="url(#ah)"/>
+  <line x1="132" y1="80" x2="237" y2="103" stroke="#1f2937" stroke-width="2" marker-end="url(#ah)"/>
+  <line x1="20" y1="145" x2="380" y2="145" stroke="#e5e7eb" stroke-width="1.5"/>
+  <rect x="35" y="175" width="85" height="50" rx="6" fill="#eef2ff" stroke="#4f46e5" stroke-width="1.5"/>
+  <text x="77" y="205" font-size="13" text-anchor="middle">Table</text>
+  <path d="M122,200 H158 V165 H362" fill="none" stroke="#1f2937" stroke-width="2"/>
+  <line x1="212" y1="165" x2="212" y2="178" stroke="#1f2937" stroke-width="2" marker-end="url(#ah)"/>
+  <line x1="287" y1="165" x2="287" y2="178" stroke="#1f2937" stroke-width="2" marker-end="url(#ah)"/>
+  <line x1="362" y1="165" x2="362" y2="178" stroke="#1f2937" stroke-width="2" marker-end="url(#ah)"/>
+  <rect x="178" y="180" width="68" height="44" rx="6" fill="#eef2ff" stroke="#4f46e5" stroke-width="1.5"/>
+  <text x="212" y="207" font-size="12" text-anchor="middle">Shard 1</text>
+  <rect x="253" y="180" width="68" height="44" rx="6" fill="#eef2ff" stroke="#4f46e5" stroke-width="1.5"/>
+  <text x="287" y="207" font-size="12" text-anchor="middle">Shard 2</text>
+  <rect x="328" y="180" width="68" height="44" rx="6" fill="#eef2ff" stroke="#4f46e5" stroke-width="1.5"/>
+  <text x="362" y="207" font-size="12" text-anchor="middle">Shard 3</text>
+</svg>

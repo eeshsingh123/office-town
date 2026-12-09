@@ -1,0 +1,158 @@
+[
+  {
+    "id": "latency-throughput",
+    "title": "Latency vs throughput",
+    "oneLiner": "Latency is how long one request takes; throughput is how many requests the system finishes per second.",
+    "plainWords": "Latency is the time one request takes from start to finish, usually measured in milliseconds. Throughput is how many requests the system completes per second. They are not the same thing: a queue can process 1,000 jobs a second while every job waits 30 seconds, which is good throughput and terrible latency. Adding workers usually raises throughput, but it only lowers latency if the workers remove the actual wait. In a design, say which one the user feels: a chat app cares about latency, a nightly import cares about throughput.",
+    "analogy": "A motorway: latency is how long your own trip takes, while throughput is how many cars pass a point each hour. Adding lanes lifts throughput but does nothing for a driver already stuck at the front.",
+    "keyPoints": [
+      "Latency is time per request (quote p50 and p99); throughput is requests per second. Give both.",
+      "Queueing delay rises non-linearly and gets steep near saturation; 70-80% is a warning line, not a hard limit.",
+      "More workers raise throughput; batching also raises it but usually hurts latency.",
+      "Ask what the user feels: interactive calls need low p99 latency, batch jobs need throughput."
+    ]
+  },
+  {
+    "id": "load-balancing",
+    "title": "Load balancing",
+    "oneLiner": "A load balancer spreads incoming requests across several identical servers so no single server is overwhelmed.",
+    "plainWords": "A load balancer is a server in front of your application servers that hands each incoming request to one of them. Clients talk to one address; the balancer picks a healthy backend. It checks health with periodic probes and stops sending traffic to a server that keeps failing. Common ways to pick: round robin (take turns), least connections (send to the least busy), and hashing on a key so the same client sticks to one server. It can also end TLS encryption and hide internal addresses from the internet.",
+    "analogy": "A supermarket with one queue and a person at the front pointing each shopper to the next free till, so no cashier gets a crowd while another stands idle.",
+    "keyPoints": [
+      "Algorithms: round robin, least connections, consistent hash for stickiness.",
+      "Health checks remove bad nodes; the balancer itself must be redundant, not a single point of failure.",
+      "Sticky sessions put state on one server; prefer a shared session store instead.",
+      "L4 balances TCP connections; L7 balances HTTP and can route by path or header."
+    ]
+  },
+  {
+    "id": "caching",
+    "title": "Caching and cache strategies",
+    "oneLiner": "A cache keeps a copy of slow data in fast storage so most reads never touch the original source.",
+    "plainWords": "A cache is a small, fast store holding copies of data that is expensive to fetch. On a read you check the cache first: a hit returns at once, a miss goes to the database and fills the cache for next time. Strategies include cache-aside (the app manages it), read-through (the cache loads on a miss), write-through (write both together) and write-behind (flush later). The hard part is invalidation, knowing when a copy is out of date, plus TTL, a time limit after which an entry expires.",
+    "analogy": "Keeping the spices you use daily on the kitchen counter instead of walking to the pantry each time, but you must notice when the jar is empty or past its date.",
+    "keyPoints": [
+      "Cache-aside is the default: read cache, on miss read the database, then set the cache with a TTL.",
+      "Delete the key after a write and keep a TTL backstop; delete narrows staleness but does not eliminate races.",
+      "For one hot key, use a per-key lock or single-flight so one loader repopulates; TTL jitter is a separate fix for many keys expiring together.",
+      "Measure the hit rate; a cache only pays when reads repeat and the workload is read-heavy."
+    ]
+  },
+  {
+    "id": "sql-nosql",
+    "title": "SQL vs NoSQL databases",
+    "oneLiner": "SQL databases give you tables, joins and transactions; NoSQL stores trade some of that for flexible shape and easier horizontal scale.",
+    "plainWords": "A SQL (relational) database stores rows in tables with a fixed schema and supports joins and multi-row transactions with ACID guarantees (atomicity, consistency, isolation, durability; all-or-nothing is only atomicity). NoSQL is an umbrella for stores that give up some of that: document stores keep JSON records, key-value stores map a key to a value, wide-column stores handle huge tables, and graph stores handle relationships. NoSQL usually spreads across many machines more easily and lets records change shape, but you enforce consistency and joins in application code.",
+    "analogy": "A filing cabinet with strict labelled folders (SQL) versus a set of boxes you can stuff anything into (NoSQL): faster to add things, slower to answer questions that span boxes.",
+    "keyPoints": [
+      "Choose SQL when data is relational and you need joins or transactions; SQL still scales, but replicas and sharding add work.",
+      "Choose key-value for simple lookups at huge scale; document stores fit records that vary in shape.",
+      "NoSQL 'schemaless' means the schema lives in code, so migrations and validation are your job.",
+      "Polyglot is normal: SQL for money, key-value for hot lookups, a search index for queries."
+    ]
+  },
+  {
+    "id": "replication-sharding",
+    "title": "Replication and sharding",
+    "oneLiner": "Replication copies the same data to several nodes for availability and read scale; sharding splits different data across nodes for write and size scale.",
+    "plainWords": "Replication means keeping copies of the same data on more than one machine. A leader takes writes and copies them to followers, which can serve reads and take over if the leader dies. Sharding, or partitioning, means splitting the data itself: each shard holds a different slice, chosen by a shard key such as user ID. Replication helps read throughput and availability but brings replication lag. Sharding helps write throughput and storage but makes cross-shard queries and transactions hard, and a poor shard key creates hot spots on one machine.",
+    "analogy": "Replication is photocopying the same manual for every desk; sharding is splitting one encyclopedia across volumes, so a question spanning volumes takes two trips.",
+    "keyPoints": [
+      "Replicate for availability and read scale (durability needs sync or quorum writes); shard for write scale and data size. Big systems do both.",
+      "Async replication lags, so reads can be stale; read-your-writes needs leader reads or a replica caught up to the write's log position — sticky sessions alone do not guarantee it.",
+      "Pick a high-cardinality, evenly accessed shard key; resharding is painful, so plan it early.",
+      "Failover needs leader election and a guard against two leaders, known as split brain."
+    ]
+  },
+  {
+    "id": "cap",
+    "title": "CAP theorem",
+    "oneLiner": "CAP says that when a network partition happens, a distributed system must choose consistency or availability, not both.",
+    "plainWords": "CAP concerns distributed systems: machines talking over a network. C is consistency, specifically linearizability: operations appear in one global order, so a read sees the latest write. A is availability: every request to a working node gets a non-error answer, however slow. P is partition tolerance: the system keeps working when the network drops messages. Networks do partition, so P is not optional. During a partition, choose: refuse some requests to stay consistent (CP), or answer with possibly stale data to stay available (AP). When healthy, you can have both.",
+    "analogy": "Two shop assistants whose phone line has broken: one says 'I cannot help until head office answers' (consistent but unavailable), the other serves from their own notebook and risks being out of date (available but stale).",
+    "keyPoints": [
+      "P is mandatory in any real distributed system; the trade-off is C versus A during a partition.",
+      "CP fits money and inventory; AP fits feeds and carts that can reconcile later.",
+      "CAP covers partitions only; PACELC adds the latency-versus-consistency choice when healthy.",
+      "Say 'we choose availability and reconcile later' or 'we reject writes', never 'we have all three'."
+    ]
+  },
+  {
+    "id": "consistent-hashing",
+    "title": "Consistent hashing",
+    "oneLiner": "Consistent hashing places keys and servers on the same ring so adding or removing a server moves only a small share of keys.",
+    "plainWords": "Consistent hashing assigns data to servers in a way that survives changes to the server list. Imagine a circle of hash values, 0 to 360. Each server is placed on the circle by hashing its name, and each key by hashing the key. A key belongs to the first server clockwise from it. Add or remove a server and only the keys between it and its neighbour move, about one in N, instead of remapping everything as hash modulo N. Virtual nodes, several points per server, even out the load.",
+    "analogy": "A circular hotel corridor where each guest walks clockwise to the first open door; when one room closes, only the guests just before it move next door.",
+    "keyPoints": [
+      "Modulo hashing remaps almost every key when N changes; consistent hashing moves about 1/N.",
+      "Virtual nodes, roughly 100-200 per server, even out the ring and let bigger machines own more.",
+      "Used by caches, Dynamo-style stores, and load balancers that need stickiness.",
+      "Replication on the ring means storing each key on the next R distinct servers clockwise."
+    ]
+  },
+  {
+    "id": "queues",
+    "title": "Message queues",
+    "oneLiner": "A message queue lets one service hand work to another asynchronously, so a slow job does not block the request.",
+    "plainWords": "A message queue is a durable buffer between producers, which send work, and consumers, which process it. The producer writes a message and moves on; consumers pull messages at their own pace. This decouples services: if a consumer is down or slow, messages wait instead of failing the user. Queues also absorb traffic spikes, allow retries, and spread work across many workers. The costs: delivery is usually at-least-once, so consumers must be idempotent (safe to run twice), and you inherit ordering limits, duplicates, and a backlog to monitor.",
+    "analogy": "A restaurant order rail: waiters clip tickets and keep serving while cooks take tickets when free. A rush fills the rail instead of blocking the dining room.",
+    "keyPoints": [
+      "Use queues for async side work such as email, analytics, or image processing, not for a blocking read.",
+      "At-least-once delivery means idempotent consumers and a dead-letter queue for poison messages.",
+      "Ordering is per partition (Kafka) or message group (SQS FIFO); a standard queue has no order guarantee, and global order needs one partition or consumer.",
+      "Monitor queue depth and consumer lag; autoscale consumers on lag, not CPU alone."
+    ]
+  },
+  {
+    "id": "rate-limiting",
+    "title": "Rate limiting",
+    "oneLiner": "Rate limiting caps how many requests a client may make in a time window, protecting the system and enforcing fair use.",
+    "plainWords": "Rate limiting controls how often a client can call your API, e.g. 100 requests a minute per API key. It protects against abuse, runaway scripts and accidental floods, and stops one tenant starving others. Common algorithms: a fixed window counts requests per clock minute, simple but allows bursts at the boundary; a sliding window smooths that; a token bucket refills tokens at a steady rate and permits short bursts; a leaky bucket drains at a constant rate. Going over the limit should return HTTP 429, with Retry-After when possible.",
+    "analogy": "A nightclub doorman who admits a set number per minute: the queue outside stays orderly and the dance floor never exceeds capacity.",
+    "keyPoints": [
+      "Token bucket is the usual choice: bursts up to the bucket size at a steady refill rate.",
+      "Keep counters in Redis with an atomic increment and expiry, and enforce at the edge to save backend work.",
+      "Return 429 and include Retry-After when possible; document limits and key by API key or user, not just IP.",
+      "Distributed limiting needs a shared counter; local counters drift and are easy to bypass."
+    ]
+  },
+  {
+    "id": "cdn",
+    "title": "CDNs and edge caching",
+    "oneLiner": "A CDN is a network of edge servers worldwide that cache your content close to users.",
+    "plainWords": "A CDN, or content delivery network, is a group of servers in many cities that keep copies of your files: images, scripts and video, and serve them from a location near the user. The first request to an edge server misses, fetches from your origin, then caches the copy for later users. This cuts latency through shorter distance, absorbs traffic, and shields the origin. You control freshness with Cache-Control headers and TTLs, and purge or version files when they change. Personalised responses usually bypass the cache or use short TTLs.",
+    "analogy": "Local corner shops stocking the same newspapers instead of every reader driving to the printing press.",
+    "keyPoints": [
+      "Pull CDNs fetch on the first miss; push CDNs upload ahead of time for big releases.",
+      "Use immutable caching plus hashed filenames for static assets, and short TTLs for HTML.",
+      "Cache keys matter: vary by query string, host or cookie only when the response truly differs.",
+      "CDNs also provide TLS, DDoS absorption and edge compute, not just caching."
+    ]
+  },
+  {
+    "id": "scaling",
+    "title": "Horizontal vs vertical scaling",
+    "oneLiner": "Vertical scaling makes one machine bigger; horizontal scaling adds more machines.",
+    "plainWords": "Vertical scaling, or scaling up, means giving one server more CPU, memory or disk. It is simple, needs no code change, yet has a ceiling, is a single point of failure, and big machines cost more. Horizontal scaling, or scaling out, means adding more servers behind a load balancer. It has no fixed ceiling and tolerates failures, but the app must be stateless to run many copies, and you need load balancing, shared sessions and distributed data. Most designs start vertical for simplicity, then scale the web tier out.",
+    "analogy": "One bigger delivery van versus a fleet of small vans: the big van is easy until it breaks, while the fleet keeps delivering and can grow one van at a time.",
+    "keyPoints": [
+      "Stateless app servers scale out easily; sessions, uploads and locks must move to shared stores.",
+      "For a read-bound database, cache and read replicas come before sharding; sharding is the biggest step.",
+      "Vertical is fine early because it has fewer moving parts; know its ceiling and failover story.",
+      "Autoscaling needs good metrics and warm-up; scale on the actual load signal, not just CPU."
+    ]
+  },
+  {
+    "id": "proxies",
+    "title": "Forward vs reverse proxies",
+    "oneLiner": "A forward proxy acts for clients; a reverse proxy acts for servers.",
+    "plainWords": "A proxy is a server between a client and the real server that forwards traffic. A forward proxy represents the client: the client is configured to send requests through it, and the destination sees the proxy, not the user. It is used for corporate egress filtering, anonymity or caching. A reverse proxy represents the server: clients think they are talking to the site, but the proxy accepts the request and forwards it to a backend. It is used for TLS termination, load balancing, caching, compression and hiding internal servers.",
+    "analogy": "A forward proxy is a travel agent booking on your behalf; a reverse proxy is a hotel reception desk, where guests address the desk and it routes them to the right room.",
+    "keyPoints": [
+      "Forward proxy is client-side and hides the client; reverse proxy is server-side and hides backends.",
+      "Reverse proxies handle TLS termination, HTTP caching, compression, routing and rate limiting.",
+      "X-Forwarded-For and Forwarded headers preserve the real client IP through proxies.",
+      "Nginx, Envoy and HAProxy are common reverse proxies; a CDN is a globally distributed one."
+    ]
+  }
+]

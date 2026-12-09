@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cheat sheet — System Design Study Kit</title>
+<meta name="description" content="Twelve core system design ideas explained in plain words, each with a small diagram, an everyday analogy and interview-ready key points.">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<a class="skip-link" href="#topics">Skip to the topics</a>
+
+<header class="site-header">
+  <div class="container site-header__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__mark" aria-hidden="true">SD</span>
+      <span>System Design <span class="brand__sub">Study Kit</span></span>
+    </a>
+    <nav class="nav" aria-label="Main">
+      <a href="index.html" aria-current="page">Cheat sheet</a>
+      <a href="flashcards.html">Flashcards</a>
+      <a href="quiz.html">Quiz</a>
+      <a href="url-shortener.html">URL shortener</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <section class="container hero">
+    <span class="eyebrow">Backend interview · one-page revision</span>
+    <h1>System design, <em>in plain words.</em></h1>
+    <p class="hero__lede">Twelve core ideas, each with a small diagram, an everyday analogy and the points that earn marks in an interview. Read top to bottom, or jump to the one you need.</p>
+    <div class="hero__meta">
+      <span id="meta-topics">12 topics</span>
+      <span>Diagrams included</span>
+      <span>≈ 20 minute read</span>
+    </div>
+  </section>
+
+  <nav class="container jump" id="jump" aria-label="Jump to a topic"></nav>
+
+  <section class="container" aria-label="Core system design topics">
+    <div class="offline-note" id="offline-note" hidden></div>
+    <div class="topic-list" id="topics">
+      <div class="load-note" id="loading">
+        <strong>Loading the cheat sheet…</strong>
+        Fetching <code>data/topics.json</code>.
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="container site-footer__inner">
+    <span>System Design Study Kit</span>
+    <span><a href="flashcards.html">Flashcards</a> · <a href="quiz.html">Quiz</a> · <a href="url-shortener.html">URL shortener walkthrough</a></span>
+  </div>
+</footer>
+
+<noscript>
+  <div class="container"><div class="load-note"><strong>JavaScript is off.</strong> This page loads its topics from <code>data/topics.json</code> and needs JavaScript enabled.</div></div>
+</noscript>
+
+<script>
+(function () {
+  "use strict";
+
+  var list = document.getElementById("topics");
+  var jump = document.getElementById("jump");
+  var meta = document.getElementById("meta-topics");
+  var offlineNote = document.getElementById("offline-note");
+
+  function el(tag, className, text) {
+    var node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text != null) node.textContent = text;
+    return node;
+  }
+
+  function showOfflineNote() {
+    offlineNote.hidden = false;
+    offlineNote.innerHTML = "";
+    offlineNote.appendChild(el("b", null, "Offline copy. "));
+    offlineNote.appendChild(document.createTextNode(location.protocol === "file:"
+      ? "Browsers block reading data/topics.json from disk, so the bundled snapshot is shown. Open the folder through a local server to use the live files."
+      : "data/topics.json couldn’t be loaded, so the bundled snapshot is shown. Check the data file and reload."));
+  }
+
+  function loadOfflineData() {
+    return new Promise(function (resolve, reject) {
+      if (window.STUDY_KIT_OFFLINE) { resolve(window.STUDY_KIT_OFFLINE); return; }
+      var script = document.createElement("script");
+      script.src = "offline-data.js";
+      script.onload = function () { resolve(window.STUDY_KIT_OFFLINE); };
+      script.onerror = function () { reject(new Error("offline snapshot missing")); };
+      document.head.appendChild(script);
+    });
+  }
+
+  function showError(message) {
+    offlineNote.hidden = true;
+    list.replaceChildren();
+    var box = el("div", "load-note");
+    box.appendChild(el("strong", null, "Couldn’t load the topics"));
+    box.appendChild(document.createTextNode(message));
+    var p = el("p", null, "");
+    p.style.margin = ".8rem 0 0";
+    var retry = el("button", "btn btn--sm", "Try again");
+    retry.type = "button";
+    retry.addEventListener("click", load);
+    p.appendChild(retry);
+    box.appendChild(p);
+    list.appendChild(box);
+  }
+
+  function diagramFor(id, title) {
+    var fig = el("figure", "topic__figure");
+    var img = document.createElement("img");
+    img.src = "diagrams/topics/" + id + ".svg";
+    img.alt = "Diagram: " + title;
+    img.width = 400;
+    img.height = 260;
+    img.decoding = "async";
+    var fallback = el("div", "diagram-fallback", "Diagram unavailable");
+    fig.appendChild(img);
+    fig.appendChild(fallback);
+    img.addEventListener("error", function () { fig.classList.add("is-missing"); });
+    return fig;
+  }
+
+  function buildCard(topic, index) {
+    var card = el("article", "topic");
+    card.id = "topic-" + topic.id;
+
+    card.appendChild(diagramFor(topic.id, topic.title));
+
+    var body = el("div", "topic__body");
+
+    var head = el("div", "topic__head");
+    head.appendChild(el("span", "topic__num", String(index + 1).padStart(2, "0")));
+    var h2 = el("h2", null, topic.title);
+    h2.id = topic.id;
+    head.appendChild(h2);
+    body.appendChild(head);
+
+    body.appendChild(el("p", "topic__one-liner", topic.oneLiner));
+    body.appendChild(el("p", "topic__plain", topic.plainWords));
+
+    var grid = el("div", "topic__grid");
+
+    if (topic.analogy) {
+      var quote = el("blockquote", "analogy");
+      quote.appendChild(el("b", null, "Think of it like"));
+      quote.appendChild(document.createTextNode(topic.analogy));
+      grid.appendChild(quote);
+    }
+
+    if (Array.isArray(topic.keyPoints) && topic.keyPoints.length) {
+      var ul = el("ul", "keypoints");
+      ul.setAttribute("aria-label", "Key points");
+      topic.keyPoints.forEach(function (point) {
+        ul.appendChild(el("li", null, point));
+      });
+      grid.appendChild(ul);
+    }
+
+    body.appendChild(grid);
+    card.appendChild(body);
+    return card;
+  }
+
+  function render(topics) {
+    if (!Array.isArray(topics) || !topics.length) {
+      showError("The data file was empty. Check data/topics.json.");
+      return;
+    }
+
+    list.replaceChildren();
+    jump.replaceChildren();
+    meta.textContent = topics.length + " topics";
+
+    topics.forEach(function (topic, i) {
+      list.appendChild(buildCard(topic, i));
+
+      var link = el("a", null, topic.title);
+      link.href = "#topic-" + topic.id;
+      jump.appendChild(link);
+    });
+  }
+
+  function load() {
+    list.replaceChildren();
+    var note = el("div", "load-note");
+    note.appendChild(el("strong", null, "Loading the cheat sheet…"));
+    note.appendChild(document.createTextNode("Fetching data/topics.json."));
+    list.appendChild(note);
+
+    fetch("data/topics.json", { cache: "no-store" })
+      .then(function (response) {
+        if (!response.ok) throw new Error("HTTP " + response.status + " for data/topics.json");
+        return response.json();
+      })
+      .then(render)
+      .catch(function (error) {
+        loadOfflineData()
+          .then(function (data) {
+            if (!data || !Array.isArray(data.topics) || !data.topics.length) {
+              throw new Error("no offline topics");
+            }
+            showOfflineNote();
+            render(data.topics);
+          })
+          .catch(function () {
+            var hint = " Open this page through a small local server (for example " +
+              "python -m http.server) so the browser is allowed to read the JSON files.";
+            showError((error && error.message ? error.message + "." : "Unknown error.") + hint);
+          });
+      });
+  }
+
+  load();
+})();
+</script>
+</body>
+</html>

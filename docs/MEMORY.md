@@ -5,7 +5,7 @@ Last updated: 2026-12-09
 ## State
 
 - Merged to `main`: M1 to M12 and M15 to M17, with the polish and fix rounds since; PR #141 last. M17 (open source) is PRs #122, #133 and #134.
-- Next: M18 Website, then M19 to M21 (MODULES.md); their plans are local in `docs/briefs/release/`. M13 and M14 wait until real users ask.
+- M18 Website is built on `feat/website` (D-154), awaiting the owner. After the merge: turn on Pages (source: GitHub Actions), set the repo's website link, upload `apps/site/public/og.png` as the social preview. Then M19 to M21 (MODULES.md); plans are local in `docs/briefs/release/`. M13 and M14 wait until real users ask.
 - The showcase office (four demos, M17) is kept on disk for M18 and the video; its run sheet, capture kit and captures are in `docs/briefs/release/m17-pr2/`. Kyoto and the interview kit's step badges need a redo later.
 - Parked (owner, 2026-12-06): closing programs agents leave open on Windows, such as browser windows from a test run. A Windows job per harness process catches them (tested); not built, as it touches every launch.
 - Parked: OpenCode's own automations. OpenCode 2.4's HTTP API lists, pauses, resumes and deletes them (`/api/experimental/automation`, via `opencode api --standalone`); its event stream has no automation events.
@@ -34,6 +34,7 @@ Last updated: 2026-12-09
 - Live checks use the cheapest models only: `--model claude-haiku-5-5 --effort low` for Claude; for OpenCode `opencode/deepseek-v4.1-flash-free`, `opencode-go/deepseek-v4.1-flash` or `opencode-go/muse-spark-1.3-contributor`. Never `gpt-5.4-nano` (refused) or Hugging Face models.
 - New recording: `packages/harness/test/fixtures/<harness>/<name>.jsonl` (`{"receive": ...}` and `{"send": ...}`), stripped of machine paths, account details and the user's skill lists.
 - Mockups: the `mockup` entry in `.claude/launch.json` (port 5190), shot with `out/capture` in dark and light.
+- Website: `pnpm --filter @office-town/site build`, then `preview` (the `site` entry in `.claude/launch.json`, http://localhost:4173/office-town/). The preview pane blocks framed pages, so check the playable results in a normal browser.
 
 ## Where things are
 

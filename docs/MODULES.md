@@ -9,6 +9,7 @@ packages/contract   shared types and schemas: events, commands, API messages. No
 packages/harness    runs one agent session on one harness and emits contract events.
 packages/service    the long-running core: registry, store, HTTP and SSE API, teams, tool server, autonomy, chief, connectors.
 apps/desktop        Electron shell and React UI; pages live under src/features.
+apps/site           the website: one static page, prerendered; shares only the tokens with desktop.
 ```
 
 Dependencies point one way: `desktop -> contract`, `service -> harness -> contract`. The UI never imports `harness` or `service`; it only speaks the API in `contract`.
@@ -38,7 +39,7 @@ Merged: M1 to M12, M15 to M17. Where each lives:
 
 Plans are local in `docs/briefs/release/`.
 
-- **M18 Website.** One landing page in `apps/site` on GitHub Pages, built with the app's own stack (Vite, React) as static HTML. Recorded captures and the showcase's real results only; no agent or model runs from it. Download links to the Releases page until 0.1.0.
+- **M18 Website.** Built on `feat/website` (D-154), awaiting the owner's merge; then Pages is turned on (source: GitHub Actions) and the repo gets its website link and social preview. Download links go to the Releases page until 0.1.0.
 - **M19 Release.** 0.1.0, run only when the owner says release. Swap the README's Releases-page links for real latest-release links. Code signing through SignPath Foundation and an Apple Developer ID (D-116). Every vetted connector checked again (D-96). Security alerts reviewed and libraries updated in one PR, with the app checked after (D-147).
 - **M20 Intro video.** Made with Claude and Remotion, discussed with the owner first.
 - **M21 Launch.** Posts on X, Show HN and Reddit, drafted for the owner; a portfolio case study.

@@ -1,0 +1,146 @@
+[
+  {
+    "id": "fc-01",
+    "topic": "latency-throughput",
+    "front": "Adding servers raises one of latency or throughput almost every time. Which one, and when does the other improve?",
+    "back": "Throughput, because more servers finish more requests per second. Latency only improves when the extra capacity removes queueing; once queues are short, adding servers barely changes the time for one request."
+  },
+  {
+    "id": "fc-02",
+    "topic": "latency-throughput",
+    "front": "Is p99 latency of 2 seconds with 500 requests per second good or bad?",
+    "back": "They answer different questions. 500 requests per second may be fine, but one user in a hundred waits two seconds. Always read latency as a distribution, p50 and p99, never just an average."
+  },
+  {
+    "id": "fc-03",
+    "topic": "load-balancing",
+    "front": "What does a load balancer's health check do when a backend keeps failing?",
+    "back": "After repeated failed probes it stops routing new requests to that backend and keeps rechecking it. Without health checks the balancer keeps sending traffic to a dead server and users see errors."
+  },
+  {
+    "id": "fc-04",
+    "topic": "load-balancing",
+    "front": "Why is 'enable sticky sessions' often a design smell?",
+    "back": "It pins a user to one server, so scaling is uneven and a restart or failure logs that user out. Prefer a shared session store such as Redis so any server can serve any request."
+  },
+  {
+    "id": "fc-05",
+    "topic": "caching",
+    "front": "Walk through a cache-aside read on a hit and on a miss.",
+    "back": "On a hit, read the cache and return. On a miss, read the database, write the value into the cache with a TTL, then return. The application owns this logic, which is why cache-aside is the default."
+  },
+  {
+    "id": "fc-06",
+    "topic": "caching",
+    "front": "What is a cache stampede, and one cheap fix?",
+    "back": "A hot key expires and thousands of requests miss at once, all hitting the database. Fix it with a per-key lock so one loader repopulates; add TTL jitter only to stop many different keys expiring together."
+  },
+  {
+    "id": "fc-07",
+    "topic": "sql-nosql",
+    "front": "Which single question most often settles SQL versus NoSQL?",
+    "back": "Do you need multi-row transactions and joins over relational data? If yes, SQL. If the access pattern is a simple lookup by key at very large scale, a key-value store is simpler and cheaper."
+  },
+  {
+    "id": "fc-08",
+    "topic": "sql-nosql",
+    "front": "What does 'schemaless' actually cost you?",
+    "back": "The schema moves into application code. Every reader must cope with missing or differently shaped fields, and migrations plus validation become your job. Flexibility now, discipline later."
+  },
+  {
+    "id": "fc-09",
+    "topic": "replication-sharding",
+    "front": "Replication versus sharding, one line each.",
+    "back": "Replication copies the same data to more nodes, buying read scale and availability. Sharding splits different data across nodes, buying write scale and storage. Large systems usually do both."
+  },
+  {
+    "id": "fc-10",
+    "topic": "replication-sharding",
+    "front": "What is a hot shard, and what usually causes it?",
+    "back": "One shard takes far more traffic or data than the others. The usual cause is a low-cardinality or skewed shard key, such as sharding by country, which caps write scale at a single machine."
+  },
+  {
+    "id": "fc-11",
+    "topic": "cap",
+    "front": "During a network partition, what are the two honest choices?",
+    "back": "Refuse some requests to keep data consistent, which is CP, or keep answering with possibly stale data, which is AP. You cannot guarantee both while the network is split."
+  },
+  {
+    "id": "fc-12",
+    "topic": "cap",
+    "front": "Why is 'we need all three of CAP' a red flag in an interview?",
+    "back": "Partitions happen whether you plan for them or not, so partition tolerance is not a choice. The real decision is consistency versus availability during a partition, plus latency versus consistency when healthy, which PACELC adds."
+  },
+  {
+    "id": "fc-13",
+    "topic": "consistent-hashing",
+    "front": "Why does hash(key) modulo N fail when N changes?",
+    "back": "Changing N changes the divisor, so nearly every key maps to a different server, flushing the cache and causing a thundering herd. Consistent hashing moves only about one key in N."
+  },
+  {
+    "id": "fc-14",
+    "topic": "consistent-hashing",
+    "front": "What problem do virtual nodes solve?",
+    "back": "Random points on the ring leave some servers overloaded and others idle. Giving each physical server many points evens out the load and lets a bigger machine own a larger share."
+  },
+  {
+    "id": "fc-15",
+    "topic": "queues",
+    "front": "Name three things a queue buys you and one it costs.",
+    "back": "It buys decoupling, spike absorption, and retries or async side work. It costs at-least-once delivery, so consumers must be idempotent and you must handle duplicates and monitor backlogs."
+  },
+  {
+    "id": "fc-16",
+    "topic": "queues",
+    "front": "What is a dead-letter queue for?",
+    "back": "Messages that fail processing repeatedly are moved there so one poison message cannot block the main queue. You inspect them, fix the bug, and replay."
+  },
+  {
+    "id": "fc-17",
+    "topic": "rate-limiting",
+    "front": "Token bucket versus fixed window: what is the practical difference?",
+    "back": "A fixed window can allow twice the limit around a boundary, because the counter resets. A token bucket refills steadily and permits a burst only up to the bucket size, so traffic is smoother and easier to explain."
+  },
+  {
+    "id": "fc-18",
+    "topic": "rate-limiting",
+    "front": "What should a throttled client receive?",
+    "back": "HTTP 429 Too Many Requests with a Retry-After header, plus documented limits. Silently dropping requests or returning 500 makes clients retry harder and worsens the flood."
+  },
+  {
+    "id": "fc-19",
+    "topic": "cdn",
+    "front": "Pull versus push CDN: when do you pick each?",
+    "back": "Pull fetches from origin on the first request, so setup is zero and normal traffic works well. Push uploads content ahead of time, which suits large releases or when the origin must not be hit at launch."
+  },
+  {
+    "id": "fc-20",
+    "topic": "cdn",
+    "front": "How do you cache a file for a year and still ship changes?",
+    "back": "Put a content hash in the filename, cache it as immutable for a year, and point the HTML at the new name. The URL changes, so no purge is needed."
+  },
+  {
+    "id": "fc-21",
+    "topic": "scaling",
+    "front": "Why must app servers be stateless to scale horizontally?",
+    "back": "Any request can land on any server, so no server may hold data the next request needs. Sessions, uploads and locks move to shared stores such as Redis, S3 or the database."
+  },
+  {
+    "id": "fc-22",
+    "topic": "scaling",
+    "front": "You doubled the app servers but throughput barely moved. What is the likely bottleneck?",
+    "back": "A shared dependency: the database, a lock, a single cache node, or a connection pool. Extra app servers just queue more work at the same choke point."
+  },
+  {
+    "id": "fc-23",
+    "topic": "proxies",
+    "front": "Forward versus reverse proxy: who does each one hide?",
+    "back": "A forward proxy hides the client, and clients opt in to use it. A reverse proxy hides the servers, and clients address it as if it were the site itself."
+  },
+  {
+    "id": "fc-24",
+    "topic": "proxies",
+    "front": "Name two jobs a reverse proxy does besides forwarding requests.",
+    "back": "TLS termination, so encryption ends once at the edge, and response caching or compression. It also does routing, rate limiting and shielding backends from direct access."
+  }
+]
