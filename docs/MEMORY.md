@@ -1,16 +1,14 @@
 # Memory
 
-Last updated: 2026-12-07
+Last updated: 2026-12-09
 
 ## State
 
-- Merged to `main`: M1 to M12, M15, M16, the store audit (D-142), the Automations revamp (D-143 to D-146) and connector polish, dev-test rounds 1 to 3, and the smooth office floor with Library sizes (D-151, D-152; PR #139 last).
-- Open: `fix/perf-pass`, awaiting the owner's review: the app-wide performance pass (D-153). Its baseline and re-runnable bench are local in `docs/briefs/perf/`; delete that folder once merged.
-- Showcase runs (README, M17) are kept on disk for M18; notes in `docs/briefs/release/m17-pr2/`.
-- Next: the release track, M17 to M21 in MODULES.md; its plans are local in `docs/briefs/release/`. M13 and M14 wait until real users ask.
+- Merged to `main`: M1 to M12 and M15 to M17, with the polish and fix rounds since; PR #141 last. M17 (open source) is PRs #122, #133 and #134.
+- Next: M18 Website, then M19 to M21 (MODULES.md); their plans are local in `docs/briefs/release/`. M13 and M14 wait until real users ask.
+- The showcase office (four demos, M17) is kept on disk for M18 and the video; its run sheet, capture kit and captures are in `docs/briefs/release/m17-pr2/`. Kyoto and the interview kit's step badges need a redo later.
 - Parked (owner, 2026-12-06): closing programs agents leave open on Windows, such as browser windows from a test run. A Windows job per harness process catches them (tested); not built, as it touches every launch.
 - Parked: OpenCode's own automations. OpenCode 2.4's HTTP API lists, pauses, resumes and deletes them (`/api/experimental/automation`, via `opencode api --standalone`); its event stream has no automation events.
-- CI is the `checks` workflow, Linux only (D-135, D-147). Nothing tests the Mac before a merge; the Mac beta built after each merge is its only check.
 
 ## Owner requirements not yet built
 
@@ -23,8 +21,7 @@ Last updated: 2026-12-07
 ## Open questions for the owner
 
 - Whether Whole department stays the run card's default (D-79).
-- Apply to SignPath Foundation for signing (D-75).
-- Before the release: the intro video (a discussion first).
+- Apply to SignPath Foundation for signing (M19, D-116).
 
 ## How to run
 

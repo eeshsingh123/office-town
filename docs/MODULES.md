@@ -26,19 +26,19 @@ Dependencies point one way: `desktop -> contract`, `service -> harness -> contra
 
 ## Built
 
-Merged: M1 to M12, M15, M16. Where each lives:
+Merged: M1 to M12, M15 to M17. Where each lives:
 
 - Harness, core, shell: `packages/harness` (`pnpm dev:run`, `pnpm dev:catalog`), `packages/service`, `apps/desktop/electron`. Packaging: `apps/desktop/packaging`, a beta on every merge (D-75, D-116, D-135).
 - Teams, chief, milestones, handovers: `service/src/team`, `tools`, `autonomy`, `chief`, `goal`. Files, connectors, outputs: `attachments`, `library`, `connectors`, `outputs`.
 - M11 Unattended runs: `service/src/queue`, `notify`. M12 Automations: `service/src/automations`, Updates in `notify/` and `features/updates/` (D-143 to D-146).
 - M15 Ready-made teams: `features/ready-made/`, as data. M16 Feed: `service/src/feed`, `store/feed-store.ts`, `features/feed/`.
+- M17 Open source: `LICENSE`, `README.md` (pictures in `docs/media/`), community files, `.github/` (the `checks` workflow, issue forms) (D-147).
 
 ## Next: the release track (owner's go-ahead at each step)
 
 Plans are local in `docs/briefs/release/`.
 
-- **M17 Open source.** MIT licence, README, community files, light PR checks, repo clean-up and settings (D-147). PR 2 swaps in the showcase captures.
-- **M18 Website.** A landing page on GitHub Pages with pre-recorded demos only; nothing runs from it.
+- **M18 Website.** One landing page in `apps/site` on GitHub Pages, built with the app's own stack (Vite, React) as static HTML. Recorded captures and the showcase's real results only; no agent or model runs from it. Download links to the Releases page until 0.1.0.
 - **M19 Release.** 0.1.0, run only when the owner says release. Swap the README's Releases-page links for real latest-release links. Code signing through SignPath Foundation and an Apple Developer ID (D-116). Every vetted connector checked again (D-96). Security alerts reviewed and libraries updated in one PR, with the app checked after (D-147).
 - **M20 Intro video.** Made with Claude and Remotion, discussed with the owner first.
 - **M21 Launch.** Posts on X, Show HN and Reddit, drafted for the owner; a portfolio case study.
