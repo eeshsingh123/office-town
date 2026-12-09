@@ -1,0 +1,197 @@
+[
+  {
+    "id": "q-01",
+    "topic": "caching",
+    "question": "Your service is read-heavy, and a product page can tolerate being a few seconds out of date. Which caching approach fits best?",
+    "options": [
+      "Cache-aside with a short TTL, deleting the key on write",
+      "Write-behind: buffer writes in the cache and flush to the database every minute",
+      "Cache with no TTL and purge only at deploy time",
+      "Skip the cache and add a read replica for every read"
+    ],
+    "correctIndex": 0,
+    "explanation": "Cache-aside with a short TTL and delete-on-write matches the requirement: most reads hit the cache, and the few seconds of allowed staleness bound any mistake. Write-behind is tempting because it sounds fast, but it is a write-path pattern that can lose a minute of writes and does nothing for read misses. A no-TTL cache goes stale until the next deploy, and read replicas still do full queries, so neither meets both the freshness and read-speed needs."
+  },
+  {
+    "id": "q-02",
+    "topic": "latency-throughput",
+    "question": "A nightly import processes 10,000 items in 10 minutes with 20 workers. Which change most likely cuts the time a single item waits, rather than only raising total capacity?",
+    "options": [
+      "Add 20 more workers",
+      "Group items into batches of 100 per worker",
+      "Remove a shared database lock that every item queues on",
+      "Increase the queue's retention period"
+    ],
+    "correctIndex": 2,
+    "explanation": "The shared lock is the wait: every item queues behind one holder, so removing it or shrinking the critical section cuts per-item latency. Adding workers is the tempting fix, but it cannot push throughput past the lock and mainly adds contention, which can make each item wait longer. Batching also raises throughput while making the first item in each batch wait, and retention only affects how long messages are kept, not how fast they move."
+  },
+  {
+    "id": "q-03",
+    "topic": "load-balancing",
+    "question": "After scaling from 2 to 6 app servers, users are randomly logged out. Sessions are stored in each server's memory. What is the best fix?",
+    "options": [
+      "Enable sticky sessions on the load balancer",
+      "Move session state to a shared store such as Redis",
+      "Switch the balancer from round robin to least connections",
+      "Add a second load balancer for redundancy"
+    ],
+    "correctIndex": 1,
+    "explanation": "A shared session store lets any server answer any request, which is the property horizontal scaling needs. Sticky sessions are the tempting quick fix: they work until a deploy or failure moves the user, and they also skew load. Least connections does not change where sessions live, and a second balancer only protects the entry point, not the lost session."
+  },
+  {
+    "id": "q-04",
+    "topic": "replication-sharding",
+    "question": "Your primary database is saturated by reads, and two read replicas are sitting almost idle. What is the fastest safe win?",
+    "options": [
+      "Shard the table by user id",
+      "Move the primary to a bigger machine",
+      "Put a cache in front of the database without changing query routing",
+      "Route read queries to the replicas and keep writes on the primary"
+    ],
+    "correctIndex": 3,
+    "explanation": "The replicas already hold the data and are idle, so sending reads there spreads load with no schema change. Sharding is a large project that does not use the capacity you already paid for. A cache helps only when reads repeat, and a bigger primary is expensive and leaves the replicas idle again. Do check replication lag if users must see their own writes immediately."
+  },
+  {
+    "id": "q-05",
+    "topic": "cap",
+    "question": "A network partition separates two data centres. Your cart service keeps accepting writes on both sides and merges them later. Which CAP label fits, and what must you handle?",
+    "options": [
+      "CP; you must reject writes on the minority side",
+      "AP; you must handle conflicting versions when the sides merge",
+      "CA; a partition cannot affect an internal network",
+      "CP; you must take a distributed lock before every write"
+    ],
+    "correctIndex": 1,
+    "explanation": "Accepting writes on both sides during a partition is the availability choice, so the system is AP and the price is conflict resolution later. CP is the tempting label because it sounds safer, but CP means refusing some writes while the link is down rather than merging later. CA is not a real option once the network can split, and a lock across an unreachable data centre would simply block."
+  },
+  {
+    "id": "q-06",
+    "topic": "consistent-hashing",
+    "question": "You move a 10-node cache cluster from hash(key) modulo 10 to consistent hashing with 150 virtual nodes per host. What is the main benefit?",
+    "options": [
+      "Every key now hashes faster",
+      "Keys are replicated, so a node failure loses nothing",
+      "Adding an 11th node moves about 1/11 of keys instead of nearly all of them",
+      "The cache can now hold more than its RAM allows"
+    ],
+    "correctIndex": 2,
+    "explanation": "Consistent hashing keeps the ring stable when the node count changes, so only the keys owned by the new node's arc move, about one in eleven. Replication is the tempting distractor because consistent hashing is often paired with it, but the ring alone does not copy keys. Hashing is not faster, and no placement scheme can store more than memory allows; virtual nodes only even out the distribution."
+  },
+  {
+    "id": "q-07",
+    "topic": "queues",
+    "question": "A signup API now publishes a welcome-email job to a queue. The queue backs up for an hour. What is the user-facing effect, and what must be true of the email consumer?",
+    "options": [
+      "Signup stays fast; the consumer must be idempotent because delivery is at-least-once",
+      "Signup fails once the queue is full; the consumer needs a stricter schema",
+      "Signup slows down; the consumer must preserve global message order",
+      "Signup stays fast only if the consumer processes messages synchronously"
+    ],
+    "correctIndex": 0,
+    "explanation": "The API writes a message and returns, so signup is unaffected by a slow consumer, and at-least-once delivery means a retried message can send a duplicate email, so the consumer must be idempotent. Synchronous processing is the tempting idea because it sounds simpler, but it puts email latency back on the signup request and defeats the queue. A full queue does not fail signup unless you chose to block on it, and global ordering is not needed for welcome emails."
+  },
+  {
+    "id": "q-08",
+    "topic": "rate-limiting",
+    "question": "A fixed-window limit allows 100 requests per minute. A client sends 100 requests at 12:00:59 and another 100 at 12:01:01. What happened, and which algorithm avoids it?",
+    "options": [
+      "Both batches were rejected; use a leaky bucket",
+      "Only 100 passed in total; use a longer window",
+      "About 200 passed in two seconds; use a sliding window or token bucket",
+      "The limit was enforced exactly; fixed windows are precise"
+    ],
+    "correctIndex": 2,
+    "explanation": "The counter resets at the clock boundary, so two full windows touch and the client gets roughly double the limit in a two-second burst. A sliding window or token bucket smooths this, which is why they are preferred for public APIs. A leaky bucket would smooth output but the batch was not rejected, and a longer window still allows up to twice the limit across a boundary. Fixed windows are cheap, not precise."
+  },
+  {
+    "id": "q-09",
+    "topic": "cdn",
+    "question": "Your HTML pages are personalised and change per user, but the JS and CSS bundles are static. What is the right CDN setup?",
+    "options": [
+      "Cache everything for a year as immutable",
+      "Bypass or use a very short TTL for HTML, and long-cache the hashed static assets",
+      "Cache the HTML for an hour so the CDN earns its keep",
+      "Put the CDN in front of the database"
+    ],
+    "correctIndex": 1,
+    "explanation": "Only the static bundles are safe to share between users, and a content hash in their filenames makes long caching safe; HTML must bypass the cache or use a TTL short enough for personalisation. Caching HTML for an hour is the tempting middle ground, but without correct Vary handling it can serve one user's page to another, which is a privacy bug, not just staleness. A year-long cache on everything would freeze the HTML, and a CDN caches HTTP responses, not database rows."
+  },
+  {
+    "id": "q-10",
+    "topic": "scaling",
+    "question": "You add app servers, but p99 latency climbs and database CPU sits at 100%. What is the best next move?",
+    "options": [
+      "Add more app servers",
+      "Raise the connection pool size on every app server",
+      "Cache hot reads and fix any N+1 query patterns",
+      "Move the app servers to bigger machines"
+    ],
+    "correctIndex": 2,
+    "explanation": "The database is the bottleneck, so cut the work it does and stop sending it repeated queries; caching hot reads and removing N+1 queries attacks the cause. Raising the connection pool is the tempting quick fix, but more connections against a saturated database increase contention and can make latency worse. More or bigger app servers only push more requests at the same choke point, since the app tier is not the limit."
+  },
+  {
+    "id": "q-11",
+    "topic": "proxies",
+    "question": "Which of these describes a reverse proxy doing its job?",
+    "options": [
+      "An employee's laptop sends traffic through a corporate gateway that blocks certain sites",
+      "A VPN hides a user's IP address from a website",
+      "A browser resolves a domain name to an IP address",
+      "A client in Brazil connects to a nearby edge server, which fetches from origin on a miss"
+    ],
+    "correctIndex": 3,
+    "explanation": "The edge server accepts the request on behalf of the origin and is invisible to the client as an intermediary, which is exactly what a reverse proxy does. The corporate gateway in the first option is a forward proxy; the VPN is a client-side tunnel, not an HTTP proxy, so it is tempting but mislabelled. DNS resolution is a lookup, not a proxy at all."
+  },
+  {
+    "id": "q-12",
+    "topic": "sql-nosql",
+    "question": "Your team must move money between accounts: debit one row, credit another, all or nothing. Which requirement decides the store?",
+    "options": [
+      "ACID transactions across rows",
+      "Horizontal scale across regions",
+      "Flexible JSON documents",
+      "Key-value lookups under 5 milliseconds"
+    ],
+    "correctIndex": 0,
+    "explanation": "All-or-nothing movement across two rows is a multi-row transaction, which is the core strength of a relational database. Horizontal scale is the tempting answer because NoSQL marketing leads with it, but scale does not fix a half-applied transfer, and many SQL engines scale reads with replicas. Flexible documents and fast key lookups are useful, and some document stores now offer multi-item transactions, but ACID across rows is the requirement that decides the choice."
+  },
+  {
+    "id": "q-13",
+    "topic": "caching",
+    "question": "A cache holds user profiles with a 5-minute TTL. A user renames themselves and immediately reloads, but still sees the old name. What is the cheapest fix that keeps the cache?",
+    "options": [
+      "Lower the TTL to one second",
+      "Raise the TTL so renames happen less often",
+      "Delete the cache key on write",
+      "Add a read replica and route reads there"
+    ],
+    "correctIndex": 2,
+    "explanation": "Deleting the key when the profile changes makes the next read miss and repopulate with the new value, while the TTL still protects against other stale paths. A one-second TTL is the tempting shortcut, but it leaves a window where the old name still shows and sends far more traffic to the database. Raising the TTL makes staleness worse, and a read replica does not help because the stale copy is in the cache."
+  },
+  {
+    "id": "q-14",
+    "topic": "url-shortener",
+    "question": "The shortener builds codes as Base62 of an auto-increment ID instead of hashing the long URL. What does that buy, and what does it cost?",
+    "options": [
+      "No collisions, but the ID generator becomes a dependency and a possible bottleneck",
+      "No collisions and no shared state, because each app server can generate IDs alone",
+      "Shorter codes, but every write must scan the table for duplicates",
+      "Better click analytics, but redirects must use 301"
+    ],
+    "correctIndex": 0,
+    "explanation": "A unique ID encodes to a unique Base62 string, so collisions cannot happen, but every app server must ask a shared ID service, which is now a dependency and a scale limit. The stateless option is the tempting one, yet generating unique IDs independently across servers is exactly the hard part; hashing the URL avoids the ID allocator but still needs a shared check for hash collisions. Duplicate scans are not required with unique IDs, and analytics depends on the redirect status, not the code generation."
+  },
+  {
+    "id": "q-15",
+    "topic": "url-shortener",
+    "question": "You switch redirects from 302 to 301 to cut load. What actually breaks?",
+    "options": [
+      "Nothing: a 301 still reports every click to your servers",
+      "SEO rankings drop because a 301 is treated as temporary",
+      "Browsers may cache the redirect, so repeat clicks skip your servers and analytics undercount",
+      "The short code stops resolving once the browser cache expires"
+    ],
+    "correctIndex": 2,
+    "explanation": "A 301 is a permanent redirect, so browsers may cache it and go straight to the destination, meaning repeat clicks from those clients may never reach your service and your click counts fall. The SEO option is tempting because status codes do affect search, but it has the meaning backwards: 301 is permanent, 302 is temporary. The code keeps resolving either way; only the path taken to the destination changes."
+  }
+]

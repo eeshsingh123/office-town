@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="Paper Boat — guide a little folded boat down the river and dodge the rocks.">
+  <meta name="theme-color" content="#15333f">
+  <title>Paper Boat — dodge the rocks</title>
+  <link rel="icon" href="assets/boat.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main class="game-shell">
+    <header class="hud" aria-label="Game status">
+      <div class="hud-item">
+        <span class="hud-label">Score</span>
+        <span class="hud-value" id="score">0</span>
+      </div>
+      <div class="hud-item">
+        <span class="hud-label">Level</span>
+        <span class="hud-value" id="level">1</span>
+      </div>
+      <div class="hud-item">
+        <span class="hud-label">Speed</span>
+        <span class="hud-value hud-speed"><span id="speed">2.0</span><span class="hud-unit">px/f</span></span>
+      </div>
+    </header>
+
+    <section class="stage" id="stage" aria-label="River">
+      <canvas id="game" width="840" height="1280" tabindex="-1" aria-label="The river. Steer the paper boat between the rocks."></canvas>
+
+      <div class="level-banner" id="level-banner" hidden>
+        <span class="level-kicker">Level</span>
+        <strong class="level-number" id="level-banner-number">2</strong>
+        <span class="level-sub" id="level-banner-sub">The current quickens</span>
+      </div>
+
+      <div class="overlay overlay--start" id="start-overlay" role="dialog" aria-modal="true" aria-labelledby="game-title">
+        <div class="paper-card start-card">
+          <p class="eyebrow">A river run in three currents</p>
+          <h1 class="game-title" id="game-title">Paper<br><em>Boat</em></h1>
+          <p class="tagline">Ride the current. Dodge the rocks.<br>Three levels, one very small boat.</p>
+          <div class="controls-hint" aria-label="Steer with the arrow keys, A and D, the mouse, or touch">
+            <span class="key" aria-hidden="true">←</span>
+            <span class="key" aria-hidden="true">→</span>
+            <span class="key-or" aria-hidden="true">or</span>
+            <span class="key" aria-hidden="true">A</span>
+            <span class="key" aria-hidden="true">D</span>
+            <span class="controls-note">or move with mouse / touch</span>
+          </div>
+          <button class="btn btn--wide" id="start-btn" type="button">Start rowing</button>
+        </div>
+      </div>
+
+      <div class="overlay overlay--over" id="gameover-overlay" role="dialog" aria-modal="true" aria-labelledby="over-title" hidden>
+        <div class="paper-card over-card">
+          <p class="eyebrow">The river wins</p>
+          <h2 class="over-title" id="over-title">Run over</h2>
+          <p class="final-score"><strong id="final-score">0</strong><span>pts</span></p>
+          <p class="score-verdict" id="score-verdict">Watch the rocks.</p>
+
+          <form class="score-form" id="score-form" hidden>
+            <label for="initials">Top five! Your 3-letter initials</label>
+            <div class="score-entry">
+              <input class="initials-input" id="initials" name="initials" type="text" maxlength="3"
+                     inputmode="text" autocomplete="off" autocapitalize="characters" spellcheck="false"
+                     placeholder="AAA" aria-label="Three letter initials">
+              <button class="btn btn--save" id="save-score" type="submit" disabled>Save</button>
+            </div>
+          </form>
+
+          <div class="scoreboard">
+            <div class="scoreboard-head"><span>River log</span><span>Points</span></div>
+            <ol class="highscores" id="highscore-list"></ol>
+          </div>
+
+          <button class="btn btn--wide" id="again-btn" type="button">Play again</button>
+        </div>
+      </div>
+    </section>
+
+    <p class="sr-only" id="live-region" aria-live="polite" aria-atomic="true"></p>
+  </main>
+
+  <script src="game.js"></script>
+</body>
+</html>

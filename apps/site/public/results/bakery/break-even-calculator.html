@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sunrise Bakery — Online Delivery Break-Even Calculator</title>
+<style>
+  :root{
+    --ink:#1e293b; --muted:#64748b; --line:#e2e8f0; --bg:#f8fafc; --card:#ffffff;
+    --a:#2563eb; --a-soft:#dbeafe; --b:#0d9488; --b-soft:#ccfbf1; --warn:#b45309;
+  }
+  *{box-sizing:border-box;}
+  body{font-family:-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:var(--ink);background:var(--bg);margin:0;padding:24px;max-width:1200px;margin:0 auto;}
+  h1{font-size:1.5rem;margin:0 0 4px;}
+  h2{font-size:1.1rem;margin:24px 0 10px;}
+  p.sub{color:var(--muted);margin:0 0 18px;font-size:.9rem;}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px 20px;margin-bottom:18px;}
+  .sliders{display:grid;grid-template-columns:1fr 1fr;gap:10px 28px;}
+  @media(max-width:800px){.sliders{grid-template-columns:1fr;}}
+  .slider-row{padding:6px 0;}
+  .slider-row label{display:flex;justify-content:space-between;font-size:.85rem;margin-bottom:3px;}
+  .slider-row .name{font-weight:600;}
+  .slider-row .src{color:var(--muted);font-weight:400;font-size:.75rem;margin-left:6px;}
+  .slider-row .val{font-variant-numeric:tabular-nums;color:var(--ink);}
+  .slider-row input[type=range]{width:100%;accent-color:#475569;}
+  .options{display:grid;grid-template-columns:1fr 1fr;gap:18px;}
+  @media(max-width:800px){.options{grid-template-columns:1fr;}}
+  .opt h3{margin:0 0 2px;font-size:1.05rem;}
+  .opt .tagline{color:var(--muted);font-size:.82rem;margin:0 0 12px;}
+  .opt.a{border-top:4px solid var(--a);} .opt.a h3{color:var(--a);}
+  .opt.b{border-top:4px solid var(--b);} .opt.b h3{color:var(--b);}
+  table.kv{width:100%;border-collapse:collapse;font-size:.88rem;}
+  table.kv td{padding:5px 2px;border-bottom:1px solid var(--line);vertical-align:top;}
+  table.kv td:last-child{text-align:right;font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap;}
+  .risk{margin-top:10px;font-size:.82rem;color:var(--warn);}
+  .note{font-size:.8rem;color:var(--muted);margin:8px 0 0;}
+  .chartbox{overflow-x:auto;}
+  svg text{font-family:-apple-system,"Segoe UI",Roboto,Arial,sans-serif;}
+  .legend{display:flex;gap:18px;font-size:.82rem;margin:6px 0 0;}
+  .legend span::before{content:"";display:inline-block;width:14px;height:4px;border-radius:2px;margin-right:5px;vertical-align:middle;}
+  .legend .la::before{background:var(--a);} .legend .lb::before{background:var(--b);}
+  .foot{font-size:.78rem;color:var(--muted);line-height:1.5;}
+  .neg{color:#b91c1c;} .pos{color:#047857;}
+</style>
+</head>
+<body>
+<h1>Sunrise Bakery — Online Delivery Break-Even Calculator</h1>
+<p class="sub">All figures from <code>research-findings.md</code> unless marked ESTIMATE. Adjust the sliders; every number below updates. Figures marked ESTIMATE are the finance team's own estimates, not research findings.</p>
+
+<div class="card">
+  <h2 style="margin-top:0;">Inputs</h2>
+  <div class="sliders" id="sliders"></div>
+  <p class="note">Volume context: the average bakery on one platform gets about 31 online orders per month in total (all channels, research §3), so 10 delivered orders a week is an ambitious default. Cannibalisation is the share of delivery orders that would otherwise have been pickup orders — moving a pickup order to delivery loses money (research §7).</p>
+</div>
+
+<h2>Pricing options (side by side — the owner chooses; no recommendation is made here)</h2>
+<div class="options">
+  <div class="card opt a" id="optA"></div>
+  <div class="card opt b" id="optB"></div>
+</div>
+
+<h2>Chart 1 — Weekly profit vs delivered orders per week</h2>
+<div class="card chartbox"><div id="chart1"></div><div class="legend"><span class="la">Option A (free delivery ≥ minimum)</span><span class="lb">Option B (flat fee)</span></div></div>
+
+<h2>Chart 2 — Cumulative cash over 52 weeks at the chosen volume</h2>
+<div class="card chartbox"><div id="chart2"></div><div class="legend"><span class="la">Option A</span><span class="lb">Option B</span></div></div>
+
+<div class="card">
+  <h2 style="margin-top:0;">Formulas used</h2>
+  <div class="foot">
+    Gross profit = AOV × GM &nbsp;·&nbsp; Card cost = card rate × (AOV + F) + $0.30 (F = customer fee, $0 for A) &nbsp;·&nbsp;
+    C<sub>d</sub> = gross profit + F − card cost − delivery − packaging − handling − insurance &nbsp;·&nbsp;
+    C<sub>p</sub> (pickup) = AOV × GM − (card rate × AOV + $0.30) − $1.00 packaging − handling &nbsp;·&nbsp;
+    E = C<sub>d</sub> − cannibalisation × C<sub>p</sub> &nbsp;·&nbsp;
+    W (weekly fixed) = software × 12/52 + admin hours × loaded rate &nbsp;·&nbsp;
+    Weekly profit = V × E − W &nbsp;·&nbsp; Break-even = W ÷ E, rounded up &nbsp;·&nbsp;
+    Payback weeks = setup ÷ weekly profit &nbsp;·&nbsp; Contribution margin % = C<sub>d</sub> ÷ (AOV + F) &nbsp;·&nbsp;
+    Cumulative cash at week w = −setup + w × weekly profit.<br><br>
+    ESTIMATE items: insurance per delivery, handling minutes and rate, admin hours, setup ($59 card reader + $60 insulated bags + $20 gel packs + $200 for 10 h site/menu setup at $20/h = $340), delivered orders per week, cannibalisation share. Option A note: orders below the minimum are not delivered. Fees checked 6 Dec 2026 (research §2) — re-quote before signing. Excludes tax, permits, customer acquisition and staff training (research §2 #7).
+  </div>
+</div>
+
+<script>
+"use strict";
+var S = [
+  {k:"aov",     n:"Average delivered order (AOV)",            min:25,  max:65,  step:1,    d:40,   u:"$", src:"Research §3"},
+  {k:"gm",      n:"Food gross margin",                        min:55,  max:67,  step:0.5,  d:61,   u:"%", src:"Research §2"},
+  {k:"del",     n:"Delivery cost per drop",                   min:6,   max:18,  step:0.5,  d:11,   u:"$", src:"Research §4"},
+  {k:"pkg",     n:"Packaging per delivered order",            min:0.8, max:4.5, step:0.1,  d:1.5,  u:"$", src:"Research §4"},
+  {k:"card",    n:"Card rate",                                min:2.9, max:3.9, step:0.1,  d:3.3,  u:"%", src:"Research §6", sub:"+ $0.30 per payment"},
+  {k:"ins",     n:"Insurance per delivery (ESTIMATE)",        min:0.5, max:1.0, step:0.05, d:0.75, u:"$", src:"Research §2"},
+  {k:"hmin",    n:"Handling minutes per order (ESTIMATE)",    min:2,   max:10,  step:1,    d:5,    u:"min", src:""},
+  {k:"hrate",   n:"Loaded labour rate (ESTIMATE)",            min:18,  max:22,  step:0.5,  d:20,   u:"$/h", src:"used for handling and admin"},
+  {k:"admin",   n:"Admin hours per week (ESTIMATE)",          min:0,   max:8,   step:0.5,  d:3,    u:"h", src:""},
+  {k:"soft",    n:"Software subscription per month",          min:0,   max:179, step:1,    d:0,    u:"$", src:"Research §6"},
+  {k:"setup",   n:"One-off setup (ESTIMATE)",                 min:0,   max:1200,step:10,   d:340,  u:"$", src:"reader+bags+gelpacks+site setup"},
+  {k:"vol",     n:"Delivered orders per week (ESTIMATE)",     min:1,   max:40,  step:1,    d:10,   u:"",  src:""},
+  {k:"cannib",  n:"Cannibalisation share (ESTIMATE)",         min:0,   max:50,  step:1,    d:20,   u:"%", src:"Research §7"},
+  {k:"feeB",    n:"Option B — customer delivery fee",         min:0,   max:8,   step:0.25, d:4,    u:"$", src:"local norm $3–5, §4–§5"},
+  {k:"minA",    n:"Option A — minimum order, free delivery",  min:20,  max:60,  step:1,    d:35,   u:"$", src:"competitor minimums $15–25, §5"}
+];
+
+var P = {};
+function fmt$(x){ return (x<0?"-$":"$") + Math.abs(x).toFixed(2); }
+function fmt0(x){ return (x<0?"-$":"$") + Math.abs(x).toFixed(0); }
+function num(x,dp){ return (dp===undefined?2:dp); }
+
+function model(F){
+  var gp   = P.aov * P.gm/100;
+  var card = P.card/100 * (P.aov + F) + 0.30;
+  var hand = P.hmin/60 * P.hrate;
+  var Cd   = gp + F - card - P.del - P.pkg - hand - P.ins;
+  var Cp   = gp - (P.card/100*P.aov + 0.30) - 1.00 - hand;
+  var E    = Cd - P.cannib/100 * Cp;
+  var W    = P.soft*12/52 + P.admin*P.hrate;
+  var prof = P.vol*E - W;
+  var be   = (E>0) ? Math.ceil(W/E) : null;
+  var pay  = (prof>0 && P.setup>0) ? P.setup/prof : (prof>0 && P.setup===0 ? 0 : null);
+  var cm   = (P.aov+F>0) ? Cd/(P.aov+F)*100 : 0;
+  return {gp:gp,card:card,hand:hand,Cd:Cd,Cp:Cp,E:E,W:W,prof:prof,be:be,pay:pay,cm:cm};
+}
+function cash(w,prof){ return -P.setup + w*prof; }
+
+function renderSliders(){
+  var host = document.getElementById("sliders"), html = "";
+  for (var i=0;i<S.length;i++){
+    var s = S[i];
+    var u0 = s.u==="$" ? "$" : "";
+    var u1 = s.u==="$" ? "" : s.u;
+    html += '<div class="slider-row"><label><span class="name">'+s.n+'<span class="src">'+s.src+'</span></span>'+
+            '<span class="val" id="v_'+s.k+'"></span></label>'+
+            '<input type="range" id="s_'+s.k+'" min="'+s.min+'" max="'+s.max+'" step="'+s.step+'" value="'+s.d+'">'+
+            (s.sub?'<div class="note" style="margin:0;">'+s.sub+'</div>':'')+
+            '</div>';
+  }
+  host.innerHTML = html;
+  for (var j=0;j<S.length;j++){
+    (function(s){
+      var el = document.getElementById("s_"+s.k);
+      var up = function(){
+        P[s.k] = parseFloat(el.value);
+        var sv = document.getElementById("v_"+s.k);
+        sv.textContent = (s.u==="$"?"$":"") + P[s.k] + (s.u&&s.u!=="$" ? " "+s.u : "");
+        update();
+      };
+      el.addEventListener("input", up);
+      P[s.k] = parseFloat(el.value);
+      document.getElementById("v_"+s.k).textContent = (s.u==="$"?"$":"") + P[s.k] + (s.u&&s.u!=="$" ? " "+s.u : "");
+    })(S[j]);
+  }
+}
+
+function optionCard(id, name, tag, m, cust, risk){
+  var beTxt = m.be===null ? "never" : m.be + " orders/week";
+  var profCls = m.prof>=0 ? "pos" : "neg";
+  var payTxt = m.pay===null ? "does not pay back" : (m.pay===0 ? "immediate (no setup)" : m.pay.toFixed(1) + " weeks");
+  document.getElementById(id).innerHTML =
+    '<h3>'+name+'</h3><p class="tagline">'+tag+'</p>'+
+    '<table class="kv">'+
+    '<tr><td>Customer pays</td><td>'+cust+'</td></tr>'+
+    '<tr><td>Contribution per delivered order (C<sub>d</sub>)</td><td>'+fmt$(m.Cd)+'</td></tr>'+
+    '<tr><td>Effective contribution (E, after cannibalisation)</td><td>'+fmt$(m.E)+'</td></tr>'+
+    '<tr><td>Contribution margin %</td><td>'+m.cm.toFixed(1)+'%</td></tr>'+
+    '<tr><td>Orders per week to break even</td><td>'+beTxt+'</td></tr>'+
+    '<tr><td>Weekly profit at chosen volume ('+P.vol+'/wk)</td><td class="'+profCls+'">'+fmt$(m.prof)+'</td></tr>'+
+    '<tr><td>Payback of setup</td><td>'+payTxt+'</td></tr>'+
+    '</table><p class="risk"><strong>Risk:</strong> '+risk+'</p>';
+}
+
+function lineSVG(w,h,pad,data,x0,x1,yticks,fmtY){
+  // data: [{pts:[[x,y]...], color, dash}]
+  var ys=[]; data.forEach(function(d){d.pts.forEach(function(p){ys.push(p[1]);});});
+  var ymin=Math.min.apply(null,ys), ymax=Math.max.apply(null,ys);
+  if(ymin>0) ymin=0; if(ymax<0) ymax=0;
+  var span=(ymax-ymin)||1; ymin-=span*0.06; ymax+=span*0.06;
+  function X(x){return pad.l + (x-x0)/(x1-x0)*(w-pad.l-pad.r);}
+  function Y(y){return pad.t + (ymax-y)/(ymax-ymin)*(h-pad.t-pad.b);}
+  var s='<svg width="'+w+'" height="'+h+'" viewBox="0 0 '+w+' '+h+'" role="img">';
+  // y ticks
+  var nt=yticks||5;
+  for(var i=0;i<=nt;i++){
+    var yv=ymin+(ymax-ymin)*i/nt;
+    s+='<line x1="'+pad.l+'" y1="'+Y(yv)+'" x2="'+(w-pad.r)+'" y2="'+Y(yv)+'" stroke="#eef2f7"/>'+
+       '<text x="'+(pad.l-6)+'" y="'+(Y(yv)+4)+'" font-size="11" fill="#64748b" text-anchor="end">'+fmtY(yv)+'</text>';
+  }
+  // x ticks
+  var ntx=Math.min(10,Math.round(x1-x0));
+  for(var j=0;j<=ntx;j++){
+    var xv=Math.round(x0+(x1-x0)*j/ntx);
+    s+='<text x="'+X(xv)+'" y="'+(h-pad.b+16)+'" font-size="11" fill="#64748b" text-anchor="middle">'+xv+'</text>';
+  }
+  // zero line
+  if(ymin<0&&ymax>0) s+='<line x1="'+pad.l+'" y1="'+Y(0)+'" x2="'+(w-pad.r)+'" y2="'+Y(0)+'" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="5 4"/>';
+  // lines
+  data.forEach(function(d){
+    var pl=d.pts.map(function(p,i){return (i?"L":"M")+X(p[0]).toFixed(1)+" "+Y(p[1]).toFixed(1);}).join(" ");
+    s+='<path d="'+pl+'" fill="none" stroke="'+d.color+'" stroke-width="2.5"'+(d.dash?' stroke-dasharray="6 4"':'')+'/>';
+  });
+  return {svg:s, X:X, Y:Y};
+}
+
+function chart1(){
+  var w=1080,h=340,pad={l:64,r:24,t:16,b:34};
+  var a=[],b=[];
+  for(var v=1;v<=40;v++){ a.push([v, v*model(0).E - model(0).W]); b.push([v, v*model(P.feeB).E - model(P.feeB).W]); }
+  var L=lineSVG(w,h,pad,[{pts:a,color:"#2563eb"},{pts:b,color:"#0d9488"}],1,40,6,function(y){return fmt0(y);});
+  var s=L.svg, marks="";
+  var mA=model(0), mB=model(P.feeB);
+  if(mA.E>0){ var xA=mA.W/mA.E; if(xA>=1&&xA<=40) marks+='<circle cx="'+L.X(xA)+'" cy="'+L.Y(0)+'" r="5" fill="#2563eb"/><text x="'+L.X(xA)+'" y="'+(L.Y(0)-9)+'" font-size="11" fill="#2563eb" text-anchor="middle">BE A: '+mA.be+'</text>'; }
+  else { marks+='<text x="'+L.X(20)+'" y="'+(L.Y(0)-9)+'" font-size="11" fill="#2563eb" text-anchor="middle">A: never breaks even</text>'; }
+  if(mB.E>0){ var xB=mB.W/mB.E; if(xB>=1&&xB<=40) marks+='<circle cx="'+L.X(xB)+'" cy="'+L.Y(0)+'" r="5" fill="#0d9488"/><text x="'+L.X(xB)+'" y="'+(L.Y(0)+15)+'" font-size="11" fill="#0d9488" text-anchor="middle">BE B: '+mB.be+'</text>'; }
+  else { marks+='<text x="'+L.X(20)+'" y="'+(L.Y(0)+15)+'" font-size="11" fill="#0d9488" text-anchor="middle">B: never breaks even</text>'; }
+  // zero label
+  marks+='<text x="'+(pad.l-6)+'" y="'+(L.Y(0)+4)+'" font-size="11" fill="#334155" text-anchor="end" font-weight="bold">$0</text>';
+  document.getElementById("chart1").innerHTML=s+'<g>'+marks+'</g></svg>';
+}
+
+function chart2(){
+  var w=1080,h=340,pad={l:64,r:24,t:16,b:34};
+  var mA=model(0), mB=model(P.feeB);
+  var a=[],b=[];
+  for(var wk=0;wk<=52;wk++){ a.push([wk, cash(wk,mA.prof)]); b.push([wk, cash(wk,mB.prof)]); }
+  var L=lineSVG(w,h,pad,[{pts:a,color:"#2563eb"},{pts:b,color:"#0d9488"}],0,52,6,function(y){return fmt0(y);});
+  var s=L.svg, marks="";
+  function cross(m,color,label){
+    if(m.prof>0 && P.setup>0){
+      var xw=P.setup/m.prof; if(xw<=52){
+        marks+='<circle cx="'+L.X(xw)+'" cy="'+L.Y(0)+'" r="5" fill="'+color+'"/>'+
+               '<text x="'+Math.min(L.X(xw),w-80)+'" y="'+(L.Y(0)-9)+'" font-size="11" fill="'+color+'" text-anchor="middle">'+label+': '+xw.toFixed(1)+' wk</text>';
+      }
+    } else {
+      marks+='<text x="'+L.X(26)+'" y="'+(L.Y(0)+15)+'" font-size="11" fill="'+color+'" text-anchor="middle">'+label+': does not pay back</text>';
+    }
+  }
+  cross(mA,"#2563eb","A"); cross(mB,"#0d9488","B");
+  marks+='<text x="'+(pad.l-6)+'" y="'+(L.Y(0)+4)+'" font-size="11" fill="#334155" text-anchor="end" font-weight="bold">$0</text>';
+  document.getElementById("chart2").innerHTML=s+'<g>'+marks+'</g></svg>';
+}
+
+function update(){
+  var mA=model(0), mB=model(P.feeB);
+  optionCard("optA","Option A — Free delivery above a minimum order",
+    "Customer pays $0 delivery; minimum order "+fmt0(P.minA)+" for free delivery. Orders below the minimum are not delivered.",
+    mA, "No fee; "+fmt0(P.minA)+" minimum",
+    "the "+fmt0(P.minA)+" minimum excludes everyday baskets ($18–25), and competitor minimums for free delivery are $15–25 (research §5).");
+  optionCard("optB","Option B — Flat delivery fee",
+    "Customer pays "+fmt$(P.feeB)+" per order; no minimum.",
+    mB, fmt$(P.feeB)+" fee per order",
+    "the fee may reduce orders; "+fmt$(P.feeB)+" is at the top of the local norm of $3–5 (research §4–§5).");
+  chart1();
+  chart2();
+}
+
+renderSliders();
+update();
+</script>
+</body>
+</html>

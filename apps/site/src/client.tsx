@@ -1,0 +1,19 @@
+import "@fontsource-variable/plus-jakarta-sans";
+import "@fontsource-variable/geist-mono";
+import "../../desktop/src/styles/tokens.css";
+import "./site.css";
+import type { ComponentType } from "react";
+import { hydrateRoot } from "react-dom/client";
+import { enhance } from "./enhance.ts";
+import { Floor } from "./islands/Floor.tsx";
+import { TeamTabs } from "./islands/TeamTabs.tsx";
+
+// The page arrives as finished HTML. Only these pieces come alive, each in its own container.
+const ISLANDS: Record<string, ComponentType> = { floor: Floor, teams: TeamTabs };
+
+for (const el of document.querySelectorAll<HTMLElement>("[data-island]")) {
+  const Island = ISLANDS[el.dataset.island ?? ""];
+  if (Island) hydrateRoot(el, <Island />);
+}
+
+enhance();

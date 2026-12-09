@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 260" font-family="system-ui, sans-serif" fill="#1f2937">
+  <defs>
+    <marker id="ao" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 Z" fill="#f59e0b"/>
+    </marker>
+  </defs>
+  <rect width="400" height="260" fill="#ffffff"/>
+  <text x="200" y="26" font-size="15" font-weight="bold" text-anchor="middle">Scaling</text>
+  <rect x="25" y="44" width="165" height="172" rx="8" fill="#eef2ff" stroke="#4f46e5" stroke-width="1.5"/>
+  <text x="107" y="68" font-size="13" font-weight="bold" text-anchor="middle">Vertical: scale up</text>
+  <rect x="68" y="85" width="78" height="110" fill="#ffffff" stroke="#4f46e5" stroke-width="1.5"/>
+  <line x1="68" y1="122" x2="146" y2="122" stroke="#4f46e5" stroke-width="1"/>
+  <line x1="68" y1="158" x2="146" y2="158" stroke="#4f46e5" stroke-width="1"/>
+  <line x1="165" y1="192" x2="165" y2="95" stroke="#f59e0b" stroke-width="3" marker-end="url(#ao)"/>
+  <text x="107" y="210" font-size="12" text-anchor="middle">more CPU &amp; RAM</text>
+  <rect x="210" y="44" width="165" height="172" rx="8" fill="#eef2ff" stroke="#4f46e5" stroke-width="1.5"/>
+  <text x="292" y="68" font-size="13" font-weight="bold" text-anchor="middle">Horizontal: scale out</text>
+  <rect x="225" y="120" width="40" height="55" fill="#ffffff" stroke="#4f46e5" stroke-width="1.5"/>
+  <line x1="225" y1="147" x2="265" y2="147" stroke="#4f46e5" stroke-width="1"/>
+  <rect x="272" y="120" width="40" height="55" fill="#ffffff" stroke="#4f46e5" stroke-width="1.5"/>
+  <line x1="272" y1="147" x2="312" y2="147" stroke="#4f46e5" stroke-width="1"/>
+  <rect x="319" y="120" width="40" height="55" fill="#ffffff" stroke="#4f46e5" stroke-width="1.5"/>
+  <line x1="319" y1="147" x2="359" y2="147" stroke="#4f46e5" stroke-width="1"/>
+  <line x1="228" y1="105" x2="356" y2="105" stroke="#f59e0b" stroke-width="3" marker-end="url(#ao)"/>
+  <text x="292" y="195" font-size="12" text-anchor="middle">add more servers</text>
+  <text x="200" y="244" font-size="12" text-anchor="middle">scale out survives a failing node</text>
+</svg>

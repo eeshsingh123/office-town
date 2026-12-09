@@ -1,0 +1,188 @@
+// The small touches that need the browser: theme switch, download for this system, sections
+// fading in, the team-size diagrams stepping through, and the Hire buttons. The page reads fine
+// without any of it.
+
+const $ = <T extends Element = HTMLElement>(s: string, r: ParentNode = document) =>
+  r.querySelector<T>(s);
+const $$ = <T extends Element = HTMLElement>(s: string, r: ParentNode = document) => [
+  ...r.querySelectorAll<T>(s),
+];
+
+const OS_NAME = { win: "Windows", mac: "macOS", linux: "Linux" } as const;
+interface Release {
+  draft: boolean;
+  prerelease: boolean;
+  assets?: { name: string; browser_download_url: string }[];
+}
+type Os = keyof typeof OS_NAME;
+
+export function enhance() {
+  const root = document.documentElement;
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  root.classList.add("js");
+  themeSwitch(root, still);
+  header();
+  downloads();
+  reveals(still);
+  diagrams(still);
+  for (const b of $$<HTMLButtonElement>(".hire")) {
+    b.addEventListener("click", () => {
+      b.textContent = "Hired";
+      b.classList.add("done");
+    });
+  }
+}
+
+// Follows the system until the visitor picks; the pick is remembered.
+function themeSwitch(root: HTMLElement, still: boolean) {
+  const button = $<HTMLButtonElement>("#theme");
+  if (!button) return;
+  const system = matchMedia("(prefers-color-scheme: dark)");
+  const isDark = () => (root.dataset.theme ? root.dataset.theme === "dark" : system.matches);
+  const label = () =>
+    button.setAttribute("aria-label", isDark() ? "Switch to light theme" : "Switch to dark theme");
+  label();
+  system.addEventListener("change", label);
+  button.addEventListener("click", () => {
+    const next = isDark() ? "light" : "dark";
+    const apply = () => {
+      root.dataset.theme = next;
+      try {
+        localStorage.setItem("ot-theme", next);
+      } catch {
+        // Storage can be off; the pick still holds for this visit.
+      }
+      label();
+    };
+    if (still) return apply();
+    if (document.startViewTransition) {
+      // A circle grows from the switch to reveal the other theme.
+      const r = button.getBoundingClientRect();
+      const x = r.left + r.width / 2;
+      const y = r.top + r.height / 2;
+      const end = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+      document
+        .startViewTransition(apply)
+        .ready.then(() =>
+          root.animate(
+            { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${end}px at ${x}px ${y}px)`] },
+            {
+              duration: 560,
+              easing: "cubic-bezier(.4,0,.2,1)",
+              pseudoElement: "::view-transition-new(root)",
+            },
+          ),
+        )
+        .catch(() => {});
+    } else {
+      root.classList.add("fading");
+      apply();
+      setTimeout(() => root.classList.remove("fading"), 400);
+    }
+  });
+}
+
+function header() {
+  const top = $("#top");
+  if (!top) return;
+  const update = () => top.classList.toggle("on", scrollY > 8);
+  addEventListener("scroll", update, { passive: true });
+  update();
+}
+
+function detectOs(): Os {
+  const ua = navigator.userAgent;
+  if (/Mac/.test(ua)) return "mac";
+  if (/Linux|X11/.test(ua) && !/Android/.test(ua)) return "linux";
+  return "win";
+}
+
+// Names the visitor's system on the main button, and links each button to its installer once
+// GitHub has a stable release. Until then they all open the Releases page.
+function downloads() {
+  const os = detectOs();
+  const main = $("[data-dl=auto]");
+  const label = main && $("span", main);
+  if (label) label.textContent = `Download for ${OS_NAME[os]}`;
+  $(`.os[data-os=${os}]`)?.classList.add("me");
+  const own = $<HTMLAnchorElement>(`a[data-dl=${os}]`);
+  if (main instanceof HTMLAnchorElement && own) main.href = own.href;
+
+  // The newest stable release; betas are prereleases and never count. Reading the list rather
+  // than "latest" keeps the console clean while there is no stable release yet.
+  fetch("https://api.github.com/repos/eeshsingh123/office-town/releases?per_page=20", {
+    headers: { accept: "application/vnd.github+json" },
+  })
+    .then((res) => (res.ok ? res.json() : []))
+    .then((list: Release[]) => {
+      const release = list.find((r) => !r.prerelease && !r.draft);
+      if (!release?.assets) return;
+      const tests: Record<Os, RegExp> = {
+        win: /^Office-Town-Setup-.*\.exe$/,
+        mac: /^Office-Town-.*-arm64\.dmg$/,
+        linux: /^Office-Town-.*\.AppImage$/,
+      };
+      for (const key of Object.keys(tests) as Os[]) {
+        const url = release.assets.find((a) => tests[key].test(a.name))?.browser_download_url;
+        if (!url) continue;
+        for (const a of $$<HTMLAnchorElement>(`a[data-dl=${key}]`)) a.href = url;
+        if (key === os && main instanceof HTMLAnchorElement) main.href = url;
+      }
+    })
+    .catch(() => {});
+}
+
+function reveals(still: boolean) {
+  const parts = $$(".rv");
+  if (still) {
+    for (const el of parts) el.classList.add("in");
+    return;
+  }
+  const io = new IntersectionObserver(
+    (entries) => {
+      for (const e of entries) {
+        if (!e.isIntersecting) continue;
+        e.target.classList.add("in");
+        io.unobserve(e.target);
+      }
+    },
+    { rootMargin: "0px 0px -8% 0px" },
+  );
+  for (const el of parts) io.observe(el);
+}
+
+// Each diagram lists its steps in data-ph. Parts show (data-on), lines flow (data-fl) and text
+// changes (data-tx) by step. With reduced motion, each holds one telling step, still.
+function diagrams(still: boolean) {
+  for (const svg of $$<SVGSVGElement>("svg.dgm")) {
+    const steps = (svg.dataset.ph ?? "0").split(" ").map(Number);
+    const show = (p: number) => {
+      for (const el of $$<SVGElement>("[data-on],[data-fl]", svg)) {
+        const list = (el.dataset.on ?? el.dataset.fl ?? "").split(" ");
+        el.classList.toggle("on", list.includes(String(p)));
+      }
+      for (const el of $$<SVGElement>("[data-tx]", svg)) {
+        const texts = (el.dataset.tx ?? "").split("|");
+        el.textContent = texts[Math.min(p, texts.length - 1)] ?? "";
+      }
+    };
+    if (still) {
+      show(steps[steps.length - 1] ?? 0);
+      continue;
+    }
+    let at = 0;
+    let timer: number | undefined;
+    show(steps[0] ?? 0);
+    new IntersectionObserver(([entry]) => {
+      if (entry?.isIntersecting && timer === undefined) {
+        timer = window.setInterval(() => {
+          at = (at + 1) % steps.length;
+          show(steps[at] ?? 0);
+        }, 1700);
+      } else if (!entry?.isIntersecting && timer !== undefined) {
+        clearInterval(timer);
+        timer = undefined;
+      }
+    }).observe(svg);
+  }
+}

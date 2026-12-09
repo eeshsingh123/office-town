@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80" width="80" height="80" role="img" aria-label="Paper boat">
+  <defs>
+    <clipPath id="boatFinClip">
+      <path d="M40 10 L66 46 L14 46 Z"/>
+    </clipPath>
+    <clipPath id="boatHullClip">
+      <path d="M5.5 36 L74.5 36 L59.5 59 Q40 64.5 20.5 59 Z"/>
+    </clipPath>
+  </defs>
+
+  <!-- soft contact shadow on the water -->
+  <ellipse cx="40" cy="67" rx="25" ry="4.2" fill="#1C5F8D" opacity="0.16"/>
+
+  <!-- folded sail -->
+  <g clip-path="url(#boatFinClip)">
+    <rect x="8" y="4" width="64" height="48" fill="#FFFDF4"/>
+    <path d="M40 4 H76 V54 H40 Z" fill="#F2ECDA"/>
+    <path d="M40 10 L52 30 L40 40 Z" fill="#E9E1CB" opacity="0.75"/>
+  </g>
+  <path d="M40 10 L66 46 L14 46 Z" fill="none" stroke="#E7DEC6" stroke-width="1.2" stroke-linejoin="round"/>
+
+  <!-- hull -->
+  <g clip-path="url(#boatHullClip)">
+    <rect x="2" y="32" width="76" height="36" fill="#FCF8EB"/>
+    <path d="M40 32 H80 V70 H40 Z" fill="#EFE8D4"/>
+    <path d="M5.5 36 L26 36 L20.5 59 Z" fill="#F6F0DE"/>
+  </g>
+  <path d="M5.5 36 L74.5 36 L59.5 59 Q40 64.5 20.5 59 Z" fill="none" stroke="#E7DEC6" stroke-width="1.2" stroke-linejoin="round"/>
+
+  <!-- paper creases -->
+  <g fill="none" stroke="#D7CDB2" stroke-width="1.3" stroke-linecap="round">
+    <path d="M40 12.5 V36"/>
+    <path d="M40 37 V61"/>
+    <path d="M9.5 41.5 Q40 48.5 70.5 41.5"/>
+  </g>
+</svg>
