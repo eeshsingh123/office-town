@@ -4,8 +4,9 @@ import { READY_TEAMS } from "../data.ts";
 import { Ic } from "./icons.tsx";
 
 // The three team sizes, drawn like the README's How it works pictures and replayed a step at a
-// time (enhance.ts). All three share one grid so they line up side by side: the "You" row sits at
-// y 8 to 60, the team starts at y 88 and everything ends at y 282.
+// time (enhance.ts). All three share one grid so they line up side by side: the "You" row sits
+// centred at x 85 to 235, y 8 to 60, the team starts at y 88 and everything ends at y 282. The
+// task goes down at x 130 and the result comes back up at x 190.
 // data-on lists the steps a part shows in, data-fl the steps a line flows in, data-tx swaps text.
 // The HTML holds the last step, so the picture is whole with JavaScript off.
 
@@ -43,12 +44,12 @@ function Avatar({
 function You({ text, swap }: { text: string; swap?: string }) {
   return (
     <>
-      <rect className="nd" x="8" y="8" width="150" height="52" rx="10" />
-      <Avatar x={26} y={25} r={9} letter="Y" colour={GREY} />
-      <text className="t1" x="41" y="29">
+      <rect className="nd" x="85" y="8" width="150" height="52" rx="10" />
+      <Avatar x={103} y={25} r={9} letter="Y" colour={GREY} />
+      <text className="t1" x="118" y="29">
         You
       </text>
-      <text className="t3" x="18" y="49" data-tx={swap}>
+      <text className="t3" x="95" y="49" data-tx={swap}>
         {text}
       </text>
     </>
@@ -116,11 +117,11 @@ function Assistant() {
       aria-label="You give a task to one assistant; it works through its steps and shows each one"
     >
       <You text="Summarise three reports" />
-      <path className="fl" data-fl="0" d="M60 60v28" />
-      <path className="fl bk" data-fl="3" d="M120 88V60" />
+      <path className="fl" data-fl="0" d="M130 60v28" />
+      <path className="fl bk" data-fl="3" d="M190 88V60" />
       <g data-on="3">
-        <rect className="dn" x="130" y="65" width="80" height="18" rx="9" />
-        <text className="dnt" x="140" y="77.5">
+        <rect className="dn" x="200" y="65" width="80" height="18" rx="9" />
+        <text className="dnt" x="210" y="77.5">
           Summary ready
         </text>
       </g>
@@ -247,11 +248,11 @@ function Department() {
       aria-label="You give a task to a department; its lead splits it among workers on different providers and checks what comes back"
     >
       <You text="Write the launch page" />
-      <path className="fl" data-fl="0" d="M60 60v28" />
-      <path className="fl bk" data-fl="4" d="M120 88V60" />
+      <path className="fl" data-fl="0" d="M130 60v28" />
+      <path className="fl bk" data-fl="4" d="M190 88V60" />
       <g data-on="4">
-        <rect className="dn" x="130" y="65" width="96" height="18" rx="9" />
-        <text className="dnt" x="140" y="77.5">
+        <rect className="dn" x="200" y="65" width="96" height="18" rx="9" />
+        <text className="dnt" x="210" y="77.5">
           Launch page ready
         </text>
       </g>
@@ -408,8 +409,10 @@ function Chief() {
         text="Put our bakery online"
         swap="Put our bakery online|Put our bakery online|Put our bakery online|Put our bakery online|Put our bakery online|Results are in Feed"
       />
-      <g data-on="1 2">
-        <rect className="ny" x="168" y="8" width="144" height="52" rx="10" />
+      {/* The plan lands with you: Needs you covers the You box while it waits. */}
+      <g data-on="1 2" transform="translate(-83 0)">
+        <rect className="nd" x="168" y="8" width="150" height="52" rx="10" />
+        <rect className="ny" x="168" y="8" width="150" height="52" rx="10" />
         <path
           d="M178 21l1.5-4h7l1.5 4v4h-10z M178 21h3l.6 1.2h2.8l.6-1.2h3"
           fill="none"
@@ -424,21 +427,22 @@ function Chief() {
           Ada's plan
         </text>
         <g data-on="1">
-          <rect className="nyb" x="260" y="36" width="44" height="16" rx="8" />
-          <text className="nybt" x="282" y="47">
+          <rect className="nyb" x="266" y="36" width="44" height="16" rx="8" />
+          <text className="nybt" x="288" y="47">
             Approve
           </text>
         </g>
         <g data-on="2">
-          <rect className="dn" x="252" y="36" width="52" height="16" rx="8" />
-          <text className="dnt" x="278" y="47" style={{ textAnchor: "middle" }}>
+          <rect className="dn" x="258" y="36" width="52" height="16" rx="8" />
+          <text className="dnt" x="284" y="47" style={{ textAnchor: "middle" }}>
             Approved
           </text>
         </g>
       </g>
-      <path className="fl" data-fl="0" d="M60 60v28" />
-      <path className="fl am" data-fl="1" d="M240 88V60" />
-      <path className="fl bk" data-fl="5" d="M120 88V60" />
+      <path className="fl" data-fl="0" d="M130 60v28" />
+      {/* Drawn only while the plan goes up, so no loose line stays behind. */}
+      <path className="fl am" data-on="1" d="M160 88V60" />
+      <path className="fl bk" data-fl="5" d="M190 88V60" />
       <rect className="nd" x="8" y="88" width="304" height="44" rx="10" />
       <Avatar x={30} y={110} r={10} letter="A" colour="#4b6488" square />
       <text className="t1" x="47" y="106">
