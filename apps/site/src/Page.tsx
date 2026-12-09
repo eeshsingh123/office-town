@@ -105,19 +105,45 @@ function Point({
   );
 }
 
-const DOWNLOAD_ICON = (
+// The arrow at the end of the hero's download button.
+const ARROW = (
   <svg
+    className="dla"
     viewBox="0 0 24 24"
     fill="none"
     stroke="currentColor"
-    strokeWidth="2"
+    strokeWidth="2.2"
     strokeLinecap="round"
     strokeLinejoin="round"
     aria-hidden="true"
   >
-    <path d="M12 4v11m-5-5 5 5 5-5M5 20h14" />
+    <path d="M12 5v12m-5-5 5 5 5-5" />
   </svg>
 );
+
+// Real Feed posts recorded in the app. The first two show at load; enhance.ts brings in the next
+// one at the top every few seconds while the Feed tab is open.
+const FEED_POSTS = [
+  { name: "solar", height: 575, alt: "a finished solar system page, with its preview" },
+  { name: "sales", height: 570, alt: "a sales dashboard, with its preview" },
+  { name: "coffee", height: 686, alt: "a coffee roaster landing page, with its preview" },
+  { name: "snake", height: 686, alt: "a two-player snake game, with its preview" },
+];
+
+function FeedPost({ post, shown }: { post: (typeof FEED_POSTS)[number]; shown?: boolean }) {
+  return (
+    <div className={`slot${shown ? " in" : ""}`} data-post={post.name}>
+      <div>
+        <Shot
+          name={`post-${post.name}`}
+          width={728}
+          height={post.height}
+          alt={`Feed post: ${post.alt}`}
+        />
+      </div>
+    </div>
+  );
+}
 
 export function Header() {
   return (
@@ -199,16 +225,29 @@ export function Page() {
                   departments do it, and you make the calls that matter.
                 </p>
                 <div className="ctas">
-                  <a className="btn pri" data-dl="auto" href={RELEASES}>
-                    {DOWNLOAD_ICON}
-                    <span>Download</span>
+                  <a className="btn pri dl" data-dl="auto" href={RELEASES}>
+                    <Use id="os-win" className="osl" />
+                    <span>Download for Windows</span>
+                    {ARROW}
                   </a>
                   <a className="btn ghost" href={REPO}>
                     <Use id="gh" />
                     View on GitHub
                   </a>
                 </div>
-                <p className="oss">Windows · macOS (Apple silicon) · Linux</p>
+                {/* Names the systems other than the visitor's; enhance.ts swaps them per system. */}
+                <p className="also">
+                  Also on{" "}
+                  <a href="#download" data-also="mac">
+                    <Use id="os-mac" className="osl" />
+                    macOS
+                  </a>{" "}
+                  and{" "}
+                  <a href="#download" data-also="linux">
+                    <Use id="os-linux" className="osl" />
+                    Linux
+                  </a>
+                </p>
               </div>
             </div>
             <Island name="floor">
@@ -269,31 +308,107 @@ export function Page() {
               n="04"
               kicker="Always in view"
               title="Always know who is doing what."
-              lede="Every agent shows what it is on, which step it has reached and what it is waiting for."
+              lede="Follow one agent up close, or read along as the whole team posts to Feed."
             />
-            <div className="card bento body rv">
-              <div className="art" style={{ "--mw": "420px" } as CSSProperties}>
-                <Shot
-                  name="agent"
-                  width={550}
-                  height={650}
-                  alt="An agent's side panel: working on the paper-boat game, its last steps and what it runs on"
-                />
-                <span className="rec">Recorded in the app</span>
+            {/* Both panels sit in the same cells, so the card keeps its size when the tab changes. */}
+            <div className="card bento body rv wcard">
+              <div className="wsw" role="tablist" aria-label="What to show">
+                <button
+                  role="tab"
+                  type="button"
+                  id="wt-agent"
+                  aria-selected="true"
+                  aria-controls="wp-agent"
+                >
+                  Agent
+                </button>
+                <button
+                  role="tab"
+                  type="button"
+                  id="wt-feed"
+                  aria-selected="false"
+                  aria-controls="wp-feed"
+                  tabIndex={-1}
+                >
+                  Feed
+                </button>
               </div>
-              <div className="pts">
-                <Point
-                  icon="target"
-                  title="What it's on"
-                  text="The task, and the part of it this agent is doing now."
-                />
-                <Point icon="steps" title="Which step" text="Its last steps, as they happen." />
-                <Point
-                  icon="clock"
-                  title="What it waits for"
-                  text="You, another agent, or a usage limit."
-                />
-                <Point icon="chipi" title="What it runs on" text="Provider, model and effort." />
+              <div className="wpanel" role="tabpanel" id="wp-agent" aria-labelledby="wt-agent">
+                <div className="art" style={{ "--mw": "420px" } as CSSProperties}>
+                  <Shot
+                    name="agent"
+                    width={550}
+                    height={650}
+                    alt="An agent's side panel: working on the paper-boat game, its last steps and what it runs on"
+                  />
+                  <span className="rec">Recorded in the app</span>
+                </div>
+                <div className="pts">
+                  <Point
+                    icon="target"
+                    title="What it's on"
+                    text="The task, and the part of it this agent is doing now."
+                  />
+                  <Point icon="steps" title="Which step" text="Its last steps, as they happen." />
+                  <Point
+                    icon="clock"
+                    title="What it waits for"
+                    text="You, another agent, or a usage limit."
+                  />
+                  <Point icon="chipi" title="What it runs on" text="Provider, model and effort." />
+                </div>
+              </div>
+              <div
+                className="wpanel"
+                role="tabpanel"
+                id="wp-feed"
+                aria-labelledby="wt-feed"
+                data-off=""
+              >
+                <div className="art" style={{ "--mw": "440px" } as CSSProperties}>
+                  <div className="fstream">
+                    <Shot
+                      name="feed-head"
+                      width={754}
+                      height={254}
+                      alt="The Feed page, with its All, Needs you, Results, Automations and Suggested tabs"
+                    />
+                    <div className="flist">
+                      {FEED_POSTS.slice(0, 2).map((p) => (
+                        <FeedPost key={p.name} post={p} shown />
+                      ))}
+                    </div>
+                    {/* The other posts wait here, their pictures unloaded, until their turn. */}
+                    <template className="fpool">
+                      {FEED_POSTS.slice(2).map((p) => (
+                        <FeedPost key={p.name} post={p} />
+                      ))}
+                    </template>
+                  </div>
+                  <span className="rec">Recorded in the app</span>
+                </div>
+                <div className="pts">
+                  <Point
+                    icon="picture"
+                    title="Results you can see"
+                    text="Pages, charts and pictures show right in the post."
+                  />
+                  <Point
+                    icon="updates"
+                    title="Updates as work lands"
+                    text="A short post as each part of a task finishes."
+                  />
+                  <Point
+                    icon="reply"
+                    title="Review or reply"
+                    text="Open what they made, or answer the agent in place."
+                  />
+                  <Point
+                    icon="filter"
+                    title="Only what you need"
+                    text="Needs you, Results, Automations, or one department."
+                  />
+                </div>
               </div>
             </div>
           </div>
@@ -676,9 +791,6 @@ export function Page() {
                 file="Office-Town-Setup.exe"
                 first='First time: on "Windows protected your PC", click More info, then Run anyway.'
                 delay={1}
-                icon={
-                  <path d="M3 5.5 10.5 4.5v7H3zM11.5 4.3 21 3v8.5h-9.5zM3 12.5h7.5v7L3 18.5zM11.5 12.5H21V21l-9.5-1.3z" />
-                }
               />
               <Os
                 os="mac"
@@ -686,9 +798,6 @@ export function Page() {
                 file="Apple silicon · .dmg"
                 first="First time: open it once, then System Settings, Privacy & Security, Open Anyway."
                 delay={2}
-                icon={
-                  <path d="M16.4 12.6c0-2.4 2-3.5 2-3.6-1.1-1.6-2.8-1.8-3.4-1.8-1.4-.1-2.8.9-3.5.9s-1.9-.9-3.1-.8c-1.6 0-3 .9-3.8 2.3-1.6 2.8-.4 7 1.2 9.3.8 1.1 1.7 2.4 2.9 2.3 1.2 0 1.6-.7 3-.7s1.8.7 3 .7c1.3 0 2.1-1.1 2.8-2.3.9-1.3 1.3-2.6 1.3-2.6s-2.4-1-2.4-3.7zM14.1 5.6c.6-.8 1.1-1.9 1-3-1 0-2.1.7-2.8 1.5-.6.7-1.1 1.8-1 2.9 1.1.1 2.1-.6 2.8-1.4z" />
-                }
               />
               <Os
                 os="linux"
@@ -696,9 +805,6 @@ export function Page() {
                 file=".AppImage"
                 first="First time: make it executable with chmod +x, then run it."
                 delay={3}
-                icon={
-                  <path d="M12 2c-2 0-3.3 1.7-3.3 4.2 0 1.6-.6 2.6-1.6 4-1.2 1.7-2.6 3.8-2.6 6.2 0 .8.3 1.3.8 1.6-.4.5-.6 1-.3 1.6.4.8 1.7.9 3.2 1.4 1.2.4 2 .9 2.8.9.7 0 1-.4 1.2-.8h1.6c.2.4.5.8 1.2.8.8 0 1.6-.5 2.8-.9 1.5-.5 2.8-.6 3.2-1.4.3-.6.1-1.1-.3-1.6.5-.3.8-.8.8-1.6 0-2.4-1.4-4.5-2.6-6.2-1-1.4-1.6-2.4-1.6-4C15.3 3.7 14 2 12 2z" />
-                }
               />
             </div>
             <p className="rel">
@@ -763,21 +869,17 @@ function Os({
   file,
   first,
   delay,
-  icon,
 }: {
   os: string;
   name: string;
   file: string;
   first: string;
   delay: number;
-  icon: ReactNode;
 }) {
   return (
     <div className="card os rv" data-os={os} style={d(delay)}>
       <div className="oh">
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          {icon}
-        </svg>
+        <Use id={`os-${os}`} />
         <div>
           <h3>{name}</h3>
           <span className="f">{file}</span>

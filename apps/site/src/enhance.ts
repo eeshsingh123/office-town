@@ -1,4 +1,5 @@
-// The small touches that need the browser: theme switch, download for this system, sections
+// The small touches that need the browser: theme switch, download for this system, the Agent /
+// Feed switch, sections
 // fading in, the team-size diagrams stepping through, and the Hire buttons. The page reads fine
 // without any of it.
 
@@ -23,6 +24,7 @@ export function enhance() {
   themeSwitch(root, still);
   header();
   downloads();
+  watch(still);
   reveals(still);
   diagrams(still);
   for (const b of $$<HTMLButtonElement>(".hire")) {
@@ -104,6 +106,16 @@ function downloads() {
   const main = $("[data-dl=auto]");
   const label = main && $("span", main);
   if (label) label.textContent = `Download for ${OS_NAME[os]}`;
+  if (main) $("use", main)?.setAttribute("href", `#os-${os}`);
+  // The line under the button names the two other systems, in a fixed order.
+  const others = (Object.keys(OS_NAME) as Os[]).filter((o) => o !== os);
+  $$<HTMLAnchorElement>("[data-also]").forEach((a, i) => {
+    const o = others[i];
+    if (!o) return;
+    a.dataset.also = o;
+    $("use", a)?.setAttribute("href", `#os-${o}`);
+    a.lastChild?.replaceWith(OS_NAME[o]);
+  });
   $(`.os[data-os=${os}]`)?.classList.add("me");
   const own = $<HTMLAnchorElement>(`a[data-dl=${os}]`);
   if (main instanceof HTMLAnchorElement && own) main.href = own.href;
@@ -130,6 +142,113 @@ function downloads() {
       }
     })
     .catch(() => {});
+}
+
+// Always in view: the Agent / Feed switch, and Feed's posts arriving. The switch never changes on
+// its own. While Feed is open and on screen, the next post slides in at the top, the first one
+// soon after the switch, then one every few seconds; the oldest leaves once it is out of sight.
+// With reduced motion the first two posts just stay.
+function watch(still: boolean) {
+  const tabs = $$<HTMLButtonElement>(".wsw [role=tab]");
+  const panels = tabs.map((t) => document.getElementById(t.getAttribute("aria-controls") ?? ""));
+  const stream = $(".fstream");
+  const list = stream && $(".flist", stream);
+  if (!stream || !list || panels.some((p) => !p)) return;
+
+  const FIRST_MS = 1200;
+  const EVERY_MS = 3800;
+  const KEEP = 2;
+  // Each post kept in a template, where its pictures stay unloaded: the two on show, then the
+  // ones waiting in the page's own template.
+  const pool = $<HTMLTemplateElement>("template.fpool", stream);
+  const posts = [...$$(".slot", list), ...(pool ? $$(".slot", pool.content) : [])].map((s) => {
+    const tpl = document.createElement("template");
+    tpl.innerHTML = s.outerHTML;
+    tpl.content.firstElementChild?.classList.remove("in");
+    return tpl;
+  });
+  // A lazy picture off the page never loads, so a copy's pictures load straight away.
+  const copy = (i: number) => {
+    const post = document.importNode(
+      posts[i % posts.length]?.content ?? new DocumentFragment(),
+      true,
+    ).firstElementChild as HTMLElement | null;
+    if (post) for (const img of $$<HTMLImageElement>("img", post)) img.loading = "eager";
+    return post;
+  };
+  // The posts' pictures load only once someone opens Feed.
+  let fetched = false;
+  const fetchPosts = () => {
+    if (fetched) return;
+    fetched = true;
+    for (let i = 0; i < posts.length; i += 1) copy(i);
+  };
+  let next = KEEP;
+  let timer: number | undefined;
+  let feedOn = false;
+  let inView = false;
+
+  const arrive = async () => {
+    const post = copy(next);
+    next += 1;
+    if (!post) return;
+    // Wait for the pictures, so a post never slides in empty, but never longer than a moment.
+    await Promise.race([
+      Promise.all($$<HTMLImageElement>("img", post).map((i) => i.decode().catch(() => {}))),
+      new Promise((done) => setTimeout(done, 1500)),
+    ]);
+    list.prepend(post);
+    void post.offsetHeight;
+    post.classList.add("in");
+    setTimeout(() => {
+      for (const old of $$(".slot", list).slice(KEEP)) old.remove();
+    }, 900);
+  };
+
+  const sync = () => {
+    const run = feedOn && inView && !still && !document.hidden;
+    if (run && timer === undefined) {
+      timer = window.setTimeout(() => {
+        void arrive();
+        timer = window.setInterval(() => void arrive(), EVERY_MS);
+      }, FIRST_MS);
+    } else if (!run && timer !== undefined) {
+      // The id is a timeout or an interval; each clear ignores the other kind.
+      clearTimeout(timer);
+      clearInterval(timer);
+      timer = undefined;
+    }
+  };
+
+  const show = (at: number) => {
+    tabs.forEach((t, i) => {
+      const on = i === at;
+      t.setAttribute("aria-selected", String(on));
+      t.tabIndex = on ? 0 : -1;
+      const panel = panels[i];
+      if (!panel) return;
+      panel.toggleAttribute("data-off", !on);
+      panel.inert = !on;
+    });
+    feedOn = at === 1;
+    if (feedOn) fetchPosts();
+    sync();
+  };
+  show(0);
+  tabs.forEach((t, i) => {
+    t.addEventListener("click", () => show(i));
+    t.addEventListener("keydown", (e) => {
+      if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+      const at = (i + (e.key === "ArrowRight" ? 1 : -1) + tabs.length) % tabs.length;
+      show(at);
+      tabs[at]?.focus();
+    });
+  });
+  new IntersectionObserver((entries) => {
+    inView = entries.at(-1)?.isIntersecting === true;
+    sync();
+  }).observe(stream);
+  document.addEventListener("visibilitychange", sync);
 }
 
 function reveals(still: boolean) {
