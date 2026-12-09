@@ -9,6 +9,7 @@ Decisions that still shape the work, grouped by topic. Code cites them as `D-n`;
 - **D-7, D-147** Open source under MIT; free and low-cost models are first class. Issues and Discussions first; only collaborators open PRs and the owner merges. `checks` (lint, types, tests, dependency review) is required on `main`. Dependabot opens no PRs (its fixes kept failing); before each release the security alerts are fixed in one PR and the app checked.
 - **D-8, D-9, D-11** A command center across harnesses, task agnostic, with connectors as plugins. A harness's own sub-agents show as nested activity.
 - **D-29** No per-agent budgets or dollar tracking; each provider's own limit is the truth.
+- **D-154** The website is `apps/site` on GitHub Pages, on the app's stack: rendered to static HTML at build time, with only the Office floor and the team tabs brought to life in the browser. It reads the app's tokens. Showcase results run unedited in sandboxed frames; nothing on it runs a model. Its own `site` workflow is the only one with Pages rights.
 - **D-115** No Office Town cloud: "cloud" is an always-on machine the user owns running the same core, with no relay of ours. Computer use: a browser connector now; desktop control only in a future sandbox, never on the real desktop.
 
 ## Harnesses
