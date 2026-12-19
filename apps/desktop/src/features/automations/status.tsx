@@ -16,7 +16,7 @@ const TONES: Record<RunStatus, PillTone> = {
 };
 
 // A run that ended with nothing new finished well, quietly (D-131).
-export const quietEnd = (run: AutomationRun) =>
+const quietEnd = (run: AutomationRun) =>
   run.quiet === true && (run.status === "done" || run.status === "review");
 
 export function RunPill({ run }: { run: AutomationRun }) {

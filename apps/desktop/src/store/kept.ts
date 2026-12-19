@@ -5,7 +5,7 @@ import { shaped } from "./drafts.ts";
 
 // "session" is where the user was on a screen, so Back finds it as left; a restart starts clean.
 // "saved" outlives the app: preferences and what the user chose to keep.
-export type Lasts = "session" | "saved";
+type Lasts = "session" | "saved";
 
 export interface Keep<T> {
   name: string;

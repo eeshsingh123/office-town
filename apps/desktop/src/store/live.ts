@@ -41,7 +41,7 @@ let unwatched: string[] = [];
 // Replays run one at a time: the browser allows only six connections to the core (D-32).
 let replays = Promise.resolve();
 
-// Called once, when the page loads.
+// Called once, when the page loads: a second call would open a second stream.
 export function connect(): void {
   let wasOffline = false;
   let following = false;

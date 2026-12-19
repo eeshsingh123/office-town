@@ -5,7 +5,7 @@ import type { Store } from "../store/store.ts";
 import { type Wait, waitFor } from "./admission.ts";
 
 const MAX_WAITING = 100;
-export const LONGEST_WAIT_HOURS = 12;
+const LONGEST_WAIT_HOURS = 12;
 const STARTING_AT_ONCE = 2;
 // Each process start blocks the core's thread on Windows, so starts are spaced (D-92).
 const START_GAP_MS = 1_000;

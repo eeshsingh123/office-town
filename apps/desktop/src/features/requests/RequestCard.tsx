@@ -1,10 +1,11 @@
 import type { PermissionOption, Question, UserRequestEvent } from "@office-town/contract";
 import { CircleHelp, ShieldCheck } from "lucide-react";
-import { type FormEvent, type ReactNode, useEffect, useState } from "react";
+import type { FormEvent, ReactNode } from "react";
 import { api } from "../../api/client.ts";
 import { clearDrafts, useDraft } from "../../store/drafts.ts";
 import { requestKey } from "../../trace/trace.ts";
 import { Button } from "../../ui/Button.tsx";
+import { useNow } from "../../ui/use-now.ts";
 import { ChecklistCard } from "../checks/ChecklistCard.tsx";
 import { AppLogo } from "../connectors/AppLogo.tsx";
 import { appAskLabel, appAskOf, ConnectorAskBody } from "../connectors/ConnectorAsk.tsx";
@@ -23,12 +24,7 @@ interface RequestCardProps {
 }
 
 export function useMinutesSince(timestamp: string): number {
-  const [now, setNow] = useState(Date.now);
-  useEffect(() => {
-    const timer = setInterval(() => setNow(Date.now()), 30_000);
-    return () => clearInterval(timer);
-  }, []);
-  return Math.max(0, Math.floor((now - Date.parse(timestamp)) / 60_000));
+  return Math.max(0, Math.floor((useNow() - Date.parse(timestamp)) / 60_000));
 }
 
 const VARIANTS: Record<PermissionOption["kind"], "primary" | "secondary" | "ghost"> = {

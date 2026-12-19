@@ -24,7 +24,7 @@ export interface Tool<Input = unknown> {
 }
 
 // A tool as `tools/list` names it.
-export interface ListedTool {
+interface ListedTool {
   name: string;
   description?: string;
   inputSchema: unknown;

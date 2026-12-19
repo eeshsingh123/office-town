@@ -37,7 +37,6 @@ export function ComputerTag() {
   );
 }
 
-// Connected apps in the order given.
 export function PlaceTags({ places }: { places: readonly DestinationRecord[] }) {
   return (
     <span className={styles.tags}>

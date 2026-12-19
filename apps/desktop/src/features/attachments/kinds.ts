@@ -7,7 +7,6 @@ const OFFICE = /\.(docx?|xlsx?|pptx?)$/i;
 export const isImage = (name: string) => IMAGE.test(name);
 export const isOffice = (name: string) => OFFICE.test(name);
 
-// The short type shown on a file's tile, such as PDF or MD.
 export function typeLabel(name: string, kind: AttachmentKind): string {
   if (kind === "folder") return "DIR";
   if (kind === "image") return "IMG";

@@ -91,7 +91,7 @@ function itemOf(message: TraceMessage, files: FileUse[] | undefined): ChatItem |
   }
 }
 
-export interface ChatContext {
+interface ChatContext {
   idOfName: (name: string) => string | undefined;
   delegations: readonly DelegationRecord[];
   // A thread with no result and no record will not get one.

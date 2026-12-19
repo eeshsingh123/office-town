@@ -59,7 +59,7 @@ function Steps({ steps }: { steps: readonly GuideStep[] }) {
 }
 
 // The same steps folded to one line, opened on a click: for a page the user knows already, and
-// for Help (a2-31).
+// for Help.
 export function FoldedGuide({
   title,
   steps,

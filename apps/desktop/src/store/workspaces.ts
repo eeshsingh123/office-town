@@ -52,7 +52,7 @@ export async function removeWorkspace(id: string): Promise<void> {
   useApp.setState({ workspaces: left });
 }
 
-export interface WorkingAgent {
+interface WorkingAgent {
   agent: Agent;
   state: AgentState;
 }

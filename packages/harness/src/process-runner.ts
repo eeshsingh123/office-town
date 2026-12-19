@@ -6,7 +6,7 @@ import type { Environment, LaunchRequest, ProcessExit } from "./environment/envi
 const STDERR_TAIL_CHARS = 8000;
 const DRAIN_TIMEOUT_MS = 500;
 
-export interface ProcessHandlers {
+interface ProcessHandlers {
   onLine(line: string): void;
   onExit(exit: ProcessExit, stderrTail: string): void;
 }

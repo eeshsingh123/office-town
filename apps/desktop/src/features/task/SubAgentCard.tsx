@@ -1,5 +1,4 @@
 import { Check, CircleMinus, CornerDownRight, LoaderCircle, X } from "lucide-react";
-import { useEffect, useState } from "react";
 import { useApp } from "../../store/app-store.ts";
 import {
   currentStep,
@@ -11,23 +10,18 @@ import {
 import type { TraceAction } from "../../trace/trace.ts";
 import { Button } from "../../ui/Button.tsx";
 import { elapsed } from "../../ui/format.ts";
+import { useNow } from "../../ui/use-now.ts";
 import styles from "./SubAgent.module.css";
 import { showSubAgent, useShownSubAgent } from "./sub-agent-state.ts";
 
-export interface CardPlace {
+interface CardPlace {
   sessionId: string;
   live: boolean;
 }
 
 // Ticks each second while something runs, so its time reads true.
 export function useClock(running: boolean): string {
-  const [now, setNow] = useState(() => new Date().toISOString());
-  useEffect(() => {
-    if (!running) return;
-    const timer = setInterval(() => setNow(new Date().toISOString()), 1000);
-    return () => clearInterval(timer);
-  }, [running]);
-  return now;
+  return new Date(useNow(1000, running)).toISOString();
 }
 
 export function statusLine(action: TraceAction, now: string, live: boolean): string {
@@ -91,7 +85,7 @@ function RowStatus({ action, live, now }: { action: TraceAction; live: boolean; 
   return <span className={styles.rowTime}>{minutes < 1 ? "now" : `${minutes}m`}</span>;
 }
 
-export interface SubAgentRow {
+interface SubAgentRow {
   id: string;
   live: boolean;
   action: TraceAction;

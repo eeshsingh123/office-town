@@ -1,12 +1,12 @@
 import { z } from "zod";
 
 // Where an automation's results and alerts go out (D-130). Each kind is one file in the core.
-export const destinationKindSchema = z.enum(["telegram", "slack", "discord", "email", "webhook"]);
+const destinationKindSchema = z.enum(["telegram", "slack", "discord", "email", "webhook"]);
 export type DestinationKind = z.infer<typeof destinationKindSchema>;
 
 // What is not secret, by kind. The key, token or address is pasted apart and kept only in the
 // computer's credential store, never in the database (D-67).
-export const destinationSettingsSchema = z.discriminatedUnion("kind", [
+const destinationSettingsSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("telegram") }),
   z.object({ kind: z.literal("slack") }),
   z.object({ kind: z.literal("discord") }),
@@ -22,7 +22,7 @@ export type DestinationSettings = z.infer<typeof destinationSettingsSchema>;
 
 // The secret parts, by name: Telegram's bot key, a Slack or Discord webhook address, a Resend key,
 // a webhook address.
-export const destinationKeysSchema = z.record(z.string(), z.string().trim().min(1).max(2_000));
+const destinationKeysSchema = z.record(z.string(), z.string().trim().min(1).max(2_000));
 export type DestinationKeys = z.infer<typeof destinationKeysSchema>;
 
 export const destinationRequestSchema = z.object({
@@ -34,7 +34,7 @@ export const destinationRequestSchema = z.object({
 export type DestinationRequest = z.input<typeof destinationRequestSchema>;
 
 // The Telegram chat updates go to, linked once with a one-time code (D-130).
-export const telegramLinkSchema = z.object({
+const telegramLinkSchema = z.object({
   chatId: z.number().int(),
   // As Telegram showed them when linked.
   name: z.string().min(1),
@@ -67,7 +67,7 @@ export type TelegramCode = z.infer<typeof telegramCodeSchema>;
 
 // What a paste must look like, by service and key. The Connect sheet explains a wrong one as it is
 // pasted, and the core refuses the same, so the two never disagree.
-export const PASTE_PATTERNS: Partial<Record<DestinationKind, Record<string, RegExp>>> = {
+const PASTE_PATTERNS: Partial<Record<DestinationKind, Record<string, RegExp>>> = {
   slack: { url: /^https:\/\/hooks\.slack\.com\/services\/[A-Za-z0-9_/-]+$/ },
   discord: {
     url: /^https:\/\/(?:ptb\.|canary\.)?discord(?:app)?\.com\/api\/webhooks\/\d+\/[\w-]+$/,

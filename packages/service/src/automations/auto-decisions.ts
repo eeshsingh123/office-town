@@ -24,7 +24,7 @@ const DECIDES = new Set<SessionEvent["type"]>([
 ]);
 
 // An automation's run or check on Auto, or a part of a chief's goal that is one.
-export function onAuto(store: Store, task: TaskRecord | undefined): boolean {
+function onAuto(store: Store, task: TaskRecord | undefined): boolean {
   if (task === undefined) return false;
   if (task.origin?.kind === "automation" || task.origin?.kind === "check") {
     return task.origin.auto === true;

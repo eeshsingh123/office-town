@@ -1,4 +1,3 @@
-/* The Templates page: header, how-it-works, then the list, each with clear space around it. */
 .page {
   display: flex;
   flex-direction: column;
@@ -155,10 +154,6 @@
 .small {
   height: 30px;
   min-width: 30px;
-}
-
-.danger {
-  color: var(--bad);
 }
 
 .tableWrap {

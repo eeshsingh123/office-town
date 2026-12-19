@@ -17,7 +17,6 @@ const placedDepartmentSchema = proposedDepartmentSchema.extend({
   workspaceId: z.string().min(1),
   autonomy: autonomySchema,
 });
-export type PlacedDepartment = z.infer<typeof placedDepartmentSchema>;
 
 const pieceFieldsShape = {
   // Unique among the plan's pieces that are not dropped.
@@ -50,7 +49,7 @@ export const approvedPieceSchema = proposedPieceSchema.extend({
 export type ApprovedPiece = z.infer<typeof approvedPieceSchema>;
 
 // queued: its department is busy. dropped: left out of a changed plan or an ended goal.
-export const pieceStatusSchema = z.enum([
+const pieceStatusSchema = z.enum([
   "waiting",
   "queued",
   "working",
@@ -85,7 +84,6 @@ export type PlanPiece = z.infer<typeof planPieceSchema>;
 
 // A change applies at its next session.
 export const chiefRequestSchema = z.object({ settings: agentSettingsSchema });
-export type ChiefRequest = z.infer<typeof chiefRequestSchema>;
 
 export const chiefTaskRequestSchema = z.object({
   goal: z.string().min(1),
@@ -96,4 +94,3 @@ export const chiefTaskRequestSchema = z.object({
   updates: z.boolean().optional(),
   sendResult: z.boolean().optional(),
 });
-export type ChiefTaskRequest = z.infer<typeof chiefTaskRequestSchema>;

@@ -136,7 +136,7 @@ const CONNECTOR_CALL_SELECT = `
   FROM connector_calls c
   LEFT JOIN departments d ON d.ref = c.department_ref`;
 
-// The store test checks that none reads a whole table, except those marked as reading a small one.
+// None reads a whole table, except those marked as reading a small one.
 export const queries = {
   insertTask: `
     INSERT INTO tasks

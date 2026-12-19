@@ -6,7 +6,7 @@ import { environmentPath, runCommand } from "@office-town/harness";
 import type { CheckSandbox, Store } from "../store/store.ts";
 import { git, inTurn, isRepository } from "./worktrees.ts";
 
-export const CHECKS = "checks";
+const CHECKS = "checks";
 // Review copies before D-73; nothing reads them any more.
 const OLD_COPIES = "outsourced";
 // What a copy leaves out: a fresh look inherits no instructions, and heavy folders get reinstalled.
@@ -23,7 +23,6 @@ const REMOVE = { recursive: true, force: true, maxRetries: 5, retryDelay: 200 } 
 
 export interface MadeSandbox {
   kind: "worktree" | "copy";
-  // Where the checker works.
   workPath: string;
   // Beside the work, for the files it reads: the conversation, the context.
   contextPath: string;

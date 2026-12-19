@@ -44,7 +44,7 @@ export function draftOf(template: ProfileRecord): TemplateDraft {
   };
 }
 
-export function blankDraft(harness: string): TemplateDraft {
+function blankDraft(harness: string): TemplateDraft {
   return {
     name: "",
     job: "",
@@ -55,7 +55,7 @@ export function blankDraft(harness: string): TemplateDraft {
   };
 }
 
-export function settingsOfDraft(draft: TemplateDraft): AgentSettings {
+function settingsOfDraft(draft: TemplateDraft): AgentSettings {
   const notes = draft.notes.trim();
   return {
     ...draft.settings,

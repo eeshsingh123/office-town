@@ -2,7 +2,7 @@ import { z } from "zod";
 import { exchangeSchema } from "./answers.ts";
 
 // What happened, told once (D-137). "living" is a task at work, drawn from its trace while it runs.
-export const feedKindSchema = z.enum([
+const feedKindSchema = z.enum([
   "needs-you",
   "living",
   "result",
@@ -15,7 +15,7 @@ export const feedKindSchema = z.enum([
 export type FeedKind = z.infer<typeof feedKindSchema>;
 
 // Who a post is from: an agent, an automation, or Office Town itself.
-export const feedAuthorSchema = z.discriminatedUnion("kind", [
+const feedAuthorSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("agent"), agentId: z.string().min(1) }),
   z.object({
     kind: z.literal("automation"),
@@ -28,15 +28,14 @@ export type FeedAuthor = z.infer<typeof feedAuthorSchema>;
 
 // Why work stopped, named plainly on the post.
 // "you": a stop the user made, kept as a card only when it has progress updates (D-141).
-export const stopReasonSchema = z.enum(["failed", "usage", "closed", "you"]);
-export type StopReason = z.infer<typeof stopReasonSchema>;
+const stopReasonSchema = z.enum(["failed", "usage", "closed", "you"]);
 
 // Repeated requests and an agent's named follow-up; each can be quietened for 30 days.
 export const suggestionRuleSchema = z.enum(["repeat", "follow-up"]);
 export type SuggestionRule = z.infer<typeof suggestionRuleSchema>;
 
 // "Set it up" opens a filled-in form; nothing starts on its own (D-139).
-export const suggestionSchema = z.object({
+const suggestionSchema = z.object({
   rule: suggestionRuleSchema,
   // Office Town's own reason; an agent's suggestion links the task it came from instead.
   why: z.string().min(1).optional(),
@@ -49,14 +48,13 @@ export const suggestionSchema = z.object({
     z.object({ kind: z.literal("automation"), describe: z.string().min(1) }),
   ]),
 });
-export type Suggestion = z.infer<typeof suggestionSchema>;
 
 export const FEED_TITLE_CHARS = 160;
 export const FEED_BODY_CHARS = 1200;
 
 // A progress update's chart is a handful of numbers the app draws itself (D-141).
-export const CHART_POINTS = 12;
-export const CHART_NUMBERS = 4;
+const CHART_POINTS = 12;
+const CHART_NUMBERS = 4;
 const label = (most: number) => z.string().trim().min(1).max(most);
 
 export const progressChartSchema = z.discriminatedUnion("kind", [
@@ -97,7 +95,7 @@ export const progressChartSchema = z.discriminatedUnion("kind", [
 ]);
 export type ProgressChart = z.infer<typeof progressChartSchema>;
 
-export const progressUpdateSchema = z.object({
+const progressUpdateSchema = z.object({
   id: z.string().min(1),
   agentId: z.string().min(1),
   title: z.string().min(1).max(FEED_TITLE_CHARS),
@@ -144,7 +142,7 @@ export const feedPostSchema = z.object({
 });
 export type FeedPost = z.infer<typeof feedPostSchema>;
 
-export const feedShowSchema = z.enum(["all", "needs-you", "results", "automations", "suggested"]);
+const feedShowSchema = z.enum(["all", "needs-you", "results", "automations", "suggested"]);
 export type FeedShow = z.infer<typeof feedShowSchema>;
 
 // The kinds each Show tab lists, the same in the core's pages and in posts that arrive live.

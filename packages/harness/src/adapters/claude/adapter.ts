@@ -248,7 +248,7 @@ const install: InstallSupport = {
   page: "https://claude.com/claude-code",
   installers: {
     // Defender flags its one-line installer run from another app as a trojan, so Windows users run
-    // it themselves (owner, D-75).
+    // it themselves (D-75).
     windows: [],
     unix: [
       {

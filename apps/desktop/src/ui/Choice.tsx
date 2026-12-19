@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import styles from "./Choice.module.css";
 
-export interface RowOption<T extends string> {
+interface RowOption<T extends string> {
   value: T;
   title: ReactNode;
   description?: ReactNode;

@@ -67,7 +67,7 @@ const THEMES: { value: ThemeChoice; label: string }[] = [
   { value: "dark", label: "Dark" },
 ];
 
-// The same percentages as before, named by what they do: the whole interface grows.
+// Named by what they do: the whole interface grows.
 const SIZES: { value: string; label: string }[] = [
   { value: "100", label: "Default" },
   { value: "115", label: "Large" },

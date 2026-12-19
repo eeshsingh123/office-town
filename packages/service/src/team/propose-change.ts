@@ -22,7 +22,7 @@ ${AUTO_ANSWER}`;
 }
 
 // A question, not an approval: "Approve all" must never settle a change of direction, and the
-// user can always answer in their own words. It goes to the user at every autonomy level (owner).
+// user can always answer in their own words. It goes to the user at every autonomy level.
 export function proposeChange(context: TeamContext) {
   return defineTool({
     name: "propose_change",

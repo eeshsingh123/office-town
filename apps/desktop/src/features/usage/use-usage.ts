@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { api } from "../../api/client.ts";
 import { type Agent, stateOf, useAgents } from "../../store/agents.ts";
 import { useApp } from "../../store/app-store.ts";
+import { useNow } from "../../ui/use-now.ts";
 import { fullest, roomiest, sameEnvironment, sessionAccountId } from "./limits.ts";
 
 export async function reloadAccounts(): Promise<void> {
@@ -69,7 +70,7 @@ export interface LimitStop {
 }
 
 // An agent whose last turn failed on an account that is used up (D-61).
-export function limitStops(
+function limitStops(
   agents: readonly Agent[],
   isFailed: (agent: Agent) => boolean,
   accounts: readonly Account[],
@@ -113,20 +114,10 @@ export function useLimitStops(): LimitStop[] {
   );
 }
 
-// Re-renders once a minute, so countdowns and resets stay current.
-export function useMinute(): number {
-  const [now, setNow] = useState(Date.now);
-  useEffect(() => {
-    const timer = setInterval(() => setNow(Date.now()), 60_000);
-    return () => clearInterval(timer);
-  }, []);
-  return now;
-}
-
 // Accounts at or over 90% of a window, for the sidebar's dot.
 export function useAnyAccountHigh(): boolean {
   const limits = useApp((state) => state.limits);
-  const now = useMinute();
+  const now = useNow(60_000);
   return Object.values(limits).some((entry) => (fullest(entry, now)?.usedFraction ?? 0) >= 0.9);
 }
 

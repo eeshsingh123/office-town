@@ -111,10 +111,3 @@ button.row:hover {
   white-space: nowrap;
   text-overflow: ellipsis;
 }
-
-.empty {
-  margin: 0;
-  padding: 16px 20px;
-  color: var(--text-3);
-  font-size: var(--size-meta);
-}

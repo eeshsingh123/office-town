@@ -255,7 +255,6 @@ function ProviderWays({ entry, onDone }: { entry: CatalogEntry; onDone: () => vo
   );
 }
 
-// One app to pick, as a card in the grid.
 function AppTile(props: {
   logo: ReactNode;
   name: string;

@@ -13,7 +13,7 @@ export function freeIdentity(store: Store): Identity {
   throw new Error("Could not find a free name for a new agent.");
 }
 
-export interface AgentPlace {
+interface AgentPlace {
   // Given instead of the profile's name, such as a team's lead.
   role?: string;
   // The level it works at while it has no department.

@@ -42,7 +42,7 @@ function linkOf(block: string): string {
 }
 
 // RSS 2.0 items and Atom entries, enough for what a feed reader needs.
-export function feedItems(xml: string): FeedItem[] {
+function feedItems(xml: string): FeedItem[] {
   const blocks = [...xml.matchAll(/<(item|entry)\b[^>]*>([\s\S]*?)<\/\1>/gi)].map(
     (match) => match[2] ?? "",
   );

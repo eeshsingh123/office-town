@@ -2,9 +2,10 @@ import { stateOf, useWaitingSessions } from "../../store/agents.ts";
 import { navigate, useApp } from "../../store/app-store.ts";
 import { forSession, writeKept } from "../../store/kept.ts";
 import { isBusy } from "../../trace/progress.ts";
+import { useNow } from "../../ui/use-now.ts";
 import { TaskStatusIcon } from "../tasks/TaskStatusIcon.tsx";
 import { STATUS_LABELS } from "../tasks/task-list.ts";
-import { useNow, useTaskItems } from "../tasks/use-items.ts";
+import { useTaskItems } from "../tasks/use-items.ts";
 import { MemberRow } from "./MemberRow.tsx";
 import team from "./TeamTaskView.module.css";
 
@@ -14,8 +15,8 @@ const openPart = (taskId: string, agentId?: string) => {
   navigate({ name: "task", taskId });
 };
 
-// A chief's goal as a tree: each department's part under the chief, and the people on it below
-// (a3-12). A part not started yet has no page to open.
+// A chief's goal as a tree: each department's part under the chief, and the people on it below.
+// A part not started yet has no page to open.
 export function GoalParts({ taskId }: { taskId: string }) {
   const now = useNow();
   const goal = useTaskItems(now).find((item) => item.id === taskId);

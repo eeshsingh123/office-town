@@ -34,7 +34,7 @@ export interface TrialState {
 }
 
 // Who does the check: whoever does the task, on its model (D-144). Named mid-sentence.
-export function useChecker(value: TaskForm): { name: string; settings: RoleSettings | undefined } {
+function useChecker(value: TaskForm): { name: string; settings: RoleSettings | undefined } {
   const harnesses = useApp((state) => state.harnesses);
   const departments = useApp((state) => state.departments);
   const agents = useApp((state) => state.agents);

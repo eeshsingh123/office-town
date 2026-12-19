@@ -1,6 +1,6 @@
 import { app, Menu, Tray } from "electron";
 
-export interface TrayActions {
+interface TrayActions {
   open(): void;
   quit(): void;
 }

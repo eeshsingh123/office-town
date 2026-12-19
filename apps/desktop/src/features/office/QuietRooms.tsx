@@ -7,7 +7,7 @@ import { setShowAllRooms, useOffice } from "./office-state.ts";
 // How many folded rooms the strip names before "+N".
 const NAMED = 8;
 
-// Free rooms folded into one strip under the floor; a name opens its room (design audit a2-2).
+// Free rooms folded into one strip under the floor; a name opens its room.
 export function QuietRooms(props: {
   folded: DepartmentRecord[];
   // More departments than fold; only then the strip offers to fold or show them.

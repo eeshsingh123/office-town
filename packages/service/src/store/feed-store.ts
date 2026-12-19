@@ -130,7 +130,7 @@ function expiresAt(post: FeedPost, at: number): number | null {
   return at + (post.updates === undefined ? KEPT_DAYS[post.kind] : UPDATES_KEPT_DAYS) * DAY;
 }
 
-export interface Placement {
+interface Placement {
   // While set, the post stands for one thing that can change, such as a task at work or an ask.
   key?: string | null;
   // Posts with the same fold key, close together, become one.

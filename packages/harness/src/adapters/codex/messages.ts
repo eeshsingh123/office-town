@@ -94,7 +94,7 @@ const windowSchema = z.looseObject({
   windowDurationMins: z.number().nullish(),
   resetsAt: z.number().nullish(),
 });
-export const rateLimitsSchema = z.looseObject({
+const rateLimitsSchema = z.looseObject({
   primary: windowSchema.nullish(),
   secondary: windowSchema.nullish(),
 });

@@ -6,7 +6,7 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: "primary" | "secondary" | "ghost" | "danger" | "dangerFilled";
   // An icon-only button; it must then carry an `aria-label`.
   icon?: boolean;
-  // While its work runs: the label stays, a spinner shows and the button is off (a1-25).
+  // While its work runs: the label stays, a spinner shows and the button is off.
   busy?: boolean;
 }
 

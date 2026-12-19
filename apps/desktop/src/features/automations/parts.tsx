@@ -40,8 +40,7 @@ export function WhoAvatar({ task, size = 26 }: { task: AutomationTask; size?: nu
   return <Avatar name={who.name} colour={who.colour} size={size} />;
 }
 
-// Whoever reads each run first, and so whose apps a run can use: the assistant, the lead or
-// the chief.
+// Whoever reads each run first, so whose apps it can use: the assistant, the lead or the chief.
 export function useHolder(
   who: AutomationTask["kind"],
   departmentId: string | undefined,

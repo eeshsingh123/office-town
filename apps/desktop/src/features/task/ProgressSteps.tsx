@@ -5,7 +5,7 @@ import { Button } from "../../ui/Button.tsx";
 import styles from "./Progress.module.css";
 import { askStep, pendingAsks, useStepAsks } from "./step-asks.ts";
 
-export function StepIcon({ step, stale }: { step: PlanStep; stale: boolean }) {
+function StepIcon({ step, stale }: { step: PlanStep; stale: boolean }) {
   if (step.status === "completed") {
     return <Check size={14} className={styles.ok} aria-label="Done" />;
   }
@@ -71,7 +71,7 @@ function AskToAdd({ name, onAsk }: { name: string; onAsk: (step: string) => void
 }
 
 // The agent's own list from its AI app: the user asks for a change, and sees it until the
-// list shows it (owner).
+// list shows it.
 export function StepList({
   taskId,
   agent,

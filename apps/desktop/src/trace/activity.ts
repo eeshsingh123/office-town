@@ -37,7 +37,7 @@ function finish(group: Open, now: boolean): ActivityGroup {
 // start when it has none (briefs.ts).
 const TASK_LINE = /(?:^|\n)Your task:\n/;
 
-// Where a session that carries on from a handover starts: one quiet line, never "You asked" (owner).
+// Where a session that carries on from a handover starts: one quiet line, never "You asked".
 export const CONTINUED_LINE = "Continued in a new chat with the work so far carried over";
 
 // A message that starts new work: the user's own, a brief, or another agent's message.

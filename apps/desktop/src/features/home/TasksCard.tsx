@@ -20,7 +20,6 @@ const SHOWN = forSession<Shown | undefined>("home.tasks-tab", undefined);
 const ROWS = 5;
 const TASKS_TAB: Record<Shown, Tab> = { working: "active", review: "review", recent: "all" };
 
-// The team in its colour; an assistant by its own name.
 function Team({ item }: { item: Item }) {
   const teams = useTeams();
   const [first] = item.agents;
@@ -84,7 +83,6 @@ const EMPTY: Record<Exclude<Shown, "recent">, { title: string; icon: typeof Coff
   review: { title: "Nothing to review", icon: CircleCheck },
 };
 
-// Home: tasks at work with their step, results to review, and the latest started.
 export function TasksCard({ items, now }: { items: readonly Item[]; now: number }) {
   const [picked, setShown] = useKept(SHOWN);
   const byActivity = (status: Item["status"]) =>

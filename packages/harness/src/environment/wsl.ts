@@ -21,7 +21,7 @@ const NOT_FOUND_EXIT_CODE = 1;
 // Next to this file: the source in development, the built `.js` beside the bundled core when installed.
 const BRIDGE = join(import.meta.dirname, `tool-bridge${extname(import.meta.filename)}`);
 
-export type DistroCommand = (distro: string, command: string[]) => Promise<string>;
+type DistroCommand = (distro: string, command: string[]) => Promise<string>;
 
 interface DistroCommandFailure {
   killed?: boolean;
@@ -53,7 +53,7 @@ async function runInDistro(distro: string, command: string[]): Promise<string> {
 const DOCKER_DISTROS = new Set(["docker-desktop", "docker-desktop-data"]);
 
 // `wsl.exe` prints its list as UTF-16, one distro per line.
-export function parseDistroList(output: Buffer): string[] {
+function parseDistroList(output: Buffer): string[] {
   return output
     .toString("utf16le")
     .split(/\r?\n/)

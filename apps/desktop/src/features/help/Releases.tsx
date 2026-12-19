@@ -3,7 +3,6 @@ import { type Release, releaseKey } from "./whats-new.ts";
 
 const DAY = new Intl.DateTimeFormat([], { day: "numeric", month: "short", year: "numeric" });
 
-// A timeline of releases, newest first; the latest one is marked.
 export function ReleaseList({ releases, latest }: { releases: Release[]; latest: string }) {
   return (
     <ol className={styles.timeline}>

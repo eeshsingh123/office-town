@@ -11,7 +11,7 @@ export interface StreamedEvent {
 }
 
 // Sent live only, on the stream of every session.
-export type StreamFrame = StreamedEvent | { change: Change };
+type StreamFrame = StreamedEvent | { change: Change };
 
 export type StreamStatus = "connecting" | "live" | "offline";
 
@@ -31,7 +31,7 @@ function readFrame(name: string | undefined, data: string): StreamFrame | undefi
 }
 
 // The text after the last complete frame comes back as `rest`, to read again with the next chunk.
-export function parseFrames(text: string): { frames: StreamFrame[]; rest: string } {
+function parseFrames(text: string): { frames: StreamFrame[]; rest: string } {
   const blocks = text.split("\n\n");
   const rest = blocks.pop() ?? "";
   const frames = blocks.flatMap((block): StreamFrame[] => {
@@ -81,7 +81,7 @@ export async function replaySession(sessionId: string): Promise<StreamedEvent[]>
   return events;
 }
 
-export interface FollowOptions {
+interface FollowOptions {
   after: number;
   onEvent: (streamed: StreamedEvent) => void;
   onChange: (change: Change) => void;

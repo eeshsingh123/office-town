@@ -10,7 +10,7 @@ export const roleSettingsSchema = agentSettingsSchema.omit({ instructions: true,
 export type RoleSettings = z.infer<typeof roleSettingsSchema>;
 
 // A kept member names its agent; a new one starts from a profile or its own settings.
-export const teamRoleSchema = z
+const teamRoleSchema = z
   .object({
     role: z.string().trim().min(1),
     purpose: z.string().trim(),
@@ -28,7 +28,7 @@ export const teamRoleSchema = z
 export type TeamRole = z.infer<typeof teamRoleSchema>;
 
 // How the lead is named and briefed; how it is made comes with the department request.
-export const leadRoleSchema = z.object({
+const leadRoleSchema = z.object({
   role: z.string().trim().min(1),
   purpose: z.string().trim(),
   instructions: z.string().optional(),
@@ -143,10 +143,6 @@ export const continueTaskRequestSchema = z.object({
   prompt: z.string().trim().optional(),
   attachments: attachmentIdsSchema.optional(),
 });
-export type ContinueTaskRequest = z.infer<typeof continueTaskRequestSchema>;
-
-export const workspaceEntrySchema = z.object({ name: z.string().min(1), folder: z.boolean() });
-export type WorkspaceEntry = z.infer<typeof workspaceEntrySchema>;
 
 export const proposalPlaceSchema = z.object({
   workspaceName: z.string().min(1),

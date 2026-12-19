@@ -61,13 +61,13 @@ export interface TraceMessage {
   unread?: true;
 }
 
-export interface TraceReasoning {
+interface TraceReasoning {
   kind: "reasoning";
   id: string;
   text: string;
 }
 
-export interface TraceNotice {
+interface TraceNotice {
   kind: "notice";
   id: string;
   tone: "quiet" | "error";

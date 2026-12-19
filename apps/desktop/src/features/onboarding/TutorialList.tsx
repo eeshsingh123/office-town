@@ -7,7 +7,7 @@ import { startTutorial } from "./tutorial-state.ts";
 import { sharedApps, TUTORIALS, type Tutorial, type TutorialId } from "./tutorials.ts";
 
 // Each tutorial ticks itself off from what the user really did.
-export function useTutorialsDone(): Record<TutorialId, boolean> {
+function useTutorialsDone(): Record<TutorialId, boolean> {
   return useApp(
     useShallow((state) => ({
       "first-task": Object.values(state.tasks).some(
@@ -32,7 +32,6 @@ export function useNextTutorial(): Tutorial | undefined {
   return TUTORIALS.find((tutorial, index) => !done[tutorial.id] && blocked[index] === undefined);
 }
 
-// The one list of tutorials, in Help (a1-18).
 export function TutorialList() {
   const done = useTutorialsDone();
   const blocked = useBlocked();

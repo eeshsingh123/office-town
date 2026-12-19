@@ -5,7 +5,7 @@ import { showToast } from "../../ui/Toast.tsx";
 
 // Steps are the agent's own list, so a step the user asks for shows as asked until the agent's
 // list next changes. Memory only: the message itself stays in the agent's chat.
-export interface StepAsk {
+interface StepAsk {
   id: string;
   agentId: string;
   change: "add" | "remove";

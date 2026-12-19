@@ -35,7 +35,6 @@ export const newAccountRequestSchema = z.object({
 export type NewAccountRequest = z.infer<typeof newAccountRequestSchema>;
 
 export const renameAccountRequestSchema = z.object({ name: z.string().trim().min(1).max(40) });
-export type RenameAccountRequest = z.infer<typeof renameAccountRequestSchema>;
 
 // A key for a harness that signs in with one, such as OpenCode; saved only in the account's folder.
 export const accountKeyRequestSchema = z.object({
@@ -96,4 +95,3 @@ export const accountUsageQuerySchema = z.object({ since: z.iso.datetime() });
 
 // Continues the agent's stopped work at `at`, such as when its plan resets.
 export const resumeAtRequestSchema = z.object({ at: z.iso.datetime() });
-export type ResumeAtRequest = z.infer<typeof resumeAtRequestSchema>;

@@ -9,8 +9,7 @@ const itemTextShape = {
 };
 
 // The lead's or solo agent's, written when its work is done (D-73).
-export const checklistItemSchema = z.object(itemTextShape);
-export type ChecklistItem = z.infer<typeof checklistItemSchema>;
+const checklistItemSchema = z.object(itemTextShape);
 
 export const taskChecklistSchema = z.object({
   items: z.array(checklistItemSchema).min(1),
@@ -32,7 +31,7 @@ export const checkItemSchema = z.object({
 export type CheckItem = z.infer<typeof checkItemSchema>;
 
 // A fail carries how to reproduce it and what happened instead.
-export const checkResultSchema = z.object({
+const checkResultSchema = z.object({
   id: z.string().min(1),
   outcome: z.enum(["pass", "fail", "not_run"]),
   evidence: z.string().min(1),
@@ -42,15 +41,7 @@ export const checkResultSchema = z.object({
 export type CheckResult = z.infer<typeof checkResultSchema>;
 
 // drafting: round 1's checker adds its cases. approving: the list waits in Needs you.
-export const checkStatusSchema = z.enum([
-  "drafting",
-  "approving",
-  "running",
-  "done",
-  "stopped",
-  "failed",
-]);
-export type CheckStatus = z.infer<typeof checkStatusSchema>;
+const checkStatusSchema = z.enum(["drafting", "approving", "running", "done", "stopped", "failed"]);
 
 // One round. From round 2 on, the items are round 1's approved list, unchanged.
 export const checkRecordSchema = z.object({

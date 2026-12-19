@@ -27,7 +27,7 @@ export interface TaskForm {
   options: Partial<TaskOptions>;
 }
 
-// The level is no longer kept with the AI choices (D-111).
+// The level is kept apart from the AI choices (D-111).
 const withoutLevel = ({ autonomy: _, ...choices }: HarnessChoices): HarnessChoices => choices;
 
 // A new one starts on the assistant and the AI the last task used.
@@ -105,7 +105,7 @@ export function settingsOf(
   };
 }
 
-export interface TaskContext {
+interface TaskContext {
   departments: Record<string, DepartmentRecord>;
   hasChief: boolean;
   workspaces: readonly WorkspaceRecord[];

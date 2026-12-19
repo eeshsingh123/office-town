@@ -10,7 +10,6 @@ import { stopTeam } from "./team-tasks.ts";
 
 const ERROR_LINE = 200;
 
-// The error in one plain line.
 function oneLine(error: string | undefined): string | undefined {
   const line = error
     ?.split("\n")

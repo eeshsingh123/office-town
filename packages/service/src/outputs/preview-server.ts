@@ -12,7 +12,7 @@ import { contentTypeOf } from "./content-types.ts";
 // Pages opened in one run of the app; the oldest grant goes first.
 const MAX_GRANTS = 200;
 
-export interface PreviewGrant {
+interface PreviewGrant {
   // Everything under it may load, as a page's own styles and images do.
   root: string;
   // Served at `path` (relative, with forward slashes) in place of the file there: an older version.

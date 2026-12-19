@@ -5,10 +5,11 @@ import {
   MAX_ATTACHMENT_BYTES,
   MAX_ATTACHMENTS,
 } from "@office-town/contract";
-import { type ClipboardEvent, type DragEvent, useEffect, useState } from "react";
+import { type ClipboardEvent, useEffect, useState } from "react";
 import { api } from "../../api/client.ts";
 import { shell } from "../../shell.ts";
 import { fits, readDraft, writeDraft } from "../../store/drafts.ts";
+import { useFileDrop } from "../../ui/use-file-drop.ts";
 import { isImage } from "./kinds.ts";
 
 // A file or folder the user picked; the core keeps it once `attachment` is set.
@@ -37,7 +38,6 @@ const keptFiles = (saved: unknown) =>
 // Those the core holds are kept under `draft`; one still on its way could never finish.
 export function useAttachments(draft: string) {
   const [picked, setPicked] = useState<Picked[]>(() => keptFiles(readDraft(draft)));
-  const [dragging, setDragging] = useState(false);
 
   useEffect(() => {
     writeDraft(
@@ -99,32 +99,13 @@ export function useAttachments(draft: string) {
     addFiles(files);
   };
 
-  const dropHandlers = {
-    onDragOver: (event: DragEvent) => {
-      if (!event.dataTransfer.types.includes("Files")) return;
-      event.preventDefault();
-      setDragging(true);
-    },
-    onDragLeave: (event: DragEvent) => {
-      if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setDragging(false);
-    },
-    onDrop: (event: DragEvent) => {
-      if (!event.dataTransfer.types.includes("Files")) return;
-      event.preventDefault();
-      setDragging(false);
-      const files: File[] = [];
-      for (const item of event.dataTransfer.items) {
-        const file = item.getAsFile();
-        if (file === null) continue;
-        if (!item.webkitGetAsEntry()?.isDirectory) files.push(file);
-        else if (shell === undefined) {
-          const error = "Folders can be dropped in the app only";
-          add({ key: crypto.randomUUID(), name: file.name, kind: "folder", error });
-        } else addFolder(shell.pathOf(file));
-      }
-      addFiles(files);
-    },
-  };
+  const { dragging, handlers: dropHandlers } = useFileDrop(addFiles, (folder) => {
+    if (shell !== undefined) addFolder(shell.pathOf(folder));
+    else {
+      const error = "Folders can be dropped in the app only";
+      add({ key: crypto.randomUUID(), name: folder.name, kind: "folder", error });
+    }
+  });
 
   return {
     picked,

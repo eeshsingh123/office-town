@@ -36,7 +36,7 @@ export interface TaskFacts {
   agentNames: string | null;
 }
 
-export interface TaskMatches {
+interface TaskMatches {
   refs: number[];
   next?: string;
   counts: Record<TaskTab, number>;

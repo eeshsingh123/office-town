@@ -35,7 +35,7 @@ import { type TeamContext, TeamError } from "./members.ts";
 import { claimDepartment } from "./team-tasks.ts";
 
 export const OPEN_CHECK = new Set<CheckRecord["status"]>(["drafting", "approving", "running"]);
-// Owner: a short list the user can read through; they add more in the card if they want.
+// A short list the user can read through; they add more in the card if they want.
 const MAX_ITEMS = 10;
 
 const itemInput = z.object({
@@ -82,7 +82,7 @@ interface Background {
   transcript: string;
 }
 
-// Everything the records hold about the work, so the checker needs no one's memory (owner, D-73).
+// Everything the records hold about the work, so the checker needs no one's memory (D-73).
 function backgroundOf(store: Store, taskId: string, owner: AgentRecord): Background {
   const task = store.getTask(taskId);
   if (task === undefined) throw new RecordNotFoundError("task");
@@ -545,7 +545,7 @@ export class Checks {
     await registry.stop(sessionId, true);
   }
 
-  // However the checker ends, its sandbox goes (owner: no leftovers).
+  // However the checker ends, its sandbox goes.
   async #ended(sessionId: string, reason: "stopped" | "exited" | "failed"): Promise<void> {
     const { store } = this.#context;
     const check = store.checkOfSession(sessionId);

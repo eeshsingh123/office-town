@@ -45,7 +45,6 @@
   font-size: var(--size-meta);
 }
 
-/* As the waiting list's kind chips. */
 .kind {
   flex: none;
   width: 74px;

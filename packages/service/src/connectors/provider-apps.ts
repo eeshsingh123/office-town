@@ -39,8 +39,8 @@ const MAKERS: Partial<Record<ConnectorKind, string>> = {
 };
 
 // A new app starts on Ask me first where the ask shows what each call sends. OpenCode 1's shows
-// nothing, so its servers start on Don't ask, as before D-96 (owner); OpenCode 2's shows the
-// input (D-98). Neither says which actions only read, so Ask me first asks before each one.
+// nothing, so its servers start on Don't ask (D-96); OpenCode 2's shows the input (D-98).
+// Neither says which actions only read, so Ask me first asks before each one.
 const startingPermission = (asksShowInput: boolean): ConnectorPermission =>
   asksShowInput ? "ask" : "dont_ask";
 

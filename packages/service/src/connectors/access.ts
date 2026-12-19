@@ -51,12 +51,7 @@ const appsOnLogin = (store: Store, harness: string, accountId: string) =>
     .filter(({ setup }) => providerOf(setup.kind) === harness && setup.account === accountId);
 
 // The provider apps of the login a session runs on that the agent may use and that are connected.
-export function providerAppsOn(
-  store: Store,
-  agent: AgentRecord,
-  harness: string,
-  accountId: string,
-) {
+function providerAppsOn(store: Store, agent: AgentRecord, harness: string, accountId: string) {
   return appsOnLogin(store, harness, accountId).filter(
     (connector) => connector.status === "connected" && mayUse(connector, agent),
   );

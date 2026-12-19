@@ -206,6 +206,4 @@ describe("store", () => {
     expect(changes.at(-2)).toEqual({ type: "task", task: store.getTask(task.id) });
     expect(changes.at(-1)).toEqual({ type: "limits", limits: store.listLimits()[0] });
   });
-
-  // A query that loses its index reads the whole table and slows down with every event stored.
 });

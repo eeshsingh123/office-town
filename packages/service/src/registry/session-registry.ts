@@ -49,7 +49,7 @@ export interface ToolAccess {
   revoke(sessionId: string): void;
 }
 
-export type CoreRequest = Extract<
+type CoreRequest = Extract<
   SessionEventBody,
   {
     type:
@@ -60,10 +60,10 @@ export type CoreRequest = Extract<
       | "checklist.requested";
   }
 >;
-export type AnswerCommand = Extract<AgentCommand, { requestId: string }>;
+type AnswerCommand = Extract<AgentCommand, { requestId: string }>;
 
 // What a request of the core's own comes to once answered.
-export interface CoreAnswer {
+interface CoreAnswer {
   resolution: Extract<
     SessionEventBody,
     {
@@ -94,7 +94,7 @@ export interface PublishedEvent {
   event: SessionEvent;
 }
 
-export type RegistryListener = (published: PublishedEvent) => void;
+type RegistryListener = (published: PublishedEvent) => void;
 
 // A message with an origin was sent by the core in the user's place.
 export interface Message {
@@ -202,12 +202,12 @@ export type Guard = (
 // An app's own permission on one of its calls; without a verdict the user answers (D-68).
 // `by`: an automation's own allowance for the app let it through (D-129), else the app's setting.
 export type AppVerdict = { allow: true; by?: "automation_app" } | { allow: false; reason: string };
-export type AppGuard = (
+type AppGuard = (
   session: SessionRecord,
   request: PermissionRequest["payload"],
 ) => AppVerdict | undefined;
 
-export interface RegistryOptions {
+interface RegistryOptions {
   createSession?: HarnessSessionFactory;
   tools?: ToolAccess;
   guard?: Guard;
@@ -543,6 +543,39 @@ ${text}`,
     const live = this.#running(sessionId);
     this.#asked.set(askedKey(sessionId, request.payload.requestId), onAnswer);
     live.session.report(request);
+  }
+
+  // `onAnswer` runs once the user's approve or decline is recorded.
+  askApproval(
+    sessionId: string,
+    request: Omit<PermissionRequest["payload"], "options"> & { approve: string; decline: string },
+    onAnswer: (approved: boolean) => Promise<void>,
+  ): void {
+    const { approve, decline, ...payload } = request;
+    const options: PermissionRequest["payload"]["options"] = [
+      { optionId: "approve", label: approve, kind: "allow_once" },
+      { optionId: "decline", label: decline, kind: "reject_once" },
+    ];
+    this.ask(
+      sessionId,
+      { type: "permission.requested", payload: { ...payload, options } },
+      (command) => {
+        if (command.type !== "answerPermission") throw new AnswerError("This is an approval.");
+        const approved = command.optionId === "approve";
+        return {
+          resolution: {
+            type: "permission.resolved",
+            payload: {
+              requestId: payload.requestId,
+              outcome: approved ? "allowed" : "denied",
+              optionId: command.optionId,
+              answeredBy: "user",
+            },
+          },
+          afterwards: () => onAnswer(approved),
+        };
+      },
+    );
   }
 
   // `idle` ends the agent as finished, to be resumed when next needed. A lead's stop (`by`)

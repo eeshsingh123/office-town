@@ -290,7 +290,7 @@ export function teamOf(form: DepartmentForm): Team {
 }
 
 // The first thing that stops this department from being created or saved.
-// `taken` holds the names of the other departments; no two share one (design audit a2-20).
+// `taken` holds the names of the other departments; no two share one.
 export function missingIn(form: DepartmentForm, taken: readonly string[] = []): string | undefined {
   if (form.name.trim() === "") return "Give the department a name.";
   const name = form.name.trim().toLowerCase();

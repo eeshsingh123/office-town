@@ -27,7 +27,7 @@ export interface TutorialRun {
   apps: number;
 }
 
-export interface TutorialStep {
+interface TutorialStep {
   title: string;
   text: string;
   // The `data-tour` value of the part of the screen this step is about.

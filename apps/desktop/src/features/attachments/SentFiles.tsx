@@ -29,7 +29,6 @@ export function useFileUses(sessionId: string, messageId: string): FileUse[] | u
   );
 }
 
-// What went with a message, and whether the agent actually opened each one.
 export function SentFiles({ uses }: { uses: readonly FileUse[] | undefined }) {
   if (uses === undefined || uses.length === 0) return null;
   return (

@@ -25,6 +25,7 @@ import page from "../../ui/Page.module.css";
 import { PageHeader } from "../../ui/PageHeader.tsx";
 import { SearchBox } from "../../ui/SearchBox.tsx";
 import { TabRow } from "../../ui/TabRow.tsx";
+import { useNow } from "../../ui/use-now.ts";
 import styles from "./Feed.module.css";
 import { FeedItem, useAuthor } from "./FeedItem.tsx";
 import {
@@ -133,15 +134,6 @@ function scrollToPlace(scroller: HTMLElement, place: Place): void {
 function startFor(query: string): Cursor {
   const depth = readKept(DEPTH);
   return depth?.query === query ? { ...START, oldest: depth.oldest, more: depth.more } : START;
-}
-
-function useNow(): number {
-  const [now, setNow] = useState(Date.now);
-  useEffect(() => {
-    const timer = setInterval(() => setNow(Date.now()), 30_000);
-    return () => clearInterval(timer);
-  }, []);
-  return now;
 }
 
 const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;

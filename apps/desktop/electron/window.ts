@@ -2,7 +2,7 @@ import { app, BrowserWindow, nativeTheme, shell } from "electron";
 import { APP_ORIGIN } from "./app-protocol.ts";
 import { addTextMenu } from "./context-menu.ts";
 
-export interface WindowOptions {
+interface WindowOptions {
   icon: string;
   preload: string;
   isQuitting: () => boolean;

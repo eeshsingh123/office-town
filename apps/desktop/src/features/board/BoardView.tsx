@@ -140,7 +140,7 @@ function Card({ item, known, outputs }: { item: Item; known: Known; outputs: num
           <MoreMenu menu={() => taskMenu(task.id, followUp)} label={`More for ${item.title}`} />
         )}
       </div>
-      {/* The team on its own line, its AI app as a logo (design audit a2-38, a2-27). */}
+      {/* The team on its own line, its AI app as a logo. */}
       <span className={styles.owner}>
         {owner?.harness === undefined ? null : <ProviderLogo harness={owner.harness} size="sm" />}
         <span className={styles.who} title={owner?.who}>
@@ -172,7 +172,7 @@ function Card({ item, known, outputs }: { item: Item; known: Known; outputs: num
   );
 }
 
-// The same statuses as Tasks. Each column scrolls on its own under a header that stays put.
+// The same statuses as Tasks.
 export function BoardView() {
   const tasks = useApp((state) => state.tasks);
   const sessions = useApp((state) => state.sessions);
@@ -227,7 +227,7 @@ export function BoardView() {
         />
         <TeamFilter teams={present} chosen={chosenTeams} onChange={setChosenTeams} />
       </div>
-      {/* Columns with cards share the width; an empty one folds to its header (design audit a2-38). */}
+      {/* Columns with cards share the width; an empty one folds to its header. */}
       <div
         className={styles.board}
         style={{

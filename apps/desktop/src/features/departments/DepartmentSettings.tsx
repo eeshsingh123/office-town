@@ -67,7 +67,6 @@ function startingForm(
   };
 }
 
-// One topic of the Settings tab: its name and a line on the left, its controls on the right.
 function SettingRow({
   title,
   hint,

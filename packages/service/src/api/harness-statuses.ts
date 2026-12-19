@@ -41,7 +41,7 @@ export function withSeenSignIn(
   return signIn === "browser" ? { ...status, signedIn: false } : status;
 }
 
-export function reportFailedCheck(error: unknown): void {
+function reportFailedCheck(error: unknown): void {
   process.stderr.write(`Could not check the providers: ${String(error)}\n`);
 }
 

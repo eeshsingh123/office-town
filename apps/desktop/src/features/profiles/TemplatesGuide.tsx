@@ -63,7 +63,7 @@ export const TEMPLATE_STEPS: GuideStep[] = [
   },
 ];
 
-// Shown in full until the first template exists; then folded to one line (owner).
+// Shown in full until the first template exists; then folded to one line.
 export function TemplatesGuide({ onHide }: { onHide: () => void }) {
   return (
     <Guide

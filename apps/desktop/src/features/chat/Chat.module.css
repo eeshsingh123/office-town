@@ -74,7 +74,6 @@
   transition: transform var(--motion);
 }
 
-/* Stays at the top while its own chat scrolls under it. */
 .pinned {
   position: sticky;
   top: -12px;

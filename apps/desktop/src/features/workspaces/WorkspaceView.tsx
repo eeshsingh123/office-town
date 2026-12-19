@@ -25,7 +25,6 @@ import { WorkspaceSheet } from "./WorkspaceSheet.tsx";
 import styles from "./Workspaces.module.css";
 import { WorkspaceMenu } from "./WorkspacesView.tsx";
 
-// One part of the overview: a title with its count, then one bordered list.
 function Block({
   title,
   count,

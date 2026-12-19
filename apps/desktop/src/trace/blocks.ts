@@ -9,7 +9,7 @@ export function settledByLevel(item: TraceItem | undefined): boolean {
 }
 
 // Single items, and runs of actions in the same plan step; a step's heading shows where its work begins.
-export type TraceBlock =
+type TraceBlock =
   | { kind: "item"; id: string }
   | { kind: "actions"; ids: string[]; stepId: string | undefined; showsStep: boolean };
 

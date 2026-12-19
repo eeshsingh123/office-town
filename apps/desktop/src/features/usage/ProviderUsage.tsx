@@ -87,8 +87,8 @@ interface ProviderUsageProps {
   onSignIn: (account: Account) => void;
 }
 
-// One provider's accounts, one row each, its windows side by side under one header (owner,
-// 2026-11-20: one account is never split over two rows).
+// One provider's accounts, one row each, its windows side by side under one header; one
+// account is never split over two rows.
 export function ProviderUsage(props: ProviderUsageProps) {
   const { description, accounts, limits, identities, usersOf, spend, showLeft, now } = props;
   const [query, setQuery] = useState("");

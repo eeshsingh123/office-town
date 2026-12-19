@@ -12,7 +12,7 @@ import type { TeamContext } from "./members.ts";
 
 export type HandoverRole = "worker" | "lead" | "chief" | "solo";
 
-// What the agent wrote while its cache was warm (owner, D-94).
+// What the agent wrote while its cache was warm (D-94).
 export interface Handover {
   decisions: string[];
   facts: string[];
@@ -92,7 +92,7 @@ function sectionsOf(handover: Handover): [string, string][] {
   return sections.flatMap(([title, body]) => (body ? [[title, body] as [string, string]] : []));
 }
 
-export function handoverText(handover: Handover): string {
+function handoverText(handover: Handover): string {
   return sectionsOf(handover)
     .map(([title, body]) => `\n\n${title}:\n${body}`)
     .join("");
@@ -104,7 +104,7 @@ const handoverMarkdown = (handover: Handover) =>
     .join("\n\n");
 
 // The agent's sessions in the task, oldest first: one conversation carried across handovers.
-export function sessionsOfAgent(store: Store, taskId: string, agentId: string): SessionRecord[] {
+function sessionsOfAgent(store: Store, taskId: string, agentId: string): SessionRecord[] {
   return store.listSessions(taskId).filter((session) => session.agentId === agentId);
 }
 

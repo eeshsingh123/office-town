@@ -26,7 +26,7 @@ import styles from "./Workspaces.module.css";
 
 type Filter = "all" | "folders" | "scratch" | "busy";
 
-export async function removeFromList(workspace: WorkspaceRecord): Promise<boolean> {
+async function removeFromList(workspace: WorkspaceRecord): Promise<boolean> {
   try {
     await removeWorkspace(workspace.id);
     showToast(`Removed ${workspace.name}`);

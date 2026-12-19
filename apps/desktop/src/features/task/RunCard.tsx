@@ -25,7 +25,7 @@ import { type RunFacts, useRunFacts } from "./run-facts.ts";
 import { optionsOf, setTaskOption, TASK_OPTIONS } from "./task-options.ts";
 
 // Who the shown chat belongs to and what it runs on, with the task's switches: a popover from
-// "Details" in the task's header, so the chat keeps its width (a3-11).
+// "Details" in the task's header, so the chat keeps its width.
 interface RunDetailsButtonProps {
   agent: Agent;
   open: boolean;

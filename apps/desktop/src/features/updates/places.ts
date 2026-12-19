@@ -97,7 +97,6 @@ export const closeConnect = () => useConnect.setState({ request: undefined });
 export const useConnectRequest = () => useConnect((state) => state.request);
 export const useConnectOpened = () => useConnect((state) => state.opened);
 
-// True once a Telegram link code has run out.
 export function useExpired(expiresAt: string | undefined): boolean {
   const [now, setNow] = useState(Date.now);
   useEffect(() => {

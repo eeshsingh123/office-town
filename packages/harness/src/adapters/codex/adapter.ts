@@ -55,7 +55,7 @@ function serverConfig(server: AttachedToolServer, index: number): string[] {
 
 // The server that carries every ChatGPT app, each tool marked with its app.
 const APPS_SERVER = "codex_apps";
-// OpenAI's own helpers that do nothing for an agent here (owner, D-96): Pets, parental controls,
+// OpenAI's own helpers that do nothing for an agent here (D-96): Pets, parental controls,
 // charts drawn in the Codex app, and documents open in it. They are never listed or turned on.
 const HIDDEN_APPS = new Set([
   "connector_openai_chatgpt_pets",

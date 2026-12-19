@@ -34,7 +34,7 @@ function hoursOf({ every, from, until }: Extract<Schedule, { repeat: "hours" }>)
 }
 
 // Each preset as a cron rule, or a wall-clock date for Once.
-export function patternOf(schedule: Schedule): string {
+function patternOf(schedule: Schedule): string {
   if (schedule.repeat === "once") return `${schedule.date}T${schedule.time}:00`;
   if (schedule.repeat === "hours") {
     return `${hourMinute(schedule.from).minute} ${hoursOf(schedule).join(",")} * * *`;
@@ -79,7 +79,7 @@ export function nextRuns(
   return last === undefined ? [] : next.filter((at) => at <= last);
 }
 
-export interface Missed {
+interface Missed {
   // The latest slot that passed, and how many passed in all (at most COUNT_UP_TO).
   latest: Date;
   count: number;
@@ -105,7 +105,7 @@ export function catchUp(missed: Missed, catchUpHours: number, now: Date): boolea
   return now.getTime() - missed.latest.getTime() <= catchUpHours * 60 * 60 * 1000;
 }
 
-export type ClockTick = (due: AutomationRecord[]) => void;
+type ClockTick = (due: AutomationRecord[]) => void;
 
 // One timer to the earliest next run, never one per automation.
 export class Clock {

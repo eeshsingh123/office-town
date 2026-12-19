@@ -7,7 +7,7 @@ import { TaskStatusPill, useTaskStatus } from "../tasks/TaskStatusIcon.tsx";
 import styles from "./TaskView.module.css";
 
 // One header for every task page: where it sits, its title, its status once, then the page's
-// controls (a3-1, a3-12). `after` is what follows the pill, such as Jump to it.
+// controls. `after` is what follows the pill, such as Jump to it.
 export function TaskHeader(props: {
   task: TaskRecord;
   crumbs: Crumb[];

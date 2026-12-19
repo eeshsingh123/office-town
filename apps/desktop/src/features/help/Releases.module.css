@@ -18,7 +18,6 @@
   padding-bottom: 0;
 }
 
-/* The line that joins a release to the one before it. */
 .release:not(:last-child)::before {
   position: absolute;
   top: 36px;

@@ -10,7 +10,7 @@ import { ModelChip } from "../new-task/ModelChip.tsx";
 import styles from "./DraftBox.module.css";
 import { useDrafter } from "./use-drafter.ts";
 
-export interface DraftAnswer {
+interface DraftAnswer {
   questions: DraftQuestion[];
   suggestions: string[];
 }

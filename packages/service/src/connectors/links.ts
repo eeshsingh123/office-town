@@ -76,7 +76,7 @@ async function connect(transport: Transport, onToolsChanged?: (client: Client) =
   return client;
 }
 
-export interface LinkListener {
+interface LinkListener {
   tools(connectorId: string, tools: ConnectorTool[]): void;
   status(connectorId: string, status: Extract<ConnectorStatus, "connected" | "failing">): void;
 }

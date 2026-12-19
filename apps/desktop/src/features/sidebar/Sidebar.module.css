@@ -419,12 +419,6 @@
   color: var(--text);
 }
 
-.members {
-  margin-left: auto;
-  font-size: var(--size-meta);
-  color: var(--text-3);
-}
-
 .you {
   height: auto;
   margin-top: 4px;

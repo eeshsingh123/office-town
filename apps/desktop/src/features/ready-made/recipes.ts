@@ -9,7 +9,7 @@ import {
 } from "lucide-react";
 import type { WhenForm } from "../automations/when-form.ts";
 
-export interface Recipe {
+interface Recipe {
   id: string;
   name: string;
   icon: LucideIcon;

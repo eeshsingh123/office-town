@@ -19,9 +19,9 @@ export type Tab = TaskTab;
 export type GroupBy = "team" | "status" | "day";
 export type Started = "any" | "today" | "week" | "older";
 // "chief", "solo" or a department id.
-export type TeamKey = string;
+type TeamKey = string;
 
-export const STATUS_ORDER: RowStatus[] = [
+const STATUS_ORDER: RowStatus[] = [
   "needs",
   "working",
   "queued",
@@ -41,8 +41,8 @@ export const STATUS_LABELS: Record<RowStatus, string> = {
   stopped: "Stopped",
 };
 
-// Working with no new step, action or message for this long is flagged as stuck (owner, 2026-10-11).
-export const STUCK_AFTER_MS = 60 * 60 * 1000;
+// Working with no new step, action or message for this long is flagged as stuck.
+const STUCK_AFTER_MS = 60 * 60 * 1000;
 
 export interface Line {
   text: string;
@@ -363,7 +363,7 @@ export const NO_FILTERS: Filters = {
   startedBy: undefined,
 };
 
-export const startedByOf = (task: TaskRecord | undefined) =>
+const startedByOf = (task: TaskRecord | undefined) =>
   task?.origin?.kind === "automation" ? task.origin.automationId : "you";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -423,7 +423,7 @@ export interface Group {
 
 const OPEN: RowStatus[] = ["needs", "working", "queued"];
 
-// Open work stays on top (owner); the rest is newest first by the time each row shows.
+// Open work stays on top; the rest is newest first by the time each row shows.
 function sortRows(rows: Row[]): Row[] {
   const closed = (row: Row) => (OPEN.includes(row.item.status) ? 0 : 1);
   return rows.toSorted(
@@ -432,7 +432,7 @@ function sortRows(rows: Row[]): Row[] {
 }
 
 // A team that needs the user first, then one at work, then by newest activity; the name settles
-// the rest (a3-14).
+// the rest.
 function byUrgency(groups: Group[], teamOrder: TeamKey[]): Group[] {
   const statuses = (group: Group) =>
     group.rows.flatMap((row) => [row.item.status, ...row.parts.map((part) => part.status)]);

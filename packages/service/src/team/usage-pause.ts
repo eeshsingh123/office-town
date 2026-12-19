@@ -9,7 +9,7 @@ import { isOpen } from "./lead.ts";
 import type { TeamContext } from "./members.ts";
 import { claimDepartment, continueTeam } from "./team-tasks.ts";
 
-// Owner: past this the plan soon refuses every turn, which would leave work failed mid-step (D-72).
+// Past this the plan soon refuses every turn, which would leave work failed mid-step (D-72).
 export const PAUSE_AT = 0.95;
 // A minute late, so the plan has surely reset.
 const RESET_GRACE_MS = 60_000;

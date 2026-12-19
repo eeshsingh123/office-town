@@ -8,6 +8,7 @@ import { ChoiceMenu } from "../../ui/ChoiceMenu.tsx";
 import { ago, compactCount } from "../../ui/format.ts";
 import page from "../../ui/Page.module.css";
 import { PageHeader } from "../../ui/PageHeader.tsx";
+import { useNow } from "../../ui/use-now.ts";
 import { isReady, useHarnessStatuses } from "../providers/providers.ts";
 import { AddAccountDialog } from "./AddAccountDialog.tsx";
 import { tokensOf, useAccountUsers, useSpend } from "./accounts.tsx";
@@ -18,7 +19,7 @@ import { Meter } from "./Meter.tsx";
 import { ProviderUsage, providerFullest } from "./ProviderUsage.tsx";
 import styles from "./Usage.module.css";
 import { UsagePauses } from "./UsagePauses.tsx";
-import { reloadAccounts, useLiveLimits, useMinute } from "./use-usage.ts";
+import { reloadAccounts, useLiveLimits } from "./use-usage.ts";
 
 type Period = "today" | "week";
 
@@ -45,7 +46,7 @@ export function UsageView() {
   const statuses = useHarnessStatuses();
   const usersOf = useAccountUsers();
   const spend = useSpend();
-  const now = useMinute();
+  const now = useNow(60_000);
   const live = useLiveLimits();
   const [showLeft, setShowLeft] = useKept(LEFT);
   const [period, setPeriod] = useKept(PERIOD);

@@ -34,11 +34,11 @@ export function useAppNames(): string[] {
   return useMemo(() => uniqueNames(Object.values(connectors)), [connectors]);
 }
 
-export type TagPart = { text: string } | { app: string; text: string };
+type TagPart = { text: string } | { app: string; text: string };
 
 // "@" after a space or at the start, then a known name, then no letter or digit. Longest names
 // first, so "@Google Drive" is not read as "@Google".
-export function splitTags(text: string, names: readonly string[]): TagPart[] {
+function splitTags(text: string, names: readonly string[]): TagPart[] {
   if (names.length === 0 || !text.includes("@")) return [{ text }];
   const longest = names.toSorted((a, b) => b.length - a.length);
   const parts: TagPart[] = [];

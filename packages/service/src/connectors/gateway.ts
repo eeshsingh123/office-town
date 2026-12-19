@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import type { ConnectorRecord } from "@office-town/contract";
 import { z } from "zod";
 import { PERMISSION_WORDS } from "../agents/briefs.ts";
-import { AnswerError, type SessionRegistry } from "../registry/session-registry.ts";
+import type { SessionRegistry } from "../registry/session-registry.ts";
 import type { Store } from "../store/store.ts";
 import { unknownTool } from "../tools/tool-server.ts";
 import {
@@ -23,7 +23,7 @@ const failed = (text: string): ToolResult => ({ content: [{ type: "text", text }
 const said = (text: string): ToolResult => ({ content: [{ type: "text", text }] });
 
 // "create_page" reads as "Create page".
-export function toolWords(name: string): string {
+function toolWords(name: string): string {
   const words = name.replaceAll(/[_-]+/g, " ").trim();
   return words.charAt(0).toUpperCase() + words.slice(1);
 }
@@ -39,7 +39,7 @@ function textOf(result: ToolResult): string {
 }
 
 // By slug or name, as an agent may write either.
-export function findApps(store: Store, app: string): ConnectorRecord[] {
+function findApps(store: Store, app: string): ConnectorRecord[] {
   const wanted = app.trim().toLowerCase();
   return store
     .listConnectors()
@@ -47,7 +47,7 @@ export function findApps(store: Store, app: string): ConnectorRecord[] {
 }
 
 // A hub connector; provider apps are never served through the hub (D-68).
-export function findConnector(store: Store, app: string): ConnectorRecord | undefined {
+function findConnector(store: Store, app: string): ConnectorRecord | undefined {
   return findApps(store, app).find((connector) => !isProviderApp(connector));
 }
 
@@ -150,50 +150,30 @@ export class ConnectorGateway {
     const title = `${toolWords(name)} in ${setup.name}`;
     const tell = (text: string, summary: string) =>
       this.#registry.tell(caller.sessionId, { text, origin: { kind: "notice", summary } });
-    this.#registry.ask(
+    this.#registry.askApproval(
       caller.sessionId,
       {
-        type: "permission.requested",
-        payload: {
-          requestId,
-          title,
-          input,
-          kind: "other",
-          tool: { server: setup.slug, name },
-          options: [
-            { optionId: "approve", label: "Approve", kind: "allow_once" },
-            { optionId: "decline", label: "Decline", kind: "reject_once" },
-          ],
-        },
+        requestId,
+        title,
+        input,
+        kind: "other",
+        tool: { server: setup.slug, name },
+        approve: "Approve",
+        decline: "Decline",
       },
-      (command) => {
-        if (command.type !== "answerPermission") throw new AnswerError("This is an approval.");
-        const approved = command.optionId === "approve";
-        return {
-          resolution: {
-            type: "permission.resolved",
-            payload: {
-              requestId,
-              outcome: approved ? "allowed" : "denied",
-              optionId: command.optionId,
-              answeredBy: "user",
-            },
-          },
-          afterwards: async () => {
-            if (!approved) {
-              this.#store.endConnectorCall(callId, "refused");
-              await tell(`The user declined: ${title}.`, `You declined: ${title}`);
-              return;
-            }
-            const result = await this.#run(connector, name, input);
-            this.#store.endConnectorCall(callId, result.isError === true ? "failed" : "done");
-            const outcome = result.isError === true ? "It failed" : "Result";
-            await tell(
-              `The user approved: ${title}. ${outcome}:\n${textOf(result)}`,
-              `You approved: ${title}`,
-            );
-          },
-        };
+      async (approved) => {
+        if (!approved) {
+          this.#store.endConnectorCall(callId, "refused");
+          await tell(`The user declined: ${title}.`, `You declined: ${title}`);
+          return;
+        }
+        const result = await this.#run(connector, name, input);
+        this.#store.endConnectorCall(callId, result.isError === true ? "failed" : "done");
+        const outcome = result.isError === true ? "It failed" : "Result";
+        await tell(
+          `The user approved: ${title}. ${outcome}:\n${textOf(result)}`,
+          `You approved: ${title}`,
+        );
       },
     );
   }

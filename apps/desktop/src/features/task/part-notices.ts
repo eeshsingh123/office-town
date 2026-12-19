@@ -3,7 +3,7 @@ import { navigate, useApp } from "../../store/app-store.ts";
 import { showToast } from "../../ui/Toast.tsx";
 
 // A part with every milestone met is done at once; the user hears it here and nothing waits on
-// them (owner). Only parts that become done while the app watches, so a restart repeats none.
+// them. Only parts that become done while the app watches, so a restart repeats none.
 export function usePartNotices(): void {
   useEffect(
     () =>

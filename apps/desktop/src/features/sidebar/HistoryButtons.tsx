@@ -20,7 +20,7 @@ const PAGES: Record<string, string> = {
   you: "Your profile",
 };
 
-export function visitLabel({ view, selection }: Visit, state: AppState): string {
+function visitLabel({ view, selection }: Visit, state: AppState): string {
   switch (view.name) {
     case "office": {
       const room =

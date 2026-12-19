@@ -49,7 +49,7 @@ export const scheduleSchema = z.discriminatedUnion("repeat", [
 ]);
 export type Schedule = z.infer<typeof scheduleSchema>;
 
-export const scheduleEndSchema = z.discriminatedUnion("kind", [
+const scheduleEndSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("never") }),
   z.object({ kind: z.literal("on"), date: dateSchema }),
   z.object({ kind: z.literal("after"), runs: z.number().int().min(1).max(1000) }),
@@ -96,7 +96,7 @@ export type EventSourceConfig = z.infer<typeof eventSourceSchema>;
 export type EventSourceKind = EventSourceConfig["kind"];
 
 // Run now is an action, not a trigger. A chain is set only on the later automation (D-125).
-export const triggerSchema = z.discriminatedUnion("kind", [
+const triggerSchema = z.discriminatedUnion("kind", [
   z.object({
     kind: z.literal("schedule"),
     schedule: scheduleSchema,
@@ -116,7 +116,7 @@ export const triggerSchema = z.discriminatedUnion("kind", [
 export type Trigger = z.infer<typeof triggerSchema>;
 
 // The New task it starts: a saved department (never one proposed anew), an assistant or the chief.
-export const automationTaskSchema = z.discriminatedUnion("kind", [
+const automationTaskSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("assistant"), request: startTaskRequestSchema }),
   z.object({
     kind: z.literal("department"),
@@ -133,7 +133,7 @@ export type AutomationTask = z.infer<typeof automationTaskSchema>;
 
 // "ask": decisions wait in Needs you, as for any task. "auto": the run decides on its own, end to
 // end (D-126). Permission asks follow the level either way.
-export const decisionsSchema = z.enum(["ask", "auto"]);
+const decisionsSchema = z.enum(["ask", "auto"]);
 export type Decisions = z.infer<typeof decisionsSchema>;
 
 export const automationRulesSchema = z.object({
@@ -171,7 +171,7 @@ export type AutomationFields = z.output<typeof automationRequestSchema>;
 
 // What waits on the user, with the one button that fixes it. "model": its agents are saved on a
 // model their AI app no longer offers, named here; Needs you asks for another (D-155).
-export const automationPauseSchema = z.object({
+const automationPauseSchema = z.object({
   reason: z.string().min(1),
   fix: z.enum(["edit", "turn-on", "sign-in", "model"]),
   model: z
@@ -192,7 +192,7 @@ export const automationModelRequestSchema = departmentModelRequestSchema.extend(
 export type AutomationModelRequest = z.infer<typeof automationModelRequestSchema>;
 
 // Before its task exists a run is waiting or skipped; once it has one, the task's own status.
-export const runStatusSchema = z.enum([
+const runStatusSchema = z.enum([
   "waiting",
   "skipped",
   "working",
@@ -264,12 +264,10 @@ export const automationListSchema = z.object({ automations: z.array(automationRe
 export type AutomationList = z.infer<typeof automationListSchema>;
 
 export const notesRequestSchema = z.object({ notes: z.string().max(NOTES_CHARS) });
-export type NotesRequest = z.infer<typeof notesRequestSchema>;
 
 export const enabledRequestSchema = z.object({ enabled: z.boolean() });
-export type EnabledRequest = z.infer<typeof enabledRequestSchema>;
 
-export const runTabSchema = z.enum(["all", "finished", "failed", "skipped"]);
+const runTabSchema = z.enum(["all", "finished", "failed", "skipped"]);
 export type RunTab = z.infer<typeof runTabSchema>;
 
 export const RUN_TAB_STATUSES: Record<Exclude<RunTab, "all">, readonly RunStatus[]> = {
@@ -325,7 +323,7 @@ export type AutomationDraft = z.infer<typeof automationDraftSchema>;
 
 // What an agent check found (D-128): nothing, or new items, each with a key that stays the same
 // when it is seen again, so it is never reported twice. The title and sender name it in a list.
-export const foundItemSchema = z.object({
+const foundItemSchema = z.object({
   key: z.string().trim().min(1).max(200),
   title: z.string().trim().min(1).max(200),
   from: z.string().trim().min(1).max(200).optional(),
@@ -333,7 +331,6 @@ export const foundItemSchema = z.object({
   when: z.string().trim().max(60).optional(),
   text: z.string().trim().min(1).max(8_000),
 });
-export type FoundItem = z.infer<typeof foundItemSchema>;
 export const checkFindingsSchema = z.object({
   found: z.boolean(),
   items: z.array(foundItemSchema).max(EVENTS_A_RUN).default([]),
@@ -370,10 +367,10 @@ export type NewAutomationRequest = z.input<typeof newAutomationRequestSchema>;
 
 // One thing a source found, with the run it went into (D-145).
 // Running covers waiting to start; Not run is skipped, or found before saving.
-export const foundStatusSchema = z.enum(["ran", "failed", "not-run", "running"]);
+const foundStatusSchema = z.enum(["ran", "failed", "not-run", "running"]);
 export type FoundStatus = z.infer<typeof foundStatusSchema>;
 
-export const foundEntrySchema = z.object({
+const foundEntrySchema = z.object({
   key: z.string().min(1),
   title: z.string().min(1),
   from: z.string().min(1).optional(),
@@ -391,7 +388,7 @@ export const foundEntrySchema = z.object({
 });
 export type FoundEntry = z.infer<typeof foundEntrySchema>;
 
-export const foundTabSchema = z.enum(["all", "ran", "failed", "not-run"]);
+const foundTabSchema = z.enum(["all", "ran", "failed", "not-run"]);
 export type FoundTab = z.infer<typeof foundTabSchema>;
 
 export const foundPageQuerySchema = z.object({
@@ -414,10 +411,9 @@ export type FoundPage = z.infer<typeof foundPageSchema>;
 export const runFoundRequestSchema = z.object({
   keys: z.array(z.string().min(1)).min(1).max(EVENTS_A_RUN),
 });
-export type RunFoundRequest = z.infer<typeof runFoundRequestSchema>;
 
 // A schedule an agent proposed, waiting in Needs you and on Automations until the user acts (D-146).
-export const automationSuggestionSchema = z.object({
+const automationSuggestionSchema = z.object({
   id: z.string().min(1),
   agentId: z.string().min(1),
   taskId: z.string().min(1),

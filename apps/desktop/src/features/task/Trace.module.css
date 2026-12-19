@@ -214,11 +214,6 @@
   color: var(--text-2);
 }
 
-.waiting {
-  color: var(--warn);
-  font-weight: 500;
-}
-
 .caret {
   display: inline-block;
   width: 7px;

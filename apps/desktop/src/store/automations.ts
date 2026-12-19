@@ -12,7 +12,7 @@ interface Automations {
   runs: Record<string, AutomationRun>;
 }
 
-export const useAutomationStore = create<Automations>(() => ({ byId: undefined, runs: {} }));
+const useAutomationStore = create<Automations>(() => ({ byId: undefined, runs: {} }));
 
 let loading: Promise<void> | undefined;
 let following = false;
@@ -33,7 +33,7 @@ function follow(): void {
   });
 }
 
-export function loadAutomations(): Promise<void> {
+function loadAutomations(): Promise<void> {
   follow();
   loading ??= api
     .listAutomations()

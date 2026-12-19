@@ -58,7 +58,7 @@ export async function post(url: string, init: RequestInit): Promise<Response> {
 }
 
 // Seconds from a Retry-After header, or a body's `retry_after`.
-export function retryAfterMs(response: Response, seconds?: number): number | undefined {
+function retryAfterMs(response: Response, seconds?: number): number | undefined {
   const header = Number(response.headers.get("retry-after"));
   const wait = seconds ?? (Number.isFinite(header) && header > 0 ? header : undefined);
   return wait === undefined ? undefined : Math.ceil(wait * 1000);

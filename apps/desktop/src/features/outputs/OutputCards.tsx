@@ -7,7 +7,6 @@ import { KIND_LABELS, viewKindOf } from "./kinds.ts";
 import styles from "./Outputs.module.css";
 import { Picture, pictureSource } from "./Picture.tsx";
 import { usePagePicture } from "./use-page-picture.ts";
-import { useResults } from "./use-task-outputs.ts";
 
 export const openOutput = (output: OutputRecord) =>
   navigate({ name: "task", taskId: output.taskId, tab: "outputs", output: output.id });
@@ -76,46 +75,6 @@ export function ShownResult({ sessionId, shows }: { sessionId: string; shows: Sh
   return output === undefined ? null : <ResultCard output={output} primary />;
 }
 
-// Small pictures, as in the review card.
-export function ResultStrip({ outputs }: { outputs: readonly OutputRecord[] }) {
-  return (
-    <div className={styles.strip}>
-      {outputs.map((output) => (
-        <button
-          key={output.id}
-          type="button"
-          className={styles.stripItem}
-          onClick={() => openOutput(output)}
-        >
-          <Picture output={output} />
-          <span>{output.title}</span>
-        </button>
-      ))}
-    </div>
-  );
-}
-
-// Enough to look at the work before marking it reviewed.
-const REVIEW_RESULTS = 3;
-
-export function ReviewResults({ taskId }: { taskId: string }) {
-  const results = useResults(taskId);
-  if (results.length === 0) return null;
-  return (
-    <div className={styles.review}>
-      <ResultStrip outputs={results.slice(0, REVIEW_RESULTS)} />
-      <button
-        type="button"
-        className={styles.link}
-        onClick={() => navigate({ name: "task", taskId, tab: "outputs" })}
-      >
-        {results.length > REVIEW_RESULTS ? `See all ${results.length} outputs` : "Open outputs"}
-      </button>
-    </div>
-  );
-}
-
-// One line each, as in a department's panel.
 export function ResultRows({ outputs }: { outputs: readonly OutputRecord[] }) {
   return (
     <ul className={styles.rows}>

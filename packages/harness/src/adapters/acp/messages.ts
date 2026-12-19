@@ -137,7 +137,7 @@ const formOptionSchema = z.looseObject({
   description: z.string().optional(),
 });
 
-export const formFieldSchema = z.looseObject({
+const formFieldSchema = z.looseObject({
   type: z.string().optional(),
   title: z.string().optional(),
   description: z.string().optional(),

@@ -21,7 +21,7 @@ export interface Team {
 }
 
 // Handles stay in the office (D-59): a team's row shows faces and how many agents, one format for
-// every team task (a3-20).
+// every team task.
 function Who({ item, team, byTeam }: { item: Item; team: Team; byTeam: boolean }) {
   const [first] = item.agents;
   const count = item.agents.length;

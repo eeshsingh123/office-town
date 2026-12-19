@@ -158,7 +158,7 @@ const toRun = (row: RunRow): AutomationRun => ({
   ...(row.endedAt === null ? {} : { endedAt: iso(row.endedAt) }),
 });
 
-export interface NewRun {
+interface NewRun {
   automationId: string;
   scheduledFor: Date;
   by: AutomationRun["by"];
@@ -169,7 +169,7 @@ export interface NewRun {
   waitUntil?: Date;
 }
 
-export type RunChange = Partial<
+type RunChange = Partial<
   Pick<
     AutomationRun,
     "status" | "reason" | "taskId" | "events" | "waitUntil" | "endedAt" | "quiet" | "delivery"

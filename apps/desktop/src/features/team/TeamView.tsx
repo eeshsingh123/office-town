@@ -176,8 +176,6 @@ function ChiefRow({ departments }: { departments: number }) {
 
 const QUERY = forSession("team.query", "");
 
-// Everyone who works for the user: the chief when there is one, then each department and its
-// people (design audit a2-23).
 export function TeamView() {
   const departments = useApp((state) => state.departments);
   const agents = useApp((state) => state.agents);

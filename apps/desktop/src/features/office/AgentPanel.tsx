@@ -74,7 +74,7 @@ export function AgentNow({ member }: { member: FloorAgent }) {
   const facts = useRunFacts(agent);
   const results = useResults(agent.taskId).filter((output) => output.agentId === agent.id);
   const progress = trace === undefined ? undefined : progressOf(trace);
-  // Helper steps, such as a tool search, are no work to show (design audit a2-17).
+  // Helper steps, such as a tool search, are no work to show.
   const done =
     progress?.recent.filter(
       (action) => action.status !== "running" && !HELPER_STEP.test(action.title),

@@ -4,17 +4,17 @@ import { z } from "zod";
 import { isChiefTask } from "../chief/chief.ts";
 import { handoverProgress, milestonesOn } from "../goal/record.ts";
 import type { SessionActivity } from "../registry/activity.ts";
-import { AnswerError, type Message, SessionNotRunningError } from "../registry/session-registry.ts";
+import { type Message, SessionNotRunningError } from "../registry/session-registry.ts";
 import type { Store } from "../store/store.ts";
 import { type Caller, defineTool, ToolError } from "../tools/tools.ts";
 import { carryOver, type Handover, type HandoverRole, userAsked } from "./carry-over.ts";
 import { leadsTeam } from "./lead.ts";
 import { CORE_ASKS, type TeamContext } from "./members.ts";
 
-// One place: the lead's suggestion, past this, with work still out (owner, D-94).
-export const SUGGEST_AT_TOKENS = 300_000;
+// One place: the lead's suggestion, past this, with work still out (D-94).
+const SUGGEST_AT_TOKENS = 300_000;
 // Efficient: past this, or earlier than the AI app's own compaction, whichever comes first.
-export const HAND_OVER_AT_TOKENS = 350_000;
+const HAND_OVER_AT_TOKENS = 350_000;
 // OpenCode compacts at 85% of the window by default and Claude Code near all of it.
 const WINDOW_SHARE = 0.8;
 // An agent that let a request pass is asked once more after this much growth, then left alone.
@@ -23,7 +23,7 @@ const MAX_ASKS = 2;
 // A session that began from a handover is asked only after this much work of its own.
 const NEW_WORK_TOKENS = 50_000;
 
-export interface HandoverOptions {
+interface HandoverOptions {
   // Test runs only, to keep a live run short; not a product setting.
   handOverAt?: number;
 }
@@ -265,7 +265,7 @@ export class Handovers {
       ?.contextWindow;
   }
 
-  // Efficient: the app asks at the next tool end; choosing the mode was the approval (owner).
+  // Efficient: the app asks at the next tool end; choosing the mode was the approval.
   // At a turn's end only an agent with work still out, or a finished one would be woken for
   // nothing; the others are asked during their next turn.
   #askToHandOver(
@@ -334,50 +334,24 @@ export class Handovers {
     const { registry } = this.#context;
     const requestId = `${CORE_ASKS.handover}${randomUUID()}`;
     this.#asking.add(session.id);
-    registry.ask(
+    registry.askApproval(
       session.id,
-      {
-        type: "permission.requested",
-        payload: {
-          requestId,
-          title,
-          input: {},
-          options: [
-            { optionId: "approve", label: "Start a new chat", kind: "allow_once" },
-            { optionId: "decline", label: "Keep this chat", kind: "reject_once" },
-          ],
-        },
-      },
-      (command) => {
-        if (command.type !== "answerPermission") throw new AnswerError("This is an approval.");
-        const approved = command.optionId === "approve";
-        return {
-          resolution: {
-            type: "permission.resolved",
-            payload: {
-              requestId,
-              outcome: approved ? "allowed" : "denied",
-              optionId: command.optionId,
-              answeredBy: "user",
-            },
-          },
-          afterwards: async () => {
-            this.#asking.delete(session.id);
-            if (approved) this.#cleared.add(session.id);
-            await registry.tell(
-              session.id,
-              approved
-                ? {
-                    text: "The user wants you to carry on in a new session. Call hand_over now with everything it needs, then end your turn.",
-                    origin: { kind: "notice", summary: "You started a new chat" },
-                  }
-                : {
-                    text: "The user wants you to keep this session. Carry on here.",
-                    origin: { kind: "notice", summary: "You kept this chat" },
-                  },
-            );
-          },
-        };
+      { requestId, title, input: {}, approve: "Start a new chat", decline: "Keep this chat" },
+      async (approved) => {
+        this.#asking.delete(session.id);
+        if (approved) this.#cleared.add(session.id);
+        await registry.tell(
+          session.id,
+          approved
+            ? {
+                text: "The user wants you to carry on in a new session. Call hand_over now with everything it needs, then end your turn.",
+                origin: { kind: "notice", summary: "You started a new chat" },
+              }
+            : {
+                text: "The user wants you to keep this session. Carry on here.",
+                origin: { kind: "notice", summary: "You kept this chat" },
+              },
+        );
       },
     );
   }

@@ -42,7 +42,6 @@ function Tutorials() {
   );
 }
 
-// The pictured steps once at the top of Department settings, Templates and the chief (a2-31).
 function HowItWorks() {
   return (
     <section className={page.panel} aria-labelledby="help-how">

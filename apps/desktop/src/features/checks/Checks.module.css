@@ -1,8 +1,3 @@
-.lead {
-  margin: 0;
-  color: var(--text-2);
-}
-
 .items {
   display: flex;
   flex-direction: column;
@@ -56,8 +51,6 @@
   font-weight: 500;
   color: var(--text-2);
 }
-
-/* The results card at the end of the chat. */
 
 .results {
   display: flex;

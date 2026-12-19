@@ -12,7 +12,7 @@ export const ANSWER_STYLES = [
 ] as const;
 
 // Until the user saves their profile: no text.
-export const DEFAULT_YOU: UserProfile = {
+const DEFAULT_YOU: UserProfile = {
   name: "",
   colour: "#A2456E",
   about: "",

@@ -1,5 +1,3 @@
-/* The Automations list, one automation's page, its runs and what it found: whole rows you click,
-   with the same columns on every row. */
 .tools {
   display: flex;
   flex-direction: column;
@@ -315,7 +313,6 @@
   gap: 10px;
 }
 
-/* A status chip with its count pill beside the name. */
 .statusChip {
   display: inline-flex;
   align-items: center;

@@ -178,7 +178,7 @@ function layOut(layout: Layout) {
     }),
     // Only an empty office shows what is coming; after that the top bar offers New department.
     ...(departments.length > 0 ? [] : [{ id: SAMPLE_ROOM, kind: "sample", desks: 1 } as const]),
-    // Only while an assistant works alone today (design audit a2-11).
+    // Only while an assistant works alone today.
     ...(solo.length === 0 ? [] : [{ id: OPEN, kind: "open", desks: solo.length } as const]),
     ...(guests.length === 0 ? [] : [{ id: GUESTS, kind: "guest", desks: guests.length } as const]),
   ];
@@ -330,7 +330,7 @@ export function OfficeView() {
   const [body, setBody] = useState<HTMLDivElement | null>(null);
   const paneWidth = useWidthOf(body);
 
-  // By name, as every other list of departments (design audit a2-19).
+  // By name, as every other list of departments.
   const departments = useMemo(
     () => Object.values(departmentRecords).toSorted((a, b) => a.name.localeCompare(b.name)),
     [departmentRecords],
@@ -338,7 +338,7 @@ export function OfficeView() {
   const { links, goalId, doors } = useCommandFloor(departments);
   const posted = useRecentPosts();
   // Past FOLD_AFTER departments, a room with nothing on its door folds, unless it is open or
-  // holds someone picked (design audit a2-2).
+  // holds someone picked.
   // Kept by its ids, so picking someone does not lay the floor out again.
   const foldedIds = useMemo(() => {
     if (departments.length <= FOLD_AFTER || showAllRooms) return "";
@@ -458,7 +458,7 @@ export function OfficeView() {
   );
 }
 
-// Picking someone or a room opens the side panel; picking nothing closes it (design audit a2-4).
+// Picking someone or a room opens the side panel; picking nothing closes it.
 function OpenOnSelect({ selection, room }: { selection: string[]; room: string | undefined }) {
   const key = `${selection.join(",")}|${room ?? ""}`;
   useEffect(() => {

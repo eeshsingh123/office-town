@@ -13,7 +13,7 @@ const titleSchema = z.object({
     .pipe(z.string().min(1).max(80)),
 });
 
-// A few words need no strong model: OpenCode's free one first (owner), else the task's app at its cheapest.
+// A few words need no strong model: OpenCode's free one first, else the task's app at its cheapest.
 async function writerFor(
   { readCatalog }: TeamContext,
   harness: string,

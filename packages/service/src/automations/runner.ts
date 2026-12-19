@@ -33,7 +33,7 @@ const WAITING = "Waiting:";
 
 const runsText = (count: number) => (count === 1 ? "1 run was" : `${count} runs were`);
 
-export type FireBy = AutomationRun["by"];
+type FireBy = AutomationRun["by"];
 
 // Every start of an automation, whatever its trigger: write the run under its key, check its own
 // rules, then hand it to the admission queue (D-125). The run record is the truth.
@@ -373,7 +373,6 @@ export class Runner {
     }
   }
 
-  // The queue's wait and skip, told on the run.
   #queued(entry: Extract<Change, { type: "queue" }>["entry"]): void {
     if (entry.what.kind !== "run") return;
     const { automations } = this.#context.store;

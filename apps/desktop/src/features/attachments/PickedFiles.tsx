@@ -33,7 +33,6 @@ function noteOf(
   return { text: `${kind} · ${size}${one.fromLibrary ? " · from the Library" : ""}`, warn: false };
 }
 
-// The files picked for the next message, each removable, with what the agent will get.
 export function PickedFiles({
   files,
   seesImages,

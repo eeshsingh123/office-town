@@ -8,7 +8,7 @@ import type {
 import type { TaskEntry, WaitingRequest } from "../../store/records.ts";
 import { taskName } from "../../ui/format.ts";
 
-export type AskKind = "plan" | "team" | "checklist" | "stopped" | "question" | "approval";
+type AskKind = "plan" | "team" | "checklist" | "stopped" | "question" | "approval";
 export type TypeFilter = "all" | "decisions" | "question" | "approval";
 export type GroupBy = "task" | "department" | "workspace" | "agent" | "type";
 
@@ -33,7 +33,7 @@ export interface Ask {
   harness: string;
 }
 
-export interface QueueSources {
+interface QueueSources {
   waiting: Record<string, WaitingRequest>;
   sessions: Record<string, SessionRecord>;
   tasks: Record<string, TaskEntry>;

@@ -2,9 +2,9 @@ import { create } from "zustand";
 import { navigate, select, useApp } from "../../store/app-store.ts";
 import type { Point } from "./floor-plan.ts";
 
-export type OfficeMode = "floor" | "board";
+type OfficeMode = "floor" | "board";
 export type PanelKind = "chief" | "department" | "agent";
-export type PanelTab = "now" | "activity" | "chat" | "profile";
+type PanelTab = "now" | "activity" | "chat" | "profile";
 
 // The open floor's room id; it opens like a department's room.
 export const OPEN_FLOOR = "open";
@@ -24,13 +24,13 @@ interface OfficeState {
   showAllRooms: boolean;
 }
 
-// More departments than this and the free ones fold (design audit a2-2).
+// More departments than this and the free ones fold.
 export const FOLD_AFTER = 6;
 
 export const useOffice = create<OfficeState>(() => ({
   mode: "floor",
   tabs: { chief: "now", department: "now", agent: "now" },
-  // Closed until something is picked, so the floor has the width (design audit a2-4).
+  // Closed until something is picked, so the floor has the width.
   panelOpen: false,
   compose: undefined,
   player: undefined,

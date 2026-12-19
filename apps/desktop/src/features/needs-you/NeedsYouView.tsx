@@ -1,7 +1,7 @@
 import type { UserRequestEvent } from "@office-town/contract";
 import { Check, CheckCheck, ChevronDown, Clock } from "lucide-react";
 import { Tabs } from "radix-ui";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { api } from "../../api/client.ts";
 import { useLevel, useSessionAgent } from "../../store/agents.ts";
 import { navigate } from "../../store/app-store.ts";
@@ -26,6 +26,7 @@ import { PageHeader } from "../../ui/PageHeader.tsx";
 import tabs from "../../ui/PageTabs.module.css";
 import { SearchBox } from "../../ui/SearchBox.tsx";
 import { TabRow } from "../../ui/TabRow.tsx";
+import { useNow } from "../../ui/use-now.ts";
 import { GoneModelRuns, useGoneModelRuns } from "../automations/GoneModelRuns.tsx";
 import { RequestCard } from "../requests/RequestCard.tsx";
 import { RequestContext } from "../requests/RequestContext.tsx";
@@ -108,18 +109,9 @@ export function showAsk(key: string): void {
   navigate({ name: "needs-you" });
 }
 
-function useNow(): number {
-  const [now, setNow] = useState(Date.now);
-  useEffect(() => {
-    const timer = setInterval(() => setNow(Date.now()), 30_000);
-    return () => clearInterval(timer);
-  }, []);
-  return now;
-}
-
 const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
 
-// Under Manual, a link to where the level is set; nothing that restates the card (a3-17).
+// Under Manual, a link to where the level is set; nothing that restates the card.
 function LevelNote({ event }: { event: UserRequestEvent }) {
   const agent = useSessionAgent(event.sessionId);
   const level = useLevel(agent?.record);
@@ -470,7 +462,7 @@ export function NeedsYouView() {
                           setOlderThanHour(false);
                         }}
                       />
-                      {/* A few requests need no filters (a3-15). */}
+                      {/* A few requests need no filters. */}
                       {asks.length < FILTERS_FROM ? null : (
                         <>
                           <FilterSelect

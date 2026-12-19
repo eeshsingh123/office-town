@@ -13,7 +13,7 @@ export interface CoreCommand {
   env: NodeJS.ProcessEnv;
 }
 
-export interface CoreOptions {
+interface CoreOptions {
   // With the end of what it logged.
   onCrash: (log: string) => void;
   stopTimeoutMs?: number;
@@ -24,7 +24,7 @@ export interface CoreProcess {
   stop(): Promise<void>;
 }
 
-export class CoreStartError extends Error {
+class CoreStartError extends Error {
   constructor(log: string) {
     super(log.trim() === "" ? "Try opening it again." : log.trim());
     this.name = "CoreStartError";

@@ -6,7 +6,6 @@
   container: activity / inline-size;
 }
 
-/* The bars across the top, the two calendars side by side under them. */
 .layout {
   display: flex;
   flex-direction: column;
@@ -173,7 +172,6 @@
   font-weight: 600;
 }
 
-/* Under a rule, two calendars that each fill half the row, a rule between them. */
 .calendars {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

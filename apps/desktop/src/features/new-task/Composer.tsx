@@ -74,7 +74,7 @@ import { useBusyDepartments } from "./use-targets.ts";
 
 const MAX_HEIGHT = 320;
 
-// The level is no longer kept with the AI choices (D-111); it is the task's own pick.
+// Choices saved before D-111 can hold a level; it is the task's own pick, so it is dropped.
 function keptChoices(saved: unknown): HarnessChoices | undefined {
   if (!fits(saved, { environment: { kind: "" }, recentModels: [] })) return undefined;
   const { autonomy: _, ...choices } = saved as HarnessChoices;
@@ -105,8 +105,7 @@ interface ComposerProps {
   home?: boolean;
 }
 
-// The one box a task starts from, on New task and on Home. Every choice is a chip filled with
-// the last one used, so most tasks need only the text.
+// Every choice is a chip filled with the last one used, so most tasks need only the text.
 export const Composer = memo(function Composer({ home = false }: ComposerProps) {
   const harnesses = useApp((state) => state.harnesses);
   const departments = useApp((state) => state.departments);
@@ -358,7 +357,6 @@ export const Composer = memo(function Composer({ home = false }: ComposerProps) 
     }
   };
 
-  // Fills in the AI choices; the template's notes come along when the task starts.
   const pickTemplate = (template: ProfileRecord | undefined) => {
     setProfileId(template?.id);
     if (template === undefined) return;

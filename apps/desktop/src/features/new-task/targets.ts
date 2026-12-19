@@ -13,7 +13,6 @@ export interface Mention {
   // "@" names who takes the task, "#" adds a Library file, "/" picks a template.
   kind: "@" | "#" | "/";
   query: string;
-  // Where the mark is in the text.
   start: number;
 }
 
@@ -29,7 +28,6 @@ export function mentionAt(text: string, caret: number): Mention | undefined {
   return { kind, query: query.toLowerCase(), start };
 }
 
-// The text once the typed mention is taken out.
 export function withoutMention(text: string, mention: Mention, caret: number): string {
   return (text.slice(0, mention.start) + text.slice(caret)).replace(/^\s+/, "");
 }

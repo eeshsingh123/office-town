@@ -11,11 +11,11 @@ import { absolutePathSchema, environmentSpecSchema, sessionOptionsSchema } from 
 import { notificationsSchema, updateRoutesSchema } from "./unattended.ts";
 
 // idle: none of the others, such as a team cut off by a restart. queued: a chief's goal behind another.
-export const taskStateSchema = z.enum(["queued", "working", "waiting", "idle", "ended"]);
+const taskStateSchema = z.enum(["queued", "working", "waiting", "idle", "ended"]);
 export type TaskState = z.infer<typeof taskStateSchema>;
 
 // Summed over the turns of a task's sessions on one harness.
-export const taskUsageSchema = z.object({
+const taskUsageSchema = z.object({
   harness: z.string().min(1),
   inputTokens: z.number().int().nonnegative(),
   outputTokens: z.number().int().nonnegative(),
@@ -24,7 +24,7 @@ export const taskUsageSchema = z.object({
 export type TaskUsage = z.infer<typeof taskUsageSchema>;
 
 // Its agents were stopped once an account passed 95% of a usage window, until the user resumes them.
-export const taskPauseSchema = z.object({
+const taskPauseSchema = z.object({
   accountId: z.string().min(1),
   // The window's own name, such as "5-hour".
   window: z.string().min(1),
@@ -36,10 +36,9 @@ export const taskPauseSchema = z.object({
 export type TaskPause = z.infer<typeof taskPauseSchema>;
 
 export const resumePausedRequestSchema = z.object({ at: z.iso.datetime().optional() });
-export type ResumePausedRequest = z.infer<typeof resumePausedRequestSchema>;
 
 // Who started a task. Missing on rows from before M12 means the user (D-125).
-export const taskOriginSchema = z.discriminatedUnion("kind", [
+const taskOriginSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("you") }),
   z.object({
     kind: z.literal("automation"),
@@ -92,13 +91,12 @@ export const taskRecordSchema = z.object({
   // Send result to: its result goes to Settings' result places once it is done.
   sendResult: z.boolean().optional(),
   delivery: deliverySchema.optional(),
-  // By harness.
   usage: z.array(taskUsageSchema),
   origin: taskOriginSchema.optional(),
 });
 export type TaskRecord = z.infer<typeof taskRecordSchema>;
 
-export const sessionStatusSchema = z.enum([
+const sessionStatusSchema = z.enum([
   "starting",
   "running",
   "stopped",
@@ -135,9 +133,8 @@ export const sessionPageQuerySchema = z.object({
     .regex(/^[1-9]\d*$/)
     .optional(),
 });
-export type SessionPageQuery = z.input<typeof sessionPageQuerySchema>;
 
-export const taskSummarySchema = taskRecordSchema.extend({
+const taskSummarySchema = taskRecordSchema.extend({
   sessions: z.array(sessionRecordSchema),
 });
 export type TaskSummary = z.infer<typeof taskSummarySchema>;
@@ -149,8 +146,7 @@ export const taskPageSchema = z.object({
 });
 export type TaskPage = z.infer<typeof taskPageSchema>;
 
-// The Tasks page's tabs, by status.
-export const taskTabSchema = z.enum(["all", "needs", "active", "review", "done", "ended"]);
+const taskTabSchema = z.enum(["all", "needs", "active", "review", "done", "ended"]);
 export type TaskTab = z.infer<typeof taskTabSchema>;
 
 const listParam = z
@@ -256,13 +252,13 @@ export const environmentListSchema = z.array(environmentSpecSchema);
 export type EnvironmentList = z.infer<typeof environmentListSchema>;
 
 // Folders: the user's own, used as they are. Scratch: each task gets a new folder inside the first.
-export const workspaceKindSchema = z.enum(["folders", "scratch"]);
+const workspaceKindSchema = z.enum(["folders", "scratch"]);
 export type WorkspaceKind = z.infer<typeof workspaceKindSchema>;
 
-export const folderAccessSchema = z.enum(["edit", "read"]);
+const folderAccessSchema = z.enum(["edit", "read"]);
 export type FolderAccess = z.infer<typeof folderAccessSchema>;
 
-export const workspaceFolderSchema = z.object({
+const workspaceFolderSchema = z.object({
   path: absolutePathSchema,
   access: folderAccessSchema,
 });
@@ -422,7 +418,6 @@ export const resumeSessionRequestSchema = z.object({
   prompt: z.string().min(1),
   attachments: attachmentIdsSchema.optional(),
 });
-export type ResumeSessionRequest = z.infer<typeof resumeSessionRequestSchema>;
 
 // `active=true` lists every running task on one page; a resumed old task can be far down the list.
 export const taskListQuerySchema = z.object({
@@ -430,7 +425,6 @@ export const taskListQuerySchema = z.object({
   cursor: z.string().min(1).optional(),
   active: z.stringbool().default(false),
 });
-export type TaskListQuery = z.input<typeof taskListQuerySchema>;
 
 // With no `after` or `Last-Event-ID`, only new events. `follow=false` replays from 0 and ends.
 export const eventStreamQuerySchema = z.object({
@@ -438,9 +432,8 @@ export const eventStreamQuerySchema = z.object({
   session: z.string().min(1).optional(),
   follow: z.stringbool().default(true),
 });
-export type EventStreamQuery = z.input<typeof eventStreamQuerySchema>;
 
-export const pendingRequestSchema = z.object({
+const pendingRequestSchema = z.object({
   position: z.number().int().positive(),
   taskId: z.string().min(1),
   event: userRequestEventSchema,

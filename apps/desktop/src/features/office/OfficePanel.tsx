@@ -122,7 +122,6 @@ interface OfficePanelProps {
   chosen: FloorAgent[];
   room: DepartmentRecord | undefined;
   openFloor: boolean;
-  // Those working alone on the open floor.
   assistants: number;
 }
 
@@ -169,6 +168,5 @@ function PanelContent(props: OfficePanelProps) {
     );
   }
   if (openFloor) return <OpenFloorPanel working={assistants} />;
-  // Nothing picked: the panel is closed (design audit a2-4).
   return null;
 }

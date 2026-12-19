@@ -6,7 +6,7 @@ import { WORKTREES } from "./team/worktrees.ts";
 
 // Read from git's own files, so a list of workspaces starts no process. A worktree's `.git` is a
 // file naming its folder inside the repository's.
-export function gitBranch(folder: string): string | undefined {
+function gitBranch(folder: string): string | undefined {
   const dotGit = join(folder, ".git");
   const stat = statSync(dotGit, { throwIfNoEntry: false });
   if (stat === undefined) return undefined;

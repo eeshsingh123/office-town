@@ -207,43 +207,6 @@
   background: var(--accent);
 }
 
-.plan {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.plan li {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  padding: 5px 0;
-  font-size: var(--size-meta);
-  color: var(--text-2);
-}
-
-.plan li svg {
-  flex: none;
-  margin-top: 2px;
-}
-
-.plan .current {
-  color: var(--text);
-  font-weight: 500;
-}
-
-.ok {
-  color: var(--ok);
-}
-
-.running {
-  color: var(--accent);
-}
-
-.quiet {
-  color: var(--text-3);
-}
-
 .steps {
   position: relative;
   display: flex;
@@ -286,23 +249,6 @@
 .stepsClose:hover {
   background: var(--hover);
   color: var(--text);
-}
-
-.stepsBody {
-  flex: 1;
-  min-height: 0;
-  padding: 20px;
-  overflow-y: auto;
-}
-
-.stepsBody .bar {
-  margin-bottom: 16px;
-}
-
-.stepsNote {
-  margin: 0 0 12px;
-  font-size: var(--size-meta);
-  color: var(--text-3);
 }
 
 /* A narrow window opens Progress and a sub-agent over the chat, so the chat keeps its width. */
