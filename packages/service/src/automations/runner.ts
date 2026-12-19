@@ -260,6 +260,7 @@ export class Runner {
     if (goneModel !== undefined) {
       const reason = goneModelText(goneModel);
       const { harness, environment, model } = goneModel;
+      this.cancel(run.id, `Not run: ${reason}`);
       this.pause(automation, reason, "model", { harness, environment, id: model });
       throw new Error(reason);
     }
