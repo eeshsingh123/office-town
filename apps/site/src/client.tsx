@@ -6,6 +6,7 @@ import type { ComponentType } from "react";
 import { hydrateRoot } from "react-dom/client";
 import { enhance } from "./enhance.ts";
 import { AgentShow } from "./islands/AgentShow.tsx";
+import { FeedShow } from "./islands/FeedShow.tsx";
 import { HeroShow } from "./islands/HeroShow.tsx";
 import { NeedsYouShow } from "./islands/NeedsYouShow.tsx";
 import { TeamTabs } from "./islands/TeamTabs.tsx";
@@ -15,6 +16,7 @@ const ISLANDS: Record<string, ComponentType> = {
   hero: HeroShow,
   teams: TeamTabs,
   agent: AgentShow,
+  feed: FeedShow,
   needs: NeedsYouShow,
 };
 

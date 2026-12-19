@@ -2,6 +2,7 @@ import { CornerDownRight } from "lucide-react";
 import type { CSSProperties, ReactNode } from "react";
 import { APPS, FAQ, INTRO_VIDEO, RELEASES, REPO, TEMPLATES } from "./data.ts";
 import { AgentShow } from "./islands/AgentShow.tsx";
+import { FeedShow } from "./islands/FeedShow.tsx";
 import { HeroShow } from "./islands/HeroShow.tsx";
 import { NeedsYouShow } from "./islands/NeedsYouShow.tsx";
 import { TeamTabs } from "./islands/TeamTabs.tsx";
@@ -58,40 +59,6 @@ function Head({
   );
 }
 
-// A capture from the app, in both themes; only the one on screen is fetched.
-function Shot({
-  name,
-  width,
-  height,
-  alt,
-}: {
-  name: string;
-  width: number;
-  height: number;
-  alt: string;
-}) {
-  return (
-    <>
-      <img
-        className="lt"
-        src={`${BASE}img/${name}-light.webp`}
-        width={width}
-        height={height}
-        alt={alt}
-        loading="lazy"
-      />
-      <img
-        className="dk"
-        src={`${BASE}img/${name}-dark.webp`}
-        width={width}
-        height={height}
-        alt=""
-        loading="lazy"
-      />
-    </>
-  );
-}
-
 function Point({
   icon,
   amber,
@@ -127,30 +94,6 @@ const ARROW = (
     <path d="M12 5v12m-5-5 5 5 5-5" />
   </svg>
 );
-
-// Real Feed posts recorded in the app. The first two show at load; enhance.ts brings in the next
-// one at the top every few seconds while the Feed tab is open.
-const FEED_POSTS = [
-  { name: "solar", height: 575, alt: "a finished solar system page, with its preview" },
-  { name: "sales", height: 570, alt: "a sales dashboard, with its preview" },
-  { name: "coffee", height: 686, alt: "a coffee roaster landing page, with its preview" },
-  { name: "snake", height: 686, alt: "a two-player snake game, with its preview" },
-];
-
-function FeedPost({ post, shown }: { post: (typeof FEED_POSTS)[number]; shown?: boolean }) {
-  return (
-    <div className={`slot${shown ? " in" : ""}`} data-post={post.name}>
-      <div>
-        <Shot
-          name={`post-${post.name}`}
-          width={728}
-          height={post.height}
-          alt={`Feed post: ${post.alt}`}
-        />
-      </div>
-    </div>
-  );
-}
 
 // What staying on your computer means, beside the drawing of it.
 const FACTS = [
@@ -392,51 +335,11 @@ export function Page() {
                   Agent
                 </button>
               </div>
+              {/* A replay of the Feed page; its points are its chapters. */}
               <div className="wpanel" role="tabpanel" id="wp-feed" aria-labelledby="wt-feed">
-                <div className="art" style={{ "--mw": "440px" } as CSSProperties}>
-                  <div className="fstream">
-                    <Shot
-                      name="feed-head"
-                      width={754}
-                      height={254}
-                      alt="The Feed page, with its All, Needs you, Results, Automations and Suggested tabs"
-                    />
-                    <div className="flist">
-                      {FEED_POSTS.slice(0, 2).map((p) => (
-                        <FeedPost key={p.name} post={p} shown />
-                      ))}
-                    </div>
-                    {/* The other posts wait here, their pictures unloaded, until their turn. */}
-                    <template className="fpool">
-                      {FEED_POSTS.slice(2).map((p) => (
-                        <FeedPost key={p.name} post={p} />
-                      ))}
-                    </template>
-                  </div>
-                  <span className="rec">Recorded in the app</span>
-                </div>
-                <div className="pts">
-                  <Point
-                    icon="picture"
-                    title="Results you can see"
-                    text="Pages, charts and pictures show right in the post."
-                  />
-                  <Point
-                    icon="updates"
-                    title="Updates as work lands"
-                    text="A short post as each part of a task finishes."
-                  />
-                  <Point
-                    icon="reply"
-                    title="Review or reply"
-                    text="Open what they made, or answer the agent in place."
-                  />
-                  <Point
-                    icon="filter"
-                    title="Only what you need"
-                    text="Needs you, Results, Automations, or one department."
-                  />
-                </div>
+                <Island name="feed" className="isl-c">
+                  <FeedShow />
+                </Island>
               </div>
               {/* A replay of one agent's side panel; its points are its chapters. */}
               <div
@@ -489,7 +392,7 @@ export function Page() {
           </div>
         </section>
 
-        <section className="sec navy" id="connectors">
+        <section className="sec conn" id="connectors">
           <div className="wrap">
             <Head
               n="06"
@@ -718,7 +621,7 @@ export function Page() {
                 label="Feed"
                 title="Read along without asking"
                 text="Each department posts a short update when its part is done, with the numbers, charts and pictures that matter."
-                caption="Replay"
+                caption="A post from the bakery run"
                 head={["Feed · Research", "43 min ago"]}
                 bodyClass="fpost"
               >
@@ -756,7 +659,7 @@ export function Page() {
             <Head
               n="09"
               kicker="Questions"
-              title="Short answers."
+              title="Frequently asked questions"
               lede={
                 <>
                   Something else? <a href={`${REPO}/discussions`}>Ask in Discussions</a>.

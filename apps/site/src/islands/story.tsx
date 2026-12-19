@@ -1,3 +1,4 @@
+import { RotateCcw } from "lucide-react";
 import { type CSSProperties, useEffect, useRef, useState } from "react";
 import { Ic } from "../parts/icons.tsx";
 
@@ -51,8 +52,10 @@ export function useStory(chapters: readonly Chapter[], beatMs: number, loop = tr
     };
   }, [chapters, beatMs, paused, restart, loop]);
 
+  // A jump plays at once, even with the pointer still over the replay.
   const jump = (to: number) => {
     setAt({ ch: to, beat: 0 });
+    setPaused(false);
     setRestart((n) => n + 1);
   };
   const hover = {
@@ -64,6 +67,21 @@ export function useStory(chapters: readonly Chapter[], beatMs: number, loop = tr
   // The beats before this one, across chapters: what a replay derives its lines from.
   const at = chapters.slice(0, ch).reduce((n, c) => n + c.beats, 0) + beat;
   return { root, ch, beat, at, jump, paused, still, hover, round: restart };
+}
+
+// Plays a replay again from its first beat. Its tooltip says it is a replay, not a recording.
+export function ReplayButton({ onClick }: { onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      className="rpl"
+      aria-label="Play this replay again"
+      title="Replay from the start"
+      onClick={onClick}
+    >
+      <RotateCcw size={15} strokeWidth={2.2} aria-hidden />
+    </button>
+  );
 }
 
 // The points beside a replay. The open one fills a thin line for as long as its chapter lasts.

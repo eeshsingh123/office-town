@@ -3,7 +3,7 @@ import { type CSSProperties, memo, useState } from "react";
 import { TEAMS } from "../data.ts";
 import { Floor } from "./Floor.tsx";
 import { Answered, NeedsYouPage, Plan } from "./NeedsYouShow.tsx";
-import { type Chapter, useStory } from "./story.tsx";
+import { type Chapter, ReplayButton, useStory } from "./story.tsx";
 
 // The whole loop in about fifteen seconds: a task typed into Home's Describe box for the chief,
 // the chief's plan waiting in Needs you and approved, then the Office floor at work. It plays once
@@ -122,7 +122,7 @@ export function HeroShow() {
             ) : null}
           </button>
         ))}
-        <span className="rec">Replay</span>
+        <ReplayButton onClick={() => jump(0)} />
       </div>
       <div className="hstage">
         <StillFloor paused={stage !== FLOOR} key={story.round} />

@@ -1,5 +1,5 @@
 import type { CSSProperties, ReactNode } from "react";
-import { type Chapter, Chapters, useStory } from "./story.tsx";
+import { type Chapter, Chapters, ReplayButton, useStory } from "./story.tsx";
 
 // Needs you, as the app draws it, during the Sunrise Bakery run: the chief's plan waits for a yes,
 // goes back with a note, warns about folders, and a lead asks before stopping one of its agents.
@@ -276,7 +276,7 @@ export function NeedsYouShow() {
         <NeedsYouPage waiting={waiting} kind={kind} row={row} from={from} turn={ch}>
           {body}
         </NeedsYouPage>
-        <span className="rec">Replay</span>
+        <ReplayButton onClick={() => story.jump(0)} />
       </div>
       <Chapters
         chapters={CHAPTERS}

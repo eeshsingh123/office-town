@@ -1,6 +1,6 @@
 import type { CSSProperties, ReactNode } from "react";
 import { Logo } from "../parts/icons.tsx";
-import { type Chapter, Chapters, useStory } from "./story.tsx";
+import { type Chapter, Chapters, ReplayButton, useStory } from "./story.tsx";
 
 // One agent's side panel, as the app draws it, through a stretch of the paper-boat game run: it
 // works through its steps, stops to ask you something, carries on, and hands in the game. The
@@ -214,7 +214,7 @@ export function AgentShow() {
             {done ? null : <span className="sbtn">Stop</span>}
           </div>
         </section>
-        <span className="rec">Replay</span>
+        <ReplayButton onClick={() => story.jump(0)} />
       </div>
       <Chapters
         chapters={CHAPTERS}
