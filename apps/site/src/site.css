@@ -2619,3 +2619,540 @@ dialog.result iframe {
     scroll-behavior: auto;
   }
 }
+
+/* Replays (Agent panel, Needs you): a copy of the app's own card plays a short story, and the
+   points beside it are its chapters. Fixed heights, so nothing on the page moves as it plays. */
+.isl,
+.isl-c {
+  display: contents;
+}
+.bento .art.show {
+  padding: 48px clamp(16px, 3vw, 40px) 36px;
+}
+.spanel,
+.nyv {
+  width: 100%;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: var(--sh2);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+}
+.spanel {
+  max-width: 400px;
+  height: 530px;
+}
+.spanel .ap-b {
+  flex: 1;
+  align-content: start;
+  overflow: hidden;
+}
+.sp-part {
+  display: grid;
+  gap: 7px;
+  margin: -5px -8px;
+  padding: 5px 8px;
+  border-radius: 10px;
+  transition:
+    background-color 0.35s ease,
+    box-shadow 0.35s ease;
+}
+.ap-h .sp-part {
+  grid-row: span 2;
+  margin: 0;
+  padding: 3px;
+}
+.sp-part.hl {
+  background: color-mix(in srgb, var(--acc) 7%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--acc) 30%, transparent);
+}
+.pulse {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--acc);
+  flex: none;
+  animation: pulse 1.4s ease-in-out infinite;
+}
+@keyframes pulse {
+  50% {
+    opacity: 0.35;
+    transform: scale(0.8);
+  }
+}
+.sp-in,
+.sp-new,
+.ny-in {
+  animation: rise 0.4s ease-out;
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+}
+.sp-step {
+  font-size: 12.5px;
+  color: var(--ink2);
+}
+.sp-bar {
+  height: 4px;
+  border-radius: 99px;
+  background: var(--raise);
+  overflow: hidden;
+}
+.sp-bar i {
+  display: block;
+  height: 100%;
+  background: var(--acc);
+  border-radius: inherit;
+  transition: width 0.6s ease;
+}
+.sp-ask {
+  display: grid;
+  gap: 8px;
+  padding: 11px 12px;
+  border: 1px solid var(--att-line);
+  background: var(--att-soft);
+  border-radius: 10px;
+  animation: rise 0.4s ease-out;
+}
+.sp-askh {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--att);
+}
+.sp-ask p {
+  color: var(--ink);
+  font-weight: 550;
+}
+.sp-btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.sbtn {
+  display: inline-flex;
+  align-items: center;
+  height: 28px;
+  padding: 0 11px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink2);
+  white-space: nowrap;
+  transition:
+    transform 0.15s ease,
+    box-shadow 0.15s ease;
+}
+.sbtn.pri {
+  background: var(--acc);
+  border-color: var(--acc);
+  color: var(--on-acc);
+}
+/* The moment the replay answers: the button the visitor would click dips and rings. */
+.sbtn.press {
+  transform: scale(0.95);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--acc) 35%, transparent);
+}
+.sp-res {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  gap: 12px;
+  align-items: center;
+  padding: 8px;
+  border: 1px solid var(--line2);
+  border-radius: 10px;
+  background: var(--raise);
+}
+.sp-res img {
+  width: 64px;
+  height: 64px;
+  object-fit: cover;
+  object-position: top;
+  border-radius: 7px;
+  border: 1px solid var(--line);
+}
+.sp-res span {
+  display: grid;
+}
+.sp-res small {
+  color: var(--ink3);
+  font-size: 12px;
+}
+.sp-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 11px 14px;
+  border-top: 1px solid var(--line);
+}
+
+/* The points beside a replay are its chapters: the open one is lit, with a line that fills. */
+.pts.chs {
+  gap: 6px;
+  padding-block: clamp(18px, 2.5vw, 32px);
+}
+.pt.ch {
+  position: relative;
+  text-align: left;
+  background: none;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  padding: 12px 14px 14px;
+  cursor: pointer;
+  opacity: 0.62;
+  transition:
+    opacity 0.25s ease,
+    background-color 0.25s ease,
+    border-color 0.25s ease;
+}
+.pt.ch:hover {
+  opacity: 0.9;
+}
+.pt.ch.on {
+  opacity: 1;
+  background: var(--raise);
+  border-color: var(--line2);
+}
+.pt.ch:focus-visible {
+  outline: 2px solid var(--acc);
+  outline-offset: 2px;
+}
+.chbar {
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  bottom: 6px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--acc);
+  transform-origin: left;
+  animation: fill var(--len) linear forwards;
+  animation-play-state: var(--run);
+}
+@keyframes fill {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+/* Needs you */
+.nyv {
+  max-width: 600px;
+  height: 560px;
+  font-size: 13px;
+}
+.ny-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 13px 16px 0;
+  flex-wrap: wrap;
+}
+.ny-top > b {
+  font-size: 16px;
+}
+.ny-cnt {
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 99px;
+  background: var(--att-soft);
+  color: var(--att);
+  font-size: 12px;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+}
+.ny-tabs {
+  display: flex;
+  gap: 14px;
+  width: 100%;
+  margin-top: 8px;
+  border-bottom: 1px solid var(--line);
+  color: var(--ink3);
+  font-size: 12.5px;
+  overflow: hidden;
+}
+.ny-tabs span {
+  padding: 5px 0 8px;
+  white-space: nowrap;
+  border-bottom: 2px solid transparent;
+  transition:
+    color 0.25s,
+    border-color 0.25s;
+}
+.ny-tabs .on {
+  color: var(--ink);
+  font-weight: 600;
+  border-bottom-color: var(--ink);
+}
+.ny-grp {
+  display: grid;
+  grid-template-columns: 14px minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: center;
+  padding: 11px 16px;
+  border-bottom: 1px solid var(--line2);
+}
+.ny-grp svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: var(--ink3);
+  stroke-width: 2;
+}
+.ny-grp span {
+  display: grid;
+}
+.ny-grp small,
+.ny-row small {
+  color: var(--ink3);
+  font-size: 11.5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ny-row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 9px 16px 9px 38px;
+  animation: rise 0.4s ease-out;
+}
+.ny-kind {
+  font: 700 10.5px var(--mono);
+  letter-spacing: 0.05em;
+  padding: 2px 7px;
+  border-radius: 5px;
+  background: var(--ok-soft);
+  color: var(--ok);
+}
+.ny-kind.ask {
+  background: var(--att-soft);
+  color: var(--att);
+}
+.ny-rt {
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ny-row small {
+  margin-left: auto;
+}
+.ny-body {
+  padding: 2px 16px 16px 38px;
+  overflow: hidden;
+  flex: 1;
+}
+.ny-card {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--surface);
+}
+.ny-ch {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 12px;
+  font-weight: 600;
+  font-size: 12.5px;
+  background: var(--att-soft);
+  color: var(--ink);
+  border-bottom: 1px solid var(--att-line);
+}
+.ny-ch svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: var(--att);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex: none;
+}
+.ny-cb {
+  display: grid;
+  gap: 10px;
+  padding: 11px 12px 12px;
+}
+.ny-q {
+  font-style: italic;
+  color: var(--ink2);
+  font-size: 12.5px;
+}
+.ny-rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 5px;
+}
+.ny-rows li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: var(--raise);
+  transition: box-shadow 0.3s;
+}
+.ny-rows li.chg {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--acc) 45%, transparent);
+  animation: rise 0.4s ease-out;
+}
+.ny-rows small {
+  margin-left: auto;
+  color: var(--ink3);
+  font-size: 11.5px;
+  white-space: nowrap;
+}
+.ny-rows .tag {
+  margin-left: auto;
+  height: 20px;
+  font-size: 11.5px;
+}
+.ny-n {
+  font: 600 11px var(--mono);
+  color: var(--ink3);
+}
+.ny-team {
+  flex: none;
+  min-width: 64px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--t);
+  white-space: nowrap;
+}
+.ny-t {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--ink2);
+}
+.ny-warn {
+  display: grid;
+  gap: 3px;
+  padding: 9px 11px;
+  border-radius: 8px;
+  border: 1px solid var(--att-line);
+  font-size: 12px;
+  color: var(--ink2);
+  animation: rise 0.4s ease-out;
+}
+.ny-warn b {
+  color: var(--ink);
+}
+.ny-note {
+  display: grid;
+  gap: 5px;
+  font-size: 12px;
+  color: var(--ink2);
+  font-weight: 600;
+}
+.ny-field {
+  display: flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  font-weight: 450;
+  color: var(--ink3);
+}
+.ny-field.typed {
+  color: var(--ink);
+  border-color: var(--acc);
+}
+.caret {
+  width: 1.5px;
+  height: 15px;
+  margin-left: 1px;
+  background: var(--acc);
+  animation: blink 1s steps(1) infinite;
+}
+@keyframes blink {
+  50% {
+    opacity: 0;
+  }
+}
+.ny-at {
+  font-size: 13.5px;
+}
+.ny-code {
+  font: 12px var(--mono);
+  padding: 7px 9px;
+  border-radius: 7px;
+  background: var(--raise);
+  color: var(--ink2);
+}
+.ny-done {
+  display: grid;
+  gap: 10px;
+  padding: 14px 0;
+}
+.ny-dl {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+}
+.ny-dl svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: var(--ok);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.ny-go {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink2);
+}
+.ny-go .spin {
+  color: var(--acc);
+}
+@media (max-width: 1000px) {
+  .pts.chs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 560px) {
+  .pts.chs {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ny-body,
+  .ny-row {
+    padding-left: 16px;
+  }
+  .nyv {
+    height: 620px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sp-in,
+  .sp-new,
+  .ny-in,
+  .ny-row,
+  .sp-ask,
+  .ny-warn,
+  .ny-rows li.chg,
+  .pulse,
+  .caret {
+    animation: none;
+  }
+}

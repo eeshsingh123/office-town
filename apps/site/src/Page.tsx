@@ -1,6 +1,8 @@
 import type { CSSProperties, ReactNode } from "react";
 import { APPS, FAQ, PROVIDER_NAME, PROVIDERS, RELEASES, REPO, TEMPLATES } from "./data.ts";
+import { AgentShow } from "./islands/AgentShow.tsx";
 import { Floor } from "./islands/Floor.tsx";
+import { NeedsYouShow } from "./islands/NeedsYouShow.tsx";
 import { TeamTabs } from "./islands/TeamTabs.tsx";
 import { Ic, Logo, Sprite, Use } from "./parts/icons.tsx";
 import { ReadyTeams, SizeDiagrams } from "./parts/SizeDiagrams.tsx";
@@ -308,7 +310,7 @@ export function Page() {
               n="04"
               kicker="Always in view"
               title="Always know who is doing what."
-              lede="Follow one agent up close, or read along as the whole team posts to Feed."
+              lede="Read along as the whole team posts to Feed, or follow one agent up close."
             />
             {/* Both panels sit in the same cells, so the card keeps its size when the tab changes. */}
             <div className="card bento body rv wcard">
@@ -316,55 +318,24 @@ export function Page() {
                 <button
                   role="tab"
                   type="button"
-                  id="wt-agent"
+                  id="wt-feed"
                   aria-selected="true"
-                  aria-controls="wp-agent"
+                  aria-controls="wp-feed"
                 >
-                  Agent
+                  Feed
                 </button>
                 <button
                   role="tab"
                   type="button"
-                  id="wt-feed"
+                  id="wt-agent"
                   aria-selected="false"
-                  aria-controls="wp-feed"
+                  aria-controls="wp-agent"
                   tabIndex={-1}
                 >
-                  Feed
+                  Agent
                 </button>
               </div>
-              <div className="wpanel" role="tabpanel" id="wp-agent" aria-labelledby="wt-agent">
-                <div className="art" style={{ "--mw": "420px" } as CSSProperties}>
-                  <Shot
-                    name="agent"
-                    width={550}
-                    height={650}
-                    alt="An agent's side panel: working on the paper-boat game, its last steps and what it runs on"
-                  />
-                  <span className="rec">Recorded in the app</span>
-                </div>
-                <div className="pts">
-                  <Point
-                    icon="target"
-                    title="What it's on"
-                    text="The task, and the part of it this agent is doing now."
-                  />
-                  <Point icon="steps" title="Which step" text="Its last steps, as they happen." />
-                  <Point
-                    icon="clock"
-                    title="What it waits for"
-                    text="You, another agent, or a usage limit."
-                  />
-                  <Point icon="chipi" title="What it runs on" text="Provider, model and effort." />
-                </div>
-              </div>
-              <div
-                className="wpanel"
-                role="tabpanel"
-                id="wp-feed"
-                aria-labelledby="wt-feed"
-                data-off=""
-              >
+              <div className="wpanel" role="tabpanel" id="wp-feed" aria-labelledby="wt-feed">
                 <div className="art" style={{ "--mw": "440px" } as CSSProperties}>
                   <div className="fstream">
                     <Shot
@@ -410,6 +381,18 @@ export function Page() {
                   />
                 </div>
               </div>
+              {/* A replay of one agent's side panel; its points are its chapters. */}
+              <div
+                className="wpanel"
+                role="tabpanel"
+                id="wp-agent"
+                aria-labelledby="wt-agent"
+                data-off=""
+              >
+                <Island name="agent" className="isl-c">
+                  <AgentShow />
+                </Island>
+              </div>
             </div>
           </div>
         </section>
@@ -422,43 +405,9 @@ export function Page() {
               title="Nothing big happens without you."
               lede="Plans, new departments and risky steps wait in Needs you until you answer."
             />
-            <div className="card bento flip body rv">
-              <div className="art" style={{ "--mw": "600px" } as CSSProperties}>
-                <Shot
-                  name="plan"
-                  width={1150}
-                  height={780}
-                  alt="Needs you with the chief's three-part bakery plan waiting for approval, and a warning about another team's folder"
-                />
-                <span className="rec">Recorded in the app</span>
-              </div>
-              <div className="pts">
-                <Point
-                  icon="check"
-                  amber
-                  title="Approve the plan"
-                  text="Work starts only after you say yes."
-                />
-                <Point
-                  icon="note"
-                  amber
-                  title="Send it back with a note"
-                  text="The team plans again from what you wrote."
-                />
-                <Point
-                  icon="shield"
-                  amber
-                  title="Set what each department may do"
-                  text="Ask first, or carry on. Anything beyond that waits for you."
-                />
-                <Point
-                  icon="stop"
-                  amber
-                  title="Stopping an agent asks you"
-                  text="No agent cuts off another without your yes."
-                />
-              </div>
-            </div>
+            <Island name="needs" className="card bento flip body rv isl-c2">
+              <NeedsYouShow />
+            </Island>
           </div>
         </section>
 

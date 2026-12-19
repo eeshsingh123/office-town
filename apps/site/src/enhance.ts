@@ -1,5 +1,5 @@
-// The small touches that need the browser: theme switch, download for this system, the Agent /
-// Feed switch, sections
+// The small touches that need the browser: theme switch, download for this system, the Feed /
+// Agent switch, sections
 // fading in, the team-size diagrams stepping through, and the Hire buttons. The page reads fine
 // without any of it.
 
@@ -141,7 +141,7 @@ function downloads() {
     .catch(() => {});
 }
 
-// Always in view: the Agent / Feed switch, and Feed's posts arriving. The switch never changes on
+// Always in view: the Feed / Agent switch, and Feed's posts arriving. The switch never changes on
 // its own. While Feed is open and on screen, the next post slides in at the top, the first one
 // soon after the switch, then one every few seconds; the oldest leaves once it is out of sight.
 // With reduced motion the first two posts just stay.
@@ -227,7 +227,7 @@ function watch(still: boolean) {
       panel.toggleAttribute("data-off", !on);
       panel.inert = !on;
     });
-    feedOn = at === 1;
+    feedOn = panels[at]?.id === "wp-feed";
     if (feedOn) fetchPosts();
     sync();
   };
