@@ -1,7 +1,7 @@
 import type { AttachmentKind, LibraryAudience, LibraryItem } from "@office-town/contract";
 import { Check, ChevronDown, FileText, FolderOpen, Plus, RefreshCw, Trash2 } from "lucide-react";
 import { DropdownMenu } from "radix-ui";
-import { type DragEvent, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { api } from "../../api/client.ts";
 import { shell } from "../../shell.ts";
 import { useApp } from "../../store/app-store.ts";
@@ -14,6 +14,7 @@ import menu from "../../ui/Menu.module.css";
 import { Notice } from "../../ui/Notice.tsx";
 import { SearchBox } from "../../ui/SearchBox.tsx";
 import { showToast } from "../../ui/Toast.tsx";
+import { useFileDrop } from "../../ui/use-file-drop.ts";
 import { fileMenu } from "../attachments/file-menu.ts";
 import { sizeText, typeLabel } from "../attachments/kinds.ts";
 import { GivenToMenu, useHolders } from "./GivenToMenu.tsx";
@@ -128,7 +129,6 @@ export function LibraryTab({ workspaceId }: { workspaceId: string }) {
   const [audience, setAudience] = useState<Audience>("");
   const [adding, setAdding] = useState(0);
   const [errors, setErrors] = useState<string[]>([]);
-  const [dragging, setDragging] = useState(false);
 
   const words = query.trim().toLowerCase();
   const memberIds = new Set(
@@ -178,31 +178,10 @@ export function LibraryTab({ workspaceId }: { workspaceId: string }) {
     const paths = (await shell?.pickFolders()) ?? [];
     await Promise.all(paths.map(link));
   };
-  const drop = {
-    onDragOver: (event: DragEvent) => {
-      if (!event.dataTransfer.types.includes("Files")) return;
-      event.preventDefault();
-      setDragging(true);
-    },
-    onDragLeave: (event: DragEvent) => {
-      if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setDragging(false);
-    },
-    onDrop: (event: DragEvent) => {
-      if (!event.dataTransfer.types.includes("Files")) return;
-      event.preventDefault();
-      setDragging(false);
-      const files: File[] = [];
-      for (const entry of event.dataTransfer.items) {
-        const file = entry.getAsFile();
-        if (file === null) continue;
-        if (!entry.webkitGetAsEntry()?.isDirectory) files.push(file);
-        else if (shell === undefined) {
-          setErrors((now) => [...now, `Folders can be added in the app only: ${file.name}`]);
-        } else void link(shell.pathOf(file));
-      }
-      add(files);
-    },
-  };
+  const { dragging, handlers: drop } = useFileDrop(add, (folder) => {
+    if (shell !== undefined) void link(shell.pathOf(folder));
+    else setErrors((now) => [...now, `Folders can be added in the app only: ${folder.name}`]);
+  });
 
   const counts = (value: Kind) =>
     value === "all" ? items.length : items.filter((item) => item.file.kind === value).length;
