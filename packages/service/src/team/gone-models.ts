@@ -24,7 +24,7 @@ const harnessName = (harness: string) =>
   listHarnesses().find((known) => known.harness === harness)?.name ?? harness;
 
 // "OpenCode no longer offers Muse Spark 1.3 Contributor."
-export const goneReason = ({ harness, model }: SavedModel) =>
+export const goneModelText = ({ harness, model }: SavedModel) =>
   `${harnessName(harness)} no longer offers ${readableModelId(model ?? "")}.`;
 
 // A send or a start never waits for a list, so only lists already read count (D-92, D-155).
@@ -39,11 +39,11 @@ export function refuseGoneModels(catalogs: CachedCatalogs, saved: readonly Saved
 export async function readGoneModel(
   read: ReadCatalog,
   saved: readonly SavedModel[],
-): Promise<SavedModel | undefined> {
-  for (const one of saved) {
-    if (one.model === undefined) continue;
-    const catalog = await read(one.harness, one.environment).catch(() => undefined);
-    if (isGoneModel(catalog, one.model)) return one;
+): Promise<(SavedModel & { model: string }) | undefined> {
+  for (const { harness, environment, model } of saved) {
+    if (model === undefined) continue;
+    const catalog = await read(harness, environment).catch(() => undefined);
+    if (isGoneModel(catalog, model)) return { harness, environment, model };
   }
   return undefined;
 }

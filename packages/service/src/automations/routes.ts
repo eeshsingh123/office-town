@@ -2,6 +2,7 @@ import {
   type AutomationList,
   type AutomationSuggestionList,
   automationDraftRequestSchema,
+  automationModelRequestSchema,
   automationPreviewRequestSchema,
   automationRequestSchema,
   checkTrialRequestSchema,
@@ -20,6 +21,7 @@ import { draftAutomation } from "../drafts/automations.ts";
 import { RecordNotFoundError } from "../store/store.ts";
 import type { TeamContext } from "../team/members.ts";
 import { keepFiles, preview, problemWith } from "./checks.ts";
+import { moveOffGoneModel } from "./run-task.ts";
 import { SUGGESTION_ANSWERS } from "./suggestions.ts";
 
 export function automationRoutes(
@@ -204,6 +206,20 @@ export function automationRoutes(
         if (run === undefined)
           throw new RequestError(409, "conflict", "It is already running now.");
         return { status: 201, json: run };
+      },
+    },
+    {
+      method: "POST",
+      path: "/automations/:id/model",
+      // Needs you's answer to a model that is gone (D-155).
+      reply: async ({ param, body }) => {
+        const { runNow, ...pick } = automationModelRequestSchema.parse(await body());
+        const automation = found(param("id"));
+        await moveOffGoneModel(context, automation, pick);
+        automations.setPaused(automation.id, undefined);
+        runner.refreshNext(automation.id);
+        if (runNow) runner.runNow(automation.id);
+        return { status: 200, json: automations.get(automation.id) };
       },
     },
     {

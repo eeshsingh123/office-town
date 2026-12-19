@@ -26,6 +26,7 @@ import { PageHeader } from "../../ui/PageHeader.tsx";
 import tabs from "../../ui/PageTabs.module.css";
 import { SearchBox } from "../../ui/SearchBox.tsx";
 import { TabRow } from "../../ui/TabRow.tsx";
+import { GoneModelRuns } from "../automations/GoneModelRuns.tsx";
 import { RequestCard } from "../requests/RequestCard.tsx";
 import { RequestContext } from "../requests/RequestContext.tsx";
 import { LimitStops } from "../usage/LimitStops.tsx";
@@ -413,6 +414,7 @@ export function NeedsYouView() {
           <Tabs.Content value={view} className={tabs.panel}>
             <UsagePauses title="Paused near a plan limit" />
             <LimitStops title="Stopped at a plan limit" />
+            <GoneModelRuns />
 
             {notice === undefined ? null : (
               <p className={styles.notice} role="status">

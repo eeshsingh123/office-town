@@ -50,7 +50,9 @@ export function FixLink({ automation }: { automation: AutomationRecord }) {
       ? ["Turn on again", () => void turn(automation, true)]
       : fix === "sign-in"
         ? ["Sign in", () => navigate({ name: "providers" })]
-        : ["Edit", () => navigate({ name: "new-automation", edit: automation.id })];
+        : fix === "model"
+          ? ["Pick a model", () => navigate({ name: "needs-you" })]
+          : ["Edit", () => navigate({ name: "new-automation", edit: automation.id })];
   return (
     <button
       type="button"

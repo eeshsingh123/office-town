@@ -17,6 +17,7 @@ import {
   loadRemembered,
 } from "../new-task/choices.ts";
 import { ModelChip } from "../new-task/ModelChip.tsx";
+import { GoneModelNote, useGoneModel } from "../profiles/GoneModel.tsx";
 import { useDefaultLevel } from "../task/task-options.ts";
 import { WorkspacePicker } from "../workspaces/WorkspacePicker.tsx";
 import { Dropdown } from "./Dropdown.tsx";
@@ -84,6 +85,7 @@ function AssistantFields({ value, set }: { value: TaskForm; set: Set }) {
   const level = value.level ?? defaultLevel;
   const gate = useBypassGate(level, (next) => set({ level: next }), "this assistant");
   const settings = settingsOf(value, harnesses);
+  const gone = useGoneModel(settings === undefined ? [] : [settings]);
   // A template fills in the AI; its notes come with it through its id.
   const pickTemplate = (template: ProfileRecord | undefined) => {
     if (template === undefined) {
@@ -168,6 +170,7 @@ function AssistantFields({ value, set }: { value: TaskForm; set: Set }) {
           <AskChip value={level} onChoose={gate.choose} triggerClassName={styles.select} />
         </div>
       </div>
+      <GoneModelNote gone={gone} />
       {gate.confirm}
     </>
   );

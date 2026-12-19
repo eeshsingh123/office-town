@@ -4,6 +4,7 @@ import {
   type AutomationPause,
   type AutomationRecord,
   type AutomationRun,
+  type DepartmentModelRequest,
   FILL_INS,
   type SessionRecord,
   type TaskOrigin,
@@ -16,10 +17,12 @@ import type { NameTask } from "../drafts/title.ts";
 import { accountOf, type Claimant } from "../queue/admission.ts";
 import type { Store } from "../store/store.ts";
 import { startSoloTask } from "../task-start.ts";
+import { modelChangedByUser } from "../team/change-worker.ts";
+import { newAgentSettings } from "../team/gone-models.ts";
 import type { TeamContext } from "../team/members.ts";
 import { resultOf } from "../team/task-state.ts";
 import { startTeamTask } from "../team/team-tasks.ts";
-import { unsafeFor } from "./checks.ts";
+import { keepFiles, unsafeFor } from "./checks.ts";
 
 const RESULT_CHARS = 4_000;
 
@@ -40,6 +43,69 @@ export function readerOf(
     }
     case "chief":
       return chiefOf(store)?.settings;
+  }
+}
+
+// Everyone a run can start, with the agent each is saved on; one made for each run is saved in
+// the automation's own request.
+export function runAgentsOf(
+  store: Store,
+  automation: Pick<AutomationRecord, "task">,
+): { agentId?: string; settings: AgentSettings }[] {
+  const { task } = automation;
+  switch (task.kind) {
+    case "assistant": {
+      const settings = newAgentSettings(store, task.request.agent);
+      return settings === undefined ? [] : [{ settings }];
+    }
+    case "department":
+      return store
+        .listMembers(task.request.team.departmentId)
+        .map((agent) => ({ agentId: agent.id, settings: agent.settings }));
+    case "chief": {
+      const chief = chiefOf(store);
+      return chief === undefined ? [] : [{ agentId: chief.id, settings: chief.settings }];
+    }
+  }
+}
+
+// Answers a "model" pause: each agent it runs on that is saved on the gone model moves to the
+// pick, an agent made for each run in the automation's own request (D-155).
+export async function moveOffGoneModel(
+  context: TeamContext,
+  automation: AutomationRecord,
+  pick: DepartmentModelRequest,
+): Promise<void> {
+  const { store } = context;
+  const gone = automation.paused?.model;
+  if (gone === undefined) return;
+  const moved = ({ model: _, effort: __, accountId, ...rest }: AgentSettings): AgentSettings => ({
+    ...rest,
+    harness: pick.harness,
+    ...(pick.model === undefined ? {} : { model: pick.model }),
+    ...(pick.effort === undefined ? {} : { effort: pick.effort }),
+    // An account belongs to its AI app.
+    ...(accountId === undefined || rest.harness !== pick.harness ? {} : { accountId }),
+  });
+  for (const { agentId, settings } of runAgentsOf(store, automation)) {
+    if (settings.harness !== gone.harness || settings.model !== gone.id) continue;
+    const agent = agentId === undefined ? undefined : store.getAgent(agentId);
+    if (agent !== undefined) {
+      const saved = store.updateAgent(agent.id, { ...agent, settings: moved(agent.settings) });
+      await modelChangedByUser(context, saved);
+      continue;
+    }
+    const { name, enabled, trigger, rules, task } = automation;
+    if (task.kind !== "assistant") continue;
+    const agentRequest = { ...task.request.agent, settings: moved(settings) };
+    const fields = {
+      name,
+      enabled,
+      trigger,
+      rules,
+      task: { ...task, request: { ...task.request, agent: agentRequest } },
+    };
+    store.automations.update(automation.id, fields, keepFiles(store, fields));
   }
 }
 

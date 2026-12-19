@@ -2,8 +2,9 @@ import { z } from "zod";
 import { startTaskRequestSchema } from "./api.ts";
 import { attachmentSchema } from "./attachments.ts";
 import { deliverySchema } from "./destinations.ts";
+import { environmentSpecSchema } from "./options.ts";
 import { chiefTaskRequestSchema } from "./plans.ts";
-import { startTeamTaskRequestSchema } from "./team.ts";
+import { departmentModelRequestSchema, startTeamTaskRequestSchema } from "./team.ts";
 
 // Fill-ins older prompts may hold, still filled in; every run is given these anyway (D-143).
 export const FILL_INS = {
@@ -168,12 +169,27 @@ export const automationRequestSchema = z.object({
 export type AutomationRequest = z.input<typeof automationRequestSchema>;
 export type AutomationFields = z.output<typeof automationRequestSchema>;
 
-// What waits on the user, with the one button that fixes it.
+// What waits on the user, with the one button that fixes it. "model": its agents are saved on a
+// model their AI app no longer offers, named here; Needs you asks for another (D-155).
 export const automationPauseSchema = z.object({
   reason: z.string().min(1),
-  fix: z.enum(["edit", "turn-on", "sign-in"]),
+  fix: z.enum(["edit", "turn-on", "sign-in", "model"]),
+  model: z
+    .object({
+      harness: z.string().min(1),
+      environment: environmentSpecSchema,
+      id: z.string().min(1),
+    })
+    .optional(),
 });
 export type AutomationPause = z.infer<typeof automationPauseSchema>;
+
+// The answer to a "model" pause: every agent it runs on that is saved on the gone model moves to
+// this one; it runs now, or at its next time (D-155).
+export const automationModelRequestSchema = departmentModelRequestSchema.extend({
+  runNow: z.boolean(),
+});
+export type AutomationModelRequest = z.infer<typeof automationModelRequestSchema>;
 
 // Before its task exists a run is waiting or skipped; once it has one, the task's own status.
 export const runStatusSchema = z.enum([
