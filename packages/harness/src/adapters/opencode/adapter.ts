@@ -15,7 +15,7 @@ import type {
   VendorAppSupport,
 } from "../../adapter.ts";
 import { type AcpHarness, createAcpAdapter } from "../acp/adapter.ts";
-import { catalog, catalog2, PREFERRED } from "./catalog.ts";
+import { catalog, catalog2, PREFERRED_EFFORT, preferredModel } from "./catalog.ts";
 import { recount, recount2 } from "./recount.ts";
 
 type Rule = "ask" | "allow";
@@ -285,7 +285,11 @@ const shared = {
   },
   isolationNote: "OpenCode's global settings and instructions still load.",
   toolPrefixes: (server: string) => [`${server}_`],
-  preferred: PREFERRED,
+  // A session lists no prices, so free models are known by name, as OpenCode names them.
+  preferred: {
+    pick: (offered) => preferredModel(offered.map((id) => ({ id, free: id.endsWith("-free") }))),
+    effort: PREFERRED_EFFORT,
+  },
   install,
 } satisfies Partial<AcpHarness>;
 

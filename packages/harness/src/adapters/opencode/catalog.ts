@@ -5,9 +5,21 @@ import type { CatalogQuery, ServedQuery } from "../../adapter.ts";
 // OpenCode Go is OpenCode's own subscription; its models list a price but cost nothing beyond it.
 const PLAN_PROVIDER = "opencode-go";
 
-// OpenCode does not say what it would run, so the app names its default itself: free, and thinking
-// as hard as it can. Free models come and go, so this applies only while OpenCode lists it.
-export const PREFERRED = { model: "opencode/deepseek-v4.1-flash-free", effort: "max" };
+// OpenCode does not say what it would run, so the app names its default itself: the newest free
+// DeepSeek Flash, thinking as hard as it can, else the first free model. Free models are renamed
+// and retired, so it is found by family, never by version (D-155).
+const PREFERRED_FAMILY = /^opencode\/deepseek-.*flash.*-free$/;
+export const PREFERRED_EFFORT = "max";
+
+// "v4.2" before "v4.1", and "v10" before "v9".
+const newestFirst = (a: string, b: string) => b.localeCompare(a, "en", { numeric: true });
+
+export function preferredModel(
+  models: readonly { id: string; free: boolean }[],
+): string | undefined {
+  const family = models.map(({ id }) => id).filter((id) => PREFERRED_FAMILY.test(id));
+  return family.sort(newestFirst)[0] ?? models.find((model) => model.free)?.id;
+}
 
 // What both OpenCode releases say about a model, in their own shapes.
 interface Listed {
@@ -53,12 +65,16 @@ function toModel(listed: Listed): HarnessModel {
 }
 
 // A model that cannot call tools, such as one for images or speech, is useless to an agent. It
-// always lists its free models, so an empty list means it failed.
+// always lists its free models, so an empty list means it failed. A session refuses a model it
+// does not list, so the list is complete.
 function catalogOf(listed: Listed[]): HarnessCatalog | undefined {
   const models = listed.filter((model) => model.tools !== false).map(toModel);
   if (models.length === 0) return undefined;
-  const preferred = models.find((model) => model.id === PREFERRED.model);
-  if (preferred === undefined) return { models };
+  const preferredId = preferredModel(
+    models.map((model) => ({ id: model.id, free: model.access === "free" })),
+  );
+  const preferred = models.find((model) => model.id === preferredId);
+  if (preferred === undefined) return { models, complete: true };
   const fallback = {
     ...preferred,
     id: "default",
@@ -66,7 +82,7 @@ function catalogOf(listed: Listed[]): HarnessCatalog | undefined {
     description: `${preferred.name} · Max thinking`,
     resolvedId: preferred.id,
   };
-  return { models: [fallback, ...models] };
+  return { models: [fallback, ...models], complete: true };
 }
 
 const modelSchema = z.looseObject({
