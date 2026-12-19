@@ -148,6 +148,12 @@
   font-size: var(--size-small);
 }
 
+/* A model its AI app no longer offers: the user picks another (D-155). */
+.modelGone {
+  color: var(--warn);
+  font-size: var(--size-small);
+}
+
 .stats {
   display: grid;
   grid-template-columns: 1fr 1fr;

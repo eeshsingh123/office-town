@@ -16,6 +16,7 @@ import { STATE_LABELS, StatusIcon } from "../../ui/StatusIcon.tsx";
 import { SwitchRow } from "../../ui/Switch.tsx";
 import chip from "../new-task/Composer.module.css";
 import { ModelChip, Segments } from "../new-task/ModelChip.tsx";
+import { useGoneModel, useGoneWords } from "../profiles/GoneModel.tsx";
 import { SendResultRow } from "../updates/SendResultRow.tsx";
 import { accountLabel, useIdentities } from "../usage/identity.ts";
 import { sessionAccountId } from "../usage/limits.ts";
@@ -101,6 +102,7 @@ function ModelRow({ agent, working }: { agent: Agent; working: boolean }) {
       });
   };
   const { harness, model, effort } = record.settings;
+  const gone = useGoneWords(useGoneModel([record.settings]));
   const { options } = latest;
   const later =
     working &&
@@ -143,6 +145,11 @@ function ModelRow({ agent, working }: { agent: Agent; working: boolean }) {
           }}
           triggerClassName={styles.modelButton}
         />
+        {gone === undefined ? null : (
+          <span className={styles.modelGone}>
+            {gone.model} is no longer offered by {gone.app}. Pick another model to keep working.
+          </span>
+        )}
         {later ? <span className={styles.muted}>From its next task</span> : null}
         {error === undefined ? null : <span className={styles.modelError}>{error}</span>}
       </span>
