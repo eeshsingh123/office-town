@@ -27,7 +27,7 @@ Dependencies point one way: `desktop -> contract`, `service -> harness -> contra
 
 ## Built
 
-Merged: M1 to M12, M15 to M18. Where each lives:
+Merged: M1 to M12, M15 to M19. Where each lives:
 
 - Harness, core, shell: `packages/harness` (`pnpm dev:run`, `pnpm dev:catalog`), `packages/service`, `apps/desktop/electron`. Packaging: `apps/desktop/packaging`, a beta on every merge (D-75, D-116, D-135).
 - Teams, chief, milestones, handovers: `service/src/team`, `tools`, `autonomy`, `chief`, `goal`. Files, connectors, outputs: `attachments`, `library`, `connectors`, `outputs`.
@@ -35,12 +35,13 @@ Merged: M1 to M12, M15 to M18. Where each lives:
 - M15 Ready-made teams: `features/ready-made/`, as data. M16 Feed: `service/src/feed`, `store/feed-store.ts`, `features/feed/`.
 - M17 Open source: `LICENSE`, `README.md` (pictures in `docs/media/`), community files, `.github/` (the `checks` workflow, issue forms) (D-147).
 - M18 Website: `apps/site`, published to https://eeshsingh123.github.io/office-town/ by `.github/workflows/site.yml` on every merge that touches it (D-154).
+- M19 Release: 0.1.0 released 2026-12-19 by `.github/workflows/release.yml`, approved by the owner on GitHub; notes in `.github/release-notes/`; the README and website download the newest installer directly (D-75, D-116).
 
 ## Next: the release track (owner's go-ahead at each step)
 
 Plans are local in `docs/briefs/release/`.
 
-- **M19 Release.** 0.1.0, run only when the owner says release. Swap the README's and the website's Releases-page links for real latest-release links. Code signing through SignPath Foundation and an Apple Developer ID (D-116). Every vetted connector checked again (D-96). Security alerts reviewed and libraries updated in one PR, with the app checked after (D-147).
+- **Signing, when there are users.** SignPath Foundation for Windows, an Apple Developer ID for the Mac (D-116).
 - **M20 Intro video.** Made with Claude and Remotion, discussed with the owner first.
 - **M21 Launch.** Posts on X, Show HN and Reddit, drafted for the owner; a portfolio case study.
 

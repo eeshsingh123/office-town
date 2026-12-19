@@ -5,7 +5,7 @@ Last updated: 2026-12-19
 ## State
 
 - Merged to `main`: M1 to M12 and M15 to M18, with the polish and fix rounds since. M17 (open source) is PRs #122, #133 and #134; M18 (website) is PR #143.
-- The website is live at https://eeshsingh123.github.io/office-town/ (Pages from GitHub Actions, repo website link and social preview set). No custom domain yet. M19 (release) is in progress on `feat/release`: the pipeline is ready, 0.1.0 waits for the owner's word. Then M20 and M21 (MODULES.md); plans are local in `docs/briefs/release/`. M13 and M14 wait until real users ask.
+- The website is live at https://eeshsingh123.github.io/office-town/ (Pages from GitHub Actions, repo website link and social preview set). No custom domain yet. 0.1.0 was released on 2026-12-19 (M19). Next: M20 and M21 (MODULES.md); plans are local in `docs/briefs/release/`. M13 and M14 wait until real users ask.
 - The showcase office (four demos, M17) is kept on disk for M18 and the video; its run sheet, capture kit and captures are in `docs/briefs/release/m17-pr2/`. Kyoto and the interview kit's step badges need a redo later.
 - Parked (owner, 2026-12-06): closing programs agents leave open on Windows, such as browser windows from a test run. A Windows job per harness process catches them (tested); not built, as it touches every launch.
 - Parked: OpenCode's own automations. OpenCode 2.4's HTTP API lists, pauses, resumes and deletes them (`/api/experimental/automation`, via `opencode api --standalone`); its event stream has no automation events.
@@ -61,4 +61,4 @@ Facts the fixtures do not show at a glance.
 - `node:sqlite` is a release candidate in Node 24; a change touches `packages/service/src/store` only.
 - A checker's worktree shares the user's `.git`; its brief forbids commits, pushes and branch changes.
 - `costUsd` and `action.updated.title` are in the contract but never filled.
-- Betas are unsigned, so SmartScreen warns on first install. Vendor policy on third-party use of subscriptions keeps changing.
+- Builds are unsigned, so Windows and macOS warn on first open. Vendor policy on third-party use of subscriptions keeps changing.
