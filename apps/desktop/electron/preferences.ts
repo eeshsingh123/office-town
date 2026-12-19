@@ -13,6 +13,9 @@ export interface DesktopPreferences {
   moveDeclined: boolean;
   // Keep the computer awake while agents work (D-123).
   keepAwake: boolean;
+  // Follow betas as well as releases (D-75). Unset until the first start, which turns it on for a
+  // beta, so an installed beta keeps following betas after it moves to a release.
+  betaUpdates?: boolean;
 }
 
 const DEFAULTS: DesktopPreferences = {
@@ -33,6 +36,7 @@ export function readPreferences(): DesktopPreferences {
       trayNoteShown: saved.trayNoteShown === true,
       moveDeclined: saved.moveDeclined === true,
       keepAwake: typeof saved.keepAwake === "boolean" ? saved.keepAwake : DEFAULTS.keepAwake,
+      ...(typeof saved.betaUpdates === "boolean" ? { betaUpdates: saved.betaUpdates } : {}),
     };
   } catch {
     return { ...DEFAULTS };

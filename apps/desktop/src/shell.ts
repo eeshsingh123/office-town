@@ -33,6 +33,8 @@ interface ShellBridge {
   // Returns whether it is now on.
   setOpenAtLogin(on: boolean): Promise<boolean>;
   setKeepAwake(on: boolean): Promise<void>;
+  // Follow betas as well as releases, from the next check.
+  setBetaUpdates(on: boolean): Promise<void>;
 }
 
 // As the shell's updates.ts says it.
@@ -56,6 +58,7 @@ export interface DesktopPreferences {
   openAtLoginNeedsApproval: boolean;
   // False for an unsigned Mac build, which only says an update is ready.
   updatesInstall: boolean;
+  betaUpdates: boolean;
 }
 
 export interface Area {

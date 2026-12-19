@@ -72,6 +72,9 @@ export class FeedProjector {
   readonly #told = new Set<string>();
   #flushing: NodeJS.Timeout | undefined;
   #pruning: NodeJS.Timeout | undefined;
+  // Agents still send events while they close after this stops, and a write timed then would run
+  // after the store has closed, so nothing more is timed.
+  #stopped = false;
 
   constructor(store: Store, registry: SessionRegistry) {
     this.#store = store;
@@ -105,6 +108,7 @@ export class FeedProjector {
   }
 
   stop(): void {
+    this.#stopped = true;
     clearTimeout(this.#flushing);
     clearInterval(this.#pruning);
     for (const timer of this.#timers) clearTimeout(timer);
@@ -121,6 +125,7 @@ export class FeedProjector {
   }
 
   #later(job: () => void): void {
+    if (this.#stopped) return;
     const timer = setTimeout(() => {
       this.#timers.delete(timer);
       this.#queue(job);
@@ -130,7 +135,7 @@ export class FeedProjector {
   }
 
   #schedule(): void {
-    if (this.#flushing !== undefined) return;
+    if (this.#stopped || this.#flushing !== undefined) return;
     this.#flushing = setTimeout(() => this.#flush(), FLUSH_MS);
     this.#flushing.unref();
   }

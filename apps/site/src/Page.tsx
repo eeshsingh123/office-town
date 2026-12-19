@@ -796,7 +796,7 @@ export function Page() {
                 os="mac"
                 name="macOS"
                 file="Apple silicon · .dmg"
-                first="First time: open it once, then System Settings, Privacy & Security, Open Anyway."
+                first="First time: open it once, then within the hour System Settings, Privacy & Security, Open Anyway."
                 delay={2}
               />
               <Os

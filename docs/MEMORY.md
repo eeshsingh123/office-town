@@ -1,11 +1,11 @@
 # Memory
 
-Last updated: 2026-12-10
+Last updated: 2026-12-19
 
 ## State
 
 - Merged to `main`: M1 to M12 and M15 to M18, with the polish and fix rounds since. M17 (open source) is PRs #122, #133 and #134; M18 (website) is PR #143.
-- The website is live at https://eeshsingh123.github.io/office-town/ (Pages from GitHub Actions, repo website link and social preview set). No custom domain yet. Next: M19 to M21 (MODULES.md); plans are local in `docs/briefs/release/`. M13 and M14 wait until real users ask.
+- The website is live at https://eeshsingh123.github.io/office-town/ (Pages from GitHub Actions, repo website link and social preview set). No custom domain yet. M19 (release) is in progress on `feat/release`: the pipeline is ready, 0.1.0 waits for the owner's word. Then M20 and M21 (MODULES.md); plans are local in `docs/briefs/release/`. M13 and M14 wait until real users ask.
 - The showcase office (four demos, M17) is kept on disk for M18 and the video; its run sheet, capture kit and captures are in `docs/briefs/release/m17-pr2/`. Kyoto and the interview kit's step badges need a redo later.
 - Parked (owner, 2026-12-06): closing programs agents leave open on Windows, such as browser windows from a test run. A Windows job per harness process catches them (tested); not built, as it touches every launch.
 - Parked: OpenCode's own automations. OpenCode 2.4's HTTP API lists, pauses, resumes and deletes them (`/api/experimental/automation`, via `opencode api --standalone`); its event stream has no automation events.
@@ -21,7 +21,7 @@ Last updated: 2026-12-10
 ## Open questions for the owner
 
 - Whether Whole department stays the run card's default (D-79).
-- Apply to SignPath Foundation for signing (M19, D-116).
+- Apply to SignPath Foundation for signing once there are real users (D-116).
 
 ## How to run
 
@@ -29,6 +29,7 @@ Last updated: 2026-12-10
 - `pnpm dev:app`: "Office Town Dev" beside the installed app, on the `OfficeTown Dev` data folder unless given `--data-folder`.
 - `pnpm dev:web [--data-folder path]`: browser mode at http://localhost:5173; folder pickers need the app.
 - `pnpm package [--beta n | --stable]`: installers in `apps/desktop/out/package/installers`. Install silently with `<setup>.exe /S`.
+- Release (owner's word only): write `.github/release-notes/<version>.md`, run `gh workflow run release.yml -f publish=true` on main; the owner approves it on GitHub. Without `publish` it is a dry run, also from a branch. Right after, bump the version.
 - `pnpm dev:run "<prompt>" [--harness claude|opencode] [--wsl Ubuntu] [--workspace path] [--model m] [--effort e] [--permission-mode ask|acceptEdits|bypass] [--resume id]`; `pnpm dev:catalog` lists models and efforts.
 - `pnpm dev:core [--data-folder path] [--port n]`: prints `{url, token}`; send `Authorization: Bearer <token>`; the stream is `<url>/events?after=0`. In Git Bash set `MSYS_NO_PATHCONV=1` and build JSON with Windows paths inside Node.
 - Live checks use the cheapest models only: `--model claude-haiku-5-5 --effort low` for Claude; for OpenCode `opencode/deepseek-v4.1-flash-free`, `opencode-go/deepseek-v4.1-flash` or `opencode-go/muse-spark-1.3-contributor`. Never `gpt-5.4-nano` (refused) or Hugging Face models.

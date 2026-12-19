@@ -5,3 +5,7 @@ packages:
 allowBuilds:
   # Squirrel tooling electron-builder pulls in; we build NSIS and AppImage only.
   electron-winstaller: false
+
+overrides:
+  # A ReDoS fix (GHSA-rfgr-cjwv-66j6) for an old copy only the installer build uses.
+  semver@^5: 5.7.3

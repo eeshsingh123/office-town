@@ -298,6 +298,7 @@ const PROJECT = "https://github.com/eeshsingh123/office-town";
 function StorageAndAbout() {
   const { bytes, folder } = useStoreInfo();
   const { version, status, setStatus } = useUpdates();
+  const [preferences, setPreferences] = useDesktopPreferences();
   const [checking, setChecking] = useState(false);
   const check = async () => {
     setChecking(true);
@@ -333,6 +334,27 @@ function StorageAndAbout() {
             </Button>
           )}
         </SettingRow>
+      )}
+      {status === null || preferences === undefined ? null : (
+        <SwitchRow
+          label="Get beta versions"
+          hint={
+            preferences.betaUpdates
+              ? "You get betas too: new features before each release, sometimes with rough edges."
+              : "You get releases only. A beta you have stays until the next release replaces it."
+          }
+          on={preferences.betaUpdates}
+          onChange={(betaUpdates) => {
+            setPreferences({ ...preferences, betaUpdates });
+            shell
+              ?.setBetaUpdates(betaUpdates)
+              .then(() => check())
+              .catch(() => {
+                setPreferences({ ...preferences });
+                showToast("The choice could not be saved.");
+              });
+          }}
+        />
       )}
       <SettingRow label="Source code" hint="Open source, on GitHub.">
         <a className={styles.link} href={PROJECT} target="_blank" rel="noreferrer">
