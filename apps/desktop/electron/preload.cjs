@@ -31,4 +31,5 @@ contextBridge.exposeInMainWorld("officeTown", {
   setCloseToTray: (on) => ipcRenderer.invoke("set-close-to-tray", on),
   setOpenAtLogin: (on) => ipcRenderer.invoke("set-open-at-login", on),
   setKeepAwake: (on) => ipcRenderer.invoke("set-keep-awake", on),
+  setBetaUpdates: (on) => ipcRenderer.invoke("set-beta-updates", on),
 });

@@ -23,6 +23,8 @@ export interface Updates {
   // Resolves once the check has an answer; a found update then downloads in the background.
   check(): Promise<UpdateStatus>;
   install(): void;
+  // Starts or stops following betas, from the next check.
+  followBetas(on: boolean): void;
 }
 
 // An unsigned Mac build cannot replace itself (the Mac updater needs a signature), so packaging
@@ -39,12 +41,21 @@ export function updatesInstall(): boolean {
 export const releasePage = (version: string): string =>
   `https://github.com/eeshsingh123/office-town/releases/tag/v${version}`;
 
-// A beta follows betas and a release follows releases, by the channel built into it (D-75). The
+// Following betas takes whichever is newest, a beta or a release; off, only releases (D-75). The
 // update downloads in the background and installs on quit, once the core has stopped its agents.
-export function followUpdates(onReady: (version: string) => void): Updates {
+export function followUpdates(betas: boolean, onReady: (version: string) => void): Updates {
   const { autoUpdater } = electronUpdater;
   const installs = updatesInstall();
   autoUpdater.autoDownload = installs;
+  const follow = (on: boolean) => {
+    // The channel names the update file to read. Setting it also allows going back a version,
+    // which would open newer data in an older app, so that is turned off again: a beta that
+    // stops following betas keeps its version until a release passes it.
+    autoUpdater.channel = on ? "beta" : "latest";
+    autoUpdater.allowPrerelease = on;
+    autoUpdater.allowDowngrade = false;
+  };
+  follow(betas);
   let status: UpdateStatus = { state: "unknown" };
   const isReady = () => status.state === "ready";
   autoUpdater.on("checking-for-update", () => {
@@ -83,5 +94,6 @@ export function followUpdates(onReady: (version: string) => void): Updates {
     status: () => status,
     check,
     install: () => autoUpdater.quitAndInstall(),
+    followBetas: follow,
   };
 }

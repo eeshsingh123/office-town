@@ -10,6 +10,15 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    date: "2026-12-19",
+    title: "Choose whether to get betas",
+    icon: Wrench,
+    changes: [
+      "Settings > Storage and About has a Get beta versions switch. On, the app also updates to betas, which bring new features before each release. Off, it updates only to releases",
+      "If you installed a beta, the switch starts on, so you keep getting betas after a release comes out",
+    ],
+  },
+  {
     date: "2026-12-07",
     title: "Work summaries that add up",
     icon: Wrench,

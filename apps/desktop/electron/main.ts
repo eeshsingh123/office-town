@@ -130,7 +130,13 @@ async function start(): Promise<void> {
   );
   if (!app.isPackaged) reloadOnRebuild(UI_FOLDER, () => window);
   if (app.isPackaged) {
-    updates = followUpdates((version) => window?.webContents.send("update-ready", version));
+    if (preferences.betaUpdates === undefined) {
+      preferences = { ...preferences, betaUpdates: app.getVersion().includes("-") };
+      savePreferences(preferences);
+    }
+    updates = followUpdates(preferences.betaUpdates === true, (version) =>
+      window?.webContents.send("update-ready", version),
+    );
   }
 }
 
@@ -478,7 +484,15 @@ function registerBridge(): void {
       canOpenAtLogin: canOpenAtLogin(),
       openAtLoginNeedsApproval: openAtLoginNeedsApproval(),
       updatesInstall: updatesInstall(),
+      betaUpdates: preferences.betaUpdates === true,
     };
+  });
+  ipcMain.handle("set-beta-updates", (event, on: unknown) => {
+    fromApp(event);
+    if (typeof on !== "boolean") throw new Error("Expected on or off.");
+    preferences = { ...preferences, betaUpdates: on };
+    savePreferences(preferences);
+    updates?.followBetas(on);
   });
   ipcMain.handle("set-close-to-tray", (event, on: unknown) => {
     fromApp(event);
