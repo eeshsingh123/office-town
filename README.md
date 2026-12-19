@@ -4,12 +4,12 @@
   <p>Describe a task and a team of AI agents gets it done, on the AI subscriptions you already have.</p>
 
   <a href="LICENSE"><img src="https://img.shields.io/github/license/eeshsingh123/office-town?color=4b6488" alt="License: MIT"></a>
-  <a href="https://github.com/eeshsingh123/office-town/releases"><img src="https://img.shields.io/github/v/release/eeshsingh123/office-town?include_prereleases&color=b07a45&label=release" alt="Latest release"></a>
+  <a href="https://github.com/eeshsingh123/office-town/releases/latest"><img src="https://img.shields.io/github/v/release/eeshsingh123/office-town?color=b07a45&label=release" alt="Latest release"></a>
   <img src="https://img.shields.io/badge/platform-Windows%20%C2%B7%20macOS%20%C2%B7%20Linux-5c564e" alt="Windows, macOS and Linux">
 
   <p><strong>Early access, expect frequent updates and improvements.</strong></p>
   <p>
-    <a href="https://github.com/eeshsingh123/office-town/releases">Download</a> ·
+    <a href="#install">Download</a> ·
     <a href="https://github.com/eeshsingh123/office-town/releases">What's new</a> ·
     <a href="https://github.com/eeshsingh123/office-town/discussions">Discussions</a>
   </p>
@@ -109,13 +109,15 @@ You decide how big your team is. Use one assistant, a department, or a whole com
 
 ## Install
 
-Office Town is in early access, so every build is on the [Releases page](https://github.com/eeshsingh123/office-town/releases). Open the newest one and download the file for your system.
+Download the newest version for your system:
 
-| System | File |
+| System | Download |
 |---|---|
-| Windows | `Office-Town-Setup-<version>.exe` |
-| macOS (Apple silicon) | `Office-Town-<version>-arm64.dmg` |
-| Linux | `Office-Town-<version>.AppImage` |
+| Windows | [Office-Town-Setup.exe](https://github.com/eeshsingh123/office-town/releases/latest/download/Office-Town-Setup.exe) |
+| macOS 13 or later, Apple silicon | [Office-Town-arm64.dmg](https://github.com/eeshsingh123/office-town/releases/latest/download/Office-Town-arm64.dmg) |
+| Linux | [Office-Town.AppImage](https://github.com/eeshsingh123/office-town/releases/latest/download/Office-Town.AppImage) |
+
+Each release's notes, older versions and checksums are on the [Releases page](https://github.com/eeshsingh123/office-town/releases).
 
 ### Opening it the first time
 
@@ -123,7 +125,7 @@ The builds aren't signed yet, so your system warns you the first time you open o
 
 - **Windows:** on the "Windows protected your PC" screen, click More info, then Run anyway.
 - **macOS:** open the app once and close the warning. Then go to System Settings → Privacy & Security, scroll down and click Open Anyway within the hour.
-- **Linux:** make the file executable with `chmod +x Office-Town-*.AppImage`, then run it.
+- **Linux:** make the file executable with `chmod +x Office-Town*.AppImage`, then run it.
 
 Windows and Linux update themselves. On a Mac, the app tells you when a new version is out and you download it from the Releases page.
 
