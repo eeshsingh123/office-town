@@ -185,13 +185,17 @@ svg.lg {
   cursor: pointer;
   transition:
     background 0.15s,
-    border-color 0.15s;
+    border-color 0.15s,
+    transform 0.1s;
   white-space: nowrap;
 }
 .btn svg {
   width: 17px;
   height: 17px;
   flex: none;
+}
+.btn:active {
+  transform: translateY(1px);
 }
 .btn.pri {
   background: var(--acc);
@@ -2380,6 +2384,18 @@ dialog.result iframe {
 }
 .lost .lede {
   margin: 16px 0 28px;
+}
+.lost-room {
+  margin-top: clamp(48px, 7vw, 80px);
+  max-width: 420px;
+}
+.lost-room .pods {
+  grid-auto-columns: minmax(0, 1fr);
+}
+.lost-room .pod {
+  height: 96px;
+  justify-content: center;
+  cursor: default;
 }
 
 @media (max-width: 1100px) {

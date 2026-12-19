@@ -886,9 +886,9 @@ function Os({
           <h3>{name}</h3>
           <span className="f">{file}</span>
         </div>
-        {/* Version, date and size, filled in by the build from the latest release. */}
-        <small className="meta" data-meta={os} />
       </div>
+      {/* Version, date and size, filled in by the build from the latest release. */}
+      <small className="meta" data-meta={os} />
       <p>{first}</p>
       <a className="btn pri" data-dl={os} href={RELEASES}>
         Download for {name}
