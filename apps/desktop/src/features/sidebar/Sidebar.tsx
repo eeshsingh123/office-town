@@ -31,6 +31,7 @@ import { Kbd } from "../../ui/Kbd.tsx";
 import { type PaneSize, usePaneWidth } from "../../ui/pane.ts";
 import { ResizeHandle } from "../../ui/ResizeHandle.tsx";
 import { shortcut } from "../../ui/system.ts";
+import { useGoneModelRuns } from "../automations/GoneModelRuns.tsx";
 import { openCommandMenu } from "../command/command-menu.ts";
 import { useConnectorNeedsUser } from "../connectors/connectors.ts";
 import { useNewPosts } from "../feed/feed.ts";
@@ -112,7 +113,8 @@ function Group({ label, children }: { label: string; children: ReactNode }) {
 
 // Requests, as the Needs you page counts them; tabs and Home count tasks (a3-13).
 function WaitingCount() {
-  const count = useApp((state) => Object.keys(state.waiting).length);
+  const asks = useApp((state) => Object.keys(state.waiting).length);
+  const count = asks + useGoneModelRuns().length;
   if (count === 0) return null;
   const label = count === 1 ? "1 request" : `${count} requests`;
   return (
