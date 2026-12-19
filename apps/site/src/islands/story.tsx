@@ -13,7 +13,8 @@ export interface Chapter {
   beats: number;
 }
 
-export function useStory(chapters: readonly Chapter[], beatMs: number) {
+// A replay that does not loop holds on its last beat; a click on a point plays it again.
+export function useStory(chapters: readonly Chapter[], beatMs: number, loop = true) {
   const root = useRef<HTMLDivElement>(null);
   const [{ ch, beat }, setAt] = useState({ ch: 0, beat: 0 });
   const [paused, setPaused] = useState(false);
@@ -36,16 +37,19 @@ export function useStory(chapters: readonly Chapter[], beatMs: number) {
     const timer = window.setInterval(() => {
       // A closed tab keeps its place, as does a page in the background.
       if (!inView || paused || document.hidden || el.closest("[data-off]")) return;
-      setAt(({ ch: c, beat: b }) => {
+      setAt((now) => {
+        const { ch: c, beat: b } = now;
         const length = chapters[c]?.beats ?? 1;
-        return b + 1 < length ? { ch: c, beat: b + 1 } : { ch: (c + 1) % chapters.length, beat: 0 };
+        if (b + 1 < length) return { ch: c, beat: b + 1 };
+        if (!loop && c === chapters.length - 1) return now;
+        return { ch: (c + 1) % chapters.length, beat: 0 };
       });
     }, beatMs);
     return () => {
       io.disconnect();
       clearInterval(timer);
     };
-  }, [chapters, beatMs, paused, restart]);
+  }, [chapters, beatMs, paused, restart, loop]);
 
   const jump = (to: number) => {
     setAt({ ch: to, beat: 0 });

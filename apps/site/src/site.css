@@ -159,12 +159,12 @@ svg.lg {
 }
 .nav {
   display: flex;
-  gap: 22px;
+  gap: clamp(14px, 1.6vw, 22px);
   margin-right: auto;
 }
 .nav a {
   text-decoration: none;
-  font-size: 14.5px;
+  font-size: 14px;
   color: var(--ink2);
   font-weight: 500;
 }
@@ -265,7 +265,7 @@ summary:focus-visible {
 
 /* section heads */
 .sec {
-  padding: clamp(72px, 10vw, 128px) 0;
+  padding: clamp(64px, 8.5vw, 116px) 0;
 }
 .sec.tight {
   padding-top: 0;
@@ -300,23 +300,23 @@ summary:focus-visible {
   font: 500 12px var(--mono);
 }
 h2 {
-  margin-top: 16px;
-  font-size: clamp(30px, 4.2vw, 52px);
-  line-height: 1.06;
-  letter-spacing: -0.035em;
-  font-weight: 780;
+  margin-top: 14px;
+  font-size: clamp(27px, 3.6vw, 44px);
+  line-height: 1.08;
+  letter-spacing: -0.032em;
+  font-weight: 760;
   text-wrap: balance;
 }
 .lede {
-  margin-top: 16px;
-  font-size: clamp(16.5px, 1.4vw, 19px);
+  margin-top: 14px;
+  font-size: clamp(16px, 1.3vw, 18px);
   line-height: 1.5;
   color: var(--ink2);
   max-width: 600px;
   text-wrap: pretty;
 }
 .body {
-  margin-top: 44px;
+  margin-top: clamp(32px, 4vw, 44px);
 }
 
 /* drawn icons */
@@ -339,26 +339,27 @@ h2 {
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-.js .rv .ic .k {
+.rv.wait .ic .k {
   stroke-dasharray: 1;
   stroke-dashoffset: 1;
 }
-.js .rv.in .ic .k {
+.rv.wait.in .ic .k {
   stroke-dashoffset: 0;
-  transition: stroke-dashoffset 1s ease-out 0.15s;
+  transition: stroke-dashoffset 0.9s ease-out 0.15s;
 }
 
-/* reveal */
-.js .rv {
-  opacity: 0;
-  transform: translateY(16px);
+/* Reveal: only parts that start below the screen wait, and they start rising just before they
+   reach it, from most of the way visible, so nothing ever sits blank. */
+.rv.wait {
+  opacity: 0.35;
+  transform: translateY(18px);
 }
-.js .rv.in {
+.rv.wait.in {
   opacity: 1;
   transform: none;
   transition:
-    opacity 0.6s ease-out calc(var(--d, 0) * 70ms),
-    transform 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) calc(var(--d, 0) * 70ms);
+    opacity 0.45s ease-out calc(var(--d, 0) * 60ms),
+    transform 0.55s cubic-bezier(0.2, 0.7, 0.2, 1) calc(var(--d, 0) * 60ms);
 }
 
 /* cards */
@@ -367,33 +368,6 @@ h2 {
   border: 1px solid var(--line);
   border-radius: 20px;
   box-shadow: var(--sh);
-}
-.grid3 {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 14px;
-}
-.fcard {
-  padding: 24px;
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  transition: transform 0.35s cubic-bezier(0.2, 0.7, 0.2, 1);
-}
-.fcard:hover {
-  transform: translateY(-3px);
-}
-.fcard h3 {
-  font-size: 19px;
-  letter-spacing: -0.02em;
-  line-height: 1.2;
-  font-weight: 720;
-}
-.fcard p {
-  color: var(--ink3);
-  font-size: 15px;
-  line-height: 1.5;
-  margin-top: 6px;
 }
 .tag {
   display: inline-flex;
@@ -531,7 +505,6 @@ h1 {
 
 /* office floor copy */
 .app {
-  margin-top: clamp(36px, 5vw, 56px);
   border: 1px solid var(--line);
   border-radius: 18px;
   background: var(--bg);
@@ -1106,49 +1079,6 @@ h1 {
 .ap-chips svg {
   width: 12px;
   height: 12px;
-}
-
-/* providers */
-.provs {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 14px;
-}
-.pv {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  padding: 20px 22px;
-  text-decoration: none;
-}
-.pv .lt2 {
-  width: 52px;
-  height: 52px;
-  border-radius: 14px;
-  display: grid;
-  place-items: center;
-  background: var(--raise);
-  border: 1px solid var(--line2);
-  flex: none;
-}
-.pv .lt2 svg {
-  width: 28px;
-  height: 28px;
-}
-.pv b {
-  font-size: 17px;
-  letter-spacing: -0.01em;
-  display: block;
-}
-.pv small {
-  font-size: 13.5px;
-  color: var(--ink3);
-}
-.pv .tag {
-  margin-left: auto;
-}
-.pv:hover {
-  border-color: var(--ink3);
 }
 
 /* team size diagrams (README style) */
@@ -1782,7 +1712,7 @@ h1 {
 /* feature rows */
 .rows {
   display: grid;
-  gap: clamp(56px, 8vw, 104px);
+  gap: clamp(48px, 6.5vw, 88px);
   margin-top: clamp(48px, 6vw, 72px);
 }
 .frow {
@@ -1790,6 +1720,9 @@ h1 {
   grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
   gap: 28px clamp(32px, 6vw, 88px);
   align-items: center;
+}
+.frow.flip {
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
 }
 .frow.flip .ftext {
   order: 2;
@@ -2024,11 +1957,6 @@ h1 {
   color: var(--ink3);
   font-size: 11.5px;
 }
-.mock img {
-  width: 100%;
-  height: auto;
-  vertical-align: top;
-}
 .auto {
   display: grid;
   grid-template-columns: 40px minmax(0, 1fr) auto;
@@ -2238,10 +2166,6 @@ details p {
 }
 .shot.narrow img {
   max-width: 330px;
-}
-.mb.flush {
-  padding: 0;
-  display: block;
 }
 
 /* ready-made teams: the app's own four, each card's parts lined up across the row */
@@ -2473,10 +2397,6 @@ dialog.result iframe {
   .rts {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .grid3,
-  .provs {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
   .tpanel,
   .bento,
   .faqg {
@@ -2539,8 +2459,6 @@ dialog.result iframe {
   .links {
     display: none;
   }
-  .grid3,
-  .provs,
   .oses {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -2607,13 +2525,6 @@ dialog.result iframe {
     animation: none !important;
     /* biome-ignore lint/complexity/noImportantStyles: reduced motion must beat every transition */
     transition: none !important;
-  }
-  .js .rv {
-    opacity: 1;
-    transform: none;
-  }
-  .js .rv .ic .k {
-    stroke-dashoffset: 0;
   }
   html {
     scroll-behavior: auto;
@@ -3154,5 +3065,538 @@ dialog.result iframe {
   .pulse,
   .caret {
     animation: none;
+  }
+}
+
+/* Hero: the whole loop as three steps above one app window. The floor sets the window's size;
+   Home's Describe box, then Needs you, lie over it until the plan is approved. */
+.hshow {
+  margin-top: clamp(36px, 5vw, 56px);
+}
+.hsteps {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+.hstep {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  height: 38px;
+  padding: 0 14px 0 9px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: none;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--ink3);
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    color 0.2s,
+    background-color 0.2s,
+    border-color 0.2s;
+}
+.hstep:hover {
+  color: var(--ink2);
+}
+.hstep b {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+  border: 1px solid var(--line2);
+  background: var(--raise);
+  font: 600 11px var(--mono);
+  transition:
+    background-color 0.2s,
+    color 0.2s;
+}
+.hstep.on {
+  color: var(--ink);
+  background: var(--surface);
+  border-color: var(--line);
+  box-shadow: var(--sh);
+}
+.hstep.on b {
+  border-color: transparent;
+  background: var(--kb);
+  color: var(--kbt);
+}
+.hstep.past b {
+  border-color: transparent;
+  background: var(--ok-soft);
+  color: var(--ok);
+}
+.hstep .chbar {
+  left: 12px;
+  right: 12px;
+  bottom: 4px;
+}
+.hsteps .rec {
+  position: static;
+  margin-left: auto;
+}
+.hstage {
+  position: relative;
+}
+.hov {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  display: grid;
+  place-items: center;
+  padding: clamp(16px, 4vw, 48px);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--bg);
+  overflow: hidden;
+  transition:
+    opacity 0.55s ease,
+    visibility 0.55s;
+}
+.hov.gone {
+  opacity: 0;
+  visibility: hidden;
+}
+/* Without the script, or under reduced motion until a step is picked, the floor shows. */
+:root:not(.js) .hov {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .hshow:not([data-picked]) .hov {
+    display: none;
+  }
+}
+.hs-home {
+  width: min(640px, 100%);
+  display: grid;
+  gap: 14px;
+  animation: rise 0.4s ease-out;
+}
+.hs-title {
+  font-size: clamp(22px, 2.4vw, 28px);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+/* Home's Describe box, as the app draws it for a task that goes to the chief. */
+.cmp {
+  border: 1px solid var(--bstrong);
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: var(--sh);
+  transition:
+    border-color 0.2s,
+    box-shadow 0.2s;
+}
+.cmp.focus {
+  border-color: var(--acc);
+  box-shadow: 0 0 0 3px var(--acc-soft);
+}
+.cmp-text {
+  min-height: 76px;
+  padding: 16px 18px 6px;
+  font-size: 15px;
+  line-height: 1.55;
+}
+.cmp-text.empty {
+  color: var(--ink3);
+}
+.cmp-text .caret {
+  display: inline-block;
+  height: 17px;
+  margin-left: 2px;
+  vertical-align: -3px;
+}
+.cmp-bar {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 10px 10px 12px;
+}
+.cmp-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.cmp-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 9px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink2);
+  white-space: nowrap;
+}
+.cmp-chip.off {
+  color: var(--ink3);
+}
+.sbtn.cmp-start {
+  gap: 8px;
+  height: 34px;
+  padding: 0 14px;
+  font-size: 13.5px;
+}
+.cmp-below {
+  padding: 0 4px;
+  font-size: 12.5px;
+  color: var(--ink3);
+}
+.nyv.hs-ny {
+  height: auto;
+  min-height: 360px;
+  animation: rise 0.4s ease-out;
+}
+.intro {
+  margin: clamp(28px, 4vw, 44px) 0 0;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  overflow: hidden;
+  box-shadow: var(--sh2);
+  background: #000;
+}
+.intro video {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* Works with: one strip of logos, then a mixed team drawn like the team-size pictures. */
+.plogos {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 1px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--line2);
+  box-shadow: var(--sh);
+  overflow: hidden;
+}
+.plogos a {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  height: 116px;
+  padding: 16px 10px;
+  background: var(--surface);
+  text-decoration: none;
+  transition: background-color 0.2s;
+}
+.plogos a:hover {
+  background: var(--raise);
+}
+.plogos svg.lg {
+  width: 30px;
+  height: 30px;
+  transition: transform 0.3s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.plogos a:hover svg.lg {
+  transform: translateY(-2px);
+}
+.plogos b {
+  font-size: 14px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+.plogos .tag {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  height: 20px;
+  padding: 0 7px;
+  font-size: 11.5px;
+}
+.mixcard {
+  margin-top: 14px;
+  display: grid;
+  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+  gap: 24px clamp(24px, 4vw, 56px);
+  align-items: center;
+  padding: clamp(18px, 2.4vw, 28px) clamp(18px, 2.4vw, 28px) clamp(18px, 2.4vw, 28px)
+    clamp(20px, 3vw, 40px);
+}
+.mix-t h3 {
+  margin-top: 14px;
+  font-size: clamp(20px, 2vw, 24px);
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  font-weight: 720;
+  text-wrap: balance;
+}
+.mix-t p {
+  margin-top: 10px;
+  max-width: 44ch;
+  font-size: 15.5px;
+  color: var(--ink2);
+}
+.mixcard .dg {
+  width: 100%;
+  max-width: 540px;
+  justify-self: end;
+}
+.dgm .t2.end {
+  text-anchor: end;
+}
+.dgm .tc tspan.free {
+  fill: var(--ok);
+}
+
+/* Your computer: the box around what stays on it, and the few lines that leave it. */
+.local {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  overflow: hidden;
+}
+.dg.local-dg {
+  display: grid;
+  place-items: center;
+  padding: clamp(20px, 3vw, 40px);
+  border: 0;
+  border-right: 1px solid var(--line2);
+  border-radius: 0;
+}
+.dg-wide {
+  max-width: 640px;
+}
+.dg-tall {
+  display: none;
+}
+.dgm .bound {
+  fill: color-mix(in srgb, var(--acc) 5%, var(--bg));
+  stroke: color-mix(in srgb, var(--acc) 60%, var(--line));
+  stroke-width: 1.5;
+  stroke-dasharray: 6 5;
+}
+.dgm .gl {
+  fill: none;
+  stroke: var(--ink2);
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.dgm .nd.off {
+  fill: none;
+  stroke: var(--bstrong);
+  stroke-dasharray: 4 4;
+}
+.dgm .t2.strong {
+  font-size: 11px;
+  font-weight: 700;
+}
+.dgm .no {
+  fill: none;
+  stroke: var(--bstrong);
+  stroke-width: 1.6;
+  stroke-dasharray: 3 5;
+  stroke-linecap: round;
+}
+.dgm .cross {
+  fill: none;
+  stroke: var(--ink3);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+.facts {
+  list-style: none;
+  margin: 0;
+  padding: clamp(22px, 3vw, 40px);
+  display: grid;
+  gap: 18px;
+  align-content: center;
+}
+.facts li {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr);
+  gap: 1px 14px;
+}
+.facts .ic {
+  width: 34px;
+  height: 34px;
+  grid-row: span 2;
+}
+.facts b {
+  font-size: 15.5px;
+  letter-spacing: -0.01em;
+}
+.facts span {
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--ink3);
+}
+
+/* Feed row: a light copy of Research's post, its bars growing in. */
+.mb.fpost {
+  gap: 10px;
+  padding: 18px 20px 20px;
+  background: var(--surface);
+}
+.fp-after {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  color: var(--ink3);
+}
+.fp-title {
+  font-size: 15.5px;
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+}
+.fp-chart {
+  display: grid;
+  gap: 6px;
+  margin-top: 2px;
+}
+.fp-chart small {
+  font-size: 12px;
+  color: var(--ink3);
+}
+.fp-bar {
+  display: grid;
+  grid-template-columns: 104px minmax(0, 1fr);
+  gap: 10px;
+  align-items: center;
+  font-size: 13px;
+  color: var(--ink2);
+}
+.fp-bar.main > span:first-child {
+  color: var(--ink);
+  font-weight: 650;
+}
+.fp-track {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.fp-track i {
+  width: calc(var(--v) * 86%);
+  height: 18px;
+  border-radius: 4px;
+  background: light-dark(#c9d0dc, #4a5263);
+  transform-origin: left;
+}
+.fp-bar.main i {
+  background: var(--acc);
+}
+.fp-track em {
+  font-size: 12px;
+  font-style: normal;
+  color: var(--ink2);
+}
+.rv.wait .fp-track i {
+  transform: scaleX(0.04);
+}
+.rv.wait.in .fp-track i {
+  transform: none;
+  transition: transform 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) calc(0.25s + var(--i) * 0.12s);
+}
+.fp-list {
+  margin: 4px 0 0;
+  padding-left: 20px;
+  display: grid;
+  gap: 4px;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--ink2);
+}
+.fp-list li::marker {
+  color: var(--ink3);
+}
+.fp-list b {
+  color: var(--ink);
+}
+
+/* Download: what each installer is, from the latest release. */
+.os .meta {
+  align-self: flex-start;
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--line2);
+  background: var(--raise);
+  font: 500 12px var(--mono);
+  color: var(--ink2);
+}
+.os .meta:empty {
+  display: none;
+}
+.rel .notes {
+  margin-left: 6px;
+}
+
+@media (max-width: 1000px) {
+  .plogos {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .mixcard,
+  .local {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .mixcard .dg {
+    max-width: none;
+    justify-self: stretch;
+  }
+  .dg.local-dg {
+    border-right: 0;
+    border-bottom: 1px solid var(--line2);
+  }
+  .facts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+/* Once the floor's rooms wrap, the window is tall: the page sits at its top, as in the app. */
+@media (max-width: 1265px) {
+  .hov {
+    place-items: start center;
+    padding-top: clamp(28px, 6vw, 64px);
+  }
+}
+@media (max-width: 640px) {
+  .dg-wide {
+    display: none;
+  }
+  .dg-tall {
+    display: block;
+    max-width: 420px;
+  }
+  .facts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .hsteps {
+    gap: 4px;
+  }
+  .hstep {
+    gap: 6px;
+    padding: 0 9px 0 6px;
+    font-size: 12px;
+  }
+  .hsteps .rec {
+    display: none;
+  }
+  .plogos a {
+    height: 100px;
+  }
+  .fp-bar {
+    grid-template-columns: 92px minmax(0, 1fr);
+  }
+}
+@media (max-width: 420px) {
+  .hstep b {
+    display: none;
+  }
+  .cmp-bar {
+    flex-wrap: wrap;
   }
 }

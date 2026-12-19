@@ -1,14 +1,19 @@
+import { CornerDownRight } from "lucide-react";
 import type { CSSProperties, ReactNode } from "react";
-import { APPS, FAQ, PROVIDER_NAME, PROVIDERS, RELEASES, REPO, TEMPLATES } from "./data.ts";
+import { APPS, FAQ, INTRO_VIDEO, RELEASES, REPO, TEMPLATES } from "./data.ts";
 import { AgentShow } from "./islands/AgentShow.tsx";
-import { Floor } from "./islands/Floor.tsx";
+import { HeroShow } from "./islands/HeroShow.tsx";
 import { NeedsYouShow } from "./islands/NeedsYouShow.tsx";
 import { TeamTabs } from "./islands/TeamTabs.tsx";
 import { Ic, Logo, Sprite, Use } from "./parts/icons.tsx";
+import { LocalDiagram } from "./parts/LocalDiagram.tsx";
+import { CrewDiagram, ProviderRow } from "./parts/Providers.tsx";
 import { ReadyTeams, SizeDiagrams } from "./parts/SizeDiagrams.tsx";
 
-// The whole landing page. It renders to plain HTML at build time; only the Office floor and the
-// team tabs come alive in the browser (client.tsx), and enhance.ts adds the small touches.
+// The whole landing page, told as a story: what it is, what it runs on, watching the work, staying
+// in charge, the team, the apps, the setup, your data, then the download. It renders to plain HTML
+// at build time; only the islands come alive in the browser (client.tsx), and enhance.ts adds the
+// small touches.
 
 const BASE = import.meta.env.BASE_URL;
 const d = (n: number) => ({ "--d": n }) as CSSProperties;
@@ -147,6 +152,61 @@ function FeedPost({ post, shown }: { post: (typeof FEED_POSTS)[number]; shown?: 
   );
 }
 
+// What staying on your computer means, beside the drawing of it.
+const FACTS = [
+  ["noacct", "No account", "Install it and start. Nothing to sign up for."],
+  ["nosend", "Nothing sent to us", "No analytics, no tracking, no server of ours."],
+  ["window", "No terminal windows", "The app drives each provider's own tool and shows the work."],
+  ["gauge", "Minds your limits", "See each plan's usage. Work pauses before it runs out."],
+  ["queue", "Runs while you're away", "Tasks wait their turn. Questions wait in Needs you."],
+  ["code", "Open source", "MIT licence. Read the code, change it, build it yourself."],
+] as const;
+
+// A light copy of a real Feed post from the bakery run: Research's update when its part was done.
+// The bars grow in once it comes into view.
+const BARS = [
+  { label: "Average order", value: 40 },
+  { label: "Delivery cost", value: 11 },
+  { label: "Contribution", value: 12, main: true },
+];
+
+function ResearchPost() {
+  return (
+    <>
+      <span className="fp-after">
+        <CornerDownRight size={13} aria-hidden />
+        After Research finished "Online bakery market research"
+      </span>
+      <b className="fp-title">
+        Research is done: a $40 delivered order leaves about $10–$14 before labor
+      </b>
+      <div className="fp-chart">
+        <small>Per delivered order, estimates in $</small>
+        {BARS.map((bar, i) => (
+          <div className={`fp-bar${bar.main ? " main" : ""}`} key={bar.label}>
+            <span>{bar.label}</span>
+            <span className="fp-track">
+              <i style={{ "--v": bar.value / 40, "--i": i } as CSSProperties} />
+              <em className="mono">{bar.value}</em>
+            </span>
+          </div>
+        ))}
+      </div>
+      <ul className="fp-list">
+        <li>
+          Typical delivery order is about <b>$40</b>. An everyday basket is $18–$25 and an occasion
+          cake is $55–$65.
+        </li>
+        <li>
+          Delivery costs $9–$13 per order at 3–5 miles. Competitors charge $3–$5 delivery and give
+          free delivery above a $15–$25 minimum.
+        </li>
+        <li>Direct ordering costs $0–$49 a month plus card fees. Marketplaces take 15–30%.</li>
+      </ul>
+    </>
+  );
+}
+
 export function Header() {
   return (
     <header className="top" id="top">
@@ -156,7 +216,8 @@ export function Header() {
           Office Town
         </a>
         <nav className="nav" aria-label="Sections">
-          <a href="#teams">Teams</a>
+          <a href="#watch">How it works</a>
+          <a href="#size">Teams</a>
           <a href="#connectors">Connectors</a>
           <a href="#features">Features</a>
           <a href="#local">Your data</a>
@@ -252,9 +313,21 @@ export function Page() {
                 </p>
               </div>
             </div>
-            <Island name="floor">
-              <Floor />
+            <Island name="hero">
+              <HeroShow />
             </Island>
+            {INTRO_VIDEO ? (
+              <figure className="intro">
+                <video
+                  controls
+                  preload="none"
+                  poster={`${BASE}${INTRO_VIDEO.poster}`}
+                  src={`${BASE}${INTRO_VIDEO.src}`}
+                >
+                  <track kind="captions" src={`${BASE}${INTRO_VIDEO.captions}`} default />
+                </video>
+              </figure>
+            ) : null}
           </div>
         </section>
 
@@ -266,48 +339,32 @@ export function Page() {
               title="Runs on the AI plans you already have."
               lede="Each agent drives a provider's own tool, signed in with your plan. OpenCode has free models, so you can start without paying."
             />
-            <div className="provs body">
-              {PROVIDERS.map((p, i) => (
-                <a className="card pv rv" style={d((i % 3) + 1)} href={p.url} key={p.id}>
-                  <span className="lt2">
-                    <Logo id={p.id} />
-                  </span>
-                  <span>
-                    <b>{PROVIDER_NAME[p.id]}</b>
-                    <small>{p.by}</small>
-                  </span>
-                  {p.free ? <span className="tag ok">Free</span> : null}
-                </a>
-              ))}
+            <div className="body rv">
+              <ProviderRow />
             </div>
-          </div>
-        </section>
-
-        <section className="sec tight" id="size">
-          <div className="wrap">
-            <Head
-              n="02"
-              kicker="Your team"
-              title="As big a team as the job needs."
-              lede="Start with one assistant. Add departments, or a chief to run them, when the work grows."
-            />
-            <SizeDiagrams />
-            <ReadyTeams />
-          </div>
-        </section>
-
-        <section className="sec band" id="teams">
-          <div className="wrap">
-            <Island name="teams" className="rv">
-              <TeamTabs />
-            </Island>
+            <div className="card mixcard rv" style={d(1)}>
+              <div className="mix-t">
+                <span className="flabel">
+                  <Ic name="rooms" />
+                  Mixed providers
+                </span>
+                <h3>A lead on one provider, workers on another.</h3>
+                <p>
+                  In our bakery run, Research's lead ran on Claude Code and split the work between
+                  two workers on OpenCode. One of them ran on a free model.
+                </p>
+              </div>
+              <div className="dg">
+                <CrewDiagram />
+              </div>
+            </div>
           </div>
         </section>
 
         <section className="sec" id="watch">
           <div className="wrap">
             <Head
-              n="04"
+              n="02"
               kicker="Always in view"
               title="Always know who is doing what."
               lede="Read along as the whole team posts to Feed, or follow one agent up close."
@@ -400,13 +457,34 @@ export function Page() {
         <section className="sec tight" id="charge">
           <div className="wrap">
             <Head
-              n="05"
+              n="03"
               kicker="Needs you"
               title="Nothing big happens without you."
               lede="Plans, new departments and risky steps wait in Needs you until you answer."
             />
             <Island name="needs" className="card bento flip body rv isl-c2">
               <NeedsYouShow />
+            </Island>
+          </div>
+        </section>
+
+        <section className="sec tight" id="size">
+          <div className="wrap">
+            <Head
+              n="04"
+              kicker="Your team"
+              title="As big a team as the job needs."
+              lede="Start with one assistant. Add departments, or a chief to run them, when the work grows."
+            />
+            <SizeDiagrams />
+            <ReadyTeams />
+          </div>
+        </section>
+
+        <section className="sec band" id="teams">
+          <div className="wrap">
+            <Island name="teams" className="rv">
+              <TeamTabs />
             </Island>
           </div>
         </section>
@@ -640,16 +718,11 @@ export function Page() {
                 label="Feed"
                 title="Read along without asking"
                 text="Each department posts a short update when its part is done, with the numbers, charts and pictures that matter."
-                caption="Recorded in the app"
+                caption="Replay"
                 head={["Feed · Research", "43 min ago"]}
-                bodyClass="flush"
+                bodyClass="fpost"
               >
-                <Shot
-                  name="feed"
-                  width={1040}
-                  height={580}
-                  alt="A Feed post from Research: a $40 order leaves about $10 to $14, with a bar chart of order value, delivery cost and contribution"
-                />
+                <ResearchPost />
               </Row>
             </div>
           </div>
@@ -663,41 +736,17 @@ export function Page() {
               title="It all stays on your computer."
               lede="Your tasks, teams and files live in a folder on your machine. Your agents talk only to the providers and apps you connect."
             />
-            <div className="grid3 body">
-              {(
-                [
-                  ["noacct", "No account", "Install it and start. Nothing to sign up for."],
-                  ["nosend", "Nothing sent to us", "No analytics, no tracking, no server of ours."],
-                  [
-                    "window",
-                    "No terminal windows",
-                    "The app drives each provider's own tool and shows the work as it happens.",
-                  ],
-                  [
-                    "gauge",
-                    "Minds your limits",
-                    "See each plan's usage. Work pauses before it runs out.",
-                  ],
-                  [
-                    "queue",
-                    "Runs while you're away",
-                    "Tasks wait their turn and run on their own. Questions wait in Needs you.",
-                  ],
-                  [
-                    "code",
-                    "Open source",
-                    "MIT licence. Read the code, change it, build it yourself.",
-                  ],
-                ] as const
-              ).map(([icon, title, text], i) => (
-                <div className="card fcard rv" style={d((i % 3) + 1)} key={title}>
-                  <Ic name={icon} />
-                  <div>
-                    <h3>{title}</h3>
-                    <p>{text}</p>
-                  </div>
-                </div>
-              ))}
+            <div className="card local body rv">
+              <LocalDiagram />
+              <ul className="facts">
+                {FACTS.map(([icon, title, text]) => (
+                  <li key={title}>
+                    <Ic name={icon} />
+                    <b>{title}</b>
+                    <span>{text}</span>
+                  </li>
+                ))}
+              </ul>
             </div>
           </div>
         </section>
@@ -757,7 +806,11 @@ export function Page() {
               />
             </div>
             <p className="rel">
-              Every build and its checksums are on the <a href={RELEASES}>Releases page</a>.
+              Every build and its checksums are on the <a href={RELEASES}>Releases page</a>.{" "}
+              {/* The build names the release and links its notes. */}
+              <a className="notes" data-notes="" href={RELEASES}>
+                What's new
+              </a>
             </p>
           </div>
         </section>
@@ -833,6 +886,8 @@ function Os({
           <h3>{name}</h3>
           <span className="f">{file}</span>
         </div>
+        {/* Version, date and size, filled in by the build from the latest release. */}
+        <small className="meta" data-meta={os} />
       </div>
       <p>{first}</p>
       <a className="btn pri" data-dl={os} href={RELEASES}>

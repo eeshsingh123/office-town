@@ -72,7 +72,7 @@ function Team({ team }: { team: Team }) {
   );
 }
 
-function Plan({
+export function Plan({
   changed,
   note,
   levels,
@@ -185,7 +185,15 @@ function Ask({
   );
 }
 
-function Answered({ text, result, working }: { text: string; result: string; working?: string }) {
+export function Answered({
+  text,
+  result,
+  working,
+}: {
+  text: string;
+  result: string;
+  working?: string;
+}) {
   return (
     <div className="ny-done ny-in">
       <span className="ny-dl">
@@ -207,7 +215,7 @@ export function NeedsYouShow() {
   const story = useStory(CHAPTERS, BEAT_MS);
   const { ch, beat } = story;
   let body: ReactNode;
-  let kind = "PLAN";
+  let kind: "PLAN" | "ASK" = "PLAN";
   let row = "Plan with 3 parts";
   let from = "@chief";
   let waiting = 1;
@@ -262,47 +270,13 @@ export function NeedsYouShow() {
       body = <Answered text="Stop @jem-4885, asked by @ivo-4022" result="Allowed" />;
     }
   }
-  const tab = kind === "PLAN" ? 1 : 3;
-
   return (
     <div className="isl">
       <div className="art show" ref={story.root} {...story.hover}>
-        <section className="nyv" aria-label="A replay of the Needs you page">
-          <div className="ny-top">
-            <b>Needs you</b>
-            {waiting ? <span className="ny-cnt">{waiting}</span> : null}
-            <span className="ny-tabs" aria-hidden="true">
-              {["All", "Plans and teams", "Questions", "Approvals"].map((t, i) => (
-                <span key={t} className={i === tab ? "on" : ""}>
-                  {t}
-                </span>
-              ))}
-            </span>
-          </div>
-          <div className="ny-grp">
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M6 9l6 6 6-6" />
-            </svg>
-            <span>
-              <b>Sunrise Bakery online delivery launch</b>
-              <small>No department · No workspace · Claude Code</small>
-            </span>
-            <small className="ny-old">
-              {waiting ? "1 request · Oldest 7m" : "Nothing waiting"}
-            </small>
-          </div>
-          {waiting ? (
-            <div className="ny-row" key={`${ch}-${row}`}>
-              <span className={`ny-kind${kind === "ASK" ? " ask" : ""}`}>{kind}</span>
-              <span className="ny-rt">{row}</span>
-              <small>{from}</small>
-            </div>
-          ) : null}
-          <div className="ny-body" key={`${ch}-${waiting}-${row}`}>
-            {body}
-          </div>
-        </section>
-        <span className="rec">Replay of Needs you</span>
+        <NeedsYouPage waiting={waiting} kind={kind} row={row} from={from} turn={ch}>
+          {body}
+        </NeedsYouPage>
+        <span className="rec">Replay</span>
       </div>
       <Chapters
         chapters={CHAPTERS}
@@ -315,5 +289,65 @@ export function NeedsYouShow() {
         amber
       />
     </div>
+  );
+}
+
+// The page itself: its tabs, the task's group and the one request in it, then the open card.
+export function NeedsYouPage({
+  waiting,
+  kind,
+  row,
+  from,
+  turn,
+  className,
+  children,
+}: {
+  waiting: number;
+  kind: "PLAN" | "ASK";
+  row: string;
+  from: string;
+  // Changes when the story moves on, so the row and the card arrive again.
+  turn: number;
+  className?: string;
+  children: ReactNode;
+}) {
+  const tab = kind === "PLAN" ? 1 : 3;
+  return (
+    <section
+      className={`nyv${className ? ` ${className}` : ""}`}
+      aria-label="A replay of the Needs you page"
+    >
+      <div className="ny-top">
+        <b>Needs you</b>
+        {waiting ? <span className="ny-cnt">{waiting}</span> : null}
+        <span className="ny-tabs" aria-hidden="true">
+          {["All", "Plans and teams", "Questions", "Approvals"].map((t, i) => (
+            <span key={t} className={i === tab ? "on" : ""}>
+              {t}
+            </span>
+          ))}
+        </span>
+      </div>
+      <div className="ny-grp">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M6 9l6 6 6-6" />
+        </svg>
+        <span>
+          <b>Sunrise Bakery online delivery launch</b>
+          <small>No department · No workspace · Claude Code</small>
+        </span>
+        <small className="ny-old">{waiting ? "1 request · Oldest 7m" : "Nothing waiting"}</small>
+      </div>
+      {waiting ? (
+        <div className="ny-row" key={`${turn}-${row}`}>
+          <span className={`ny-kind${kind === "ASK" ? " ask" : ""}`}>{kind}</span>
+          <span className="ny-rt">{row}</span>
+          <small>{from}</small>
+        </div>
+      ) : null}
+      <div className="ny-body" key={`${turn}-${waiting}-${row}`}>
+        {children}
+      </div>
+    </section>
   );
 }

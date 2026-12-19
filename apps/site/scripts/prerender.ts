@@ -14,9 +14,23 @@ const { renderPage, renderNotFound } = (await import(
   renderNotFound: () => string;
 };
 
-// Bake in the latest installers, so the download buttons work without JavaScript. Until the
-// first stable release, GitHub has none and every button stays on the Releases page.
-async function latestInstallers(): Promise<Record<string, string>> {
+// Bake in the latest release: each installer's link, version, date and size, and its notes, so
+// the download cards work and say what they offer without JavaScript. Until the first stable
+// release GitHub has none, and every button stays on the Releases page.
+interface Latest {
+  links: Record<string, string>;
+  meta: Record<string, string>;
+  notes?: { url: string; version: string };
+}
+
+const INSTALLERS: Record<string, RegExp> = {
+  win: /^Office-Town-Setup-.*\.exe$/,
+  mac: /^Office-Town-.*-arm64\.dmg$/,
+  linux: /^Office-Town-.*\.AppImage$/,
+};
+
+async function latestRelease(): Promise<Latest> {
+  const none = { links: {}, meta: {} };
   try {
     const res = await fetch(
       // The newest stable release, however many betas came after it.
@@ -27,37 +41,54 @@ async function latestInstallers(): Promise<Record<string, string>> {
       },
     );
     // None before the first release.
-    if (!res.ok) return {};
+    if (!res.ok) return none;
     const release = (await res.json()) as {
-      assets?: { name: string; browser_download_url: string }[];
+      tag_name?: string;
+      html_url?: string;
+      published_at?: string;
+      assets?: { name: string; size: number; browser_download_url: string }[];
     };
-    const pick = (test: RegExp) =>
-      release.assets?.find((a) => test.test(a.name))?.browser_download_url;
-    const out: Record<string, string> = {};
-    const win = pick(/^Office-Town-Setup-.*\.exe$/);
-    const mac = pick(/^Office-Town-.*-arm64\.dmg$/);
-    const linux = pick(/^Office-Town-.*\.AppImage$/);
-    if (win) out.win = win;
-    if (mac) out.mac = mac;
-    if (linux) out.linux = linux;
+    const version = release.tag_name?.replace(/^v/, "");
+    const date = release.published_at
+      ? new Date(release.published_at).toLocaleDateString("en-GB", {
+          day: "numeric",
+          month: "short",
+          year: "numeric",
+        })
+      : undefined;
+    const out: Latest = { links: {}, meta: {} };
+    for (const [os, test] of Object.entries(INSTALLERS)) {
+      const asset = release.assets?.find((a) => test.test(a.name));
+      if (!asset) continue;
+      out.links[os] = asset.browser_download_url;
+      const size = `${Math.round(asset.size / 1024 / 1024)} MB`;
+      out.meta[os] = [version, date, size].filter(Boolean).join(" · ");
+    }
+    if (version && release.html_url) out.notes = { url: release.html_url, version };
     return out;
   } catch {
-    return {};
+    return none;
   }
 }
 
-function withInstallers(html: string, links: Record<string, string>): string {
-  return html.replace(
-    /<a([^>]*?)data-dl="(win|mac|linux)"([^>]*?)href="[^"]*"/g,
-    (all, a, os, b) => {
+function withRelease(html: string, latest: Latest): string {
+  const { links, meta, notes } = latest;
+  return html
+    .replace(/<a([^>]*?)data-dl="(win|mac|linux)"([^>]*?)href="[^"]*"/g, (all, a, os, b) => {
       const url = links[os];
       return url ? `<a${a}data-dl="${os}"${b}href="${url}"` : all;
-    },
-  );
+    })
+    .replace(/(data-meta="(win|mac|linux)"[^>]*>)<\/small>/g, (all, open, os) => {
+      const text = meta[os];
+      return text ? `${open}${text}</small>` : all;
+    })
+    .replace(/(<a[^>]*data-notes=""[^>]*href=")[^"]*(">)[^<]*<\/a>/, (all, open, close) =>
+      notes ? `${open}${notes.url}${close}What's new in ${notes.version}</a>` : all,
+    );
 }
 
 const template = await readFile(join(dist, "index.html"), "utf8");
-const links = await latestInstallers();
+const latest = await latestRelease();
 const page = (title: string, description: string, body: string) =>
   template
     .replaceAll("<!--title-->", title)
@@ -69,7 +100,7 @@ await writeFile(
   page(
     "Office Town: a team of AI agents on your own AI plans",
     "Describe a task and a team of AI agents plans and does it, on the AI plans you already have or free models. Free and open source for Windows, macOS and Linux.",
-    withInstallers(renderPage(), links),
+    withRelease(renderPage(), latest),
   ),
 );
 await writeFile(
@@ -82,5 +113,5 @@ await writeFile(
 );
 await rm(server, { recursive: true, force: true });
 console.log(
-  `Prerendered index.html and 404.html${Object.keys(links).length ? " with the latest installers" : ""}`,
+  `Prerendered index.html and 404.html${Object.keys(latest.links).length ? " with the latest release" : ""}`,
 );
