@@ -1,9 +1,9 @@
 import type { CatalogEntry, ConnectorCategory, ConnectorSetup } from "@office-town/contract";
 
 // Claude's tiles are connected on claude.ai and reached by Claude agents (D-68); the address is for
-// one missing from Claude's directory, added there as a custom connector. The first list was
-// checked on this day; each entry is checked again at every release (D-96).
-const LISTED = "2026-10-18";
+// one missing from Claude's directory, added there as a custom connector. Listed on 2026-10-18;
+// each entry is checked again at every release (D-96), last before 0.1.0.
+const LISTED = "2026-12-19";
 
 // Also offered as ChatGPT apps that Codex signs in to (checked in Codex 0.167.2, 2026-11-12).
 const CODEX = ["codex"];
@@ -27,8 +27,8 @@ const inClaude = (
 // Checked against the listing checklist on 2026-11-12: made by the app's own company, served over
 // HTTPS, taking a key (or none) as the vendor's own docs say. Remote servers run at the vendor, so
 // there is no package to check; the one program is pinned and was checked on GitHub Advisories and
-// OSV that day.
-const CHECKED = "2026-11-12";
+// OSV that day. Checked again before 0.1.0: every address answers, and OSV has nothing on the program.
+const CHECKED = "2026-12-19";
 
 // A shared app every provider reaches through the hub (D-67), with a key header where it needs one.
 function shared(
