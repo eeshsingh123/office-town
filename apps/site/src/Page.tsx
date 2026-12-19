@@ -384,7 +384,7 @@ export function Page() {
           </div>
         </section>
 
-        <section className="sec band" id="teams">
+        <section className="sec" id="teams">
           <div className="wrap">
             <Island name="teams" className="rv">
               <TeamTabs />
