@@ -7,7 +7,7 @@ export type Columns = Record<ColumnId, Item[]>;
 // The Board shows the newest finished work; Tasks keeps the rest.
 export const DONE_SHOWN = 20;
 
-// Stopped and failed work waits on the user to continue it, in a column of its own (owner).
+// Stopped and failed work waits on the user to continue it, in a column of its own.
 const COLUMN_OF: Record<RowStatus, ColumnId> = {
   needs: "needs-you",
   working: "working",

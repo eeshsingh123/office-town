@@ -45,7 +45,6 @@ function Post({ post, now }: { post: FeedPost; now: number }) {
   );
 }
 
-// Home: the newest posts, as read at launch and since; the rest are in Feed.
 export function FeedCard({ now }: { now: number }) {
   const all = useApp((state) => state.feed);
   const posts = useMemo(

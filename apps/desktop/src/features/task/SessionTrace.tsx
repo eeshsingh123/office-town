@@ -39,7 +39,7 @@ function SessionEnd({ session, trace }: { session: SessionRecord; trace: Trace }
   const lead = useApp((state) =>
     stoppedBy === undefined ? undefined : (state.agents[stoppedBy.agentId]?.name ?? "its lead"),
   );
-  // A finished run says nothing more: the header's status and the message box say it (a3-1).
+  // A finished run says nothing more: the header's status and the message box say it.
   switch (session.status) {
     case "starting":
     case "running":

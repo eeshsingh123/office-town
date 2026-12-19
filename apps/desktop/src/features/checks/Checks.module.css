@@ -52,8 +52,6 @@
   color: var(--text-2);
 }
 
-/* The results card at the end of the chat. */
-
 .results {
   display: flex;
   flex-direction: column;

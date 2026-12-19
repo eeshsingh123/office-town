@@ -24,13 +24,13 @@ interface OfficeState {
   showAllRooms: boolean;
 }
 
-// More departments than this and the free ones fold (design audit a2-2).
+// More departments than this and the free ones fold.
 export const FOLD_AFTER = 6;
 
 export const useOffice = create<OfficeState>(() => ({
   mode: "floor",
   tabs: { chief: "now", department: "now", agent: "now" },
-  // Closed until something is picked, so the floor has the width (design audit a2-4).
+  // Closed until something is picked, so the floor has the width.
   panelOpen: false,
   compose: undefined,
   player: undefined,

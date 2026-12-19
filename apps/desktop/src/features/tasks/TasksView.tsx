@@ -151,7 +151,7 @@ export function useTeams(): Map<string, TeamInfo> {
   }, [chiefId, agents, departments]);
 }
 
-// Only once it is large; Settings always shows it (a3-19).
+// Only once it is large; Settings always shows it.
 function StoreSize() {
   const total = useStoreSize();
   if (total === undefined || total < LARGE_STORE_BYTES) return null;
@@ -191,7 +191,7 @@ export function TeamFilter(props: {
       </DropdownMenu.Trigger>
       <DropdownMenu.Portal>
         <DropdownMenu.Content className={menu.surface} align="start" sideOffset={4}>
-          {/* Past this many teams, a box to find one (a3-14). */}
+          {/* Past this many teams, a box to find one. */}
           {teams.length > FIND_FROM ? (
             <input
               className={composer.menuFind}
@@ -227,7 +227,7 @@ export function TeamFilter(props: {
   );
 }
 
-// The lead's model is team information: on hover only, so a heading stays one name (a3-14).
+// The lead's model is team information: on hover only, so a heading stays one name.
 function useLeadLine(leadId: string | undefined): string {
   const lead = useApp((state) => (leadId === undefined ? undefined : state.agents[leadId]));
   return useModelLine(lead?.settings);
@@ -371,7 +371,7 @@ export function TasksView({ startedBy }: { startedBy?: string }) {
   const doneToday = taskItems.filter(
     (item) => item.status === "done" && Date.parse(item.activityAt) >= midnight,
   ).length;
-  // Counted and worded as Home's status line (a3-25).
+  // Counted and worded as Home's status line.
   const summary =
     working + needYou + toReview + doneToday === 0 ? undefined : (
       <Facts>

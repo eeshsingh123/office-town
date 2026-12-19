@@ -22,7 +22,6 @@ for (const extension of (
 ).split(" ")) {
   BY_EXTENSION[extension] = "code";
 }
-// Files known by their whole name.
 const NAMED = new Set(["dockerfile", "makefile", "procfile", "license", "readme"]);
 
 export const fileName = (path: string) => path.split(/[\\/]/).at(-1) ?? path;

@@ -275,7 +275,7 @@ export function outputRoutes(context: TeamContext, services: OutputServices): Ro
       reply: async ({ param }) => {
         const task = store.getTask(param("id"));
         if (task === undefined) throw new RecordNotFoundError("task");
-        // A running agent may still search its earlier conversation (owner: clear once done).
+        // A running agent may still search its earlier conversation.
         if (task.state !== "ended") {
           throw new RequestError(
             409,

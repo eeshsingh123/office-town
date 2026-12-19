@@ -10,7 +10,7 @@ export const useRecentPosts = create<Record<string, FeedPost>>(() => ({}));
 
 const timers = new Map<string, ReturnType<typeof setTimeout>>();
 
-// Called once, when the page loads. A card's updates make no bubble, so the floor stays calm.
+// A card's updates make no bubble, so the floor stays calm.
 export function followRecentPosts(): void {
   onChange((change) => {
     if (change.type !== "feed.post") return;

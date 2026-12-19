@@ -70,7 +70,6 @@
   color: var(--text-3);
 }
 
-/* The previews' shapes, in the theme's own colours. */
 .line {
   fill: none;
   stroke: var(--border-strong);

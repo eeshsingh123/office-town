@@ -11,7 +11,7 @@ import { carryOver, type Handover, type HandoverRole, userAsked } from "./carry-
 import { leadsTeam } from "./lead.ts";
 import { CORE_ASKS, type TeamContext } from "./members.ts";
 
-// One place: the lead's suggestion, past this, with work still out (owner, D-94).
+// One place: the lead's suggestion, past this, with work still out (D-94).
 const SUGGEST_AT_TOKENS = 300_000;
 // Efficient: past this, or earlier than the AI app's own compaction, whichever comes first.
 const HAND_OVER_AT_TOKENS = 350_000;
@@ -265,7 +265,7 @@ export class Handovers {
       ?.contextWindow;
   }
 
-  // Efficient: the app asks at the next tool end; choosing the mode was the approval (owner).
+  // Efficient: the app asks at the next tool end; choosing the mode was the approval.
   // At a turn's end only an agent with work still out, or a finished one would be woken for
   // nothing; the others are asked during their next turn.
   #askToHandOver(

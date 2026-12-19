@@ -179,7 +179,6 @@ export const resultSchema = z.looseObject({
     .optional(),
 });
 
-// `claude auth status --json`; the rest of its fields are not needed.
 // The sign-in file the CLI keeps in its config folder; only what reading usage needs.
 export const credentialsSchema = z.looseObject({
   claudeAiOauth: z

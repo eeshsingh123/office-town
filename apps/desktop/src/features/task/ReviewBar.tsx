@@ -21,7 +21,7 @@ export function useReviewBarShown(taskId: string): boolean {
 }
 
 // The one place for what closes a task, on Work and on Outputs: facts the pill does not give, then
-// Send for review, Send fixes after a failed check, and Mark done (a3-8).
+// Send for review, Send fixes after a failed check, and Mark done.
 export function ReviewBar({ agent, onReview }: { agent: Agent; onReview: () => void }) {
   const shown = useReviewBarShown(agent.taskId);
   const checks = useChecks(agent.taskId);

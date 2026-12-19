@@ -20,7 +20,7 @@ import task from "./TaskView.module.css";
 
 const SIZE: PaneSize = { initial: 340, min: 280, max: 480 };
 const HIDDEN = paneFlag("progress-hidden");
-// Past this many, met milestones fold away so the open ones stay in view (owner).
+// Past this many, met milestones fold away so the open ones stay in view.
 const FOLD_PAST = 5;
 const TITLE_LENGTH = 60;
 
@@ -55,7 +55,7 @@ function usePlanOf(taskId: string, agentId: string | undefined): AgentPlan | und
 
 type ProgressKind = "milestones" | "steps" | "none";
 
-// Milestones on, or any written, shows them; else a solo agent's steps, as before (D-95).
+// Milestones on, or any written, shows them; else a solo agent's steps (D-95).
 function useProgressKind(taskId: string, soloAgentId?: string): ProgressKind {
   const record = useApp((state) => state.tasks[taskId]?.task);
   const chiefId = useApp((state) => state.chiefId);

@@ -16,7 +16,7 @@ interface Match {
 }
 
 // Departments and their people by name or role; a pick opens the room or the person, folded or
-// not, and brings it into view (design audit a2-2).
+// not, and brings it into view.
 export function FindOnFloor() {
   const [query, setQuery] = useState("");
   const departments = useApp((state) => state.departments);

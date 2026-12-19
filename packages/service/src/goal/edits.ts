@@ -118,7 +118,7 @@ export class MilestoneEdits {
     await this.#tell(milestone, "removed");
   }
 
-  // Steps are the agent's own list in its AI app, so the user can only ask (owner).
+  // Steps are the agent's own list in its AI app, so the user can only ask.
   async askStep(taskId: string, { agentId, change, step }: StepRequest): Promise<void> {
     const session = latestSession(this.#context, taskId, agentId);
     if (session === undefined) throw new TeamError("This agent has not worked on this task.");
@@ -145,7 +145,7 @@ export class MilestoneEdits {
     });
     const worker = owner.worker ? store.getAgent(owner.agentId) : undefined;
     if (worker === undefined) return;
-    // The worker is told the change itself, so the lead only reads one line (owner).
+    // The worker is told the change itself, so the lead only reads one line.
     await noteLead(
       this.#context,
       worker,
@@ -162,7 +162,7 @@ export class MilestoneEdits {
   }
 
   // An AI app reads its tools once, so one turned on mid-task reaches an agent at its next
-  // start; a lead or solo agent that has none to keep yet is told then (owner).
+  // start; a lead or solo agent that has none to keep yet is told then.
   #onStart(sessionId: string): void {
     const { store, registry } = this.#context;
     const session = store.getSession(sessionId);

@@ -41,7 +41,6 @@ export function ReadyCards({ title, cards, picked, disabled, busy, onPick }: Rea
             onClick={() => onPick(card.id)}
           >
             <span className={styles.top}>
-              {/* The icon turns into a spinner while the pick loads. */}
               <span
                 className={styles.tile}
                 style={{ "--tile": card.colour } as CSSProperties}

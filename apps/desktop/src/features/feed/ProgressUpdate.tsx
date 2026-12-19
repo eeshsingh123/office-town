@@ -203,7 +203,6 @@ export function Chart({ chart }: { chart: ProgressChart }) {
   return <Line chart={chart} />;
 }
 
-// Never wider than the card; a tall one is cut until opened.
 function Picture({ image }: { image: NonNullable<ProgressUpdate["image"]> }) {
   const [whole, setWhole] = useState(false);
   const label = whole ? "Show less of the picture" : "Show the whole picture";

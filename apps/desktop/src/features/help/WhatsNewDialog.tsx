@@ -7,8 +7,7 @@ import { saveOnboarding } from "../onboarding/onboarding.ts";
 import { ReleaseList } from "./Releases.tsx";
 import { LATEST, unseen } from "./whats-new.ts";
 
-// Once after an update, with what changed since the user last looked. The close button sits in
-// the head, so a long list never has to be scrolled to the end to leave.
+// The close button sits in the head, so a long list never has to be scrolled to the end to leave.
 export function WhatsNewDialog() {
   const seen = useApp((state) => state.onboarding?.whatsNewSeen);
   const releases = unseen(seen);

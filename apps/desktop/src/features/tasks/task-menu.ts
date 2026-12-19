@@ -78,7 +78,7 @@ export function taskMenu(taskId: string, followUp?: () => void): MenuContent | u
     actions.push({ label: "Show in office", icon: LayoutGrid, run: showInOffice });
   }
   actions.push({ label: "Copy title", icon: Copy, run: () => copyText(taskName(task)) });
-  // Delete waits on a stop, so the menu offers it (a3-10).
+  // Delete waits on a stop, so the menu offers it.
   if (running) {
     actions.push(
       confirmed({ label: "Stop", icon: Square }, stopTeamAsk(taskId, "Stop", taskName(task))),

@@ -107,7 +107,6 @@ export type PieceEnding = "done" | "failed" | "stopped";
 const REPLAN =
   "Pieces that wait on it are held. Propose a changed plan with propose_plan, or finish.";
 
-// The department's result, or why it did not finish.
 export function pieceResult(
   department: string,
   title: string,

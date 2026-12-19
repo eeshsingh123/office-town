@@ -177,7 +177,7 @@ function Results({
 }
 
 // The end of the chat: a check under way, then its results. Send fixes and Mark done live in the
-// review bar only (a3-8).
+// review bar only.
 export function ReviewOffer({ agent, members, onReview, onShow }: ReviewOfferProps) {
   const traces = useApp((state) => state.traces);
   const waitingRequests = useApp((state) => state.waiting);

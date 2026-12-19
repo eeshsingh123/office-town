@@ -59,8 +59,7 @@ function GoneModelRun({ automation }: { automation: AutomationRecord }) {
   );
 }
 
-// Automations held back by a model their AI app no longer offers. Each waits in Needs you and
-// counts there like a request (D-155).
+// Automations held back by a model their AI app no longer offers; each waits in Needs you (D-155).
 export function useGoneModelRuns(): AutomationRecord[] {
   const automations = useAutomations();
   return (automations ?? []).filter((one) => one.paused?.fix === "model");

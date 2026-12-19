@@ -67,7 +67,7 @@ export const GRID = 10;
 const MAX_COLUMNS = 3;
 const PITCH = { x: 150, y: 140 };
 const MARGIN = 30;
-// The narrowest floor; a wider pane fits more rooms per row (design audit a2-2).
+// The narrowest floor; a wider pane fits more rooms per row.
 const INNER_WIDTH = 780;
 const TOP = MARGIN + 20;
 const GAP = { x: 40, y: 50 };
@@ -286,7 +286,6 @@ export function roomAt(point: Point, plan: FloorPlan): Room | undefined {
   return plan.rooms.find((room) => contains(room.rect, point));
 }
 
-// The nearest agent within reach.
 export function withinReach<T extends { position: Point }>(player: Point, agents: T[]) {
   let nearest: T | undefined;
   let distance = REACH;

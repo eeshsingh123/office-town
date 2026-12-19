@@ -10,7 +10,6 @@ import { useApp } from "../../store/app-store.ts";
 
 export const EVERYONE: LibraryAudience = { everyone: true, departmentIds: [], agentIds: [] };
 
-// A department, or one agent in it, that items can be given to.
 export type Holder = { departmentId: string; agentId?: string };
 
 export function useLibrary(workspaceId: string | undefined): LibraryItem[] {

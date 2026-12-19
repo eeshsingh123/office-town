@@ -71,7 +71,7 @@ function AskToAdd({ name, onAsk }: { name: string; onAsk: (step: string) => void
 }
 
 // The agent's own list from its AI app: the user asks for a change, and sees it until the
-// list shows it (owner).
+// list shows it.
 export function StepList({
   taskId,
   agent,

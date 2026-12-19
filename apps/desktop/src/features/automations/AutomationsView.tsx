@@ -23,7 +23,7 @@ import { stateOf } from "./words.ts";
 
 type Tab = "all" | "needs" | "paused" | "off";
 
-// Search and filters only once the list is long (owner's layout feedback).
+// Search and filters only once the list is long.
 export const SEARCH_PAST = 8;
 
 // An empty tab with no search is not a failed search: say plainly what is not there.
@@ -41,7 +41,6 @@ const keep = (event: MouseEvent) => event.stopPropagation();
 const fromControl = (event: MouseEvent) =>
   event.target instanceof Element && event.target.closest("button, a, input") !== null;
 
-// The one fix a paused automation needs, as a link in its line.
 export function FixLink({ automation }: { automation: AutomationRecord }) {
   const fix = automation.paused?.fix;
   if (fix === undefined) return null;

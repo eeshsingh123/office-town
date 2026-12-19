@@ -83,7 +83,7 @@ export function checkTeam(
   department: DepartmentRecord | undefined,
   team: Team,
 ): void {
-  // Names tell departments apart on every list, so no two share one (design audit a2-20).
+  // Names tell departments apart on every list, so no two share one.
   const name = team.name.trim().toLowerCase();
   const taken = store
     .listDepartments()

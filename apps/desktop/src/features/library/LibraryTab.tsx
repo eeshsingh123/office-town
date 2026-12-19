@@ -185,7 +185,7 @@ export function LibraryTab({ workspaceId }: { workspaceId: string }) {
 
   const counts = (value: Kind) =>
     value === "all" ? items.length : items.filter((item) => item.file.kind === value).length;
-  // Filters show only once they have something to narrow (a5-31).
+  // Filters show only once they have something to narrow.
   const kinds = new Set(items.map((item) => item.file.kind)).size;
 
   return (

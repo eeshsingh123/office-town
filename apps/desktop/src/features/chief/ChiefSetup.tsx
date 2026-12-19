@@ -310,7 +310,7 @@ export function ChiefSetup() {
                 {editing ? "Save changes" : "Finish setup"}
               </Button>
             ) : null}
-            {/* While describing, the box's Draft chief is the one way on until it drafts (a2-34). */}
+            {/* While describing, the box's Draft chief is the one way on until it drafts. */}
             {last || (step === 0 && describing && !drafted && !editing) ? null : (
               <Button
                 variant={editing ? "secondary" : "primary"}

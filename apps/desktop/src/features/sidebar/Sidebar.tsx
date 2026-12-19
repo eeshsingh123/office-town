@@ -111,7 +111,7 @@ function Group({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-// Requests, as the Needs you page counts them; tabs and Home count tasks (a3-13).
+// Requests, as the Needs you page counts them; tabs and Home count tasks.
 function WaitingCount() {
   const asks = useApp((state) => Object.keys(state.waiting).length);
   const count = asks + useGoneModelRuns().length;
@@ -191,7 +191,6 @@ function UpdateItem() {
   );
 }
 
-// The person using the app, at the very bottom.
 function YouItem() {
   const you = useYou();
   const current = useApp((state) => state.view.name === "you");

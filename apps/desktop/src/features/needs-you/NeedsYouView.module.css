@@ -28,7 +28,7 @@
   margin-left: auto;
 }
 
-/* Tabs, then search and filters: the same as Tasks (a3-15). */
+/* Tabs, then search and filters: the same as Tasks. */
 .tools {
   display: flex;
   flex-direction: column;
@@ -62,7 +62,6 @@
   color: var(--text-2);
 }
 
-/* One block per group, its asks one line each. */
 .groups {
   display: flex;
   flex-direction: column;
@@ -367,7 +366,6 @@
   }
 }
 
-/* The Answered tab's tick, in the done colour. */
 .answeredIcon {
   color: var(--ok);
 }

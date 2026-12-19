@@ -1,4 +1,6 @@
-/* Every colour, size and timing the app uses (D-37). Light and dark follow the system unless the user picks one (theme.ts). The palette is "Dusk": warm greys, a muted slate blue for actions, soft amber only for what needs the user (D-53). */
+/* Tokens (D-37). Light and dark follow the system unless the user picks one (theme.ts).
+   The "Dusk" palette (D-53): warm greys, a muted slate blue for actions, soft amber only for
+   what needs the user. */
 :root {
   color-scheme: light dark;
 

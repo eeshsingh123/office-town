@@ -337,7 +337,7 @@ button.open {
   color: var(--text);
 }
 
-/* Narrow, the time stays: it is the sort and the only sign of age (a3-7). */
+/* Narrow, the time stays: it is the sort and the only sign of age. */
 @media (max-width: 1100px) {
   .open {
     grid-template-columns: 18px minmax(0, 1fr) 110px 84px;

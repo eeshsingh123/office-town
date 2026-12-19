@@ -152,7 +152,6 @@
   color: var(--text-3);
 }
 
-/* The chief's page. */
 .home {
   display: flex;
   flex-direction: column;

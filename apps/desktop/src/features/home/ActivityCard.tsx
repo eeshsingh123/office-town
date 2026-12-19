@@ -157,7 +157,7 @@ function Bars(props: {
 const WEEKDAYS = ["Mon", "", "Wed", "", "Fri", "", ""];
 
 // One value per day of the last 8 weeks, a column per week from Monday: tasks started, or their
-// tokens on the day each started (the owner's choice: cheap, from the tasks already read).
+// tokens on the day each started (cheap: from the tasks already read).
 function Calendar(props: {
   started: readonly Started[];
   now: number;
@@ -224,8 +224,6 @@ function Calendar(props: {
   );
 }
 
-// Tasks started and tokens used, by day for a week or by week for two months: only what the
-// core recorded.
 export const ActivityCard = memo(function ActivityCard({ now }: { now: number }) {
   const [span, setSpan] = useKept(SPAN);
   const started = useStarted(now);

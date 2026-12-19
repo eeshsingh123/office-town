@@ -91,7 +91,6 @@ export const taskRecordSchema = z.object({
   // Send result to: its result goes to Settings' result places once it is done.
   sendResult: z.boolean().optional(),
   delivery: deliverySchema.optional(),
-  // By harness.
   usage: z.array(taskUsageSchema),
   origin: taskOriginSchema.optional(),
 });
@@ -147,7 +146,6 @@ export const taskPageSchema = z.object({
 });
 export type TaskPage = z.infer<typeof taskPageSchema>;
 
-// The Tasks page's tabs, by status.
 const taskTabSchema = z.enum(["all", "needs", "active", "review", "done", "ended"]);
 export type TaskTab = z.infer<typeof taskTabSchema>;
 

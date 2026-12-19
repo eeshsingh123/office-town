@@ -403,7 +403,6 @@ export interface Store {
   conversationUsage(harness: string, harnessSessionId: string): TokenUsage;
   // Sessions on the harness that ended since then and have turns not yet recounted.
   sessionsToRecount(harness: string, since: string): SessionRecord[];
-  // The next sequence number for an event the core adds to a session.
   nextSequence(sessionId: string): number;
   // Only the logins the user added; the default ones are no record (D-61).
   createAccount(account: Account): Account;

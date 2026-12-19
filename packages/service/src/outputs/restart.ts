@@ -15,7 +15,7 @@ export function folderGone(session: SessionRecord | undefined): boolean {
 }
 
 // Starting a server takes a few steps; a fresh conversation keeps each of them from reading a
-// long one again (owner). The command comes from the records, so nothing needs a summary.
+// long one again. The command comes from the records, so nothing needs a summary.
 export async function restartSite(
   context: TeamContext,
   output: OutputRecord,

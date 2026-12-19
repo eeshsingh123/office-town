@@ -55,7 +55,7 @@ export const stepRequestSchema = z.object({
 });
 export type StepRequest = z.infer<typeof stepRequestSchema>;
 
-// A lead may send a part back this many times; the user may allow more (owner).
+// A lead may send a part back this many times; the user may allow more.
 export const SEND_BACK_LIMIT = 2;
 
 export const sendBackSchema = z.object({

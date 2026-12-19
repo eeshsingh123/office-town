@@ -137,7 +137,7 @@ function reportMilestone(context: TeamContext) {
   });
 }
 
-// The lead's check loop, with a hard limit kept by the core: past it, the user decides (owner).
+// The lead's check loop, with a hard limit kept by the core: past it, the user decides.
 class SendBacks {
   readonly #context: TeamContext;
   // Parts whose next send-back waits on the user.

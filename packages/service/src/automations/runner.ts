@@ -373,7 +373,6 @@ export class Runner {
     }
   }
 
-  // The queue's wait and skip, told on the run.
   #queued(entry: Extract<Change, { type: "queue" }>["entry"]): void {
     if (entry.what.kind !== "run") return;
     const { automations } = this.#context.store;

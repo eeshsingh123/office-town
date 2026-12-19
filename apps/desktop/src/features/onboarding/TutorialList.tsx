@@ -32,7 +32,6 @@ export function useNextTutorial(): Tutorial | undefined {
   return TUTORIALS.find((tutorial, index) => !done[tutorial.id] && blocked[index] === undefined);
 }
 
-// The one list of tutorials, in Help (a1-18).
 export function TutorialList() {
   const done = useTutorialsDone();
   const blocked = useBlocked();

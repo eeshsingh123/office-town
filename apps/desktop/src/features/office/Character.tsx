@@ -12,7 +12,6 @@ interface CharacterProps {
   focused?: boolean;
 }
 
-// Pixel art or themes replace this component later, as a skin.
 export function Character({ name, colour, state, selected, square, focused }: CharacterProps) {
   const classes = [
     styles.character,

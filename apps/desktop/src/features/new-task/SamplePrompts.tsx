@@ -126,7 +126,6 @@ const SAMPLES: Sample[] = [
 ];
 
 interface SamplePromptsProps {
-  // Fills the box with the prompt.
   onUse: (prompt: string) => void;
 }
 

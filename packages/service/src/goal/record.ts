@@ -8,7 +8,7 @@ import { isChiefTask } from "../chief/chief.ts";
 import type { Store } from "../store/store.ts";
 import type { Caller } from "../tools/tools.ts";
 
-// Past this many on one goal, an agent is asked to merge or move detail into the parts (owner).
+// Past this many on one goal, an agent is asked to merge or move detail into the parts.
 export const MILESTONES_NUDGE = 12;
 
 export const milestonesOn = (store: Store, taskId: string) =>
@@ -42,7 +42,6 @@ export function ownsGoal(store: Store, caller: Caller): boolean {
   return store.getAgent(caller.agentId)?.guest !== true;
 }
 
-// A worker on a lead's team.
 export function isWorker(store: Store, caller: Caller): boolean {
   const task = store.getTask(caller.taskId);
   if (task?.leadAgentId === undefined || task.leadAgentId === caller.agentId) return false;
@@ -98,7 +97,7 @@ export function resultLine(
   return `Milestones: ${lines.join(" ")}`;
 }
 
-// Every milestone of a part met: it is done at once, with a notice for the user (owner).
+// Every milestone of a part met: it is done at once, with a notice for the user.
 export function acceptIfMet(store: Store, delegation: DelegationRecord): DelegationRecord {
   if (!milestonesOn(store, delegation.taskId)) return delegation;
   const part = partMilestones(store, delegation);

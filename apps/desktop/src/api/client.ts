@@ -230,7 +230,6 @@ async function send(method: string, path: string, body?: unknown): Promise<void>
 
 const id = encodeURIComponent;
 
-// A query's values as URL parameters, leaving out the unset ones.
 const paramsOf = (query: Record<string, unknown>) =>
   new URLSearchParams(
     Object.entries(query).flatMap(([key, value]) =>

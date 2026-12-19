@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-// Limits the core and the viewer share (M8, owner).
+// Limits the core and the viewer share (M8).
 export const MAX_KEPT_VERSION_BYTES = 10 * 1024 * 1024;
 export const MAX_PREVIEW_TEXT_BYTES = 2 * 1024 * 1024;
 export const MAX_TABLE_ROWS = 1000;

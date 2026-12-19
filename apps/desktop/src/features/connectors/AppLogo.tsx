@@ -10,7 +10,6 @@ interface AppLogoProps {
   size?: "xs" | "sm" | "md" | "lg";
 }
 
-// The app's own logo on a tile, or its first letter.
 export function AppLogo({ app, size = "md" }: AppLogoProps) {
   const dark = useTheme() === "dark";
   const connector = useApp((state) =>

@@ -189,7 +189,6 @@ const eventTime = (at: number, timeZone: string) =>
     at,
   );
 
-// What started an event run.
 function eventsOf(store: Store, run: AutomationRun, timeZone: string): string | undefined {
   const events = store.automationEvents.ofRun(run.id);
   if (events.length === 0) return undefined;

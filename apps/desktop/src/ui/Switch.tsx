@@ -23,7 +23,7 @@ export function Switch({ label, on, onChange, disabled = false }: SwitchProps) {
 }
 
 // A named setting with an optional one-line hint, its control at the end of the row: the one row
-// look on Settings and for every on and off in the app (a1-16, D-111).
+// look on Settings and for every on and off in the app (D-111).
 export function SettingRow({
   label,
   hint,

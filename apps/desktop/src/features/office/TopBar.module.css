@@ -111,7 +111,7 @@
   color: var(--text);
 }
 
-/* Find a team or person, with its matches dropping below (design audit a2-2). */
+/* Find a team or person, with its matches dropping below. */
 .find {
   position: relative;
   width: 240px;

@@ -15,8 +15,8 @@ const openPart = (taskId: string, agentId?: string) => {
   navigate({ name: "task", taskId });
 };
 
-// A chief's goal as a tree: each department's part under the chief, and the people on it below
-// (a3-12). A part not started yet has no page to open.
+// A chief's goal as a tree: each department's part under the chief, and the people on it below.
+// A part not started yet has no page to open.
 export function GoalParts({ taskId }: { taskId: string }) {
   const now = useNow();
   const goal = useTaskItems(now).find((item) => item.id === taskId);

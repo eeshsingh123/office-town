@@ -4,7 +4,6 @@ import { AgentCard } from "./AgentCard.tsx";
 import styles from "./PinnedStrip.module.css";
 import { unpin, usePinned } from "./pins.ts";
 
-// Pinned agents at the bottom of every screen, so they can be watched from anywhere.
 export function PinnedStrip() {
   const pinned = usePinned();
   const agents = useApp((state) => state.agents);

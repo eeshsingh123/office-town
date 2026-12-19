@@ -62,7 +62,7 @@ export function keepChoices(harness: string, choices: HarnessChoices): void {
   save({ ...remembered, byHarness: { ...remembered.byHarness, [harness]: withoutLevel(choices) } });
 }
 
-// The level is the task's own pick now (D-111), so it is not kept with the AI choices.
+// The level is the task's own pick (D-111), so it is not kept with the AI choices.
 function withoutLevel({ autonomy: _, ...choices }: HarnessChoices): HarnessChoices {
   return choices;
 }

@@ -1,11 +1,9 @@
-/* The one box a task starts from (New task and Home): text first, choices as chips inside it. */
 .composerArea {
   display: flex;
   flex-direction: column;
   min-width: 0;
 }
 
-/* Above the box while no provider can run a task. */
 .noProvider {
   margin-bottom: 12px;
 }
@@ -224,7 +222,6 @@
   color: var(--bad);
 }
 
-/* Menus opened from the chips and from "@" or "/" in the text. */
 .menu {
   width: 340px;
   max-width: calc(100vw - 32px);
@@ -549,7 +546,6 @@
   text-align: center;
 }
 
-/* This task's options: switches with their hints. */
 .optionsMenu {
   display: flex;
   flex-direction: column;

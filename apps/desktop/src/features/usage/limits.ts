@@ -7,7 +7,7 @@ import {
 } from "@office-town/contract";
 import { dateText } from "../../ui/format.ts";
 
-// Amber from 70% used, red from 90% (owner, 2026-10-11).
+// Amber from 70% used, red from 90%.
 export type Tone = "calm" | "near" | "high";
 
 export function toneOf(usedFraction: number): Tone {

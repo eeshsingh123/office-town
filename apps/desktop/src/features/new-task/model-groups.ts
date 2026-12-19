@@ -40,9 +40,9 @@ export function providerName(provider: string): string {
   );
 }
 
-// No hand-made list of popular models. Each model is listed once, so the pinned one, shown above
-// the groups, is left out of them. A free model offered by two providers (OpenCode Zen and Go) is
-// the same to the user, so only its first is listed.
+// No hand-made list of popular models. Each model is listed once: the pinned one is left out of
+// the groups, and a free model offered by two providers (OpenCode Zen and Go) shows under its
+// first only.
 export function groupModels(
   all: readonly HarnessModel[],
   recentIds: readonly string[],

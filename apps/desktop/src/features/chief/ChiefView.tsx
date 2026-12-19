@@ -205,7 +205,7 @@ function ChiefHome() {
             </section>
           </aside>
         </div>
-        {/* Last on the page, away from Settings (a2-32). */}
+        {/* Last on the page, away from Settings. */}
         <div>
           <RemoveChief name={record.name} busy={busy || queue.length > 0} />
         </div>

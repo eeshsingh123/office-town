@@ -45,7 +45,6 @@ function Item(props: { value: string; title: string; note: string; disabled?: bo
 // More departments than this get a box to find one.
 const SEARCH_FROM = 6;
 
-// Who takes the task: one assistant, a department, a new team, or the chief.
 export function GoesToChip({ value, label, hasChief, onChange }: GoesToChipProps) {
   const departments = useApp((state) => state.departments);
   const agents = useApp((state) => state.agents);

@@ -61,7 +61,7 @@ export type Shown =
   | { kind: "file"; file: ChangedFile }
   | { kind: "handover"; file: HandoverFile };
 
-// Past this, continuing a conversation to start a server costs more than a fresh one (owner).
+// Past this, continuing a conversation to start a server costs more than a fresh one.
 const FRESH_FROM_TOKENS = 100_000;
 const SIZES = [
   { value: "desktop", label: "Desktop", width: undefined, Icon: Monitor },
@@ -779,7 +779,6 @@ function ImageBody({ src, title }: { src: string; title: string }) {
   );
 }
 
-// A kind the viewer does not show, or a file it could not read.
 function NoPreview({ path, failed = false }: { path: string | undefined; failed?: boolean }) {
   const extension = path === undefined ? "" : extensionOf(path);
   const opens = shell !== undefined && path !== undefined && OPENS_SAFELY.has(extension);
@@ -926,7 +925,6 @@ function TextBody({
           </fieldset>
         </div>
       ) : null}
-      {/* The file's own text fills the stage and scrolls inside its editor. */}
       {kind === "table" || (kind === "markdown" && formatted) || diffShown ? (
         <div className={styles.textScroll}>
           {kind === "markdown" && formatted ? (

@@ -116,7 +116,6 @@ export function FilesSection({
           )}
         </span>
       </div>
-      {/* An empty Library shows only its link (a2-32). */}
       {items.length === 0 ? null : given.length === 0 ? (
         <p className={form.hint}>Nothing given to {name} yet.</p>
       ) : (

@@ -1,5 +1,4 @@
-/* The setup page (D-143): sections down the page, the summary card in the side column. In the
-   spacing scale of Page.module.css. */
+/* The setup page (D-143), in the spacing scale of Page.module.css. */
 .section {
   display: flex;
   flex-direction: column;

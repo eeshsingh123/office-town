@@ -12,7 +12,7 @@ import type { TeamContext } from "./members.ts";
 
 export type HandoverRole = "worker" | "lead" | "chief" | "solo";
 
-// What the agent wrote while its cache was warm (owner, D-94).
+// What the agent wrote while its cache was warm (D-94).
 export interface Handover {
   decisions: string[];
   facts: string[];

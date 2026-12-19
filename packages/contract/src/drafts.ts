@@ -43,7 +43,6 @@ export type DraftQuestion = z.infer<typeof draftQuestionSchema>;
 const draftRequestShape = {
   // What the user said, in order: the description, then answers and changes.
   notes: z.array(z.string().trim().min(1)).min(1),
-  // The model that writes the draft.
   drafter: roleSettingsSchema,
 };
 

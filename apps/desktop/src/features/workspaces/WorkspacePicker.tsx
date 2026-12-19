@@ -57,7 +57,7 @@ function useUsageLine() {
       names.join(", "),
       working > 0 ? `${working} agent${working === 1 ? "" : "s"} working now` : "",
     ].filter(Boolean);
-    // The folder always shows, so same-named workspaces can be told apart (a5-27).
+    // The folder always shows, so same-named workspaces can be told apart.
     return (
       <>
         {workspace.kind === "scratch" ? (

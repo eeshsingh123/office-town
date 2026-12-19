@@ -30,7 +30,6 @@ function AskRow({ ask, now }: { ask: Ask; now: number }) {
   );
 }
 
-// Home: what waits on the user, most urgent first; only while something waits.
 export function NeedsYouCard({ asks, now }: { asks: readonly Ask[]; now: number }) {
   if (asks.length === 0) return null;
   return (

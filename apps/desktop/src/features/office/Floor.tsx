@@ -63,7 +63,7 @@ export interface FloorAgent {
   posted?: true;
   // By name, to group a selection.
   group: string;
-  // "Lead" or its role, for the hover line (design audit a2-26).
+  // "Lead" or its role, for the hover line.
   role?: string;
   // Its part's milestones, or the goal's at the lead's desk (D-95).
   part?: ShownStatus[];
@@ -111,7 +111,6 @@ interface Seated {
   sessionId?: string;
   detail: string;
   where?: string;
-  // Sleeping at its desk until work comes.
   asleep?: boolean;
 }
 
@@ -119,7 +118,6 @@ interface FloorProps {
   plan: FloorPlan;
   agents: FloorAgent[];
   free: FreeMember[];
-  // By room id.
   signs: Record<string, RoomSign>;
   // By room id, the chief's included.
   doors: Record<string, DoorChip[]>;
@@ -248,7 +246,6 @@ function useHandoffs(links: readonly DrawnLink[], goalId: string | undefined) {
   return { tokens, done };
 }
 
-// The moved room and its desks follow the move.
 function movedRooms(rooms: readonly Room[], move: RoomMove | undefined): Room[] {
   if (move === undefined) return [...rooms];
   const dx = move.at.x - move.from.x;
@@ -268,7 +265,7 @@ function movedRooms(rooms: readonly Room[], move: RoomMove | undefined): Room[] 
   );
 }
 
-// The department's menu, then one entry per sub-team that selects its people (design audit a2-7).
+// The department's menu, then one entry per sub-team that selects its people.
 function roomMenuOf(rooms: readonly Room[], seated: Seated[], onSelect: (ids: string[]) => void) {
   return (id: string): MenuContent | undefined => {
     const menu = departmentMenu(id);
@@ -798,7 +795,7 @@ export function Floor(props: FloorProps) {
               className={styles.pod}
               style={{ left: x, top: y, width, height }}
             >
-              {/* The role only; a count only past one desk (design audit a2-7). */}
+              {/* The role only; a count only past one desk. */}
               <span className={styles.podLabel}>
                 <span className={styles.podName}>
                   {pod.desks > 1 ? `${pod.label} · ${pod.desks}` : pod.label}
@@ -886,7 +883,6 @@ interface SeatActions {
 
 interface SeatProps extends Seated {
   selected: boolean;
-  // Within the player's reach.
   near: boolean;
   focused: boolean;
   chief: boolean;
@@ -902,7 +898,6 @@ const Seat = memo(function Seat(props: SeatProps) {
   const kind: PanelKind = chief ? "chief" : "agent";
   return (
     <div className={styles.seat}>
-      {/* On the desk, as the mockup's: the name tag stays as narrow as before. */}
       {part === undefined ? null : (
         <div
           className={styles.deskCount}

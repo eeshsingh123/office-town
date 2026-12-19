@@ -10,7 +10,7 @@ interface SubAgentDetails {
 const textOf = (value: unknown) =>
   typeof value === "string" && value.trim() !== "" ? value.trim() : undefined;
 
-// The step's title without the tool's own "Agent:" in front, which the card already says (a3-23).
+// The step's title without the tool's own "Agent:" in front, which the card already says.
 export const subAgentTitle = (action: TraceAction): string =>
   action.title.replace(/^agent:\s*/i, "");
 

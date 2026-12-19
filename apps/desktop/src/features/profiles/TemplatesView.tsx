@@ -137,7 +137,7 @@ export function TemplatesView() {
           : (uses?.[b.id] ?? 0) - (uses?.[a.id] ?? 0) || a.name.localeCompare(b.name),
     );
 
-  // Tools show only once they have something to act on (a2-35); Cards or List past 20.
+  // Tools show only once they have something to act on; Cards or List past 20.
   const many = all.length > 20;
   const shownLayout = many ? layout : "cards";
   const filters: { value: Filter; label: string }[] = [

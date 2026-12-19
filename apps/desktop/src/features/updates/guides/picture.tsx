@@ -4,7 +4,6 @@ interface ScreenProps {
   title: string;
   // A line of text on the screen, such as the link to copy.
   line: string;
-  // The one control to press, highlighted.
   press: string;
   // The control sits under the line rather than beside it.
   below?: boolean;

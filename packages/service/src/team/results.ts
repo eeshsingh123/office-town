@@ -159,7 +159,7 @@ export function reportResults(
   };
 
   // Told once, so the lead neither waits in silence nor hands the piece out again. It wakes the
-  // lead, which keeps its cache warm (owner).
+  // lead, which keeps its cache warm.
   const tellWaiting = (delegation: DelegationRecord, titles: readonly string[]) => {
     if (waiting.has(delegation.id)) return;
     waiting.add(delegation.id);

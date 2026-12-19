@@ -111,7 +111,7 @@ export function showAsk(key: string): void {
 
 const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
 
-// Under Manual, a link to where the level is set; nothing that restates the card (a3-17).
+// Under Manual, a link to where the level is set; nothing that restates the card.
 function LevelNote({ event }: { event: UserRequestEvent }) {
   const agent = useSessionAgent(event.sessionId);
   const level = useLevel(agent?.record);
@@ -462,7 +462,7 @@ export function NeedsYouView() {
                           setOlderThanHour(false);
                         }}
                       />
-                      {/* A few requests need no filters (a3-15). */}
+                      {/* A few requests need no filters. */}
                       {asks.length < FILTERS_FROM ? null : (
                         <>
                           <FilterSelect

@@ -1,4 +1,3 @@
-/* A workspace's Library tab, the Files section of a department or agent, and the "#" picker. */
 .tab {
   display: flex;
   flex-direction: column;
@@ -25,7 +24,6 @@
   background: var(--surface);
 }
 
-/* The add buttons keep their place at the right end of the row. */
 .add {
   display: flex;
   flex: none;
@@ -168,7 +166,6 @@
   font-size: var(--size-meta);
 }
 
-/* One tick box for Everyone, departments and members alike. */
 .box {
   display: inline-grid;
   flex: none;
@@ -211,7 +208,6 @@
   color: var(--text-3);
 }
 
-/* Files of a department or agent */
 .files {
   display: flex;
   flex-direction: column;

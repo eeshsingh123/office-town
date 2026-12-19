@@ -105,7 +105,6 @@ function usePaged<T extends { next?: number | undefined }>(
   return { page: loaded, more };
 }
 
-// The statuses a list splits into, each with its count beside its name.
 function StatusChips<T extends string>({
   label,
   filters,
@@ -178,7 +177,6 @@ function runMenu(run: AutomationRun): MenuContent {
   };
 }
 
-// One run as a row you click to open its task; every row has the same columns.
 function RunRow({ run, automation }: { run: AutomationRun; automation: AutomationRecord }) {
   const { trigger } = automation;
   const earlier = useAutomations()?.find(

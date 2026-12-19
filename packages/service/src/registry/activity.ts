@@ -20,8 +20,6 @@ const isSubAgent = (event: Extract<SessionEvent, { type: "action.started" }>) =>
   event.payload.parentActionId === undefined &&
   event.payload.tool?.server !== teamToolServer;
 
-// Whether a turn is open, what the agent last said, which of its sub-agents still work, and when
-// anything last happened.
 export class SessionActivity {
   readonly #sessions = new Map<string, Activity>();
 

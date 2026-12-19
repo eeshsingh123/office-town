@@ -17,9 +17,8 @@ function focusTaskBox(): void {
   requestAnimationFrame(put);
 }
 
-// Every New task goes through here: the sidebar button, Ctrl N, a department's +, its menu and
-// panel. `target` picks who does it (a department's id, or SOLO, CHIEF, PROPOSE) in the box.
-// Home and New task already hold the box, so there it is filled in place; elsewhere New task opens
+// Every New task goes through here. `target` is a department's id, or SOLO, CHIEF, PROPOSE.
+// Home and New task already hold the box, so it is filled in place; elsewhere New task opens
 // with it, and what was typed stays.
 export function startNewTask(target?: string): void {
   if (target !== undefined) writeDraft(TARGET_DRAFT, target);

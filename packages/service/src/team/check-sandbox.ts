@@ -23,7 +23,6 @@ const REMOVE = { recursive: true, force: true, maxRetries: 5, retryDelay: 200 } 
 
 export interface MadeSandbox {
   kind: "worktree" | "copy";
-  // Where the checker works.
   workPath: string;
   // Beside the work, for the files it reads: the conversation, the context.
   contextPath: string;

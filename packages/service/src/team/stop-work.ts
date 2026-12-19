@@ -28,8 +28,8 @@ function lastWords(activity: SessionActivity, sessionId: string): string {
   return ` Its last words:\n${shown}`;
 }
 
-// The user approves every stop in Needs you (owner: a worker deep in hard work must not be cut off
-// by its lead alone). A worker with nothing handed out is stopped too: its own sub-agents may still
+// The user approves every stop in Needs you: a worker deep in hard work must not be cut off by its
+// lead alone. A worker with nothing handed out is stopped too: its own sub-agents may still
 // be running. Its delegation ends first, so no "stopped" result wakes the lead a second time.
 export function stopWork(context: TeamContext, activity: SessionActivity) {
   const { store, registry } = context;

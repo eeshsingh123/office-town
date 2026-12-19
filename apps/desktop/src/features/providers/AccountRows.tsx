@@ -13,7 +13,7 @@ const agentsText = (count: number) =>
   count === 0 ? "no agents" : count === 1 ? "1 agent" : `${count} agents`;
 
 // One row per account under its provider: who it is, where it runs if not here, who uses it, and
-// one limit line that opens Usage. Meters live on Usage only (a5-1).
+// one limit line that opens Usage. Meters live on Usage only.
 export function AccountRows({
   description,
   accounts,

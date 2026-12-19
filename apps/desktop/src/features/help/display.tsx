@@ -13,7 +13,6 @@ export function useDisplay(): void {
   }, [display]);
 }
 
-// Says each new request out loud to a screen reader, unless the user turned it off.
 export function RequestAnnouncer() {
   const on = useApp((state) => state.display.announceRequests !== false);
   const waiting = useApp((state) => state.waiting);

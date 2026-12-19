@@ -75,7 +75,6 @@ export function ShownResult({ sessionId, shows }: { sessionId: string; shows: Sh
   return output === undefined ? null : <ResultCard output={output} primary />;
 }
 
-// One line each, as in a department's panel.
 export function ResultRows({ outputs }: { outputs: readonly OutputRecord[] }) {
   return (
     <ul className={styles.rows}>
