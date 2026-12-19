@@ -22,6 +22,7 @@ import {
 } from "../store/store.ts";
 import { FolderNotFoundError, FolderNotOpenError } from "../task-folders.ts";
 import { NeverStartedError } from "../team/direct-message.ts";
+import { GoneModelError } from "../team/gone-models.ts";
 import { DepartmentBusyError, TeamError } from "../team/members.ts";
 
 type ErrorCode = ApiError["error"];
@@ -51,6 +52,7 @@ const knownErrors: [new (...args: never[]) => Error, number, ErrorCode][] = [
   [NoChiefError, 409, "conflict"],
   [ChiefBusyError, 409, "conflict"],
   [NeverStartedError, 409, "conflict"],
+  [GoneModelError, 409, "conflict"],
   [TeamError, 400, "invalid_request"],
   [UnknownHarnessError, 400, "invalid_request"],
   [FolderNotFoundError, 400, "invalid_request"],
