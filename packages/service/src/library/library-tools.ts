@@ -5,7 +5,6 @@ import type { Attachment, LibraryAudience, LibraryItem } from "@office-town/cont
 import { environmentPath, hostPath } from "@office-town/harness";
 import { z } from "zod";
 import { fileKindOf } from "../attachments/attachments.ts";
-import { AnswerError } from "../registry/session-registry.ts";
 import { RecordNotFoundError } from "../store/store.ts";
 import type { TeamContext } from "../team/members.ts";
 import { type Caller, defineTool, ToolError } from "../tools/tools.ts";
@@ -193,47 +192,27 @@ export function changeLibrary(context: TeamContext) {
       const requestId = `library-${randomUUID()}`;
       const tell = (text: string, summary: string) =>
         registry.tell(caller.sessionId, { text, origin: { kind: "notice", summary } });
-      registry.ask(
+      registry.askApproval(
         caller.sessionId,
         {
-          type: "permission.requested",
-          payload: {
-            requestId,
-            title: `${title}. ${input.reason}`,
-            input: { path: item.file.path },
-            kind: input.change === "remove" ? "delete" : "edit",
-            locations: [item.file.path],
-            options: [
-              { optionId: "approve", label: "Approve", kind: "allow_once" },
-              { optionId: "decline", label: "Decline", kind: "reject_once" },
-            ],
-          },
+          requestId,
+          title: `${title}. ${input.reason}`,
+          input: { path: item.file.path },
+          kind: input.change === "remove" ? "delete" : "edit",
+          locations: [item.file.path],
+          approve: "Approve",
+          decline: "Decline",
         },
-        (command) => {
-          if (command.type !== "answerPermission") throw new AnswerError("This is an approval.");
-          const approved = command.optionId === "approve";
-          return {
-            resolution: {
-              type: "permission.resolved",
-              payload: {
-                requestId,
-                outcome: approved ? "allowed" : "denied",
-                optionId: command.optionId,
-                answeredBy: "user",
-              },
-            },
-            afterwards: async () => {
-              if (!approved) {
-                await tell(`The user declined: ${title}.`, "You declined a Library change");
-                return;
-              }
-              await apply();
-              await tell(
-                `The user approved, and it is done: ${title}.`,
-                "You approved a Library change",
-              );
-            },
-          };
+        async (approved) => {
+          if (!approved) {
+            await tell(`The user declined: ${title}.`, "You declined a Library change");
+            return;
+          }
+          await apply();
+          await tell(
+            `The user approved, and it is done: ${title}.`,
+            "You approved a Library change",
+          );
         },
       );
       return "Your change is with the user. Their answer will reach you as a message.";

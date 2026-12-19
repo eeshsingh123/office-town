@@ -2,7 +2,6 @@ import { randomUUID } from "node:crypto";
 import type { AgentRecord, DepartmentModelRequest } from "@office-town/contract";
 import { z } from "zod";
 import { levelOf } from "../autonomy/policy.ts";
-import { AnswerError } from "../registry/session-registry.ts";
 import { RecordNotFoundError } from "../store/store.ts";
 import { type Caller, defineTool, ToolError } from "../tools/tools.ts";
 import { isLead, NOT_YET, teamOf } from "./delegate.ts";
@@ -126,49 +125,29 @@ export function changeWorker(context: TeamContext) {
         return `${worker.name} now runs on ${model}. Call resume_work to have it carry on.`;
       }
       const requestId = `${CORE_ASKS.change}${randomUUID()}`;
-      registry.ask(
+      registry.askApproval(
         caller.sessionId,
         {
-          type: "permission.requested",
-          payload: {
-            requestId,
-            title: `Move ${worker.name} to ${model}, asked by ${team.lead.name}. ${reason}`,
-            input: { agent, model, effort, reason },
-            options: [
-              { optionId: "approve", label: "Change it", kind: "allow_once" },
-              { optionId: "decline", label: "Keep it", kind: "reject_once" },
-            ],
-          },
+          requestId,
+          title: `Move ${worker.name} to ${model}, asked by ${team.lead.name}. ${reason}`,
+          input: { agent, model, effort, reason },
+          approve: "Change it",
+          decline: "Keep it",
         },
-        (command) => {
-          if (command.type !== "answerPermission") throw new AnswerError("This is an approval.");
-          const approved = command.optionId === "approve";
-          return {
-            resolution: {
-              type: "permission.resolved",
-              payload: {
-                requestId,
-                outcome: approved ? "allowed" : "denied",
-                optionId: command.optionId,
-                answeredBy: "user",
-              },
+        async (approved) => {
+          const moved = approved && (await apply());
+          const text = moved
+            ? `The user approved: ${worker.name} now runs on ${model}. Call resume_work to have it carry on.`
+            : approved
+              ? `The user approved, but ${worker.name} was changed meanwhile, so it keeps its model.`
+              : `The user kept ${worker.name} on its model.`;
+          await registry.tell(caller.sessionId, {
+            text,
+            origin: {
+              kind: "notice",
+              summary: moved ? "You changed the model" : "You kept the model",
             },
-            afterwards: async () => {
-              const moved = approved && (await apply());
-              const text = moved
-                ? `The user approved: ${worker.name} now runs on ${model}. Call resume_work to have it carry on.`
-                : approved
-                  ? `The user approved, but ${worker.name} was changed meanwhile, so it keeps its model.`
-                  : `The user kept ${worker.name} on its model.`;
-              await registry.tell(caller.sessionId, {
-                text,
-                origin: {
-                  kind: "notice",
-                  summary: moved ? "You changed the model" : "You kept the model",
-                },
-              });
-            },
-          };
+          });
         },
       );
       return "Your request is with the user. Their answer will reach you as a message.";

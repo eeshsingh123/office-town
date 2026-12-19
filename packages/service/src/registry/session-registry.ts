@@ -545,6 +545,39 @@ ${text}`,
     live.session.report(request);
   }
 
+  // `onAnswer` runs once the user's approve or decline is recorded.
+  askApproval(
+    sessionId: string,
+    request: Omit<PermissionRequest["payload"], "options"> & { approve: string; decline: string },
+    onAnswer: (approved: boolean) => Promise<void>,
+  ): void {
+    const { approve, decline, ...payload } = request;
+    const options: PermissionRequest["payload"]["options"] = [
+      { optionId: "approve", label: approve, kind: "allow_once" },
+      { optionId: "decline", label: decline, kind: "reject_once" },
+    ];
+    this.ask(
+      sessionId,
+      { type: "permission.requested", payload: { ...payload, options } },
+      (command) => {
+        if (command.type !== "answerPermission") throw new AnswerError("This is an approval.");
+        const approved = command.optionId === "approve";
+        return {
+          resolution: {
+            type: "permission.resolved",
+            payload: {
+              requestId: payload.requestId,
+              outcome: approved ? "allowed" : "denied",
+              optionId: command.optionId,
+              answeredBy: "user",
+            },
+          },
+          afterwards: () => onAnswer(approved),
+        };
+      },
+    );
+  }
+
   // `idle` ends the agent as finished, to be resumed when next needed. A lead's stop (`by`)
   // interrupts the turn first, so the harness closes it in its own records before it exits.
   async stop(sessionId: string, idle = false, by?: StoppedBy): Promise<void> {

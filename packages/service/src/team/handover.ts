@@ -4,7 +4,7 @@ import { z } from "zod";
 import { isChiefTask } from "../chief/chief.ts";
 import { handoverProgress, milestonesOn } from "../goal/record.ts";
 import type { SessionActivity } from "../registry/activity.ts";
-import { AnswerError, type Message, SessionNotRunningError } from "../registry/session-registry.ts";
+import { type Message, SessionNotRunningError } from "../registry/session-registry.ts";
 import type { Store } from "../store/store.ts";
 import { type Caller, defineTool, ToolError } from "../tools/tools.ts";
 import { carryOver, type Handover, type HandoverRole, userAsked } from "./carry-over.ts";
@@ -334,50 +334,24 @@ export class Handovers {
     const { registry } = this.#context;
     const requestId = `${CORE_ASKS.handover}${randomUUID()}`;
     this.#asking.add(session.id);
-    registry.ask(
+    registry.askApproval(
       session.id,
-      {
-        type: "permission.requested",
-        payload: {
-          requestId,
-          title,
-          input: {},
-          options: [
-            { optionId: "approve", label: "Start a new chat", kind: "allow_once" },
-            { optionId: "decline", label: "Keep this chat", kind: "reject_once" },
-          ],
-        },
-      },
-      (command) => {
-        if (command.type !== "answerPermission") throw new AnswerError("This is an approval.");
-        const approved = command.optionId === "approve";
-        return {
-          resolution: {
-            type: "permission.resolved",
-            payload: {
-              requestId,
-              outcome: approved ? "allowed" : "denied",
-              optionId: command.optionId,
-              answeredBy: "user",
-            },
-          },
-          afterwards: async () => {
-            this.#asking.delete(session.id);
-            if (approved) this.#cleared.add(session.id);
-            await registry.tell(
-              session.id,
-              approved
-                ? {
-                    text: "The user wants you to carry on in a new session. Call hand_over now with everything it needs, then end your turn.",
-                    origin: { kind: "notice", summary: "You started a new chat" },
-                  }
-                : {
-                    text: "The user wants you to keep this session. Carry on here.",
-                    origin: { kind: "notice", summary: "You kept this chat" },
-                  },
-            );
-          },
-        };
+      { requestId, title, input: {}, approve: "Start a new chat", decline: "Keep this chat" },
+      async (approved) => {
+        this.#asking.delete(session.id);
+        if (approved) this.#cleared.add(session.id);
+        await registry.tell(
+          session.id,
+          approved
+            ? {
+                text: "The user wants you to carry on in a new session. Call hand_over now with everything it needs, then end your turn.",
+                origin: { kind: "notice", summary: "You started a new chat" },
+              }
+            : {
+                text: "The user wants you to keep this session. Carry on here.",
+                origin: { kind: "notice", summary: "You kept this chat" },
+              },
+        );
       },
     );
   }

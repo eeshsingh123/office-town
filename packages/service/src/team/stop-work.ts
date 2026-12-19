@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import type { AgentRecord, StoppedBy } from "@office-town/contract";
 import { z } from "zod";
 import type { SessionActivity } from "../registry/activity.ts";
-import { AnswerError, SessionNotRunningError } from "../registry/session-registry.ts";
+import { SessionNotRunningError } from "../registry/session-registry.ts";
 import { type Caller, defineTool, ToolError } from "../tools/tools.ts";
 import { isLead, type LedTeam, NOT_YET, startWork, teamOf } from "./delegate.ts";
 import { busyAgents, isOpen, latestSession } from "./lead.ts";
@@ -81,49 +81,29 @@ export function stopWork(context: TeamContext, activity: SessionActivity) {
       const requestId = `${CORE_ASKS.stop}${randomUUID()}`;
       const tell = (text: string, summary: string) =>
         registry.tell(caller.sessionId, { text, origin: { kind: "notice", summary } });
-      registry.ask(
+      registry.askApproval(
         caller.sessionId,
         {
-          type: "permission.requested",
-          payload: {
-            requestId,
-            title: `${title}. ${reason}`,
-            input: { agents: workers.map((worker) => worker.name), reason },
-            options: [
-              { optionId: "approve", label: "Stop them", kind: "allow_once" },
-              { optionId: "decline", label: "Let them work", kind: "reject_once" },
-            ],
-          },
+          requestId,
+          title: `${title}. ${reason}`,
+          input: { agents: workers.map((worker) => worker.name), reason },
+          approve: "Stop them",
+          decline: "Let them work",
         },
-        (command) => {
-          if (command.type !== "answerPermission") throw new AnswerError("This is an approval.");
-          const approved = command.optionId === "approve";
-          return {
-            resolution: {
-              type: "permission.resolved",
-              payload: {
-                requestId,
-                outcome: approved ? "allowed" : "denied",
-                optionId: command.optionId,
-                answeredBy: "user",
-              },
-            },
-            afterwards: async () => {
-              if (!approved) {
-                await tell(
-                  `The user declined to stop ${names}. Let them keep working.`,
-                  "You let them keep working",
-                );
-                return;
-              }
-              const by = { agentId: caller.agentId, reason };
-              const lines = await Promise.all(workers.map((worker) => stopOne(caller, worker, by)));
-              await tell(
-                `The user approved.\n${lines.join("\n")}\n\nTo have one carry on where it stopped, call resume_work.`,
-                `You approved stopping ${names}`,
-              );
-            },
-          };
+        async (approved) => {
+          if (!approved) {
+            await tell(
+              `The user declined to stop ${names}. Let them keep working.`,
+              "You let them keep working",
+            );
+            return;
+          }
+          const by = { agentId: caller.agentId, reason };
+          const lines = await Promise.all(workers.map((worker) => stopOne(caller, worker, by)));
+          await tell(
+            `The user approved.\n${lines.join("\n")}\n\nTo have one carry on where it stopped, call resume_work.`,
+            `You approved stopping ${names}`,
+          );
         },
       );
       return "Your request to stop them is with the user. Their answer will reach you as a message.";
