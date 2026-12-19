@@ -19,21 +19,18 @@ const { renderPage, renderNotFound } = (await import(
 async function latestInstallers(): Promise<Record<string, string>> {
   try {
     const res = await fetch(
-      "https://api.github.com/repos/eeshsingh123/office-town/releases?per_page=20",
+      // The newest stable release, however many betas came after it.
+      "https://api.github.com/repos/eeshsingh123/office-town/releases/latest",
       {
         headers: { accept: "application/vnd.github+json" },
         signal: AbortSignal.timeout(8000),
       },
     );
+    // None before the first release.
     if (!res.ok) return {};
-    // Betas are prereleases; only a stable release counts.
-    const list = (await res.json()) as {
-      draft: boolean;
-      prerelease: boolean;
+    const release = (await res.json()) as {
       assets?: { name: string; browser_download_url: string }[];
-    }[];
-    const release = list.find((r) => !r.prerelease && !r.draft);
-    if (!release) return {};
+    };
     const pick = (test: RegExp) =>
       release.assets?.find((a) => test.test(a.name))?.browser_download_url;
     const out: Record<string, string> = {};

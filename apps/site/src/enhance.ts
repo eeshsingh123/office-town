@@ -11,8 +11,6 @@ const $$ = <T extends Element = HTMLElement>(s: string, r: ParentNode = document
 
 const OS_NAME = { win: "Windows", mac: "macOS", linux: "Linux" } as const;
 interface Release {
-  draft: boolean;
-  prerelease: boolean;
   assets?: { name: string; browser_download_url: string }[];
 }
 type Os = keyof typeof OS_NAME;
@@ -120,14 +118,13 @@ function downloads() {
   const own = $<HTMLAnchorElement>(`a[data-dl=${os}]`);
   if (main instanceof HTMLAnchorElement && own) main.href = own.href;
 
-  // The newest stable release; betas are prereleases and never count. Reading the list rather
-  // than "latest" keeps the console clean while there is no stable release yet.
-  fetch("https://api.github.com/repos/eeshsingh123/office-town/releases?per_page=20", {
+  // The newest stable release, however many betas came after it; none before the first release.
+  // The build bakes the same links in, so this only matters for a release newer than the page.
+  fetch("https://api.github.com/repos/eeshsingh123/office-town/releases/latest", {
     headers: { accept: "application/vnd.github+json" },
   })
-    .then((res) => (res.ok ? res.json() : []))
-    .then((list: Release[]) => {
-      const release = list.find((r) => !r.prerelease && !r.draft);
+    .then((res) => (res.ok ? res.json() : null))
+    .then((release: Release | null) => {
       if (!release?.assets) return;
       const tests: Record<Os, RegExp> = {
         win: /^Office-Town-Setup-.*\.exe$/,

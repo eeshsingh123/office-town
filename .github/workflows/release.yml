@@ -89,6 +89,14 @@ jobs:
         with:
           path: release
           merge-multiple: true
+      # A copy of each installer under a name that never changes, so the README links straight to
+      # releases/latest/download/<name>: always the newest release, one click. The updater reads
+      # the versioned files.
+      - run: |
+          cd release
+          cp Office-Town-Setup-*.exe Office-Town-Setup.exe
+          cp Office-Town-*-arm64.dmg Office-Town-arm64.dmg
+          cp Office-Town-*.AppImage Office-Town.AppImage
       # So anyone can check a download was not changed: sha256sum -c SHA256SUMS.txt
       - run: (cd release && sha256sum -- * > ../SHA256SUMS.txt) && mv SHA256SUMS.txt release/
       - name: Publish the release
