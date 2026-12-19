@@ -1,5 +1,6 @@
 import { Check, RotateCcw, X } from "lucide-react";
 import { type CSSProperties, type KeyboardEvent, useEffect, useRef, useState } from "react";
+import { KyotoMap } from "../parts/KyotoMap.tsx";
 import { KYOTO_DAYS, KYOTO_TOTAL_JPY, KYOTO_TOTAL_USD, QUIZ, QUIZ_COUNT } from "../results.ts";
 
 // Working copies of what the showcase teams made, small enough to live in the page: the analyst's
@@ -315,23 +316,6 @@ function Kyoto() {
   const [hot, setHot] = useState<number | null>(null);
   const day = KYOTO_DAYS[at] ?? KYOTO_DAYS[0];
   if (!day) return null;
-  // Draw the day's stops from their coordinates, scaled to fit, north up.
-  const W = 300;
-  const H = 170;
-  const lats = day.stops.map((s) => s.lat);
-  const lngs = day.stops.map((s) => s.lng);
-  const [la0, la1, ln0, ln1] = [
-    Math.min(...lats),
-    Math.max(...lats),
-    Math.min(...lngs),
-    Math.max(...lngs),
-  ];
-  const k = Math.min((W - 40) / (ln1 - ln0 || 1), (H - 40) / (la1 - la0 || 1));
-  const px = (s: { lat: number; lng: number }) => ({
-    x: W / 2 + (s.lng - (ln0 + ln1) / 2) * k,
-    y: H / 2 - (s.lat - (la0 + la1) / 2) * k,
-  });
-  const pts = day.stops.map(px);
   return (
     <div className="rv-ky">
       <div className="ky-days" role="tablist" aria-label="Days">
@@ -351,27 +335,7 @@ function Kyoto() {
         ))}
       </div>
       <b className="ky-title">{day.title}</b>
-      <svg className="ky-map" viewBox={`0 0 ${W} ${H}`} role="img" aria-label="The day's stops">
-        <polyline
-          key={at}
-          className="ky-route"
-          points={pts.map((q) => `${q.x},${q.y}`).join(" ")}
-        />
-        {pts.map((q, i) => {
-          const stop = day.stops[i];
-          return stop ? (
-            <g key={stop.name} transform={`translate(${q.x} ${q.y})`}>
-              <g
-                className={`ky-pin ${stop.kind}${hot === i ? " hot" : ""}`}
-                style={{ "--i": i } as CSSProperties}
-              >
-                <circle r="8" />
-                <text y="3.5">{i + 1}</text>
-              </g>
-            </g>
-          ) : null;
-        })}
-      </svg>
+      <KyotoMap stops={day.stops} hot={hot} />
       <ol className="ky-stops">
         {day.stops.map((s, i) => (
           <li
