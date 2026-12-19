@@ -1,12 +1,12 @@
 import type { HarnessModel } from "@office-town/contract";
 import { DEFAULT_MODEL } from "../profiles/model-name.ts";
 
-export interface ModelGroup {
+interface ModelGroup {
   heading: string;
   models: HarnessModel[];
 }
 
-export interface GroupedModels {
+interface GroupedModels {
   // Recent, free, in the user's plan, and providers used before.
   first: ModelGroup[];
   // Shown on request or when filtering.

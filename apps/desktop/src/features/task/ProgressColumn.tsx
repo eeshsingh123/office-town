@@ -53,10 +53,10 @@ function usePlanOf(taskId: string, agentId: string | undefined): AgentPlan | und
   };
 }
 
-export type ProgressKind = "milestones" | "steps" | "none";
+type ProgressKind = "milestones" | "steps" | "none";
 
 // Milestones on, or any written, shows them; else a solo agent's steps, as before (D-95).
-export function useProgressKind(taskId: string, soloAgentId?: string): ProgressKind {
+function useProgressKind(taskId: string, soloAgentId?: string): ProgressKind {
   const record = useApp((state) => state.tasks[taskId]?.task);
   const chiefId = useApp((state) => state.chiefId);
   const milestones = useMilestones(taskId);

@@ -240,7 +240,7 @@ export class Outbox {
   }
 }
 
-export function serviceOf(destination: DestinationRecord): Destination {
+function serviceOf(destination: DestinationRecord): Destination {
   return DESTINATIONS[destination.settings.kind] as Destination;
 }
 

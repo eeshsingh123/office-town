@@ -1,6 +1,6 @@
 // What an app watch can look for, per app (D-144). A suggestion fills the Look for box and the
 // user adds the details. Any app not listed gets the general ones.
-export interface LookFor {
+interface LookFor {
   // What one thing found is called, and many.
   noun: readonly [string, string];
   suggestions: readonly { label: string; text: string }[];

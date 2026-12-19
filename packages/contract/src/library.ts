@@ -3,7 +3,7 @@ import { attachmentSchema } from "./attachments.ts";
 import { type Audience, audienceSchema, givenToSchema } from "./audience.ts";
 
 // Everyone in the workspace, or the departments and agents named (D-64).
-export const libraryAudienceSchema = audienceSchema;
+const libraryAudienceSchema = audienceSchema;
 export type LibraryAudience = Audience;
 
 // A reference file or folder a workspace keeps for its agents; `file` changes only through Replace.

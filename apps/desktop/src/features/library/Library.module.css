@@ -201,12 +201,6 @@
   overflow-y: auto;
 }
 
-.separator {
-  height: 1px;
-  margin: 6px 0;
-  background: var(--border);
-}
-
 .member {
   padding-left: 22px;
 }
@@ -215,10 +209,6 @@
   margin: 6px 8px;
   font-size: var(--size-small);
   color: var(--text-3);
-}
-
-.danger {
-  color: var(--bad);
 }
 
 /* Files of a department or agent */
@@ -266,26 +256,6 @@
   font-size: var(--size-small);
   color: var(--text-3);
   white-space: nowrap;
-}
-
-.pickSearch {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 2px 2px 6px;
-  padding: 0 8px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-control);
-  color: var(--text-3);
-}
-
-.pickSearch input {
-  width: 100%;
-  padding: 6px 0;
-  border: 0;
-  outline: 0;
-  background: transparent;
-  color: var(--text);
 }
 
 /* The "#" list, which opens above a message box. */

@@ -6,7 +6,7 @@ import { environmentPath, runCommand } from "@office-town/harness";
 import type { CheckSandbox, Store } from "../store/store.ts";
 import { git, inTurn, isRepository } from "./worktrees.ts";
 
-export const CHECKS = "checks";
+const CHECKS = "checks";
 // Review copies before D-73; nothing reads them any more.
 const OLD_COPIES = "outsourced";
 // What a copy leaves out: a fresh look inherits no instructions, and heavy folders get reinstalled.

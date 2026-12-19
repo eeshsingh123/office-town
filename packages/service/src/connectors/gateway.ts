@@ -23,7 +23,7 @@ const failed = (text: string): ToolResult => ({ content: [{ type: "text", text }
 const said = (text: string): ToolResult => ({ content: [{ type: "text", text }] });
 
 // "create_page" reads as "Create page".
-export function toolWords(name: string): string {
+function toolWords(name: string): string {
   const words = name.replaceAll(/[_-]+/g, " ").trim();
   return words.charAt(0).toUpperCase() + words.slice(1);
 }
@@ -39,7 +39,7 @@ function textOf(result: ToolResult): string {
 }
 
 // By slug or name, as an agent may write either.
-export function findApps(store: Store, app: string): ConnectorRecord[] {
+function findApps(store: Store, app: string): ConnectorRecord[] {
   const wanted = app.trim().toLowerCase();
   return store
     .listConnectors()
@@ -47,7 +47,7 @@ export function findApps(store: Store, app: string): ConnectorRecord[] {
 }
 
 // A hub connector; provider apps are never served through the hub (D-68).
-export function findConnector(store: Store, app: string): ConnectorRecord | undefined {
+function findConnector(store: Store, app: string): ConnectorRecord | undefined {
   return findApps(store, app).find((connector) => !isProviderApp(connector));
 }
 

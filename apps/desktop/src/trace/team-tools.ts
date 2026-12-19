@@ -74,7 +74,7 @@ export function queuedTitle(input: unknown): string {
 }
 
 // "create_page" reads as "Create page"; a short text it was given is quoted after it.
-export function callTitle(tool: string, input: unknown): string {
+function callTitle(tool: string, input: unknown): string {
   const words = tool.replaceAll(/[_-]+/g, " ").trim();
   const title = words.charAt(0).toUpperCase() + words.slice(1);
   const fields = input !== null && typeof input === "object" ? Object.values(input) : [];

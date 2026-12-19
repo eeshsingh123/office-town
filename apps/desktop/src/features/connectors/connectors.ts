@@ -247,14 +247,6 @@ export function groupApps(connectors: ConnectorRecord[], entries: CatalogEntry[]
   }));
 }
 
-// The tags a vetted entry would get: its own way in, then each provider that signs in to it.
-export function entryTags(entry: CatalogEntry): string[] {
-  const own = providerOf(entry.setup.kind) ?? "all";
-  return [...new Set([own, ...entry.signIn])].toSorted(
-    (a, b) => Number(a !== "all") - Number(b !== "all"),
-  );
-}
-
 // Who can use it, as provider tags: "all" for a shared app, else each provider once.
 export function tagsOf(routes: { setup: ConnectorRecord["setup"] }[]): string[] {
   const tags = routes.map(({ setup }) => providerOf(setup.kind) ?? "all");
@@ -267,7 +259,7 @@ export function refreshApps(): void {
   api.refreshConnectors().catch((failure: unknown) => console.error(failure));
 }
 
-export function refreshOnReturn(): void {
+function refreshOnReturn(): void {
   window.addEventListener("focus", refreshApps, { once: true });
 }
 
@@ -303,10 +295,6 @@ export function usableBy(connectors: ConnectorRecord[], agent: AppHolder) {
     seen.add(setup.name);
     return true;
   });
-}
-
-export function connectorOfSlug(slug: string): ConnectorRecord | undefined {
-  return Object.values(useApp.getState().connectors).find(({ setup }) => setup.slug === slug);
 }
 
 // The provider's page for the app opens in the browser; it shows as connected once the user is back.

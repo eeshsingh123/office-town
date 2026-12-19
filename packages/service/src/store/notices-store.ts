@@ -29,7 +29,7 @@ interface NoticeRow {
   createdAt: number;
 }
 
-export type NewNotice = Omit<Notice, "id" | "createdAt">;
+type NewNotice = Omit<Notice, "id" | "createdAt">;
 
 const toNotice = (row: NoticeRow): Notice => ({
   id: row.id,

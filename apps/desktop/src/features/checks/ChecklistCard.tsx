@@ -14,7 +14,7 @@ import styles from "./Checks.module.css";
 
 type ChecklistEvent = Extract<UserRequestEvent, { type: "checklist.requested" }>;
 
-export const FROM_LABEL: Record<CheckItem["from"], string> = {
+const FROM_LABEL: Record<CheckItem["from"], string> = {
   lead: "From the team",
   checker: "Added by the checker",
   user: "Yours",

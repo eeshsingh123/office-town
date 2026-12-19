@@ -8,7 +8,7 @@ import {
   SendError,
 } from "./destination.ts";
 
-export const RESEND_API = "https://api.resend.com";
+const RESEND_API = "https://api.resend.com";
 // Without a domain of its own, Resend sends only to the account's own address, from this one.
 const TRYING_FROM = "Office Town <onboarding@resend.dev>";
 const BODY_CHARS = 200_000;

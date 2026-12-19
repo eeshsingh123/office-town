@@ -45,7 +45,7 @@ export function toReview(agent: Agent, state: AgentState): boolean {
   );
 }
 
-export interface AgentStatus {
+interface AgentStatus {
   agent: Agent;
   state: AgentState;
   // What it asks, does now, or last did.
@@ -75,7 +75,7 @@ function lineOf(
   return state === "idle" || state === "background" ? title : `${STATE_LABELS[state]} · ${title}`;
 }
 
-export function useAgentStatus(agentId: string): AgentStatus | undefined {
+function useAgentStatus(agentId: string): AgentStatus | undefined {
   const agent = useAgent(agentId);
   const trace = useApp((state) =>
     agent === undefined ? undefined : state.traces[agent.latest.id],

@@ -8,7 +8,7 @@ export function permissionModeOf(store: Store, agentId: string): PermissionMode 
   return levelOf(store, agentId) === "bypass" ? "bypass" : "ask";
 }
 
-export interface SessionFolders {
+interface SessionFolders {
   workspacePath?: string | undefined;
   additionalPaths?: string[] | undefined;
   readOnlyPaths?: string[] | undefined;

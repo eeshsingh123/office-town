@@ -3,7 +3,7 @@ import { automationDraftSchema } from "./automations.ts";
 import { roleSettingsSchema } from "./team.ts";
 
 // A team or a chief written from the user's own words; nothing is saved until the user creates it.
-export const draftPersonSchema = z.object({
+const draftPersonSchema = z.object({
   role: z.string().trim().min(1),
   purpose: z.string().trim(),
   instructions: z.string(),
@@ -15,7 +15,7 @@ export const draftPersonSchema = z.object({
 });
 export type DraftPerson = z.infer<typeof draftPersonSchema>;
 
-export const departmentDraftSchema = z.object({
+const departmentDraftSchema = z.object({
   // Set when the draft changes a department that exists.
   departmentId: z.string().min(1).optional(),
   name: z.string().trim().min(1),
@@ -26,16 +26,15 @@ export const departmentDraftSchema = z.object({
 });
 export type DepartmentDraft = z.infer<typeof departmentDraftSchema>;
 
-export const chiefDraftSchema = z.object({
+const chiefDraftSchema = z.object({
   name: z.string().trim().min(1),
   rules: z.string(),
   settings: roleSettingsSchema,
   modelGuessed: z.boolean().optional(),
 });
-export type ChiefDraft = z.infer<typeof chiefDraftSchema>;
 
 // Asked only when the answer would change the draft.
-export const draftQuestionSchema = z.object({
+const draftQuestionSchema = z.object({
   question: z.string().trim().min(1),
   options: z.array(z.string().trim().min(1)).max(4),
 });

@@ -38,7 +38,7 @@ const sameEnvironment = (a: EnvironmentSpec, b: EnvironmentSpec) =>
   a.kind === b.kind && (a.kind === "native" || (b.kind === "wsl" && a.distro === b.distro));
 
 // The CLI's own login where agents run: one per harness natively, and one per distro in use.
-export function defaultAccounts(
+function defaultAccounts(
   harnesses: readonly HarnessDescription[],
   agentEnvironments: readonly { harness: string; environment: EnvironmentSpec }[],
 ): Account[] {

@@ -12,9 +12,9 @@ import { leadsTeam } from "./lead.ts";
 import { CORE_ASKS, type TeamContext } from "./members.ts";
 
 // One place: the lead's suggestion, past this, with work still out (owner, D-94).
-export const SUGGEST_AT_TOKENS = 300_000;
+const SUGGEST_AT_TOKENS = 300_000;
 // Efficient: past this, or earlier than the AI app's own compaction, whichever comes first.
-export const HAND_OVER_AT_TOKENS = 350_000;
+const HAND_OVER_AT_TOKENS = 350_000;
 // OpenCode compacts at 85% of the window by default and Claude Code near all of it.
 const WINDOW_SHARE = 0.8;
 // An agent that let a request pass is asked once more after this much growth, then left alone.
@@ -23,7 +23,7 @@ const MAX_ASKS = 2;
 // A session that began from a handover is asked only after this much work of its own.
 const NEW_WORK_TOKENS = 50_000;
 
-export interface HandoverOptions {
+interface HandoverOptions {
   // Test runs only, to keep a live run short; not a product setting.
   handOverAt?: number;
 }

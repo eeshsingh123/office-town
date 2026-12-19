@@ -9,13 +9,13 @@ const PAGE_SIZE = 500;
 const MAX_BEHIND_BYTES = 4 * 1024 * 1024;
 const MAX_HELD_EVENTS = 10_000;
 
-export interface StreamSource {
+interface StreamSource {
   registry: SessionRegistry;
   store: Store;
   statuses: HarnessStatuses;
 }
 
-export interface StreamQuery {
+interface StreamQuery {
   after?: number | undefined;
   session?: string | undefined;
   follow: boolean;

@@ -1,6 +1,6 @@
 import { app, Menu } from "electron";
 
-export interface AppMenuActions {
+interface AppMenuActions {
   openSettings(): void;
   quit(): void;
 }

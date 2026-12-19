@@ -8,7 +8,7 @@ const INLINE_BYTES = 16 * 1024;
 const PREVIEW_BYTES = 4 * 1024;
 const FILE_CAP_BYTES = 16 * 1024 * 1024;
 
-export interface KeptApart {
+interface KeptApart {
   preview: string;
   overflow: Overflow;
 }
@@ -18,7 +18,7 @@ function isMissing(error: unknown): boolean {
 }
 
 // Streaming mode holds back a character cut in half instead of decoding it as garbage.
-export function utf8Prefix(data: Buffer, bytes: number): string {
+function utf8Prefix(data: Buffer, bytes: number): string {
   return new TextDecoder().decode(data.subarray(0, bytes), { stream: true });
 }
 

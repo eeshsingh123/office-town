@@ -3,7 +3,7 @@ import type { TaskState, TaskTab } from "./api.ts";
 // The Tasks page's status of a task. The core counts finished tasks by it, the app live ones.
 export type TaskStatus = "needs" | "working" | "queued" | "review" | "done" | "failed" | "stopped";
 
-export const TAB_STATUSES: Record<Exclude<TaskTab, "all">, readonly TaskStatus[]> = {
+const TAB_STATUSES: Record<Exclude<TaskTab, "all">, readonly TaskStatus[]> = {
   needs: ["needs"],
   active: ["working", "queued"],
   review: ["review"],
@@ -14,7 +14,7 @@ export const TAB_STATUSES: Record<Exclude<TaskTab, "all">, readonly TaskStatus[]
 export const onTab = (status: TaskStatus, tab: TaskTab): boolean =>
   tab === "all" || TAB_STATUSES[tab].includes(status);
 
-export interface StatusFacts {
+interface StatusFacts {
   state: TaskState;
   reviewed: boolean;
   isPart: boolean;
@@ -48,7 +48,7 @@ export function taskStatus(task: StatusFacts, lead: string | undefined): TaskSta
   }
 }
 
-export interface TeamFacts {
+interface TeamFacts {
   isPart: boolean;
   isGroup: boolean;
   leadAgentId: string | undefined;

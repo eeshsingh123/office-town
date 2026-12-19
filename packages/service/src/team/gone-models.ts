@@ -9,7 +9,7 @@ import { listHarnesses } from "@office-town/harness";
 import type { Store } from "../store/store.ts";
 import type { CachedCatalogs, ReadCatalog } from "./catalogs.ts";
 
-export type SavedModel = Pick<AgentSettings, "harness" | "environment" | "model">;
+type SavedModel = Pick<AgentSettings, "harness" | "environment" | "model">;
 
 export class GoneModelError extends Error {
   constructor(saved: SavedModel) {

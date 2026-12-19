@@ -30,13 +30,6 @@ const milestoneInput = z.object({
     .describe("How the user would see it for themselves, in plain words."),
 });
 
-export const partMilestonesInput = z
-  .array(milestoneInput)
-  .optional()
-  .describe(
-    "With milestones on: what this part gives the user, each one outcome and how they would see it.",
-  );
-
 const ONCE_MORE = "Send back once more";
 const AS_IS = "Accept as is";
 
@@ -60,7 +53,7 @@ function listReply(milestones: readonly MilestoneRecord[]): string {
   return `The goal's milestones:\n${milestoneLines(milestones)}${nudge}`;
 }
 
-export function setMilestones(context: TeamContext) {
+function setMilestones(context: TeamContext) {
   const { store } = context;
   return defineTool({
     name: "set_milestones",
@@ -95,7 +88,7 @@ export function setMilestones(context: TeamContext) {
   });
 }
 
-export function reportMilestone(context: TeamContext) {
+function reportMilestone(context: TeamContext) {
   const { store } = context;
   return defineTool({
     name: "report_milestone",
@@ -145,7 +138,7 @@ export function reportMilestone(context: TeamContext) {
 }
 
 // The lead's check loop, with a hard limit kept by the core: past it, the user decides (owner).
-export class SendBacks {
+class SendBacks {
   readonly #context: TeamContext;
   // Parts whose next send-back waits on the user.
   readonly #asking = new Set<string>();

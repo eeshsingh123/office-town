@@ -11,7 +11,7 @@ const NATIVE = { kind: "native" } as const;
 // Paid plans first, so a strong role uses the user's best subscription.
 const STRONG_ORDER = ["claude", "codex", "copilot", "cursor", "muse"];
 
-export type PowerSettings = Record<Power, RoleSettings>;
+type PowerSettings = Record<Power, RoleSettings>;
 
 // The providers that can run a task now, strongest first; empty while they are still checked.
 export function useReadyHarnesses(): string[] {

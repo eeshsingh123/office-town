@@ -10,7 +10,7 @@ import { clockText, dayText } from "./words.ts";
 const pad = (value: number) => String(value).padStart(2, "0");
 
 // "9", "9am", "9.30pm", "17:30" or "1730", read as "HH:MM"; undefined when it is not a time.
-export function readTime(text: string): string | undefined {
+function readTime(text: string): string | undefined {
   const match = /^(\d{1,2})(?:[:.h]?(\d{2}))?\s*([ap])?\.?m?\.?$/i.exec(text.trim());
   if (match === null) return undefined;
   let hours = Number(match[1]);
@@ -169,7 +169,7 @@ export function TimeField({
 }
 
 // "30 Nov", "30/11/2026" or "2026-11-30"; a date with no year is the next one to come.
-export function readDate(text: string, now = new Date()): string | undefined {
+function readDate(text: string, now = new Date()): string | undefined {
   const trimmed = text.trim();
   if (trimmed === "") return undefined;
   const iso = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(trimmed);

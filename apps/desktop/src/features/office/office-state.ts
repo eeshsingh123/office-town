@@ -2,9 +2,9 @@ import { create } from "zustand";
 import { navigate, select, useApp } from "../../store/app-store.ts";
 import type { Point } from "./floor-plan.ts";
 
-export type OfficeMode = "floor" | "board";
+type OfficeMode = "floor" | "board";
 export type PanelKind = "chief" | "department" | "agent";
-export type PanelTab = "now" | "activity" | "chat" | "profile";
+type PanelTab = "now" | "activity" | "chat" | "profile";
 
 // The open floor's room id; it opens like a department's room.
 export const OPEN_FLOOR = "open";

@@ -4,7 +4,7 @@ import { z } from "zod";
 export const EXCHANGE_LINES = 4;
 export const EXCHANGE_CHARS = 280;
 
-export const exchangeLineSchema = z.object({
+const exchangeLineSchema = z.object({
   asked: z.string().min(1).max(EXCHANGE_CHARS),
   answer: z.string().min(1).max(EXCHANGE_CHARS),
 });
@@ -14,10 +14,10 @@ export const exchangeSchema = z.array(exchangeLineSchema).min(1).max(EXCHANGE_LI
 export type Exchange = z.infer<typeof exchangeSchema>;
 
 // Needs you's tabs: plans, teams, checklists and stops are decisions.
-export const answeredTypeSchema = z.enum(["decisions", "question", "approval"]);
+const answeredTypeSchema = z.enum(["decisions", "question", "approval"]);
 export type AnsweredType = z.infer<typeof answeredTypeSchema>;
 
-export const answeredRequestSchema = z.object({
+const answeredRequestSchema = z.object({
   id: z.string().min(1),
   taskId: z.string().min(1),
   sessionId: z.string().min(1),

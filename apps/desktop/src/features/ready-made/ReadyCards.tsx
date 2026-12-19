@@ -3,7 +3,7 @@ import type { CSSProperties } from "react";
 import { AppLogo } from "../connectors/AppLogo.tsx";
 import styles from "./ReadyCards.module.css";
 
-export interface ReadyCard {
+interface ReadyCard {
   id: string;
   name: string;
   icon: LucideIcon;

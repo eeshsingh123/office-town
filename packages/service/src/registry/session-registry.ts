@@ -49,7 +49,7 @@ export interface ToolAccess {
   revoke(sessionId: string): void;
 }
 
-export type CoreRequest = Extract<
+type CoreRequest = Extract<
   SessionEventBody,
   {
     type:
@@ -60,10 +60,10 @@ export type CoreRequest = Extract<
       | "checklist.requested";
   }
 >;
-export type AnswerCommand = Extract<AgentCommand, { requestId: string }>;
+type AnswerCommand = Extract<AgentCommand, { requestId: string }>;
 
 // What a request of the core's own comes to once answered.
-export interface CoreAnswer {
+interface CoreAnswer {
   resolution: Extract<
     SessionEventBody,
     {
@@ -94,7 +94,7 @@ export interface PublishedEvent {
   event: SessionEvent;
 }
 
-export type RegistryListener = (published: PublishedEvent) => void;
+type RegistryListener = (published: PublishedEvent) => void;
 
 // A message with an origin was sent by the core in the user's place.
 export interface Message {
@@ -202,12 +202,12 @@ export type Guard = (
 // An app's own permission on one of its calls; without a verdict the user answers (D-68).
 // `by`: an automation's own allowance for the app let it through (D-129), else the app's setting.
 export type AppVerdict = { allow: true; by?: "automation_app" } | { allow: false; reason: string };
-export type AppGuard = (
+type AppGuard = (
   session: SessionRecord,
   request: PermissionRequest["payload"],
 ) => AppVerdict | undefined;
 
-export interface RegistryOptions {
+interface RegistryOptions {
   createSession?: HarnessSessionFactory;
   tools?: ToolAccess;
   guard?: Guard;

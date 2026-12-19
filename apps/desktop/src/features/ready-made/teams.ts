@@ -9,7 +9,7 @@ export interface ReadyPerson {
   power: Power;
 }
 
-export interface ReadyTeam {
+interface ReadyTeam {
   id: string;
   name: string;
   icon: LucideIcon;

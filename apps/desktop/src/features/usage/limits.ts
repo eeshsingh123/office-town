@@ -43,7 +43,7 @@ export const pausedWindowLabel = (label: string) =>
   windowLabel({ id: label.replaceAll(" ", "_"), label });
 
 // A window that has reset since it was reported starts again from nothing.
-export function currentLimits(limits: AccountLimits | undefined, now = Date.now()): UsageLimit[] {
+function currentLimits(limits: AccountLimits | undefined, now = Date.now()): UsageLimit[] {
   return (limits?.limits ?? []).map((limit) =>
     limit.resetsAt !== undefined && Date.parse(limit.resetsAt) <= now
       ? { ...limit, usedFraction: 0 }
@@ -71,7 +71,7 @@ export function fullest(
   return currentLimits(limits, now).toSorted((a, b) => b.usedFraction - a.usedFraction)[0];
 }
 
-export interface Pace {
+interface Pace {
   // How far through the window time is, from 0 to 1.
   elapsed: number;
   // When it runs out at this rate, if before the reset.
@@ -79,7 +79,7 @@ export interface Pace {
 }
 
 // Only for windows of a known length, once a little of it has passed.
-export function paceOf(limit: UsageLimit, now = Date.now()): Pace | undefined {
+function paceOf(limit: UsageLimit, now = Date.now()): Pace | undefined {
   const hours = windowOf(limit)?.hours;
   if (hours === undefined || limit.resetsAt === undefined) return undefined;
   const length = hours * 3600_000;

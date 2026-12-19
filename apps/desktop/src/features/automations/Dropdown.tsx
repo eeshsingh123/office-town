@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import menu from "../../ui/Menu.module.css";
 import styles from "./Setup.module.css";
 
-export interface DropdownOption<T extends string> {
+interface DropdownOption<T extends string> {
   value: T;
   label: string;
   description?: string | undefined;

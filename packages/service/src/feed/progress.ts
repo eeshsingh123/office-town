@@ -24,7 +24,7 @@ import { type Picture, PictureError, shrink } from "./picture.ts";
 import { clip, taskKey } from "./projector.ts";
 
 // D-141: at most one update a task every 30 minutes, and only after something new happened.
-export const UPDATE_GAP_MS = 30 * 60_000;
+const UPDATE_GAP_MS = 30 * 60_000;
 // The file read; what is kept is shrunk well below it.
 const MOST_PICTURE_BYTES = 10 * 1024 * 1024;
 const PICTURE_TYPES: Record<string, string> = {
@@ -40,7 +40,7 @@ export const updatesOn = (store: Store, taskId: string) => store.getTask(taskId)
 
 // Only the agent that owns a task's Feed card posts on it: a solo agent, a department's lead, or
 // the chief on its goal. A department's piece of a goal reports to the chief instead.
-export function ownsCard(store: Store, caller: Caller): boolean {
+function ownsCard(store: Store, caller: Caller): boolean {
   const task = store.getTask(caller.taskId);
   if (task === undefined || task.parentTaskId !== undefined) return false;
   if (task.origin?.kind === "check") return false;

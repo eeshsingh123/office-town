@@ -9,7 +9,7 @@ import { type TeamContext, TeamError } from "./members.ts";
 export const WORKTREES = "worktrees";
 const UNSAFE = /[^a-z0-9-]+/g;
 
-export class GitError extends Error {
+class GitError extends Error {
   constructor(what: string, detail: string) {
     super(`git could not ${what}: ${detail.trim()}`);
     this.name = "GitError";
@@ -184,7 +184,7 @@ async function isMerged({ path, environment, main }: Worktree): Promise<boolean>
 }
 
 // Its branch stays.
-export async function removeMergedWorktrees(context: TeamContext, taskId: string): Promise<void> {
+async function removeMergedWorktrees(context: TeamContext, taskId: string): Promise<void> {
   const busy = new Set(
     context.store
       .listSessions(taskId)

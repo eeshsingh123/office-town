@@ -38,7 +38,7 @@ const EMPTY_TAB: Record<Tab, { icon: LucideIcon; title: string; tone?: "good" }>
 const keep = (event: MouseEvent) => event.stopPropagation();
 
 // A click on a switch or button inside a row is that control's, not the row's.
-export const fromControl = (event: MouseEvent) =>
+const fromControl = (event: MouseEvent) =>
   event.target instanceof Element && event.target.closest("button, a, input") !== null;
 
 // The one fix a paused automation needs, as a link in its line.

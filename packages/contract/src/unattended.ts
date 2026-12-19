@@ -3,7 +3,7 @@ import { z } from "zod";
 // One rule for core and app: a worker's open turn this long without news reads as quiet (D-120).
 export const QUIET_AFTER_MS = 30 * 60_000;
 
-export const noticeKindSchema = z.enum([
+const noticeKindSchema = z.enum([
   "needs-you",
   "finished",
   "failed",
@@ -69,7 +69,7 @@ export const updatesRequestSchema = updatesSchema
 export type UpdatesRequest = z.infer<typeof updatesRequestSchema>;
 
 // A start no person typed (D-121): a resume, or an automation's run (D-125).
-export const queuedStartSchema = z.discriminatedUnion("kind", [
+const queuedStartSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("resume"), taskId: z.string().min(1) }),
   z.object({ kind: z.literal("run"), runId: z.string().min(1) }),
 ]);
@@ -89,7 +89,7 @@ export const queueEntrySchema = z.object({
 export type QueueEntry = z.infer<typeof queueEntrySchema>;
 
 // A task a close or crash cut off, for Home's card (D-122). A chief's goal is one row with its parts.
-export const stoppedTaskSchema = z.object({
+const stoppedTaskSchema = z.object({
   taskId: z.string().min(1),
   partIds: z.array(z.string().min(1)),
   // Set when it cannot be resumed, such as a folder that is gone.
@@ -105,7 +105,6 @@ export type StoppedTasks = z.infer<typeof stoppedTasksSchema>;
 export const resumeTasksRequestSchema = z.object({
   taskIds: z.array(z.string().min(1)).min(1).max(100),
 });
-export type ResumeTasksRequest = z.infer<typeof resumeTasksRequestSchema>;
 
 // Whether the shell should keep the computer from sleeping (D-123).
 export const keepAwakeSchema = z.object({ awake: z.boolean() });

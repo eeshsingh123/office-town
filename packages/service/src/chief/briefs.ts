@@ -13,7 +13,7 @@ export interface DepartmentView {
   busyWith: string | undefined;
 }
 
-export interface UpstreamResult {
+interface UpstreamResult {
   department: string;
   title: string;
   result: string;

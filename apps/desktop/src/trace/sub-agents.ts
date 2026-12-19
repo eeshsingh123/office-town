@@ -1,6 +1,6 @@
 import type { Trace, TraceAction } from "./trace.ts";
 
-export interface SubAgentDetails {
+interface SubAgentDetails {
   prompt?: string;
   type?: string;
   model?: string;

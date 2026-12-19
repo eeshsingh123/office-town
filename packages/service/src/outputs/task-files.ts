@@ -28,7 +28,7 @@ interface TaskScan {
   commands: Map<string, string>;
 }
 
-export interface TaskFileFacts {
+interface TaskFileFacts {
   changed: ChangedFile[];
   seen: SpottedSite[];
   commands: Map<string, string>;

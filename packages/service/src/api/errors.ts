@@ -65,7 +65,7 @@ const knownErrors: [new (...args: never[]) => Error, number, ErrorCode][] = [
   [DraftError, 502, "harness_failed"],
 ];
 
-export interface ErrorReply {
+interface ErrorReply {
   status: number;
   body: ApiError;
 }

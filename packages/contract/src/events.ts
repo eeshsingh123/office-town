@@ -16,7 +16,7 @@ export const tokenUsageSchema = z.object({
 });
 export type TokenUsage = z.infer<typeof tokenUsageSchema>;
 
-export const planStepSchema = z.object({
+const planStepSchema = z.object({
   id: z.string().min(1),
   title: z.string(),
   status: z.enum(["pending", "in_progress", "completed"]),
@@ -37,14 +37,14 @@ export const actionKindSchema = z.enum([
 ]);
 export type ActionKind = z.infer<typeof actionKindSchema>;
 
-export const permissionOptionSchema = z.object({
+const permissionOptionSchema = z.object({
   optionId: z.string().min(1),
   label: z.string(),
   kind: z.enum(["allow_once", "allow_always", "reject_once", "reject_always"]),
 });
 export type PermissionOption = z.infer<typeof permissionOptionSchema>;
 
-export const questionSchema = z.object({
+const questionSchema = z.object({
   questionId: z.string().min(1),
   text: z.string().min(1),
   header: z.string().optional(),
@@ -120,14 +120,14 @@ const deltaSchema = z.object({
 });
 
 // Set when the text is only part of `bytes`. `truncated`: the stored copy was cut at the size cap.
-export const overflowSchema = z.object({
+const overflowSchema = z.object({
   bytes: z.number().int().positive(),
   truncated: z.boolean(),
 });
 export type Overflow = z.infer<typeof overflowSchema>;
 
 // A lead that stopped its worker, with the reason it gave.
-export const stoppedBySchema = z.object({
+const stoppedBySchema = z.object({
   agentId: z.string().min(1),
   reason: z.string().min(1),
 });

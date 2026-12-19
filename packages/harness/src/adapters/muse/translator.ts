@@ -34,7 +34,7 @@ const NOTHING: Translation = { events: [], outgoing: [] };
 export const CLIENT_INFO = { name: "office_town", title: "Office Town", version: "0.1.0" };
 
 // Every command carries a fresh UUIDv7, which Muse keeps to make a retried command harmless.
-export function commandId(): string {
+function commandId(): string {
   const bytes = randomBytes(16);
   bytes.writeUIntBE(Date.now(), 0, 6);
   bytes[6] = ((bytes[6] ?? 0) & 0x0f) | 0x70;

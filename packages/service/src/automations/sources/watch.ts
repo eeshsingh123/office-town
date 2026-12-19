@@ -17,7 +17,7 @@ interface Kept {
   state: unknown;
 }
 
-export interface WatchNeeds {
+interface WatchNeeds {
   writerOf(path: string): Writer | undefined;
   keysOf(connectorId: string): Record<string, string>;
 }

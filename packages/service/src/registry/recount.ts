@@ -2,7 +2,7 @@ import type { SessionRecord, TokenUsage } from "@office-town/contract";
 import type { Store } from "../store/store.ts";
 import type { SessionRegistry } from "./session-registry.ts";
 
-export type ReadUsage = (session: SessionRecord) => Promise<TokenUsage | undefined>;
+type ReadUsage = (session: SessionRecord) => Promise<TokenUsage | undefined>;
 
 // A moment for the harness to finish writing its records after its process exits.
 const SETTLE_MS = 2000;

@@ -22,7 +22,7 @@ useIdentities.subscribe((identities) => saveLastKnown(SAVED, identities));
 // One read in flight per account, whichever page asks; the core keeps each for a minute (D-103).
 const reading = new Map<string, Promise<void>>();
 
-export function readIdentity(accountId: string, fresh = false): Promise<void> {
+function readIdentity(accountId: string, fresh = false): Promise<void> {
   const known = reading.get(accountId);
   if (known !== undefined && !fresh) return known;
   const next = api
@@ -54,13 +54,6 @@ export function accountLabel(account: Account | undefined, identity?: AccountSta
   if (account === undefined) return "Default sign-in";
   if (account.folder !== undefined) return account.name;
   return identity?.email ?? "Default sign-in";
-}
-
-export function useAccountLabel(account: Account | undefined): string {
-  const identity = useIdentities((state) =>
-    account === undefined ? undefined : state[account.id],
-  );
-  return accountLabel(account, identity);
 }
 
 // Every account's label at once, for lists and sentences.

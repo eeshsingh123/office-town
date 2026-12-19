@@ -43,7 +43,7 @@ export function dayText(date: string): string {
 }
 
 // "Every weekday at 9:00", in the schedule's own words.
-export function scheduleText(schedule: Schedule): string {
+function scheduleText(schedule: Schedule): string {
   switch (schedule.repeat) {
     case "daily":
       return `Every day at ${clockText(schedule.time)}`;
@@ -208,7 +208,7 @@ export const RUN_LABELS: Record<RunStatus, string> = {
 };
 
 // One status per automation: what waits on the user first, then what runs, then when next.
-export type AutomationState = "paused" | "off" | "needs" | "working" | "waiting" | "on";
+type AutomationState = "paused" | "off" | "needs" | "working" | "waiting" | "on";
 
 export function stateOf(automation: AutomationRecord): AutomationState {
   if (automation.paused !== undefined) return "paused";

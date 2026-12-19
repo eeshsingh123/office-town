@@ -13,7 +13,7 @@ const messageSchema = z.looseObject({
   error: z.looseObject({ code: z.number(), message: z.string() }).optional(),
 });
 
-export type JsonRpcIncoming =
+type JsonRpcIncoming =
   | { kind: "request"; id: JsonRpcId; method: string; params: unknown }
   | { kind: "notification"; method: string; params: unknown }
   | { kind: "result"; method: string; result: unknown }

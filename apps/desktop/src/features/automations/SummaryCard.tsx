@@ -154,7 +154,7 @@ function ResultsFact({ rules, library }: { rules: AutomationRules; library: bool
 }
 
 // The sentence a list row shows: "Every Monday at 9:00, the Content team runs Weekly report."
-export function useSentence(name: string, task: AutomationTask, trigger: Trigger): string {
+function useSentence(name: string, task: AutomationTask, trigger: Trigger): string {
   const all = useAutomations();
   const who = useWho(task);
   const when = whenText(trigger, (id) => all?.find((one) => one.id === id)?.name);

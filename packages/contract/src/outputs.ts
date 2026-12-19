@@ -22,14 +22,14 @@ export const OPENS_SAFELY: ReadonlySet<string> = new Set(
 );
 
 // A file an agent wrote, or a local address its server serves.
-export const outputTargetSchema = z.discriminatedUnion("kind", [
+const outputTargetSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("file"), path: z.string().min(1) }),
   z.object({ kind: z.literal("site"), url: z.url() }),
 ]);
 export type OutputTarget = z.infer<typeof outputTargetSchema>;
 
 // Each time the agent shows the file again. `kept`: a copy was saved to go back to.
-export const outputVersionSchema = z.object({
+const outputVersionSchema = z.object({
   number: z.number().int().positive(),
   at: z.iso.datetime(),
   kept: z.boolean(),
@@ -54,7 +54,7 @@ export const outputRecordSchema = z.object({
 export type OutputRecord = z.infer<typeof outputRecordSchema>;
 
 // A file an agent in the task wrote or deleted, from its actions.
-export const changedFileSchema = z.object({
+const changedFileSchema = z.object({
   path: z.string().min(1),
   agentId: z.string().min(1),
   deleted: z.boolean(),
@@ -63,7 +63,7 @@ export const changedFileSchema = z.object({
 export type ChangedFile = z.infer<typeof changedFileSchema>;
 
 // A local address seen in an agent's output that nobody showed as a result.
-export const spottedSiteSchema = z.object({
+const spottedSiteSchema = z.object({
   url: z.url(),
   agentId: z.string().min(1),
 });
@@ -71,7 +71,7 @@ export type SpottedSite = z.infer<typeof spottedSiteSchema>;
 
 // What an agent wrote for the session that carried on from it, with its earlier conversation
 // (D-94). Kept in the data folder until the user clears the task's handovers.
-export const handoverFileSchema = z.object({
+const handoverFileSchema = z.object({
   sessionId: z.string().min(1),
   agentId: z.string().min(1),
   at: z.iso.datetime(),
@@ -127,4 +127,3 @@ export type PreviewReply = z.infer<typeof previewReplySchema>;
 
 // `fresh`: a new conversation with a short brief instead of resuming a long one.
 export const restartSiteRequestSchema = z.object({ fresh: z.boolean() });
-export type RestartSiteRequest = z.infer<typeof restartSiteRequestSchema>;

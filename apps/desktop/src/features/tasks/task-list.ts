@@ -19,9 +19,9 @@ export type Tab = TaskTab;
 export type GroupBy = "team" | "status" | "day";
 export type Started = "any" | "today" | "week" | "older";
 // "chief", "solo" or a department id.
-export type TeamKey = string;
+type TeamKey = string;
 
-export const STATUS_ORDER: RowStatus[] = [
+const STATUS_ORDER: RowStatus[] = [
   "needs",
   "working",
   "queued",
@@ -42,7 +42,7 @@ export const STATUS_LABELS: Record<RowStatus, string> = {
 };
 
 // Working with no new step, action or message for this long is flagged as stuck (owner, 2026-10-11).
-export const STUCK_AFTER_MS = 60 * 60 * 1000;
+const STUCK_AFTER_MS = 60 * 60 * 1000;
 
 export interface Line {
   text: string;
@@ -363,7 +363,7 @@ export const NO_FILTERS: Filters = {
   startedBy: undefined,
 };
 
-export const startedByOf = (task: TaskRecord | undefined) =>
+const startedByOf = (task: TaskRecord | undefined) =>
   task?.origin?.kind === "automation" ? task.origin.automationId : "you";
 
 const DAY_MS = 24 * 60 * 60 * 1000;

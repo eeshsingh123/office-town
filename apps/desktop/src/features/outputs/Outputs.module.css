@@ -946,38 +946,6 @@
   color: var(--text-3);
 }
 
-.strip {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
-  gap: 10px;
-}
-
-.stripItem {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  min-width: 0;
-  padding: 0;
-  border: 0;
-  background: none;
-  text-align: left;
-  cursor: pointer;
-}
-
-.stripItem .picture {
-  width: 100%;
-  height: auto;
-  aspect-ratio: 16 / 10;
-}
-
-.stripItem > span:last-child {
-  overflow: hidden;
-  font-size: 12px;
-  color: var(--text-2);
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
 .rows {
   display: flex;
   flex-direction: column;
@@ -1008,20 +976,4 @@
 .row .picture {
   width: 48px;
   height: 34px;
-}
-
-/* A pill of its own height, so it sits centred beside the label whatever the font. */
-
-.review {
-  display: flex;
-  flex-basis: 100%;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 8px;
-  padding: 4px 0;
-}
-
-.review .strip {
-  width: 100%;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
 }

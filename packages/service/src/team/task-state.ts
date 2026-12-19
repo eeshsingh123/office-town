@@ -56,7 +56,7 @@ const checkOpen: WorkOut = (store, taskId) =>
 const workOutChecks: WorkOut[] = [delegationsOut, piecesOut, checkOpen];
 
 // Whether a session's own sub-agents still work, from the one tracker (D-99).
-export type SubAgentsAt = (sessionId: string) => boolean;
+type SubAgentsAt = (sessionId: string) => boolean;
 
 // The store's turn record covers open and cut-off sessions, and is current whichever listener runs
 // first. A session whose sub-agents work on after its turn is at work too.

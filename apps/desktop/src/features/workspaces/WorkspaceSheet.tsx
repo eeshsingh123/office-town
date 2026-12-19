@@ -42,7 +42,7 @@ interface Extra {
   access: FolderAccess;
 }
 
-export function AccessChoice({
+function AccessChoice({
   value,
   onChange,
   label,

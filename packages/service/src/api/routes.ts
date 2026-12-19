@@ -90,7 +90,7 @@ import { type Unattended, unattendedRoutes } from "./unattended-routes.ts";
 const isRunning = (session: { status: string }) =>
   session.status === "starting" || session.status === "running";
 
-export interface RouteRequest {
+interface RouteRequest {
   // A path parameter; the router only calls a route when all of them are present.
   param(name: string): string;
   query: URLSearchParams;

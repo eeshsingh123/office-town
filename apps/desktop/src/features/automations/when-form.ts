@@ -12,7 +12,7 @@ import { localZone } from "./words.ts";
 export type WhenMode = "schedule" | "check" | "folder" | "github" | "feed" | "after";
 
 type Watch = Extract<EventSourceConfig, { kind: "github" }>["watch"];
-export type WatchedApp = NonNullable<Extract<EventSourceConfig, { kind: "check" }>["app"]>;
+type WatchedApp = NonNullable<Extract<EventSourceConfig, { kind: "check" }>["app"]>;
 
 export interface WhenForm {
   mode: WhenMode;

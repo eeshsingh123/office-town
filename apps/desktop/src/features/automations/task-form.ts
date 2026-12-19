@@ -105,7 +105,7 @@ export function settingsOf(
   };
 }
 
-export interface TaskContext {
+interface TaskContext {
   departments: Record<string, DepartmentRecord>;
   hasChief: boolean;
   workspaces: readonly WorkspaceRecord[];

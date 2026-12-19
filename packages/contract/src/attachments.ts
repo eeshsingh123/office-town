@@ -7,7 +7,7 @@ export const MAX_INLINE_IMAGE_BYTES = 5 * 1024 * 1024;
 export const MAX_ATTACHMENTS = 20;
 
 // Files and images are read-only copies in the data folder; a folder is the user's own, linked.
-export const attachmentKindSchema = z.enum(["file", "image", "folder"]);
+const attachmentKindSchema = z.enum(["file", "image", "folder"]);
 export type AttachmentKind = z.infer<typeof attachmentKindSchema>;
 
 export const attachmentSchema = z.object({
@@ -37,4 +37,3 @@ export type SentAttachment = z.infer<typeof sentAttachmentSchema>;
 export const attachmentIdsSchema = z.array(z.string().min(1)).max(MAX_ATTACHMENTS);
 
 export const linkFolderRequestSchema = z.object({ path: absolutePathSchema });
-export type LinkFolderRequest = z.infer<typeof linkFolderRequestSchema>;

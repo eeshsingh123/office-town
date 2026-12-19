@@ -1,6 +1,6 @@
 import { forSession, useKept, writeKept } from "../../store/kept.ts";
 
-export interface ShownSubAgent {
+interface ShownSubAgent {
   sessionId: string;
   actionId: string;
 }

@@ -13,15 +13,6 @@ import {
   type UserRequestEvent,
 } from "@office-town/contract";
 
-export const REQUEST_TYPES = new Set<string>([
-  "permission.requested",
-  "question.requested",
-  "proposal.requested",
-  "plan.requested",
-  "checklist.requested",
-  "retry.requested",
-]);
-
 export interface Answered {
   type: AnsweredType;
   want: string;
@@ -53,10 +44,7 @@ function listed(names: string[]): string {
 
 // What the user answered, in plain lines; undefined when the user did not answer it themself
 // (the level, an automation or a connector's permission did, or it was cancelled).
-export function answeredOf(
-  request: UserRequestEvent,
-  resolution: SessionEvent,
-): Answered | undefined {
+function answeredOf(request: UserRequestEvent, resolution: SessionEvent): Answered | undefined {
   const payload = resolution.payload as { outcome?: string; answeredBy?: unknown };
   if (payload.outcome === undefined || payload.outcome === "cancelled") return undefined;
   if (payload.answeredBy !== undefined && payload.answeredBy !== "user") return undefined;
@@ -254,7 +242,7 @@ export class AnsweredStore {
   }
 }
 
-export interface StoredRequest {
+interface StoredRequest {
   event: UserRequestEvent;
   // Milliseconds.
   at: number;

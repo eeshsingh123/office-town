@@ -185,7 +185,7 @@ export function guardWarnings(
   });
 }
 
-export interface PlanChanges {
+interface PlanChanges {
   removed: PlanPiece[];
   added: ProposedPiece[];
   changed: ProposedPiece[];

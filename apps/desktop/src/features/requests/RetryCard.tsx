@@ -12,7 +12,7 @@ import styles from "./RequestCard.module.css";
 type RetryEvent = Extract<UserRequestEvent, { type: "retry.requested" }>;
 
 // "Content team's lead stopped after an error." The chief and a lead with no department by name.
-export function stoppedLeadTitle(state: AppState, sessionId: string): string {
+function stoppedLeadTitle(state: AppState, sessionId: string): string {
   const session = state.sessions[sessionId];
   const task = session === undefined ? undefined : state.tasks[session.taskId]?.task;
   if (session !== undefined && session.agentId === state.chiefId) {

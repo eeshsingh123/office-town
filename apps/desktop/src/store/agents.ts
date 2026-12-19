@@ -165,7 +165,7 @@ export function useDepartmentState(departmentId: string): LiveState {
   });
 }
 
-export interface TaskWithAgents {
+interface TaskWithAgents {
   task: TaskRecord;
   // The first is the solo agent or the lead.
   agents: Agent[];

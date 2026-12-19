@@ -18,12 +18,12 @@ export interface Seat {
 }
 
 // "sample" is the faded room an empty office shows, with the button that sets up a department.
-export type RoomKind = "department" | "chief" | "open" | "guest" | "sample";
+type RoomKind = "department" | "chief" | "open" | "guest" | "sample";
 
 export const SAMPLE_ROOM = "~sample";
 
 // A department's sub-team: its lead, or the members sharing a role.
-export interface TeamGroup {
+interface TeamGroup {
   label: string;
   desks: number;
 }
@@ -38,7 +38,7 @@ export interface RoomSpec {
 }
 
 // The area a sub-team's desks share inside its room.
-export interface Pod {
+interface Pod {
   label: string;
   desks: number;
   rect: Rect;

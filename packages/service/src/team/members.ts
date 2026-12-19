@@ -40,7 +40,7 @@ export class TeamError extends Error {
   }
 }
 
-export interface TeamChange {
+interface TeamChange {
   added: AgentRecord[];
   removed: AgentRecord[];
   // Kept members whose role, purpose or settings changed.

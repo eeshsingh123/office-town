@@ -75,7 +75,7 @@ const DATE_FORMATS = {
   monthYear: { month: "long", year: "numeric" },
 } satisfies Record<string, Intl.DateTimeFormatOptions>;
 
-export type DateFormat = keyof typeof DATE_FORMATS;
+type DateFormat = keyof typeof DATE_FORMATS;
 
 const formatters = Object.fromEntries(
   Object.entries(DATE_FORMATS).map(([name, options]) => [
@@ -103,11 +103,4 @@ export function sinceTime(iso: string, now = Date.now()): string {
       ? dateText(at, "weekday")
       : dateText(at, "dayMonth");
   return `${day} ${clockTime(iso)}`;
-}
-
-// A time within the next day reads as a clock time, a later one as a day.
-export function whenNext(iso: string): string {
-  const at = new Date(iso);
-  if (at.getTime() - Date.now() < 24 * 60 * 60 * 1000) return `at ${clockTime(iso)}`;
-  return dateText(at, "weekday");
 }

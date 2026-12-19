@@ -13,7 +13,7 @@ import type { Store } from "../store/store.ts";
 import { nextRuns } from "./clock.ts";
 
 // "chief", "assistant" or the department's id.
-export const whoOf = (task: AutomationTask) =>
+const whoOf = (task: AutomationTask) =>
   task.kind === "department" ? task.request.team.departmentId : task.kind;
 
 // How many automations run in a row up to and including this one, through `after` links; a loop
@@ -122,7 +122,7 @@ export function problemWith(
 }
 
 // Same who and the same schedule: both are allowed, but likely a mistake.
-export function warningFor(
+function warningFor(
   store: Store,
   id: string | undefined,
   task: AutomationTask | undefined,

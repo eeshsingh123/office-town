@@ -6,7 +6,7 @@ import { teamToolServer } from "./events.ts";
 export const appsToolServer = "office-town-apps";
 
 // The MCP server name an agent sees. Short, so "mcp__<slug>__<tool>" stays within 64 characters.
-export const connectorSlugSchema = z
+const connectorSlugSchema = z
   .string()
   .regex(/^[a-z0-9][a-z0-9-]{0,23}$/, "Use up to 24 lowercase letters, digits and -")
   .refine((slug) => slug !== teamToolServer && slug !== appsToolServer, "That name is taken");
@@ -14,7 +14,7 @@ export const connectorSlugSchema = z
 // Remote and local apps are shared: the core's hub serves them to every provider (D-67). The others
 // are provider apps, which a provider signs in to and keeps itself, reached only by its own agents
 // (D-68, D-96): the user's claude.ai connectors, Codex's ChatGPT apps and OpenCode's own servers.
-export const connectorKindSchema = z.enum(["remote", "local", "claude", "codex", "opencode"]);
+const connectorKindSchema = z.enum(["remote", "local", "claude", "codex", "opencode"]);
 export type ConnectorKind = z.infer<typeof connectorKindSchema>;
 
 const PROVIDER_OF: Partial<Record<ConnectorKind, string>> = {
@@ -33,13 +33,6 @@ export const kindOf = (provider: string): ConnectorKind | undefined =>
 // Where the user adds an app to Claude; Claude Code loads it for the login (D-68).
 export const claudeConnectorsPage = "https://claude.ai/customize/connectors";
 
-export const workPlaceSchema = z.enum(["app", "background", "cloud"]);
-export type WorkPlace = z.infer<typeof workPlaceSchema>;
-
-// Where an app can be used: claude.ai apps also run on Claude's own cloud.
-export const workPlacesOf = (kind: ConnectorKind): WorkPlace[] =>
-  kind === "claude" ? ["app", "background", "cloud"] : ["app", "background"];
-
 // The same app reached in several ways shows as one card: "Google Drive" through Claude and through
 // Codex match by name, a shared app also by its catalog slug.
 export const appKeyOf = (name: string): string =>
@@ -47,17 +40,17 @@ export const appKeyOf = (name: string): string =>
     .toLowerCase()
     .replace(/^claude\.ai /, "")
     .replaceAll(/[^a-z0-9]+/g, "");
-export const connectorAuthSchema = z.enum(["key", "none"]);
+const connectorAuthSchema = z.enum(["key", "none"]);
 export type ConnectorAuth = z.infer<typeof connectorAuthSchema>;
-export const connectorPermissionSchema = z.enum(["read_only", "ask", "dont_ask"]);
+const connectorPermissionSchema = z.enum(["read_only", "ask", "dont_ask"]);
 export type ConnectorPermission = z.infer<typeof connectorPermissionSchema>;
 // Signed out: a Claude app that still needs its sign-in in Claude Code.
-export const connectorStatusSchema = z.enum(["connected", "signed_out", "off", "failing"]);
+const connectorStatusSchema = z.enum(["connected", "signed_out", "off", "failing"]);
 export type ConnectorStatus = z.infer<typeof connectorStatusSchema>;
 
 // A value the user pastes: a header of a remote app or a variable of a local one. An
 // "Authorization" header is sent as a bearer token. The value lives in the credential store.
-export const connectorKeySchema = z.object({
+const connectorKeySchema = z.object({
   name: z.string().regex(/^[A-Za-z][A-Za-z0-9_-]*$/, "Use letters, digits, _ and -"),
   label: z.string().min(1),
   // Where the app shows the key.
@@ -66,7 +59,7 @@ export const connectorKeySchema = z.object({
 export type ConnectorKey = z.infer<typeof connectorKeySchema>;
 
 // How to reach an app; the same for one from the catalog and one the user added.
-export const connectorSetupSchema = z
+const connectorSetupSchema = z
   .object({
     slug: connectorSlugSchema,
     name: z.string().trim().min(1).max(60),
@@ -126,7 +119,7 @@ export const connectorTestRequestSchema = z.object({
 export type ConnectorTestRequest = z.infer<typeof connectorTestRequestSchema>;
 
 // One action of an app, as the user reads it before saving and on the app's page.
-export const connectorActionSchema = z.object({
+const connectorActionSchema = z.object({
   name: z.string().min(1),
   description: z.string().optional(),
   readOnly: z.boolean(),
@@ -135,7 +128,6 @@ export type ConnectorAction = z.infer<typeof connectorActionSchema>;
 
 // What the app offers, shown before anything is saved.
 export const connectorTestSchema = z.object({ tools: z.array(connectorActionSchema) });
-export type ConnectorTest = z.infer<typeof connectorTestSchema>;
 
 export const connectorChangeSchema = z.object({
   audience: givenToSchema.optional(),
@@ -149,7 +141,6 @@ export type ConnectorChange = z.infer<typeof connectorChangeSchema>;
 // The provider's page for a provider app's sign-in, opened in the system browser. The provider
 // holds the sign-in; Office Town never does (D-96).
 export const connectorSignInSchema = z.object({ url: z.url() });
-export type ConnectorSignIn = z.infer<typeof connectorSignInSchema>;
 
 // Who an app connected through an agent's ask goes to; the department by default (D-96).
 export const appAudienceSchema = z.enum(["agent", "department", "everyone"]);
@@ -176,10 +167,10 @@ export const appAskSchema = z.object({
 });
 export type AppAsk = z.infer<typeof appAskSchema>;
 
-export const connectorCallOutcomeSchema = z.enum(["done", "refused", "failed", "asked"]);
+const connectorCallOutcomeSchema = z.enum(["done", "refused", "failed", "asked"]);
 export type ConnectorCallOutcome = z.infer<typeof connectorCallOutcomeSchema>;
 
-export const connectorCallSchema = z.object({
+const connectorCallSchema = z.object({
   id: z.string().min(1),
   // Grows with every call; pages are read by it.
   position: z.number().int().positive(),
@@ -198,7 +189,7 @@ export type ConnectorCall = z.infer<typeof connectorCallSchema>;
 
 // How far back the Recent use list reaches, in days; "all" is every call still kept.
 export const connectorActivityDays = { week: 7, month: 30, all: 90 } as const;
-export const connectorActivityPeriodSchema = z.enum(["week", "month", "all"]);
+const connectorActivityPeriodSchema = z.enum(["week", "month", "all"]);
 export type ConnectorActivityPeriod = z.infer<typeof connectorActivityPeriodSchema>;
 
 export const connectorActivityQuerySchema = z.object({
@@ -224,12 +215,12 @@ export const connectorActivitySchema = z.object({
 });
 export type ConnectorActivity = z.infer<typeof connectorActivitySchema>;
 
-export const connectorCategorySchema = z.enum(["work", "code", "messages", "sales", "design"]);
+const connectorCategorySchema = z.enum(["work", "code", "messages", "sales", "design"]);
 export type ConnectorCategory = z.infer<typeof connectorCategorySchema>;
 
 // A vetted app: a shared app checked against the listing checklist, or a provider app's tile. Its
 // slug is its logo key.
-export const catalogEntrySchema = z.object({
+const catalogEntrySchema = z.object({
   setup: connectorSetupSchema,
   category: connectorCategorySchema,
   // What agents can do with it, in one line.
@@ -262,7 +253,7 @@ export type ConnectorCatalog = z.infer<typeof connectorCatalogSchema>;
 
 // An app a harness connects itself for a login, as the CLI reports it (D-68). `id` is how the CLI
 // names it in its settings, where that differs from its name.
-export const vendorAppSchema = z.object({
+const vendorAppSchema = z.object({
   name: z.string().min(1),
   id: z.string().min(1).optional(),
   status: z.enum(["connected", "needs_sign_in", "failed"]),

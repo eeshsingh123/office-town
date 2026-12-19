@@ -28,7 +28,7 @@ const callSchema = z.object({
 });
 
 // The hub's tools, and each connector's endpoint by its slug (D-67).
-export interface AppTools {
+interface AppTools {
   hub: readonly Tool[];
   endpointOf(slug: string): Endpoint | undefined;
 }

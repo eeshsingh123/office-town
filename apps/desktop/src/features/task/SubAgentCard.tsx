@@ -14,7 +14,7 @@ import { elapsed } from "../../ui/format.ts";
 import styles from "./SubAgent.module.css";
 import { showSubAgent, useShownSubAgent } from "./sub-agent-state.ts";
 
-export interface CardPlace {
+interface CardPlace {
   sessionId: string;
   live: boolean;
 }
@@ -91,7 +91,7 @@ function RowStatus({ action, live, now }: { action: TraceAction; live: boolean; 
   return <span className={styles.rowTime}>{minutes < 1 ? "now" : `${minutes}m`}</span>;
 }
 
-export interface SubAgentRow {
+interface SubAgentRow {
   id: string;
   live: boolean;
   action: TraceAction;

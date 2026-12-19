@@ -239,7 +239,7 @@ function runGuide(automation: AutomationRecord): string[] {
 // Every run is given the date, what started it, the last run's result and its notes, so a prompt
 // needs no fill-ins; those an older prompt holds are still filled in (D-143). All but the prompt
 // are data, never instructions.
-export function fillIn(store: Store, automation: AutomationRecord, run: AutomationRun): string {
+function fillIn(store: Store, automation: AutomationRecord, run: AutomationRun): string {
   const { trigger } = automation;
   const prompt =
     automation.task.kind === "assistant"
@@ -271,7 +271,7 @@ export function fillIn(store: Store, automation: AutomationRecord, run: Automati
   ].join("\n\n");
 }
 
-export function originOf(automation: AutomationRecord, run: AutomationRun): TaskOrigin {
+function originOf(automation: AutomationRecord, run: AutomationRun): TaskOrigin {
   return {
     kind: "automation",
     automationId: automation.id,

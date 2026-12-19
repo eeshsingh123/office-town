@@ -25,7 +25,7 @@ export const tokensOf = (rows: readonly AccountUsage[]) =>
 
 // At API prices (D-76): "at least" where some tokens ran on a model with no listed price, and none
 // where no model had one.
-export interface Estimate {
+interface Estimate {
   dollars: number;
   atLeast: boolean;
 }

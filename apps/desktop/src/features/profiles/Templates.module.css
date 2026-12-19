@@ -157,10 +157,6 @@
   min-width: 30px;
 }
 
-.danger {
-  color: var(--bad);
-}
-
 .tableWrap {
   overflow-x: auto;
   border: 1px solid var(--border);

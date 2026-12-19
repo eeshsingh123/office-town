@@ -148,7 +148,7 @@ function throwUnlessStopped(stops: PromiseSettledResult<void>[], message: string
   if (failures.length > 0) throw new AggregateError(failures, message);
 }
 
-export interface PieceStart {
+interface PieceStart {
   parentTaskId: string;
   // The files given with the chief's goal.
   attachments: Attachment[];
@@ -417,7 +417,7 @@ export async function stopTeam({ store, registry }: TeamContext, taskId: string)
   throwUnlessStopped(stops, "Some members could not be stopped.");
 }
 
-export type CutOffBy = "restart" | "pause";
+type CutOffBy = "restart" | "pause";
 
 const CUT_OFF: Record<CutOffBy, { opening: string; summary: string }> = {
   restart: { opening: "Office Town was closed", summary: "Work stopped when Office Town closed" },

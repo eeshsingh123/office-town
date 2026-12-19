@@ -14,7 +14,7 @@ import { finishedWork } from "./team-tasks.ts";
 
 // An agent between turns closes, so its next message resumes it on the new model. One at work is
 // never cut off: it takes the model at its next start.
-export async function applyModelChange({ store, registry }: TeamContext, agentId: string) {
+async function applyModelChange({ store, registry }: TeamContext, agentId: string) {
   const [latest] = store.listAgentSessions(agentId, { limit: 1 }).sessions;
   if (latest === undefined || !isOpen(latest)) return;
   const waiting = new Set(store.listPendingRequests().requests.map(({ event }) => event.sessionId));

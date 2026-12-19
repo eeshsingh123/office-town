@@ -74,7 +74,7 @@ interface NavItemProps {
   badge?: ReactNode;
 }
 
-export function NavItem({ view, icon: Icon, label, badge }: NavItemProps) {
+function NavItem({ view, icon: Icon, label, badge }: NavItemProps) {
   // A workspace's own page sits under Workspaces, an AI app's under Providers, and a
   // department's and the new one under Team.
   const current = useApp(

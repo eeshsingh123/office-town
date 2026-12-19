@@ -1,8 +1,7 @@
 import { z } from "zod";
 
 // "Being worked on" is shown, not stored: a part's milestones while its part is at work.
-export const milestoneStatusSchema = z.enum(["not_started", "met", "not_met"]);
-export type MilestoneStatus = z.infer<typeof milestoneStatusSchema>;
+const milestoneStatusSchema = z.enum(["not_started", "met", "not_met"]);
 
 // The words the user reads: one outcome, and how they would see it for themselves.
 export const milestoneTextSchema = z.object({
@@ -12,7 +11,7 @@ export const milestoneTextSchema = z.object({
 export type MilestoneText = z.infer<typeof milestoneTextSchema>;
 
 // A change the user made, on its way to the agent that owns the list (D-77, D-83).
-export const milestoneDeliverySchema = z.object({
+const milestoneDeliverySchema = z.object({
   agentId: z.string().min(1),
   state: z.enum(["telling", "taken"]),
 });
@@ -45,10 +44,8 @@ export type MilestoneRecord = z.infer<typeof milestoneRecordSchema>;
 export const newMilestoneRequestSchema = milestoneTextSchema.extend({
   delegationId: z.string().min(1).optional(),
 });
-export type NewMilestoneRequest = z.infer<typeof newMilestoneRequestSchema>;
 
 export const milestoneEditRequestSchema = milestoneTextSchema;
-export type MilestoneEditRequest = z.infer<typeof milestoneEditRequestSchema>;
 
 // Steps are the agent's own list, kept in its AI app, so the user asks for a change.
 export const stepRequestSchema = z.object({

@@ -15,7 +15,7 @@ export const agentColours = [
   { value: "#4F5D75", label: "Slate" },
 ] as const;
 
-export const agentColourSchema = z.enum(agentColours.map((colour) => colour.value));
+const agentColourSchema = z.enum(agentColours.map((colour) => colour.value));
 export type AgentColour = z.infer<typeof agentColourSchema>;
 
 // A handle such as "@kai-0427": unique, and what a lead names a worker by.
@@ -64,10 +64,8 @@ export const agentMessageRequestSchema = z.object({
   taskId: z.string().min(1).optional(),
   attachments: attachmentIdsSchema.optional(),
 });
-export type AgentMessageRequest = z.infer<typeof agentMessageRequestSchema>;
 
 export const renameAgentRequestSchema = z.object({ name: agentNameSchema });
-export type RenameAgentRequest = z.infer<typeof renameAgentRequestSchema>;
 
 export const profileRequestSchema = z.object({
   name: z.string().trim().min(1),

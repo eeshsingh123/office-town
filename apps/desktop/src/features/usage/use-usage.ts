@@ -69,7 +69,7 @@ export interface LimitStop {
 }
 
 // An agent whose last turn failed on an account that is used up (D-61).
-export function limitStops(
+function limitStops(
   agents: readonly Agent[],
   isFailed: (agent: Agent) => boolean,
   accounts: readonly Account[],

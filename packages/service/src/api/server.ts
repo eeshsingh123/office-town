@@ -19,7 +19,7 @@ import type { Unattended } from "./unattended-routes.ts";
 
 const BODY_LIMIT_BYTES = 1024 * 1024;
 
-export interface ApiOptions {
+interface ApiOptions {
   team: TeamContext;
   connectors: ConnectorHub;
   pauses: UsagePauses;

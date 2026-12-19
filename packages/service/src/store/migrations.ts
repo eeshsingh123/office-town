@@ -7,7 +7,7 @@ import { identityOf } from "../agents/names.ts";
 import { ANSWERED_TABLE, INSERT_ANSWERED, insertAnswered } from "./answered-store.ts";
 
 // A merged entry is never edited; every index serves a named query the store test checks.
-export type Migration = string | ((db: DatabaseSync) => void);
+type Migration = string | ((db: DatabaseSync) => void);
 
 // Every M3 task had one agent, named by its first session's id; it keeps that name.
 function giveEachTaskItsAgent(db: DatabaseSync): void {

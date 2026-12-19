@@ -89,13 +89,13 @@ export interface SeenEvent {
   depth?: number;
 }
 
-export interface PendingEvents {
+interface PendingEvents {
   count: number;
   first: number;
   depth: number;
 }
 
-export interface EventText {
+interface EventText {
   key: string;
   at: number;
   text: string;

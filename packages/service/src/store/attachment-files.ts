@@ -8,7 +8,7 @@ import { pipeline } from "node:stream/promises";
 const UNSAFE_IN_NAME = /[<>:"/|?*\p{Cc}]/gu;
 
 // Windows also drops a trailing dot or space.
-export function safeFileName(name: string): string {
+function safeFileName(name: string): string {
   const safe = basename(name.replaceAll("\\", "/"))
     .replace(UNSAFE_IN_NAME, "_")
     .replace(/[. ]+$/, "")
