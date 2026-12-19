@@ -122,7 +122,7 @@ Office Town is in early access, so every build is on the [Releases page](https:/
 The builds aren't signed yet, so your system warns you the first time you open one.
 
 - **Windows:** on the "Windows protected your PC" screen, click More info, then Run anyway.
-- **macOS:** open the app once and close the warning. Then go to System Settings → Privacy & Security, scroll down and click Open Anyway.
+- **macOS:** open the app once and close the warning. Then go to System Settings → Privacy & Security, scroll down and click Open Anyway within the hour.
 - **Linux:** make the file executable with `chmod +x Office-Town-*.AppImage`, then run it.
 
 Windows and Linux update themselves. On a Mac, the app tells you when a new version is out and you download it from the Releases page.

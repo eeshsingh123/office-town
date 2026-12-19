@@ -1,7 +1,8 @@
 name: Release
 
-# Run only on the owner's word (D-75). Started by hand it builds, and publishes only when
-# "publish" is ticked.
+# Run only on the owner's word (D-75). Started by hand it builds every system; off, that is all (a
+# dry run). With "publish" ticked on main, it then waits in the release environment until the
+# owner approves it on GitHub, and only then publishes.
 on:
   workflow_dispatch:
     inputs:
@@ -13,6 +14,9 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: release
+
 jobs:
   build:
     strategy:
@@ -21,11 +25,17 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v5
-      - uses: pnpm/action-setup@v6
+      # Pinned to a commit: a tag can be moved, and this step runs inside the installer's build.
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: actions/setup-node@v5
         with:
           node-version-file: .node-version
           cache: pnpm
+      # Before anything waits for approval: a release needs its notes.
+      - if: runner.os == 'Linux'
+        run: |
+          notes=".github/release-notes/$(node -p "require('./apps/desktop/package.json').version").md"
+          [ -f "$notes" ] || { echo "::error::Write the release notes in $notes first."; exit 1; }
       - run: pnpm install --frozen-lockfile
       - run: pnpm check
       - run: pnpm package --stable
@@ -39,25 +49,63 @@ jobs:
             apps/desktop/out/package/installers/latest*.yml
           if-no-files-found: error
 
+  # Ad-hoc signed (D-116). Unlike betas, a release waits for the Mac: it ships on every system.
+  build-mac:
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm package --stable
+      - run: bash apps/desktop/packaging/mac-launch-check.sh
+      - uses: actions/upload-artifact@v7
+        with:
+          name: installer-macos
+          path: |
+            apps/desktop/out/package/installers/*.dmg
+            apps/desktop/out/package/installers/*.zip
+            apps/desktop/out/package/installers/*.blockmap
+            apps/desktop/out/package/installers/latest-mac.yml
+          if-no-files-found: error
+
   publish:
-    needs: build
+    needs: [build, build-mac]
     if: inputs.publish && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    # Waits here for the owner's approval on GitHub; the environment takes main only.
+    environment: release
     permissions:
       contents: write
+      # To rebuild the website, so its download buttons point at the new files.
+      actions: write
     steps:
+      - uses: actions/checkout@v5
       - uses: actions/download-artifact@v8
         with:
           path: release
           merge-multiple: true
+      # So anyone can check a download was not changed: sha256sum -c SHA256SUMS.txt
+      - run: (cd release && sha256sum -- * > ../SHA256SUMS.txt) && mv SHA256SUMS.txt release/
       - name: Publish the release
         env:
           GH_TOKEN: ${{ github.token }}
+        # gh uploads every file to a draft and then publishes it, and a published release is locked
+        # (immutable): its files and tag can never change.
         run: |
           version=$(sed -n 's/^version: //p' release/latest.yml)
+          notes=".github/release-notes/$version.md"
           gh release create "v$version" release/* \
             --repo "$GITHUB_REPOSITORY" \
             --target "$GITHUB_SHA" \
             --latest \
             --title "Office Town $version" \
-            --generate-notes
+            --notes-file "$notes"
+      - name: Rebuild the website
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run site.yml --repo "$GITHUB_REPOSITORY" --ref main
