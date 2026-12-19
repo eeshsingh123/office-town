@@ -16,6 +16,7 @@ export const RELEASES: Release[] = [
     changes: [
       "Settings > Storage and About has a Get beta versions switch. On, the app also updates to betas, which bring new features before each release. Off, it updates only to releases",
       "If you installed a beta, the switch starts on, so you keep getting betas after a release comes out",
+      "Quitting while agents are closing no longer ends with an error in the background, from Feed saving a post after the app's data was closed",
     ],
   },
   {
