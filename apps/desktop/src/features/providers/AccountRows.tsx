@@ -3,10 +3,10 @@ import { navigate, useApp } from "../../store/app-store.ts";
 import { MoreMenu } from "../../ui/ActionMenu.tsx";
 import { compactCount, environmentName } from "../../ui/format.ts";
 import { Pill } from "../../ui/Pill.tsx";
+import { useNow } from "../../ui/use-now.ts";
 import { type Spend, tokensOf, useAccountMenu, useAccountUsers } from "../usage/accounts.tsx";
 import { accountLabel, planName, useIdentities, useReadIdentities } from "../usage/identity.ts";
 import { fullest, limitLine, toneOf } from "../usage/limits.ts";
-import { useMinute } from "../usage/use-usage.ts";
 import styles from "./Providers.module.css";
 
 const agentsText = (count: number) =>
@@ -27,7 +27,7 @@ export function AccountRows({
   const identities = useIdentities();
   const usersOf = useAccountUsers();
   const { menu, dialogs } = useAccountMenu();
-  const now = useMinute();
+  const now = useNow(60_000);
   useReadIdentities(accounts);
   if (accounts.length === 0) return null;
   return (

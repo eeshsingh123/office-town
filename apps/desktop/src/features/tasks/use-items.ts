@@ -1,15 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useRef } from "react";
 import { useApp } from "../../store/app-store.ts";
 import { type BuiltRows, buildRows, type Item } from "./task-list.ts";
-
-export function useNow(): number {
-  const [now, setNow] = useState(Date.now);
-  useEffect(() => {
-    const timer = setInterval(() => setNow(Date.now()), 30_000);
-    return () => clearInterval(timer);
-  }, []);
-  return now;
-}
 
 // The loaded tasks as Tasks rows, each with the one status every screen shows.
 export function useTaskItems(now: number): Item[] {

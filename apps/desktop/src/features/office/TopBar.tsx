@@ -2,9 +2,9 @@ import { Gauge, MapIcon, PanelRightClose, PanelRightOpen, Plus, SquareKanban } f
 import { ToggleGroup } from "radix-ui";
 import { navigate, useApp } from "../../store/app-store.ts";
 import { Button } from "../../ui/Button.tsx";
+import { useNow } from "../../ui/use-now.ts";
 import { useAccountLabels } from "../usage/identity.ts";
 import { fullest } from "../usage/limits.ts";
-import { useMinute } from "../usage/use-usage.ts";
 import { FindOnFloor } from "./FindOnFloor.tsx";
 import { setPanelOpen, showMode, useOffice } from "./office-state.ts";
 import styles from "./TopBar.module.css";
@@ -17,7 +17,7 @@ function useFullAccounts(): string[] {
   const accounts = useApp((state) => state.accounts);
   const limits = useApp((state) => state.limits);
   const labelOf = useAccountLabels();
-  const now = useMinute();
+  const now = useNow(60_000);
   return accounts
     .filter((account) => (fullest(limits[account.id], now)?.usedFraction ?? 0) >= 1)
     .map((account) => {

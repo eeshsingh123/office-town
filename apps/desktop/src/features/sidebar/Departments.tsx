@@ -5,11 +5,12 @@ import { navigate, useApp } from "../../store/app-store.ts";
 import { ContextMenu } from "../../ui/ActionMenu.tsx";
 import { Avatar } from "../../ui/Avatar.tsx";
 import menu from "../../ui/Menu.module.css";
+import { useNow } from "../../ui/use-now.ts";
 import { departmentMenu } from "../departments/department-menu.tsx";
 import { startNewTask } from "../new-task/start-new-task.ts";
 import { selectRoom } from "../office/office-state.ts";
 import type { RowStatus } from "../tasks/task-list.ts";
-import { useNow, useTaskItems } from "../tasks/use-items.ts";
+import { useTaskItems } from "../tasks/use-items.ts";
 import styles from "./Sidebar.module.css";
 
 // Past this many, the list shows a box to find one and a link to all of them on Team.

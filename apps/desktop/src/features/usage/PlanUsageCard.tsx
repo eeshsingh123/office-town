@@ -1,12 +1,13 @@
 import { navigate, useApp } from "../../store/app-store.ts";
 import card from "../../ui/Card.module.css";
 import { Card } from "../../ui/Card.tsx";
+import { useNow } from "../../ui/use-now.ts";
 import { ProviderLogo } from "../providers/ProviderLogo.tsx";
 import { accountLabel, planName, useIdentities, useReadIdentities } from "./identity.ts";
 import { fullest, orderedLimits } from "./limits.ts";
 import styles from "./Usage.module.css";
 import { UsageWindow } from "./UsageWindow.tsx";
-import { useLiveLimits, useMinute } from "./use-usage.ts";
+import { useLiveLimits } from "./use-usage.ts";
 
 const SHOWN = 4;
 
@@ -16,7 +17,7 @@ export function PlanUsageCard() {
   const accounts = useApp((state) => state.accounts);
   const limits = useApp((state) => state.limits);
   const identities = useIdentities();
-  const now = useMinute();
+  const now = useNow(60_000);
   useLiveLimits();
   const rows = accounts
     .flatMap((account) => {

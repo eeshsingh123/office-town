@@ -35,6 +35,7 @@ import page from "../../ui/Page.module.css";
 import { PageHeader } from "../../ui/PageHeader.tsx";
 import { SearchBox } from "../../ui/SearchBox.tsx";
 import { TabRow } from "../../ui/TabRow.tsx";
+import { useNow } from "../../ui/use-now.ts";
 import composer from "../new-task/Composer.module.css";
 import { startNewTask } from "../new-task/start-new-task.ts";
 import { useModelLine } from "../profiles/model-line.ts";
@@ -54,7 +55,7 @@ import {
   type Tab,
   tabCounts,
 } from "./task-list.ts";
-import { useNow, useTaskItems } from "./use-items.ts";
+import { useTaskItems } from "./use-items.ts";
 import { useTaskMoves, useTaskSearch } from "./use-task-search.ts";
 
 // An empty tab with nothing filtered is good news, not a failed search.

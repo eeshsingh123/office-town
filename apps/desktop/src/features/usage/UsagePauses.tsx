@@ -6,10 +6,10 @@ import { useApp } from "../../store/app-store.ts";
 import { Button } from "../../ui/Button.tsx";
 import { taskName } from "../../ui/format.ts";
 import { showToast } from "../../ui/Toast.tsx";
+import { useNow } from "../../ui/use-now.ts";
 import { useAccountLabels } from "./identity.ts";
 import { clock, inTime, pausedWindowLabel } from "./limits.ts";
 import styles from "./Usage.module.css";
-import { useMinute } from "./use-usage.ts";
 
 interface PausedAccount {
   accountId: string;
@@ -102,7 +102,7 @@ function Paused({ paused, now }: { paused: PausedAccount; now: number }) {
 // Work paused once its account passed 95% of a usage window, until the user says (D-72).
 export function UsagePauses({ title }: { title?: string }) {
   const entries = useApp((state) => state.tasks);
-  const now = useMinute();
+  const now = useNow(60_000);
   const paused = useMemo(
     () => pausedAccounts(Object.values(entries).map((entry) => entry.task)),
     [entries],

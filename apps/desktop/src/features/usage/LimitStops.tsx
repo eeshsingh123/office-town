@@ -4,10 +4,11 @@ import { useApp } from "../../store/app-store.ts";
 import { Avatar } from "../../ui/Avatar.tsx";
 import { Button } from "../../ui/Button.tsx";
 import { showToast } from "../../ui/Toast.tsx";
+import { useNow } from "../../ui/use-now.ts";
 import { useAccountLabels } from "./identity.ts";
 import { clock, inTime } from "./limits.ts";
 import styles from "./Usage.module.css";
-import { continueElsewhere, type LimitStop, useLimitStops, useMinute } from "./use-usage.ts";
+import { continueElsewhere, type LimitStop, useLimitStops } from "./use-usage.ts";
 
 function Stop({ stop, now }: { stop: LimitStop; now: number }) {
   const harnessName = useApp(
@@ -82,7 +83,7 @@ function Stop({ stop, now }: { stop: LimitStop; now: number }) {
 // Agents stopped by a used-up plan, each with a way to carry on.
 export function LimitStops({ title }: { title?: string }) {
   const stops = useLimitStops();
-  const now = useMinute();
+  const now = useNow(60_000);
   if (stops.length === 0) return null;
   return (
     <section className={styles.stops} aria-label="Stopped at a plan limit">
