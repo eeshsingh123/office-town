@@ -12,7 +12,7 @@ import { Ic } from "./icons.tsx";
 
 const GREY = "#736d64";
 
-function Avatar({
+export function Avatar({
   x,
   y,
   r,
@@ -57,7 +57,7 @@ function You({ text, swap }: { text: string; swap?: string }) {
 }
 
 // A provider chip, from `left` or ending at `right`.
-function Chip({
+export function Chip({
   left,
   right,
   y,
@@ -95,10 +95,10 @@ function Chip({
   );
 }
 
-const Spin = ({ x, y, on, r = 4.5 }: { x: number; y: number; on: string; r?: number }) => (
+export const Spin = ({ x, y, on, r = 4.5 }: { x: number; y: number; on: string; r?: number }) => (
   <circle className="sp" data-on={on} cx={x} cy={y} r={r} />
 );
-const Tick = ({ x, y, on }: { x: number; y: number; on: string }) => (
+export const Tick = ({ x, y, on }: { x: number; y: number; on: string }) => (
   <path className="ok" data-on={on} d={`M${x - 4} ${y}l2.5 2.5 4.5-5`} />
 );
 

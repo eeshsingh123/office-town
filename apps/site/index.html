@@ -19,8 +19,9 @@
     <meta property="og:image:height" content="640" />
     <meta property="og:image:alt" content="Office Town: a team of AI agents on the app's Office floor" />
     <meta name="twitter:card" content="summary_large_image" />
-    <!-- The visitor's theme pick, applied before the first paint so the page never flashes. -->
-    <script>try{const t=localStorage.getItem("ot-theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch{}</script>
+    <!-- The visitor's theme pick, applied before the first paint so the page never flashes; "js"
+         lets the hero start on its first step rather than jump to it. -->
+    <script>document.documentElement.classList.add("js");try{const t=localStorage.getItem("ot-theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch{}</script>
     <script type="module" src="/src/client.tsx"></script>
   </head>
   <body>

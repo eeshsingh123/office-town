@@ -1,7 +1,6 @@
 // The small touches that need the browser: theme switch, download for this system, the Feed /
-// Agent switch, sections
-// fading in, the team-size diagrams stepping through, and the Hire buttons. The page reads fine
-// without any of it.
+// Agent switch, sections rising in, the drawn diagrams stepping through, and the Hire buttons.
+// The page reads fine without any of it.
 
 const $ = <T extends Element = HTMLElement>(s: string, r: ParentNode = document) =>
   r.querySelector<T>(s);
@@ -11,13 +10,17 @@ const $$ = <T extends Element = HTMLElement>(s: string, r: ParentNode = document
 
 const OS_NAME = { win: "Windows", mac: "macOS", linux: "Linux" } as const;
 interface Release {
-  assets?: { name: string; browser_download_url: string }[];
+  tag_name?: string;
+  html_url?: string;
+  published_at?: string;
+  assets?: { name: string; size: number; browser_download_url: string }[];
 }
 type Os = keyof typeof OS_NAME;
 
 export function enhance() {
   const root = document.documentElement;
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  // Also set in the page's head, before the first paint; here for a page saved without it.
   root.classList.add("js");
   themeSwitch(root, still);
   header();
@@ -119,7 +122,7 @@ function downloads() {
   if (main instanceof HTMLAnchorElement && own) main.href = own.href;
 
   // The newest stable release, however many betas came after it; none before the first release.
-  // The build bakes the same links in, so this only matters for a release newer than the page.
+  // The build bakes the same in, so this only matters for a release newer than the page.
   fetch("https://api.github.com/repos/eeshsingh123/office-town/releases/latest", {
     headers: { accept: "application/vnd.github+json" },
   })
@@ -131,11 +134,28 @@ function downloads() {
         mac: /^Office-Town-.*-arm64\.dmg$/,
         linux: /^Office-Town-.*\.AppImage$/,
       };
+      const version = release.tag_name?.replace(/^v/, "");
+      const date = release.published_at
+        ? new Date(release.published_at).toLocaleDateString("en-GB", {
+            day: "numeric",
+            month: "short",
+            year: "numeric",
+          })
+        : undefined;
       for (const key of Object.keys(tests) as Os[]) {
-        const url = release.assets.find((a) => tests[key].test(a.name))?.browser_download_url;
-        if (!url) continue;
+        const asset = release.assets.find((a) => tests[key].test(a.name));
+        if (!asset) continue;
+        const url = asset.browser_download_url;
         for (const a of $$<HTMLAnchorElement>(`a[data-dl=${key}]`)) a.href = url;
         if (key === os && main instanceof HTMLAnchorElement) main.href = url;
+        const meta = $(`[data-meta=${key}]`);
+        const size = `${Math.round(asset.size / 1024 / 1024)} MB`;
+        if (meta) meta.textContent = [version, date, size].filter(Boolean).join(" · ");
+      }
+      const notes = $<HTMLAnchorElement>("[data-notes]");
+      if (notes && version && release.html_url) {
+        notes.href = release.html_url;
+        notes.textContent = `What's new in ${version}`;
       }
     })
     .catch(() => {});
@@ -248,23 +268,30 @@ function watch(still: boolean) {
   document.addEventListener("visibilitychange", sync);
 }
 
+// Parts below the screen rise in a little as they come near. Anything already on screen or
+// scrolled past, after a load or a jump to a section, shows at once, so no section ever sits
+// blank. Nothing is hidden under reduced motion or before this runs.
 function reveals(still: boolean) {
-  const parts = $$(".rv");
-  if (still) {
-    for (const el of parts) el.classList.add("in");
-    return;
-  }
-  const io = new IntersectionObserver(
-    (entries) => {
-      for (const e of entries) {
-        if (!e.isIntersecting) continue;
-        e.target.classList.add("in");
-        io.unobserve(e.target);
-      }
-    },
-    { rootMargin: "0px 0px -8% 0px" },
-  );
-  for (const el of parts) io.observe(el);
+  if (still) return;
+  let waiting = $$(".rv").filter((el) => el.getBoundingClientRect().top > innerHeight);
+  for (const el of waiting) el.classList.add("wait");
+  let frame = 0;
+  const check = () => {
+    frame = 0;
+    // A part starts rising a little before it reaches the screen.
+    const near = innerHeight * 1.08;
+    waiting = waiting.filter((el) => {
+      if (el.getBoundingClientRect().top > near) return true;
+      el.classList.add("in");
+      return false;
+    });
+  };
+  const onScroll = () => {
+    if (waiting.length && !frame) frame = requestAnimationFrame(check);
+  };
+  addEventListener("scroll", onScroll, { passive: true });
+  addEventListener("resize", onScroll, { passive: true });
+  check();
 }
 
 // Each diagram lists its steps in data-ph. Parts show (data-on), lines flow (data-fl) and text

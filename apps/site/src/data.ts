@@ -4,6 +4,10 @@
 export const REPO = "https://github.com/eeshsingh123/office-town";
 export const RELEASES = `${REPO}/releases`;
 
+// The intro video, once there is one: its file and poster in public/, and its captions. Until
+// then the page shows nothing in its place.
+export const INTRO_VIDEO: { src: string; poster: string; captions: string } | undefined = undefined;
+
 export type ProviderId = "claude" | "codex" | "opencode" | "copilot" | "cursor" | "muse";
 
 // Logos drawn in the ink colour, so they read in both themes; the rest keep their own colour.

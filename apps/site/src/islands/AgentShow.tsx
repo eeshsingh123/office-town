@@ -214,7 +214,7 @@ export function AgentShow() {
             {done ? null : <span className="sbtn">Stop</span>}
           </div>
         </section>
-        <span className="rec">Replay of the app's panel</span>
+        <span className="rec">Replay</span>
       </div>
       <Chapters
         chapters={CHAPTERS}

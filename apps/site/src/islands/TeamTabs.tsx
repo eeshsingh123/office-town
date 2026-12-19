@@ -38,7 +38,7 @@ export function TeamTabs() {
       <div className="bhead">
         <div className="head">
           <span className="kick">
-            <b>03</b>Mixed teams
+            <b>05</b>Mixed teams
           </span>
           <h2>The right model for each job.</h2>
           <p className="lede">
