@@ -23,6 +23,7 @@ import { useSeesImages } from "../attachments/use-sees-images.ts";
 import { TagLayer, useAppPicker, useTaggableApps } from "../connectors/AppTags.tsx";
 import { useLibrary } from "../library/library.ts";
 import { useLibraryPicker } from "../library/use-library-picker.tsx";
+import { AgentGoneModel, useGoneModel } from "../profiles/GoneModel.tsx";
 import { COMPOSER_FOCUS } from "./sub-agent-state.ts";
 import styles from "./TaskView.module.css";
 
@@ -68,11 +69,13 @@ export function MessageBox({ agent, className, actions, above }: MessageBoxProps
   );
   const live = isOpen(agent.latest);
   const open = live || (canResume && agent.latest.harnessSessionId !== undefined);
+  // Nothing reaches an agent on a model that is gone until another is picked (D-155).
+  const gone = useGoneModel([agent.record.settings]);
 
   const send = async (event?: FormEvent) => {
     event?.preventDefault();
     const prompt = text.trim();
-    if (prompt === "" || sending || attached.adding || !open) return;
+    if (prompt === "" || sending || attached.adding || !open || gone !== undefined) return;
     setSending(true);
     setError(undefined);
     try {
@@ -106,6 +109,7 @@ export function MessageBox({ agent, className, actions, above }: MessageBoxProps
       {...(open ? attached.dropHandlers : {})}
     >
       {above}
+      <AgentGoneModel agent={agent.record} gone={gone} />
       {error === undefined ? null : (
         <p className={styles.error} role="alert">
           {error}
@@ -147,7 +151,7 @@ export function MessageBox({ agent, className, actions, above }: MessageBoxProps
           variant="primary"
           icon
           aria-label={live ? "Send" : "Continue"}
-          disabled={text.trim() === "" || sending || attached.adding || !open}
+          disabled={text.trim() === "" || sending || attached.adding || !open || gone !== undefined}
         >
           <ArrowUp size={16} aria-hidden />
         </Button>

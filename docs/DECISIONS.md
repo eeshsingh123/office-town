@@ -24,6 +24,7 @@ Decisions that still shape the work, grouped by topic. Code cites them as `D-n`;
 - **D-97, D-98** OpenCode 1 and 2 under one harness, the installed version picking the adapter. 2.x side commands run `--standalone`, so the user's background service is never touched. The model list starts its own private server and asks until the models have loaded, as 2.4 answers before. 2.x sessions turn OpenCode's own automations off: their runs happen outside the app, unseen.
 - **D-99** Adapters declare whether sub-agent steps are shared and whether the CLI wakes the agent itself; otherwise the core sends a notice once the last sub-agent ends.
 - **D-92** One-off CLI queries run two at a time; sessions never wait. Why: each process start blocks the core's thread on Windows.
+- **D-155** Vendors rename and retire models. OpenCode's default is picked by rule (newest free DeepSeek Flash, else the first free model), never by id. A saved model is gone only when a complete list, read this launch, leaves it out: the user picks another before messaging or starting work, checked in the core too; an automation holds and asks in Needs you. No warning before a retirement (owner).
 - **D-117** On a Mac the core reads the login shell's environment at start, so CLIs installed for Terminal are found. Claude's usage is read from its Keychain only on the user's Refresh, never logged or stored.
 
 ## Core: store, API, live state

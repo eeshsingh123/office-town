@@ -37,6 +37,7 @@ import { TagLayer, tagOf, useTaggableApps } from "../connectors/AppTags.tsx";
 import { keptLevel } from "../departments/team-form.ts";
 import { useLibrary } from "../library/library.ts";
 import { selectAgent } from "../office/office-state.ts";
+import { useGoneModel, useGoneWords } from "../profiles/GoneModel.tsx";
 import {
   startingOptions,
   type TaskOptions,
@@ -239,18 +240,34 @@ export const Composer = memo(function Composer({ home = false }: ComposerProps) 
   const library = useLibrary(target === CHIEF ? undefined : workspace?.id);
 
   const noProvider = useNoProvider(reader?.environment);
+  // Nothing starts on a model that is gone until another is picked (D-155).
+  const starters =
+    department === undefined
+      ? reader === undefined
+        ? []
+        : [reader]
+      : Object.values(agents)
+          .filter((agent) => agent.departmentId === department.id)
+          .map((agent) => agent.settings);
+  const goneWords = useGoneWords(useGoneModel(starters));
+  const gone =
+    goneWords === undefined
+      ? undefined
+      : `${goneWords.model} is no longer offered by ${goneWords.app}. Pick another model to keep working.`;
   const missing =
-    target === CHIEF
-      ? chief === undefined
-        ? "Add a chief first."
-        : undefined
-      : department !== undefined
-        ? busy.has(department.id)
-          ? `${department.name} is busy with another task. It takes one at a time.`
+    gone !== undefined
+      ? gone
+      : target === CHIEF
+        ? chief === undefined
+          ? "Add a chief first."
           : undefined
-        : workspace === undefined && loaded !== undefined
-          ? "Choose a workspace."
-          : undefined;
+        : department !== undefined
+          ? busy.has(department.id)
+            ? `${department.name} is busy with another task. It takes one at a time.`
+            : undefined
+          : workspace === undefined && loaded !== undefined
+            ? "Choose a workspace."
+            : undefined;
   const ready =
     goal !== "" &&
     !noProvider &&

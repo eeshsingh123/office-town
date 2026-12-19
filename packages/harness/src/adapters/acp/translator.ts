@@ -159,8 +159,9 @@ function charsOf(event: AdapterEvent): number {
   }
 }
 
+// The model a new session runs when none was picked, from the ones it offers.
 export interface PreferredModel {
-  model: string;
+  pick: (offered: readonly string[]) => string | undefined;
   effort: string;
 }
 
@@ -531,9 +532,10 @@ export class AcpTranslator implements Translator {
     const preferred = this.#preferred;
     if (preferred === undefined) return;
     if (this.#model !== undefined || this.#resumeSessionId !== undefined) return;
-    const offered = modelOption(this.#options)?.options ?? [];
-    if (!offered.some((option) => option.value === preferred.model)) return;
-    this.#model = preferred.model;
+    const offered = (modelOption(this.#options)?.options ?? []).flatMap(({ value }) => value ?? []);
+    const model = preferred.pick(offered);
+    if (model === undefined) return;
+    this.#model = model;
     this.#effort ??= preferred.effort;
   }
 

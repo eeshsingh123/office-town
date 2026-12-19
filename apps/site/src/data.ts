@@ -4,6 +4,10 @@
 export const REPO = "https://github.com/eeshsingh123/office-town";
 export const RELEASES = `${REPO}/releases`;
 
+// The intro video, once there is one: its file and poster in public/, and its captions. Until
+// then the page shows nothing in its place.
+export const INTRO_VIDEO: { src: string; poster: string; captions: string } | undefined = undefined;
+
 export type ProviderId = "claude" | "codex" | "opencode" | "copilot" | "cursor" | "muse";
 
 // Logos drawn in the ink colour, so they read in both themes; the rest keep their own colour.
@@ -255,7 +259,6 @@ export interface ShowcaseTeam {
     narrow?: true;
     name: string;
     by: string;
-    open?: { label: string; src: string };
   };
 }
 
@@ -311,7 +314,6 @@ export const TEAMS: ShowcaseTeam[] = [
       height: 503,
       name: "Break-even calculator",
       by: "Made by the analyst",
-      open: { label: "Open the calculator", src: "results/bakery/break-even-calculator.html" },
     },
   },
   {
@@ -337,7 +339,6 @@ export const TEAMS: ShowcaseTeam[] = [
       narrow: true,
       name: "The paper-boat game",
       by: "Built, drawn and playtested by the team",
-      open: { label: "Play the game", src: "results/paper-boat/index.html" },
     },
   },
   {
@@ -375,7 +376,7 @@ export const TEAMS: ShowcaseTeam[] = [
       width: 1060,
       height: 690,
       name: "Kyoto itinerary page",
-      by: "A still: the live page loads online maps",
+      by: "Each day's stops and costs, from the page the team built",
     },
   },
   {
@@ -415,7 +416,6 @@ export const TEAMS: ShowcaseTeam[] = [
       height: 740,
       name: "Quiz that marks you",
       by: "Written by the writer, checked by the checker",
-      open: { label: "Take the quiz", src: "results/study-kit/quiz.html" },
     },
   },
 ];

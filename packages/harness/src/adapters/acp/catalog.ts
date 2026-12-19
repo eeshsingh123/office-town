@@ -69,7 +69,8 @@ export function acpCatalog(command: HarnessCommand): CatalogQuery {
     ],
     read(output) {
       const answer = answerIn(output, 2);
-      return answer === undefined ? undefined : { models: modelsOf(answer.result) };
+      // A session refuses a model it does not list, so the list is complete.
+      return answer === undefined ? undefined : { models: modelsOf(answer.result), complete: true };
     },
   };
 }

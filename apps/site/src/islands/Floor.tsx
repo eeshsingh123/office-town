@@ -11,7 +11,8 @@ import { Logo, Use } from "../parts/icons.tsx";
 
 // A working copy of the app's Office floor during the Sunrise Bakery run. Research is done,
 // Finance is working and Marketing waits; a few steps later Finance finishes and Marketing starts.
-// Clicking anyone opens their side panel, as the app does. Nothing here runs a model.
+// Clicking anyone opens their side panel, as the app does. Nothing here runs a model. In the hero
+// it waits, paused, under the steps that lead up to it.
 
 type State = "d" | "w" | "q";
 const LINK: Record<State | "f", string> = { d: "lk-d", w: "lk-w", q: "lk-q", f: "lk-f" };
@@ -44,7 +45,7 @@ const TICK = (
   </svg>
 );
 
-export function Floor() {
+export function Floor({ paused = false }: { paused?: boolean }) {
   // tick turns the speech bubbles; after four of them Finance is done and Marketing starts.
   const [{ phase, tick }, setClock] = useState({ phase: 0, tick: 0 });
   const [picked, setPicked] = useState<string | null>(null);
@@ -61,7 +62,7 @@ export function Floor() {
   // Steps forward only while the floor is on screen, and never under reduced motion.
   useEffect(() => {
     const el = canvas.current;
-    if (!el || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (!el || paused || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     let timer: number | undefined;
     const step = () =>
       setClock((c) =>
@@ -79,7 +80,7 @@ export function Floor() {
       io.disconnect();
       clearInterval(timer);
     };
-  }, []);
+  }, [paused]);
 
   // The plan links between rooms follow the rooms wherever they wrap.
   const drawLinks = useCallback(() => {

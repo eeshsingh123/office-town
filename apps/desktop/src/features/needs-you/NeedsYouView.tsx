@@ -26,6 +26,7 @@ import { PageHeader } from "../../ui/PageHeader.tsx";
 import tabs from "../../ui/PageTabs.module.css";
 import { SearchBox } from "../../ui/SearchBox.tsx";
 import { TabRow } from "../../ui/TabRow.tsx";
+import { GoneModelRuns, useGoneModelRuns } from "../automations/GoneModelRuns.tsx";
 import { RequestCard } from "../requests/RequestCard.tsx";
 import { RequestContext } from "../requests/RequestContext.tsx";
 import { LimitStops } from "../usage/LimitStops.tsx";
@@ -335,6 +336,15 @@ export function NeedsYouView() {
   const decisions = asks.filter((ask) => isDecision(ask.kind)).length;
   const taskCount = new Set(asks.map((ask) => ask.taskId)).size;
   const oldest = asks.reduce((least, ask) => Math.min(least, ask.askedAt), now);
+  // Automations waiting for a model are not requests, but they wait for the user all the same.
+  const held = useGoneModelRuns().length;
+  const waiting = asks.length + held;
+  const heldFact =
+    held === 0 ? null : (
+      <Fact count={held} urgent>
+        {held === 1 ? "automation needs" : "automations need"} another model
+      </Fact>
+    );
 
   const update = (change: Partial<Filters>) => {
     setFilters({ ...filters, ...change });
@@ -375,8 +385,10 @@ export function NeedsYouView() {
           id="needs-you-title"
           title="Needs you"
           lead={
-            asks.length === 0 ? (
+            waiting === 0 ? (
               "No requests are waiting for you."
+            ) : asks.length === 0 ? (
+              <Facts>{heldFact}</Facts>
             ) : (
               <Facts>
                 <Fact count={asks.length} urgent>
@@ -389,6 +401,7 @@ export function NeedsYouView() {
                     {decisions === 1 ? "plan or team" : "plans or teams"} to approve
                   </Fact>
                 )}
+                {heldFact}
                 <Fact>Oldest waiting {waitedFor(oldest, now)}</Fact>
               </Facts>
             )
@@ -403,7 +416,7 @@ export function NeedsYouView() {
             <Tabs.Trigger value="waiting" className={tabs.tab}>
               <Clock size={16} aria-hidden />
               Waiting
-              {asks.length === 0 ? null : <Count value={asks.length} tone="urgent" />}
+              {waiting === 0 ? null : <Count value={waiting} tone="urgent" />}
             </Tabs.Trigger>
             <Tabs.Trigger value="answered" className={tabs.tab}>
               <Check size={16} className={styles.answeredIcon} aria-hidden />
@@ -413,6 +426,7 @@ export function NeedsYouView() {
           <Tabs.Content value={view} className={tabs.panel}>
             <UsagePauses title="Paused near a plan limit" />
             <LimitStops title="Stopped at a plan limit" />
+            <GoneModelRuns />
 
             {notice === undefined ? null : (
               <p className={styles.notice} role="status">
@@ -531,14 +545,14 @@ export function NeedsYouView() {
                   </div>
                 )}
 
-                {asks.length === 0 ? (
+                {waiting === 0 ? (
                   <EmptyState
                     icon={CheckCheck}
                     title="You're all caught up"
                     hint="Questions and approvals from your agents show up here."
                     tone="good"
                   />
-                ) : visible.length > 0 ? null : filtering ? (
+                ) : asks.length === 0 || visible.length > 0 ? null : filtering ? (
                   <NoMatch />
                 ) : (
                   <EmptyState icon={CheckCheck} title={EMPTY_TYPE[filters.type]} tone="good" />

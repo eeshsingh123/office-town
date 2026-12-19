@@ -10,7 +10,7 @@ import { freeIdentity } from "../agents/agents.ts";
 import { reachableApps } from "../connectors/access.ts";
 import type { HarnessSessionFactory, SessionRegistry } from "../registry/session-registry.ts";
 import { RecordNotFoundError, type Store } from "../store/store.ts";
-import type { ReadCatalog } from "./catalogs.ts";
+import type { CachedCatalogs } from "./catalogs.ts";
 
 // Ids of the core's own approvals that only decide how the work goes, so an automation on Auto
 // can tell them from a permission (D-126).
@@ -19,7 +19,7 @@ export const CORE_ASKS = { stop: "stop-", change: "change-", handover: "handover
 export interface TeamContext {
   store: Store;
   registry: SessionRegistry;
-  readCatalog: ReadCatalog;
+  readCatalog: CachedCatalogs;
   // Where workers' worktrees live, apart from the user's folders.
   dataFolder: string;
   // For a one-off run that is no agent's work, such as a draft.

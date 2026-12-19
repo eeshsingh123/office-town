@@ -1,7 +1,6 @@
-// The small touches that need the browser: theme switch, download for this system, the Agent /
-// Feed switch, sections
-// fading in, the team-size diagrams stepping through, and the Hire buttons. The page reads fine
-// without any of it.
+// The small touches that need the browser: theme switch, download for this system, the Feed /
+// Agent switch, sections rising in, the drawn diagrams stepping through, and the Hire buttons.
+// The page reads fine without any of it.
 
 const $ = <T extends Element = HTMLElement>(s: string, r: ParentNode = document) =>
   r.querySelector<T>(s);
@@ -11,18 +10,22 @@ const $$ = <T extends Element = HTMLElement>(s: string, r: ParentNode = document
 
 const OS_NAME = { win: "Windows", mac: "macOS", linux: "Linux" } as const;
 interface Release {
-  assets?: { name: string; browser_download_url: string }[];
+  tag_name?: string;
+  html_url?: string;
+  published_at?: string;
+  assets?: { name: string; size: number; browser_download_url: string }[];
 }
 type Os = keyof typeof OS_NAME;
 
 export function enhance() {
   const root = document.documentElement;
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  // Also set in the page's head, before the first paint; here for a page saved without it.
   root.classList.add("js");
   themeSwitch(root, still);
   header();
   downloads();
-  watch(still);
+  watch();
   reveals(still);
   diagrams(still);
   for (const b of $$<HTMLButtonElement>(".hire")) {
@@ -119,7 +122,7 @@ function downloads() {
   if (main instanceof HTMLAnchorElement && own) main.href = own.href;
 
   // The newest stable release, however many betas came after it; none before the first release.
-  // The build bakes the same links in, so this only matters for a release newer than the page.
+  // The build bakes the same in, so this only matters for a release newer than the page.
   fetch("https://api.github.com/repos/eeshsingh123/office-town/releases/latest", {
     headers: { accept: "application/vnd.github+json" },
   })
@@ -131,92 +134,39 @@ function downloads() {
         mac: /^Office-Town-.*-arm64\.dmg$/,
         linux: /^Office-Town-.*\.AppImage$/,
       };
+      const version = release.tag_name?.replace(/^v/, "");
+      const date = release.published_at
+        ? new Date(release.published_at).toLocaleDateString("en-GB", {
+            day: "numeric",
+            month: "short",
+            year: "numeric",
+          })
+        : undefined;
       for (const key of Object.keys(tests) as Os[]) {
-        const url = release.assets.find((a) => tests[key].test(a.name))?.browser_download_url;
-        if (!url) continue;
+        const asset = release.assets.find((a) => tests[key].test(a.name));
+        if (!asset) continue;
+        const url = asset.browser_download_url;
         for (const a of $$<HTMLAnchorElement>(`a[data-dl=${key}]`)) a.href = url;
         if (key === os && main instanceof HTMLAnchorElement) main.href = url;
+        const meta = $(`[data-meta=${key}]`);
+        const size = `${Math.round(asset.size / 1024 / 1024)} MB`;
+        if (meta) meta.textContent = [version, date, size].filter(Boolean).join(" · ");
+      }
+      const notes = $<HTMLAnchorElement>("[data-notes]");
+      if (notes && version && release.html_url) {
+        notes.href = release.html_url;
+        notes.textContent = `What's new in ${version}`;
       }
     })
     .catch(() => {});
 }
 
-// Always in view: the Agent / Feed switch, and Feed's posts arriving. The switch never changes on
-// its own. While Feed is open and on screen, the next post slides in at the top, the first one
-// soon after the switch, then one every few seconds; the oldest leaves once it is out of sight.
-// With reduced motion the first two posts just stay.
-function watch(still: boolean) {
+// Always in view: the Feed / Agent switch. It never changes on its own; each panel is a replay
+// that plays only while its tab is open.
+function watch() {
   const tabs = $$<HTMLButtonElement>(".wsw [role=tab]");
   const panels = tabs.map((t) => document.getElementById(t.getAttribute("aria-controls") ?? ""));
-  const stream = $(".fstream");
-  const list = stream && $(".flist", stream);
-  if (!stream || !list || panels.some((p) => !p)) return;
-
-  const FIRST_MS = 1200;
-  const EVERY_MS = 3800;
-  const KEEP = 2;
-  // Each post kept in a template, where its pictures stay unloaded: the two on show, then the
-  // ones waiting in the page's own template.
-  const pool = $<HTMLTemplateElement>("template.fpool", stream);
-  const posts = [...$$(".slot", list), ...(pool ? $$(".slot", pool.content) : [])].map((s) => {
-    const tpl = document.createElement("template");
-    tpl.innerHTML = s.outerHTML;
-    tpl.content.firstElementChild?.classList.remove("in");
-    return tpl;
-  });
-  // A lazy picture off the page never loads, so a copy's pictures load straight away.
-  const copy = (i: number) => {
-    const post = document.importNode(
-      posts[i % posts.length]?.content ?? new DocumentFragment(),
-      true,
-    ).firstElementChild as HTMLElement | null;
-    if (post) for (const img of $$<HTMLImageElement>("img", post)) img.loading = "eager";
-    return post;
-  };
-  // The posts' pictures load only once someone opens Feed.
-  let fetched = false;
-  const fetchPosts = () => {
-    if (fetched) return;
-    fetched = true;
-    for (let i = 0; i < posts.length; i += 1) copy(i);
-  };
-  let next = KEEP;
-  let timer: number | undefined;
-  let feedOn = false;
-  let inView = false;
-
-  const arrive = async () => {
-    const post = copy(next);
-    next += 1;
-    if (!post) return;
-    // Wait for the pictures, so a post never slides in empty, but never longer than a moment.
-    await Promise.race([
-      Promise.all($$<HTMLImageElement>("img", post).map((i) => i.decode().catch(() => {}))),
-      new Promise((done) => setTimeout(done, 1500)),
-    ]);
-    list.prepend(post);
-    void post.offsetHeight;
-    post.classList.add("in");
-    setTimeout(() => {
-      for (const old of $$(".slot", list).slice(KEEP)) old.remove();
-    }, 900);
-  };
-
-  const sync = () => {
-    const run = feedOn && inView && !still && !document.hidden;
-    if (run && timer === undefined) {
-      timer = window.setTimeout(() => {
-        void arrive();
-        timer = window.setInterval(() => void arrive(), EVERY_MS);
-      }, FIRST_MS);
-    } else if (!run && timer !== undefined) {
-      // The id is a timeout or an interval; each clear ignores the other kind.
-      clearTimeout(timer);
-      clearInterval(timer);
-      timer = undefined;
-    }
-  };
-
+  if (tabs.length === 0 || panels.some((p) => !p)) return;
   const show = (at: number) => {
     tabs.forEach((t, i) => {
       const on = i === at;
@@ -227,9 +177,6 @@ function watch(still: boolean) {
       panel.toggleAttribute("data-off", !on);
       panel.inert = !on;
     });
-    feedOn = at === 1;
-    if (feedOn) fetchPosts();
-    sync();
   };
   show(0);
   tabs.forEach((t, i) => {
@@ -241,30 +188,31 @@ function watch(still: boolean) {
       tabs[at]?.focus();
     });
   });
-  new IntersectionObserver((entries) => {
-    inView = entries.at(-1)?.isIntersecting === true;
-    sync();
-  }).observe(stream);
-  document.addEventListener("visibilitychange", sync);
 }
-
+// Parts below the screen rise in a little as they come near. Anything already on screen or
+// scrolled past, after a load or a jump to a section, shows at once, so no section ever sits
+// blank. Nothing is hidden under reduced motion or before this runs.
 function reveals(still: boolean) {
-  const parts = $$(".rv");
-  if (still) {
-    for (const el of parts) el.classList.add("in");
-    return;
-  }
-  const io = new IntersectionObserver(
-    (entries) => {
-      for (const e of entries) {
-        if (!e.isIntersecting) continue;
-        e.target.classList.add("in");
-        io.unobserve(e.target);
-      }
-    },
-    { rootMargin: "0px 0px -8% 0px" },
-  );
-  for (const el of parts) io.observe(el);
+  if (still) return;
+  let waiting = $$(".rv").filter((el) => el.getBoundingClientRect().top > innerHeight);
+  for (const el of waiting) el.classList.add("wait");
+  let frame = 0;
+  const check = () => {
+    frame = 0;
+    // A part starts rising a little before it reaches the screen.
+    const near = innerHeight * 1.08;
+    waiting = waiting.filter((el) => {
+      if (el.getBoundingClientRect().top > near) return true;
+      el.classList.add("in");
+      return false;
+    });
+  };
+  const onScroll = () => {
+    if (waiting.length && !frame) frame = requestAnimationFrame(check);
+  };
+  addEventListener("scroll", onScroll, { passive: true });
+  addEventListener("resize", onScroll, { passive: true });
+  check();
 }
 
 // Each diagram lists its steps in data-ph. Parts show (data-on), lines flow (data-fl) and text

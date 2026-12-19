@@ -1,4 +1,5 @@
 import {
+  type AutomationPause,
   type AutomationRecord,
   type AutomationRun,
   CHAIN_DEPTH,
@@ -13,12 +14,13 @@ import type { NameTask } from "../drafts/title.ts";
 import type { Notifier } from "../notify/notifier.ts";
 import { type Wait, waitOn } from "../queue/admission.ts";
 import type { AdmissionQueue } from "../queue/admission-queue.ts";
+import { goneModelText, readGoneModel } from "../team/gone-models.ts";
 import type { TeamContext } from "../team/members.ts";
 import { resultOf, statusOf, topSession } from "../team/task-state.ts";
 import { markDone, stopTeam } from "../team/team-tasks.ts";
 import { Clock, catchUp, LATE_MS, missedSince, nextRuns } from "./clock.ts";
 import { saveResult } from "./results.ts";
-import { claimantOf, goneReason, pastShare, startRunTask } from "./run-task.ts";
+import { claimantOf, goneReason, pastShare, runAgentsOf, startRunTask } from "./run-task.ts";
 
 const HOUR_MS = 60 * 60 * 1000;
 const FAILURES_TO_PAUSE = 3;
@@ -252,6 +254,16 @@ export class Runner {
       this.pause(automation, gone.reason, gone.fix);
       throw new Error(gone.reason);
     }
+    // It does not run on a model that is gone, and waits in Needs you for another (D-155).
+    const saved = runAgentsOf(store, automation).map(({ settings }) => settings);
+    const goneModel = await readGoneModel(this.#context.readCatalog, saved);
+    if (goneModel !== undefined) {
+      const reason = goneModelText(goneModel);
+      const { harness, environment, model } = goneModel;
+      this.cancel(run.id, `Not run: ${reason}`);
+      this.pause(automation, reason, "model", { harness, environment, id: model });
+      throw new Error(reason);
+    }
     const taskId = await startRunTask(this.#context, automation, run, this.#nameTask);
     const entry = this.#queue?.entryOf({ kind: "run", runId });
     if (entry !== undefined) store.queue.setTask(entry.id, taskId);
@@ -330,6 +342,22 @@ export class Runner {
       change.type === "automation.removed"
     ) {
       this.#checkGone();
+    }
+    if (change.type === "agent" || change.type === "department") this.#modelPicked();
+  }
+
+  // Another model picked anywhere, such as on the agent's profile, answers a "model" pause.
+  #modelPicked(): void {
+    const { store } = this.#context;
+    for (const automation of store.automations.list()) {
+      const gone = automation.paused?.model;
+      if (gone === undefined) continue;
+      const still = runAgentsOf(store, automation).some(
+        ({ settings }) => settings.harness === gone.harness && settings.model === gone.id,
+      );
+      if (still) continue;
+      store.automations.setPaused(automation.id, undefined);
+      this.refreshNext(automation.id);
     }
   }
 
@@ -431,10 +459,19 @@ export class Runner {
     if (automation.trigger.kind === "event") this.fireEvents(automation.id);
   }
 
-  pause(automation: AutomationRecord, reason: string, fix: "edit" | "turn-on" | "sign-in"): void {
+  pause(
+    automation: AutomationRecord,
+    reason: string,
+    fix: AutomationPause["fix"],
+    model?: AutomationPause["model"],
+  ): void {
     const { automations } = this.#context.store;
     if (automation.paused?.reason === reason) return;
-    automations.setPaused(automation.id, { reason, fix });
+    automations.setPaused(automation.id, {
+      reason,
+      fix,
+      ...(model === undefined ? {} : { model }),
+    });
     this.cancelWaiting(automation.id, "Not run: the automation is paused.");
     this.refreshNext(automation.id);
     this.#notifier.automationPaused(automation, reason);

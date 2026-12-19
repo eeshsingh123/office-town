@@ -1,4 +1,9 @@
-import type { AgentSettings, HarnessDescription, HarnessModel } from "@office-town/contract";
+import {
+  type AgentSettings,
+  type HarnessDescription,
+  type HarnessModel,
+  readableModelId,
+} from "@office-town/contract";
 
 type Settings = Pick<AgentSettings, "harness" | "model" | "effort">;
 
@@ -9,25 +14,6 @@ export const DEFAULT_MODEL = "default";
 function defaultName(models: readonly HarnessModel[]): string | undefined {
   const named = models.find((model) => model.id === DEFAULT_MODEL)?.description?.split(" · ")[0];
   return named === undefined || named.trim() === "" ? undefined : named.trim();
-}
-
-// Shown only until the AI app's list arrives, or for a model it no longer lists:
-// "claude-haiku-5-5" and "opencode-go/longcat-2.5-free" read as "Haiku 5.5" and "Longcat 2.5 Free".
-function readableId(id: string): string {
-  const words = (id.split("/").at(-1) ?? id)
-    .replace(/^claude-/, "")
-    .replace(/-\d{8}$/, "")
-    .split("-");
-  return words
-    .reduce<string[]>((parts, word) => {
-      const previous = parts.at(-1);
-      if (/^\d+$/.test(word) && previous !== undefined && /\d$/.test(previous)) {
-        parts[parts.length - 1] = `${previous}.${word}`;
-      } else parts.push(word);
-      return parts;
-    }, [])
-    .map((word) => `${word[0]?.toUpperCase() ?? ""}${word.slice(1)}`)
-    .join(" ");
 }
 
 // By a picked alias ("haiku") or the full id a running session reports ("claude-haiku-5-5").
@@ -46,9 +32,10 @@ export function modelName(
   const found = findModel(list, id);
   if (found !== undefined) return found.name;
   if (list.some((model) => model.id === DEFAULT_MODEL && model.resolvedId === id)) {
-    return defaultName(list) ?? readableId(id);
+    return defaultName(list) ?? readableModelId(id);
   }
-  return readableId(id);
+  // Until the AI app's list arrives, or for a model it no longer lists.
+  return readableModelId(id);
 }
 
 // With nothing picked, an AI app that does not say what its default is (OpenCode) offers the values
