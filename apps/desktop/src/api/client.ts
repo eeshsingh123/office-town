@@ -17,6 +17,7 @@ import {
   type Attachment,
   type AutomationDraftReply,
   type AutomationDraftRequest,
+  type AutomationModelRequest,
   type AutomationPreview,
   type AutomationPreviewRequest,
   type AutomationRecord,
@@ -508,6 +509,11 @@ export const api = {
     write("POST", `/automations/${id(automationId)}/enabled`, { enabled }, automationRecordSchema),
   deleteAutomation: (automationId: string): Promise<void> =>
     send("DELETE", `/automations/${id(automationId)}`),
+  pickAutomationModel: (
+    automationId: string,
+    request: AutomationModelRequest,
+  ): Promise<AutomationRecord> =>
+    write("POST", `/automations/${id(automationId)}/model`, request, automationRecordSchema),
   runAutomation: (automationId: string): Promise<AutomationRun> =>
     write("POST", `/automations/${id(automationId)}/run`, undefined, automationRunSchema),
   markLoginOffered: (): Promise<void> => send("POST", "/automations/login-offered"),

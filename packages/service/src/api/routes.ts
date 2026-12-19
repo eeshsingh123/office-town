@@ -68,6 +68,7 @@ import {
   updateDepartment,
 } from "../team/departments.ts";
 import { messageAgent } from "../team/direct-message.ts";
+import { newAgentSettings, refuseGoneModels, teamSettings } from "../team/gone-models.ts";
 import { setEfficient } from "../team/handover.ts";
 import type { TeamContext } from "../team/members.ts";
 import {
@@ -154,7 +155,12 @@ export function apiRoutes(
       method: "POST",
       path: "/tasks",
       reply: async ({ body }) => {
-        const session = await startSoloTask(team, startTaskRequestSchema.parse(await body()));
+        const request = startTaskRequestSchema.parse(await body());
+        refuseGoneModels(
+          readCatalog,
+          [newAgentSettings(store, request.agent)].flatMap((one) => one ?? []),
+        );
+        const session = await startSoloTask(team, request);
         nameTask(session.taskId, session.options.harness);
         return { status: 201, json: session };
       },
@@ -163,7 +169,9 @@ export function apiRoutes(
       method: "POST",
       path: "/tasks/team",
       reply: async ({ body }) => {
-        const session = await startTeamTask(team, startTeamTaskRequestSchema.parse(await body()));
+        const request = startTeamTaskRequestSchema.parse(await body());
+        refuseGoneModels(readCatalog, teamSettings(store, request.team));
+        const session = await startTeamTask(team, request);
         nameTask(session.taskId, session.options.harness);
         return { status: 201, json: session };
       },
@@ -174,6 +182,10 @@ export function apiRoutes(
       reply: async ({ body }) => {
         const { goal, attachments, efficient, milestones, updates, sendResult } =
           chiefTaskRequestSchema.parse(await body());
+        refuseGoneModels(
+          readCatalog,
+          [chiefOf(store)?.settings].flatMap((one) => one ?? []),
+        );
         const detail = await startChiefGoal(team, goal, resolveAttachments(store, attachments), {
           efficient,
           milestones,
@@ -321,6 +333,9 @@ export function apiRoutes(
       path: "/tasks/:id/continue",
       reply: async ({ param, body }) => {
         const { prompt, attachments } = continueTaskRequestSchema.parse(await body());
+        const leadId = store.getTask(param("id"))?.leadAgentId;
+        const lead = leadId === undefined ? undefined : store.getAgent(leadId);
+        refuseGoneModels(readCatalog, lead === undefined ? [] : [lead.settings]);
         const given = resolveAttachments(store, attachments);
         return { status: 201, json: await continueTeam(team, param("id"), prompt, given) };
       },
@@ -462,6 +477,8 @@ export function apiRoutes(
       reply: async ({ param, body }) => {
         const { text, taskId, attachments } = agentMessageRequestSchema.parse(await body());
         const given = resolveAttachments(store, attachments);
+        const settings = store.getAgent(param("id"))?.settings;
+        refuseGoneModels(readCatalog, settings === undefined ? [] : [settings]);
         await messageAgent(team, param("id"), text, taskId, given);
         return NO_CONTENT;
       },

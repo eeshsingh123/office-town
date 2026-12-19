@@ -3,6 +3,7 @@ import form from "../../ui/Form.module.css";
 import { LineField } from "../../ui/LineField.tsx";
 import { PointsField } from "../../ui/PointsField.tsx";
 import styles from "./AgentFields.module.css";
+import { GoneModelNote, useGoneModel } from "./GoneModel.tsx";
 import { type ChipSettings, SettingsChips } from "./SettingsChips.tsx";
 
 // One field set, in one order, wherever an agent is edited: its profile, a team member and a
@@ -74,12 +75,14 @@ export function ModelField({
   onChange: (settings: ChipSettings) => void;
   note?: ReactNode;
 }) {
+  const gone = useGoneModel([value]);
   return (
     <div className={form.field}>
       <span className={form.label}>Model</span>
       <div className={form.row}>
         <SettingsChips value={value} onChange={onChange} />
       </div>
+      <GoneModelNote gone={gone} />
       {note}
     </div>
   );

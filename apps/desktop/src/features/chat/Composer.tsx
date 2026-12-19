@@ -14,6 +14,7 @@ import { TagLayer, useAppPicker, useTaggableApps } from "../connectors/AppTags.t
 import { useLibrary } from "../library/library.ts";
 import { useLibraryPicker } from "../library/use-library-picker.tsx";
 import { useOffice } from "../office/office-state.ts";
+import { AgentGoneModel, useGoneModel } from "../profiles/GoneModel.tsx";
 import styles from "./Chat.module.css";
 
 // Only a lead at work gets the note.
@@ -68,6 +69,8 @@ export function Composer({
   const attached = useAttachments(`chat.${agent.id}.files`);
   const { harness, environment, model } = agent.settings;
   const seesImages = useSeesImages({ harness, environment, ...(model ? { model } : {}) });
+  // Nothing reaches an agent on a model that is gone until another is picked (D-155).
+  const gone = useGoneModel([agent.settings]);
   const library = useLibrary(useWorkspaceOf(agent));
   const picker = useLibraryPicker({
     items: library,
@@ -90,7 +93,7 @@ export function Composer({
   const send = async (event?: FormEvent) => {
     event?.preventDefault();
     const message = text.trim();
-    if (message === "" || sending || attached.adding) return;
+    if (message === "" || sending || attached.adding || gone !== undefined) return;
     setSending(true);
     setError(undefined);
     const noted = lead !== undefined && leadAtWork(lead.id);
@@ -132,6 +135,7 @@ export function Composer({
           {error}
         </p>
       )}
+      <AgentGoneModel agent={agent} gone={gone} />
       <PickedFiles files={attached} seesImages={seesImages} />
       <div className={styles.box}>
         {picker.list}
@@ -165,7 +169,7 @@ export function Composer({
           variant="primary"
           icon
           aria-label="Send"
-          disabled={text.trim() === "" || sending || attached.adding}
+          disabled={text.trim() === "" || sending || attached.adding || gone !== undefined}
         >
           <ArrowUp size={16} aria-hidden />
         </Button>
