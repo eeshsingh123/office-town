@@ -246,6 +246,7 @@ export function TeamPeople({
             recent={[]}
             onChange={(next) => setBulk(next)}
             triggerClassName={styles.select}
+            showEffort={false}
           />
           <EffortSelect
             label="Effort for selected"

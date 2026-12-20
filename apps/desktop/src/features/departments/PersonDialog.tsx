@@ -193,6 +193,7 @@ export function PersonDialog({
                   value={edit.settings}
                   recent={[]}
                   triggerClassName={styles.select}
+                  showEffort={false}
                   onChange={(settings) => change({ settings, modelGuessed: false })}
                 />
                 <AccountChip value={edit.settings} onChange={(settings) => change({ settings })} />
