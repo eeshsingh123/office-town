@@ -10,6 +10,17 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    date: "2026-12-20",
+    title: "Codex sub-agents",
+    icon: Wrench,
+    changes: [
+      "When a Codex agent starts a sub-agent, it shows up under the agent with its own steps and answer, as Claude's do. This works with Codex 0.179",
+      "Codex steps that only wait for or message a sub-agent show as steps of the agent, not as extra sub-agents",
+      "The tokens a Codex sub-agent uses count toward its agent's usage",
+      "Connectors no longer lists ChatGPT's Plugin Management, which agents have no use for",
+    ],
+  },
+  {
     date: "2026-12-19",
     title: "Models a provider no longer offers",
     icon: TriangleAlert,

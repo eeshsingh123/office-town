@@ -1,6 +1,6 @@
 # Memory
 
-Last updated: 2026-12-19
+Last updated: 2026-12-20
 
 ## State
 
@@ -30,9 +30,9 @@ Last updated: 2026-12-19
 - `pnpm dev:web [--data-folder path]`: browser mode at http://localhost:5173; folder pickers need the app.
 - `pnpm package [--beta n | --stable]`: installers in `apps/desktop/out/package/installers`. Install silently with `<setup>.exe /S`.
 - Release (owner's word only): write `.github/release-notes/<version>.md`, run `gh workflow run release.yml -f publish=true` on main; the owner approves it on GitHub. Without `publish` it is a dry run, also from a branch. Right after, bump the version.
-- `pnpm dev:run "<prompt>" [--harness claude|opencode] [--wsl Ubuntu] [--workspace path] [--model m] [--effort e] [--permission-mode ask|acceptEdits|bypass] [--resume id]`; `pnpm dev:catalog` lists models and efforts.
+- `pnpm dev:run "<prompt>" [--harness claude|opencode|codex] [--wsl Ubuntu] [--workspace path] [--model m] [--effort e] [--permission-mode ask|acceptEdits|bypass] [--resume id]`; `pnpm dev:catalog` lists models and efforts.
 - `pnpm dev:core [--data-folder path] [--port n]`: prints `{url, token}`; send `Authorization: Bearer <token>`; the stream is `<url>/events?after=0`. In Git Bash set `MSYS_NO_PATHCONV=1` and build JSON with Windows paths inside Node.
-- Live checks use the cheapest models only: `--model claude-haiku-5-5 --effort low` for Claude; for OpenCode `opencode/deepseek-v4.1-flash-free`, `opencode-go/deepseek-v4.1-flash` or `opencode-go/muse-ember-1.1` (checked 2026-12-19; vendors rename and retire models, so check `opencode models` first). Never `gpt-5.4-nano` (refused) or Hugging Face models.
+- Live checks use the cheapest models only: `--model claude-haiku-5-5 --effort low` for Claude; for OpenCode `opencode/deepseek-v4.1-flash-free`, `opencode-go/deepseek-v4.1-flash` or `opencode-go/muse-ember-1.1` (checked 2026-12-19; vendors rename and retire models, so check `opencode models` first). Never `gpt-5.4-nano` (refused) or Hugging Face models. Codex: its default model on the owner's ChatGPT Free login.
 - New recording: `packages/harness/test/fixtures/<harness>/<name>.jsonl` (`{"receive": ...}` and `{"send": ...}`), stripped of machine paths, account details and the user's skill lists.
 - Mockups: the `mockup` entry in `.claude/launch.json` (port 5190), shot with `out/capture` in dark and light.
 - Website: `pnpm --filter @office-town/site build`, then `preview` (the `site` entry in `.claude/launch.json`, http://localhost:4173/office-town/). The preview pane blocks framed pages, so check the playable results in a normal browser.
@@ -51,7 +51,7 @@ Facts the fixtures do not show at a glance.
 
 - Claude Code (2.1.287 fixtures). A message sent during a turn folds in at the next tool end; `--replay-user-messages` echoes it. MCP tools are deferred behind `ToolSearch`, so a tool an agent must use needs a brief line. Read the plan from `tool_use_result`, not the model's input. Background sub-agents outlive the turn and the CLI then starts a turn of its own. It refuses a standalone `sleep` (use `ping -n N 127.0.0.1`). `AskUserQuestion` comes as a permission request. `CLAUDE_CONFIG_DIR` moves the login. Gmail, Drive and Calendar need `claude mcp login --no-browser "<app>"` headless.
 - OpenCode 1 (1.18.34) and 2 (2.3.0 fixtures; 2.4.2 checked live 2026-11-28, native and WSL) over ACP, one adapter (D-97). 2.4: a just-started server lists models and plugins empty, and 2.4.5 (checked live 2026-12-05) adds its free models about a second after the rest, so the model list is asked until it stops changing; MCP servers get a `server/discover` probe first, which the core's tool server answers "method not found" before the usual handshake; its own automations run later in any OpenCode on that data folder, with no events, so sessions set `automations: false`. A tool call comes as `pending` and gets its input only once the model has written all of it, so a long file write can take minutes with nothing to show; tokens come only at the turn's end. 2.x: every command but `acp` uses a shared background service unless `--standalone`; Code Mode wraps MCP calls in a script unless the server has `codemode: false`; a finished background sub-agent wakes the agent with no end signal. 1.x: an `ask` rule on an MCP tool comes with an empty input (why the core decides connector calls); no sub-agent steps. Both wait for every MCP server in the user's global config before a session starts.
-- Codex 0.167.2 (`codex app-server`): asks before every MCP call as an elicitation, ignoring `auto`, so the translator accepts the core's own. Its sub-agent results wait for the parent's next turn. ChatGPT apps are grouped by `_meta.connector_id`.
+- Codex 0.179.0 (`codex app-server`, checked live 2026-12-20): asks before every MCP call as an elicitation, ignoring `auto`, so the translator accepts the core's own. A sub-agent runs in a thread of its own on the same connection: `subAgentActivity` items (0.179, v2 models) or a `spawnAgent` call (v1 models) name it, and its thread's turn end ends it; it never wakes the parent. ChatGPT apps are grouped by `_meta.connector_id`. `-c` still takes `mcp_servers.*`, `apps.*`, `writable_roots` and `project_doc_max_bytes`. `codex app-server generate-json-schema --out <dir>` prints the whole protocol.
 - Copilot 1.0.103 (`copilot --acp`), Cursor (`cursor-agent acp`), Muse 1.4.13 (`muse serve`); their sub-agents are unverified.
 
 ## Risks and known limits

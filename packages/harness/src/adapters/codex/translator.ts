@@ -27,6 +27,7 @@ import {
   tokenUsageSchema,
   turnCompletedSchema,
   turnResultSchema,
+  turnStartedSchema,
   userInputParamsSchema,
 } from "./messages.ts";
 
@@ -66,8 +67,28 @@ const KINDS: Record<string, ActionKind> = {
   dynamicToolCall: "other",
   webSearch: "fetch",
   imageView: "read",
-  collabAgentToolCall: "delegate",
+  collabAgentToolCall: "other",
 };
+
+// Only a spawn starts a sub-agent; Codex's other sub-agent tools are steps of the agent itself.
+const isSpawn = (item: Item) => item.type === "collabAgentToolCall" && item.tool === "spawnAgent";
+
+const COLLAB_TITLES: Record<string, string> = {
+  wait: "Wait for sub-agents",
+  sendInput: "Message a sub-agent",
+  sendMessage: "Message a sub-agent",
+  followupTask: "Give a sub-agent more work",
+  resumeAgent: "Resume a sub-agent",
+  interruptAgent: "Stop a sub-agent",
+  closeAgent: "Close a sub-agent",
+  listAgents: "List sub-agents",
+};
+
+// Since 0.179 a sub-agent starts with only its path, such as "/root/say_pineapple".
+function taskOf(path: string | null | undefined): string {
+  const words = (path ?? "").split("/").at(-1)?.replaceAll(/[_-]+/g, " ").trim() ?? "";
+  return words === "" ? "Sub-agent" : words.charAt(0).toUpperCase() + words.slice(1);
+}
 
 function titleOf(item: Item): string {
   switch (item.type) {
@@ -83,7 +104,8 @@ function titleOf(item: Item): string {
     case "imageView":
       return `View ${item.path ?? "an image"}`;
     default:
-      return item.prompt ?? "Sub-agent";
+      if (isSpawn(item)) return item.prompt ?? "Sub-agent";
+      return COLLAB_TITLES[item.tool ?? ""] ?? "Sub-agent tool";
   }
 }
 
@@ -128,6 +150,26 @@ const minus = (a: Breakdown, b: Breakdown | undefined): Breakdown => ({
   outputTokens: a.outputTokens - (b?.outputTokens ?? 0),
 });
 
+const plus = (a: Breakdown, b: Breakdown): Breakdown => ({
+  inputTokens: a.inputTokens + b.inputTokens,
+  cachedInputTokens: a.cachedInputTokens + b.cachedInputTokens,
+  outputTokens: a.outputTokens + b.outputTokens,
+});
+
+const NO_USE: Breakdown = { inputTokens: 0, cachedInputTokens: 0, outputTokens: 0 };
+
+// A sub-agent runs in a thread of its own, shown as the action that started it: its steps go
+// under that action, which stays open until the thread's turn ends.
+interface SubAgentThread {
+  actionId: string;
+  open: boolean;
+  title: string;
+  // The action the spawning agent itself sits under, for a sub-agent's own sub-agents.
+  parent: string | undefined;
+  lastMessage: string;
+  total: Breakdown | undefined;
+}
+
 export class CodexTranslator implements Translator {
   readonly #peer = new JsonRpcPeer();
   readonly #options: LaunchOptions;
@@ -148,6 +190,10 @@ export class CodexTranslator implements Translator {
   #total: Breakdown | undefined;
   #turnStartTotal: Breakdown | undefined;
   #last: Breakdown | undefined;
+  // Sub-agents by their thread, and what they used since the last turn ended, which the turn that
+  // ends next counts: a sub-agent that outlives the turn is counted in the next one.
+  readonly #subAgents = new Map<string, SubAgentThread>();
+  #subAgentUse: Breakdown = NO_USE;
 
   constructor(options: LaunchOptions) {
     this.#options = options;
@@ -326,28 +372,26 @@ export class CodexTranslator implements Translator {
     };
   }
 
-  // Sub-agents run in threads of their own, which show here as the action that started them.
-  #ours(params: unknown): boolean {
-    const { threadId } = threadNoticeSchema.parse(params);
-    return threadId === undefined || threadId === this.#threadId;
-  }
-
   #notification(method: string, params: unknown): Translation {
     if (method === "account/rateLimits/updated") {
       const limits = limitsOf(rateLimitsNoticeSchema.parse(params).rateLimits);
       if (limits.length === 0) return NOTHING;
       return { events: [{ type: "limits.updated", payload: { limits } }], outgoing: [] };
     }
-    if (!this.#ours(params)) return NOTHING;
+    const { threadId } = threadNoticeSchema.parse(params);
+    if (threadId !== undefined && threadId !== this.#threadId) {
+      const subAgent = this.#subAgents.get(threadId);
+      return subAgent === undefined ? NOTHING : this.#subAgentNotice(subAgent, method, params);
+    }
     switch (method) {
       case "item/agentMessage/delta":
-        return this.#delta("message.delta", params);
+        return this.#delta(params, undefined);
       case "item/commandExecution/outputDelta":
         return this.#output(params);
       case "item/started":
-        return this.#itemStarted(itemNoticeSchema.parse(params).item);
+        return this.#itemStarted(itemNoticeSchema.parse(params).item, undefined);
       case "item/completed":
-        return this.#itemCompleted(itemNoticeSchema.parse(params).item);
+        return this.#itemCompleted(itemNoticeSchema.parse(params).item, undefined);
       case "turn/plan/updated": {
         const steps = planSchema
           .parse(params)
@@ -380,10 +424,117 @@ export class CodexTranslator implements Translator {
     }
   }
 
-  #delta(type: "message.delta", params: unknown): Translation {
+  // What a sub-agent's own thread sends; its plan, errors and context size stay its own.
+  #subAgentNotice(subAgent: SubAgentThread, method: string, params: unknown): Translation {
+    switch (method) {
+      case "item/agentMessage/delta":
+        return this.#delta(params, subAgent.actionId);
+      case "item/commandExecution/outputDelta":
+        return this.#output(params);
+      case "item/started":
+        return this.#itemStarted(itemNoticeSchema.parse(params).item, subAgent.actionId);
+      case "item/completed": {
+        const { item } = itemNoticeSchema.parse(params);
+        if (item.type === "agentMessage" && item.text) subAgent.lastMessage = item.text;
+        return this.#itemCompleted(item, subAgent.actionId);
+      }
+      // Given more work after it ended, it works again under an action of its own.
+      case "turn/started": {
+        if (subAgent.open) return NOTHING;
+        subAgent.actionId = turnStartedSchema.parse(params).turn.id;
+        subAgent.lastMessage = "";
+        return { events: [this.#subAgentStarted(subAgent, {})], outgoing: [] };
+      }
+      case "turn/completed": {
+        const { turn } = turnCompletedSchema.parse(params);
+        const done = turn.status === "completed";
+        const result = subAgent.lastMessage || turn.error?.message || "";
+        return { events: this.#subAgentEnded(subAgent, done, result), outgoing: [] };
+      }
+      case "thread/tokenUsage/updated": {
+        const { total } = tokenUsageSchema.parse(params).tokenUsage;
+        this.#subAgentUse = plus(this.#subAgentUse, minus(total, subAgent.total));
+        subAgent.total = total;
+        return NOTHING;
+      }
+      default:
+        return NOTHING;
+    }
+  }
+
+  #subAgentStarted(subAgent: SubAgentThread, input: object): AdapterEvent {
+    subAgent.open = true;
+    return {
+      type: "action.started",
+      payload: {
+        actionId: subAgent.actionId,
+        kind: "delegate",
+        title: subAgent.title,
+        input,
+        ...(subAgent.parent === undefined ? {} : { parentActionId: subAgent.parent }),
+      },
+    };
+  }
+
+  #subAgentEnded(subAgent: SubAgentThread, done: boolean, result: string): AdapterEvent[] {
+    if (!subAgent.open) return [];
+    subAgent.open = false;
+    const outcome = done ? "completed" : "failed";
+    return [{ type: "action.ended", payload: { actionId: subAgent.actionId, outcome, result } }];
+  }
+
+  // Codex's own word for a sub-agent since 0.179: the spawn names its thread at once, and it ends
+  // when that thread's turn does or when Codex says it completed, whichever comes first.
+  #subAgentActivity(item: Item, parent: string | undefined): AdapterEvent[] {
+    const threadId = item.agentThreadId;
+    if (threadId === undefined) return [];
+    const known = this.#subAgents.get(threadId);
+    if (item.kind === "started") {
+      if (known !== undefined) return [];
+      const subAgent: SubAgentThread = {
+        actionId: item.id,
+        open: false,
+        title: taskOf(item.agentPath),
+        parent,
+        lastMessage: "",
+        total: undefined,
+      };
+      this.#subAgents.set(threadId, subAgent);
+      const input = { name: subAgent.title, ...(item.model ? { model: item.model } : {}) };
+      return [this.#subAgentStarted(subAgent, input)];
+    }
+    if (known === undefined) return [];
+    if (item.kind === "completed") return this.#subAgentEnded(known, true, known.lastMessage);
+    if (item.kind === "interrupted") return this.#subAgentEnded(known, false, known.lastMessage);
+    return [];
+  }
+
+  // Before 0.179, and still for some models, a `spawnAgent` call names the thread once it ends.
+  #spawned(item: Item, parent: string | undefined): AdapterEvent[] {
+    const threads = item.receiverThreadIds ?? [];
+    if (failed(item.status) || item.error || threads.length === 0) {
+      const outcome = failed(item.status) || item.error ? "failed" : "completed";
+      const result = resultOf(item);
+      return [{ type: "action.ended", payload: { actionId: item.id, outcome, result } }];
+    }
+    for (const threadId of threads) {
+      this.#subAgents.set(threadId, {
+        actionId: item.id,
+        open: true,
+        title: titleOf(item),
+        parent,
+        lastMessage: "",
+        total: undefined,
+      });
+    }
+    return [];
+  }
+
+  #delta(params: unknown, parent: string | undefined): Translation {
     const { delta } = deltaSchema.parse(params);
     if (delta === "") return NOTHING;
-    return { events: [{ type, payload: { text: delta } }], outgoing: [], partial: true };
+    const payload = { text: delta, ...(parent === undefined ? {} : { parentActionId: parent }) };
+    return { events: [{ type: "message.delta", payload }], outgoing: [], partial: true };
   }
 
   #output(params: unknown): Translation {
@@ -397,12 +548,15 @@ export class CodexTranslator implements Translator {
     };
   }
 
-  #itemStarted(item: Item): Translation {
-    return { events: this.#startAction(item), outgoing: [] };
+  #itemStarted(item: Item, parent: string | undefined): Translation {
+    if (item.type === "subAgentActivity") {
+      return { events: this.#subAgentActivity(item, parent), outgoing: [] };
+    }
+    return { events: this.#startAction(item, parent), outgoing: [] };
   }
 
-  #startAction(item: Item): AdapterEvent[] {
-    const kind = KINDS[item.type];
+  #startAction(item: Item, parent: string | undefined): AdapterEvent[] {
+    const kind = isSpawn(item) ? "delegate" : KINDS[item.type];
     if (kind === undefined || this.#started.has(item.id)) return [];
     this.#started.add(item.id);
     const own = this.#options.toolServers.some((server) => server.name === item.server);
@@ -420,17 +574,19 @@ export class CodexTranslator implements Translator {
           ...(own && item.server && item.tool
             ? { tool: { server: item.server, name: item.tool } }
             : {}),
+          ...(parent === undefined ? {} : { parentActionId: parent }),
         },
       },
     ];
   }
 
-  #itemCompleted(item: Item): Translation {
+  #itemCompleted(item: Item, parent: string | undefined): Translation {
+    const under = parent === undefined ? {} : { parentActionId: parent };
     if (item.type === "agentMessage") {
       if (!item.text) return NOTHING;
       const message: AdapterEvent = {
         type: "message",
-        payload: { role: "assistant", text: item.text },
+        payload: { role: "assistant", text: item.text, ...under },
       };
       return { events: [message], outgoing: [] };
     }
@@ -438,10 +594,14 @@ export class CodexTranslator implements Translator {
       const parts = item.content?.filter((part): part is string => typeof part === "string");
       const text = (item.summary?.length ? item.summary : (parts ?? [])).join("\n\n");
       if (text === "") return NOTHING;
-      return { events: [{ type: "reasoning", payload: { text } }], outgoing: [] };
+      return { events: [{ type: "reasoning", payload: { text, ...under } }], outgoing: [] };
     }
-    const events = this.#startAction(item);
+    if (item.type === "subAgentActivity") {
+      return { events: this.#subAgentActivity(item, parent), outgoing: [] };
+    }
+    const events = this.#startAction(item, parent);
     if (!this.#started.delete(item.id)) return { events, outgoing: [] };
+    if (isSpawn(item)) return { events: [...events, ...this.#spawned(item, parent)], outgoing: [] };
     this.#outputs.delete(item.id);
     this.#locations.delete(item.id);
     events.push({
@@ -468,7 +628,9 @@ export class CodexTranslator implements Translator {
     if (outcome === "failed" && turn.error) {
       events.push({ type: "error", payload: { message: turn.error.message, fatal: false } });
     }
-    const used = this.#total === undefined ? undefined : minus(this.#total, this.#turnStartTotal);
+    const own = this.#total === undefined ? undefined : minus(this.#total, this.#turnStartTotal);
+    const used = own === undefined ? undefined : plus(own, this.#subAgentUse);
+    if (own !== undefined) this.#subAgentUse = NO_USE;
     const last = this.#last;
     events.push({
       type: "turn.ended",
