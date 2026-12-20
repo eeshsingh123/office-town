@@ -214,7 +214,7 @@ export class Notifier {
     const finished = run.status === "done" || run.status === "review";
     // A run that failed after reporting nothing new is still told.
     if (finished && run.quiet === true) return;
-    const title = `${automation.name} · run ${run.number}`;
+    const title = `${automation.name}, run ${run.number}`;
     if (finished && result.trim() !== "") {
       this.#sendOut(automation, `result:${run.id}`, run.id, {
         kind: "result",
@@ -237,7 +237,7 @@ export class Notifier {
     if (origin?.kind !== "automation") return;
     const automation = this.#store.automations.get(origin.automationId);
     if (automation === undefined) return;
-    const title = `${automation.name} · run ${origin.run}`;
+    const title = `${automation.name}, run ${origin.run}`;
     this.#sendOut(
       automation,
       `ask:${event.sessionId}:${event.payload.requestId}`,
@@ -414,7 +414,7 @@ export class Notifier {
   }
 
   #taskTitle(task: TaskRecord): string {
-    return `${teamName(this.#store, task)} · ${taskName(task)}`;
+    return `${teamName(this.#store, task)}: ${taskName(task)}`;
   }
 
   #paused(task: TaskRecord): void {
