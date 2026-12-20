@@ -3,8 +3,9 @@ import { z } from "zod";
 import { describeChoices } from "../team/briefs.ts";
 import type { TeamContext } from "../team/members.ts";
 import { harnessChoices } from "../team/team-tasks.ts";
+import { SHORT_STEPS, stepsAsk } from "./progress.ts";
 import { askForJson } from "./run.ts";
-import { ASKING, asked, numbered, settingsOf, writtenReplyShape } from "./written.ts";
+import { ASKING, asked, requestOf, settingsOf, writtenReplyShape } from "./written.ts";
 
 const writtenChiefSchema = z.object({
   ...writtenReplyShape,
@@ -45,7 +46,7 @@ export async function draftChief(
       : `\n\nThe current draft; change only what the user asks:\n${JSON.stringify(request.current)}`;
   const prompt = `You help a user of Office Town set up the chief: one AI agent that takes a big goal, splits it into parts, hands each part to one of the user's departments (teams of AI agents), and reports back. The user approves every plan.
 
-Write the chief the user describes. Reply with one JSON object and nothing else:
+Write the chief the user describes. ${stepsAsk(SHORT_STEPS)} The JSON object:
 {"questions":[{"question":"...","options":["..."]}],"suggestions":["..."],"chief":{"name":"...","rules":"...","harness":"...","model":"...","effort":"...","model_from_user":false}}
 
 - name: a short lowercase name of letters, digits and hyphens; "chief" if the user gave none.
@@ -58,9 +59,18 @@ ${known}
 Harnesses and models:
 ${describeChoices(choices)}${draft}
 
-What the user said, in order:
-${numbered(request.notes)}`;
-  const written = await askForJson(context, request.drafter, prompt, writtenChiefSchema);
+${requestOf(request.notes, request.applied, request.current !== undefined)}`;
+  const follow =
+    request.draftId === undefined ? undefined : { draftId: request.draftId, steps: SHORT_STEPS };
+  const written = await askForJson(
+    context,
+    request.drafter,
+    prompt,
+    writtenChiefSchema,
+    [],
+    [],
+    follow,
+  );
   const chief = written.chief;
   return {
     ...asked(written),

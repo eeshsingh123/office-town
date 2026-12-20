@@ -12,6 +12,7 @@ import { type ZodType, z } from "zod";
 import { chooseAccount } from "../accounts/accounts.ts";
 import type { PromptAttachment } from "../attachments/attachments.ts";
 import type { TeamContext } from "../team/members.ts";
+import { holdDraft, progressPublisher, type StepNames, withoutSteps } from "./progress.ts";
 
 const TIMEOUT_MS = 4 * 60 * 1000;
 
@@ -35,7 +36,8 @@ export class DraftError extends Error {
 }
 
 // The object may come inside a code fence or after a sentence.
-function readJson<T>(text: string, schema: ZodType<T>): { value: T } | { problem: string } {
+function readJson<T>(reply: string, schema: ZodType<T>): { value: T } | { problem: string } {
+  const text = withoutSteps(reply);
   const start = text.indexOf("{");
   const end = text.lastIndexOf("}");
   if (start === -1 || end < start) return { problem: "there was no JSON object" };
@@ -72,6 +74,8 @@ export function askForJson<T>(
   allowed: readonly ActionKind[] = [],
   // Given to the model with the prompt, such as an image to describe.
   attachments: PromptAttachment[] = [],
+  // Set when the user follows the draft as it is written and may stop it (D-156).
+  follow?: { draftId: string; steps: readonly StepNames[] },
 ): Promise<T> {
   const folder = join(dataFolder, "drafts");
   mkdirSync(folder, { recursive: true });
@@ -89,11 +93,15 @@ export function askForJson<T>(
   let reply = "";
   let retried = false;
   let settled = false;
+  const progress =
+    follow === undefined ? undefined : progressPublisher(follow.draftId, follow.steps);
   const finish = (settle: () => void) => {
     if (settled) return;
     settled = true;
     clearTimeout(timer);
     unsubscribe();
+    release();
+    progress?.end();
     settle();
     void session.send({ type: "stop" }).catch(() => undefined);
   };
@@ -102,8 +110,14 @@ export function askForJson<T>(
     () => fail("The draft took too long. Try again, or pick a faster model."),
     TIMEOUT_MS,
   );
+  const release =
+    follow === undefined
+      ? () => undefined
+      : holdDraft(follow.draftId, () => fail("Stopped. The last finished version is kept."));
   const unsubscribe = session.subscribe((event) => {
     refuse(session, event, allowed);
+    if (event.type === "message.delta") progress?.text(event.payload.text);
+    if (event.type === "reasoning.delta") progress?.thinking(event.payload.text);
     if (event.type === "message" && event.payload.role === "assistant") reply = event.payload.text;
     if (event.type === "session.ended") fail("The provider stopped before the draft was ready.");
     if (event.type !== "turn.ended") return;

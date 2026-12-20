@@ -11,6 +11,7 @@ export const writtenPersonSchema = z.object({
   model: z.string().optional(),
   effort: z.string().optional(),
   model_from_user: z.boolean().optional(),
+  group: z.string().optional(),
   agent_id: z.string().optional(),
 });
 export type WrittenPerson = z.infer<typeof writtenPersonSchema>;
@@ -44,11 +45,28 @@ export function asked(written: {
   };
 }
 
-export const ASKING = `- questions: ask only when the answer would change the draft and you cannot reasonably choose yourself; at most 3, each with up to 4 short options. Never ask about what the user already said. When you ask, leave the draft out. Otherwise questions is [].
+export const ASKING = `- questions: ask only when the answer would change the draft and you cannot reasonably choose yourself; at most 3, each with up to 4 short options, the most likely first (it is picked for the user). Never ask about what the user already said. When you ask, leave the draft out. Otherwise questions is [].
 - suggestions: up to 3 things the user may have missed that would make this work better, each written as a short change the user could ask for, such as "Add a reviewer who checks each page before it ships". [] if nothing is missing.`;
 
 export function numbered(notes: readonly string[]): string {
   return notes.map((note, index) => `${index + 1}. ${note}`).join("\n");
+}
+
+// Only the newest request is applied: earlier ones are already in the draft, and applying them
+// again changed things twice (D-157).
+export function requestOf(
+  notes: readonly string[],
+  applied: number | undefined,
+  drafted: boolean,
+): string {
+  if (!drafted) return `What the user said, in order:\n${numbered(notes)}`;
+  const done = Math.max(0, Math.min(applied ?? notes.length - 1, notes.length - 1));
+  const earlier = notes.slice(0, done);
+  const background =
+    earlier.length === 0
+      ? ""
+      : `What the user asked before, already in the current draft. Background only: never apply it again.\n${numbered(earlier)}\n\n`;
+  return `${background}The change to make now:\n${numbered(notes.slice(done))}`;
 }
 
 // A harness or model that is not offered falls back to the drafter's harness and its default model.
