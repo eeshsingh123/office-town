@@ -422,6 +422,8 @@ function enqueue(streamed: StreamedEvent): void {
 
 function enqueueChange(change: Change): void {
   for (const listener of changeListeners) listener(change);
+  // Read only by the box that follows it, never kept in the store.
+  if (change.type === "draft.progress") return;
   changes.push(change);
   schedule();
 }

@@ -1,4 +1,4 @@
-import { type AgentSettings, agentNameSchema, type RoleSettings } from "@office-town/contract";
+import { type AgentSettings, agentNameSchema } from "@office-town/contract";
 import { ArrowRight, Check } from "lucide-react";
 import { useState } from "react";
 import { api } from "../../api/client.ts";
@@ -13,7 +13,8 @@ import page from "../../ui/Page.module.css";
 import { PointsField } from "../../ui/PointsField.tsx";
 import { StepRail } from "../../ui/StepRail.tsx";
 import steps from "../../ui/Steps.module.css";
-import { DraftBox } from "../drafts/DraftBox.tsx";
+import { DraftBox, type DraftRequest, type DraftResult } from "../drafts/DraftBox.tsx";
+import { fieldChanges } from "../drafts/field-changes.ts";
 import { toHandle } from "../office/AgentName.tsx";
 import { useModelLine } from "../profiles/model-line.ts";
 import { SettingsChips } from "../profiles/SettingsChips.tsx";
@@ -42,6 +43,12 @@ function Diagram() {
       </span>
     </div>
   );
+}
+
+// What a version of the drafted chief holds.
+interface ChiefVersion {
+  name: string;
+  settings: AgentSettings;
 }
 
 export function ChiefSetup() {
@@ -74,20 +81,36 @@ export function ChiefSetup() {
   const [describing, setDescribing] = useDraft(`${scope}.describing`, !editing);
   const [drafted, setDrafted] = useDraft(`${scope}.drafted`, false);
 
-  const describe = async (notes: string[], drafter: RoleSettings) => {
+  const shown: ChiefVersion | undefined =
+    drafted || editing ? { name, settings: draft } : undefined;
+  const show = (version: ChiefVersion) => {
+    setName(version.name);
+    setDraft(version.settings);
+  };
+
+  const describe = async ({
+    notes,
+    applied,
+    drafter,
+    draftId,
+  }: DraftRequest<ChiefVersion>): Promise<DraftResult<ChiefVersion>> => {
     const { instructions: _, autonomy: __, ...settings } = draft;
     const reply = await api.draftChief({
       notes,
+      applied,
       drafter,
+      draftId,
       ...(drafted || editing ? { current: { name, rules, settings } } : {}),
     });
-    if (reply.chief !== undefined) {
-      setName(reply.chief.name);
-      setDraft({ ...reply.chief.settings, instructions: reply.chief.rules });
-      setDrafted(true);
-      setReached(STEPS.length - 1);
-    }
-    return reply;
+    if (reply.chief === undefined) return reply;
+    const value = {
+      name: reply.chief.name,
+      settings: { ...reply.chief.settings, instructions: reply.chief.rules },
+    };
+    show(value);
+    setDrafted(true);
+    setReached(STEPS.length - 1);
+    return { ...reply, value };
   };
 
   const go = (next: number) => {
@@ -202,7 +225,18 @@ export function ChiefSetup() {
                 placeholder="For example: Call it Atlas. Use Opus 5.5. Keep plans short, prefer free models for routine work, and never create a new department without asking me."
                 action="Draft chief"
                 drafted={drafted}
+                progressTitle="Drafting your chief"
                 run={describe}
+                current={shown}
+                restore={show}
+                compare={(before, after) =>
+                  fieldChanges(before, after, [
+                    ["name", (one) => one.name],
+                    ["model", (one) => `${one.settings.harness} ${one.settings.model ?? ""}`],
+                    ["effort", (one) => one.settings.effort ?? ""],
+                    ["planning rules", (one) => one.settings.instructions ?? ""],
+                  ])
+                }
               />
               {drafted ? (
                 <span className={page.hint}>

@@ -133,6 +133,8 @@ function applyChange(state: AppState, change: Change): AppState {
     }
     case "output":
       return { ...state, outputs: { ...state.outputs, [change.output.id]: change.output } };
+    case "draft.progress":
+      return state;
   }
 }
 
