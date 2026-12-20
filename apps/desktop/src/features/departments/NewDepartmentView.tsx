@@ -10,23 +10,25 @@ import { Button } from "../../ui/Button.tsx";
 import { useBypassGate } from "../../ui/BypassDialog.tsx";
 import { DraftNote } from "../../ui/DraftNote.tsx";
 import form from "../../ui/Form.module.css";
-import { LineField } from "../../ui/LineField.tsx";
 import page from "../../ui/Page.module.css";
 import { PointsField } from "../../ui/PointsField.tsx";
 import { StepRail } from "../../ui/StepRail.tsx";
 import steps from "../../ui/Steps.module.css";
-import { DraftBox } from "../drafts/DraftBox.tsx";
+import { DraftBox, type DraftRequest, type DraftResult } from "../drafts/DraftBox.tsx";
 import { NoProvider, useNoProvider } from "../new-task/NoProvider.tsx";
 import { selectRoom } from "../office/office-state.ts";
+import { useModelNames } from "../profiles/model-line.ts";
 import { powerSettings, useReadyHarnesses } from "../ready-made/models.ts";
 import { ReadyCards } from "../ready-made/ReadyCards.tsx";
 import { READY_TEAMS, type ReadyPerson } from "../ready-made/teams.ts";
 import { defaultLevel } from "../task/task-options.ts";
 import { DepartmentWorkspaces } from "./DepartmentWorkspaces.tsx";
-import { MemberEditor } from "./MemberEditor.tsx";
 import styles from "./NewDepartment.module.css";
+import { OutlineList } from "./OutlineList.tsx";
 import { ReviewFacts } from "./ReviewFacts.tsx";
 import { TeamCard } from "./TeamCard.tsx";
+import { TeamPeople } from "./TeamPeople.tsx";
+import { draftChanges } from "./team-changes.ts";
 import {
   blankDepartment,
   type DepartmentForm,
@@ -43,9 +45,22 @@ const RULES_STEP = 3;
 const DRAFT = "new-department";
 const DRAFT_BOX = `${DRAFT}.box`;
 const keptId = (saved: unknown) => (typeof saved === "string" ? saved : undefined);
+// Sent by Continue on the outline; every other request of a new team may stop at it (D-157).
+const WRITE_INSTRUCTIONS = "Write everyone's instructions now.";
 
 // Departments from the user's words, a ready-made team or built manually; nothing is saved until
 // Create, and what is entered is kept until then, one draft at a time.
+// Such as "10 people in 4 groups."
+function outlineLine(forms: readonly DepartmentForm[]): string {
+  const people = forms.reduce((sum, one) => sum + one.members.length + 1, 0);
+  const groups = new Set(
+    forms.flatMap((one) => one.members.flatMap((member) => member.group?.trim() || [])),
+  ).size;
+  const who = people === 1 ? "1 person" : `${people} people`;
+  if (groups === 0) return `${who}.`;
+  return `${who} in ${groups === 1 ? "1 group" : `${groups} groups`}.`;
+}
+
 export function NewDepartmentView({ describe, byHand }: { describe?: string; byHand: boolean }) {
   const harnesses = useApp((state) => state.harnesses);
   const workspaces = useWorkspaces() ?? [];
@@ -59,7 +74,6 @@ export function NewDepartmentView({ describe, byHand }: { describe?: string; byH
     keptDepartments,
   );
   const [at, setAt] = useDraft(`${DRAFT}.at`, 0);
-  const [selected, setSelected] = useDraft<Record<number, number>>(`${DRAFT}.selected`, {});
   // A new description opens the Describe step, where it is drafted, wherever the draft was left.
   const [handedOver] = useState(
     () => describe !== undefined && describe !== readDraft(`${DRAFT_BOX}.handed`),
@@ -71,6 +85,8 @@ export function NewDepartmentView({ describe, byHand }: { describe?: string; byH
   );
   const [reached, setReached] = useDraft<number>(`${DRAFT}.reached`, byHand ? 1 : 0);
   const [drafted, setDrafted] = useDraft(`${DRAFT}.drafted`, false);
+  // The draft stopped after groups and roles, for the user to check (D-157).
+  const [outline, setOutline] = useDraft(`${DRAFT}.outline`, false);
   // The ready-made team the forms were filled from, until the user drafts from words instead.
   const [readyMade, setReadyMade] = useDraft<string | undefined>(
     `${DRAFT}.readyMade`,
@@ -128,21 +144,42 @@ export function NewDepartmentView({ describe, byHand }: { describe?: string; byH
     setReached(Math.max(reached, next));
   };
 
-  const draft = async (notes: string[], drafter: RoleSettings) => {
+  const modelOf = useModelNames(forms.flatMap((one) => [one.lead, ...one.members]));
+  const draft = async ({
+    notes,
+    applied,
+    drafter,
+    draftId,
+    previous,
+  }: DraftRequest<DepartmentForm[]>): Promise<DraftResult<DepartmentForm[]>> => {
     const reply = await api.draftDepartments({
       notes,
+      applied,
       drafter,
+      draftId,
+      outline: (!drafted || outline) && notes.at(-1) !== WRITE_INSTRUCTIONS,
       ...(drafted ? { current: forms.map(draftOfForm) } : {}),
+      ...(previous === undefined ? {} : { previous: previous.map(draftOfForm) }),
     });
-    if (reply.departments.length > 0) {
-      setForms(reply.departments.map((one, index) => formOfDraft(one, forms[index])));
-      setAt(0);
-      setSelected({});
-      setDrafted(true);
-      setReadyMade(undefined);
+    if (reply.departments.length === 0) return reply;
+    const next = reply.departments.map((one, index) => formOfDraft(one, forms[index]));
+    const first = !drafted;
+    setForms(next);
+    setAt(0);
+    setDrafted(true);
+    setOutline(reply.outline === true);
+    setReadyMade(undefined);
+    if (reply.outline !== true) {
       setReached(Math.max(reached, STEPS.length - 1));
+      // The first full draft opens the team; later changes stay here, beside what they changed.
+      if (first || outline) setStep(1);
     }
-    return reply;
+    return { ...reply, value: next };
+  };
+
+  const show = (value: DepartmentForm[]) => {
+    setForms(value);
+    setAt(0);
   };
 
   // One click fills every step and opens the team to look over; a code team still needs its folder.
@@ -169,8 +206,8 @@ export function NewDepartmentView({ describe, byHand }: { describe?: string; byH
     });
     setForms([team.needsProject ? { ...filled, needsProject: true } : filled]);
     setAt(0);
-    setSelected({});
     setDrafted(true);
+    setOutline(false);
     setReadyMade(id);
     setPicking(undefined);
     setReached(STEPS.length - 1);
@@ -258,32 +295,36 @@ export function NewDepartmentView({ describe, byHand }: { describe?: string; byH
         onGo={go}
       />
       <div className={`${steps.setupBody} ${wide ? steps.wide : ""}`}>
-        <div className={page.main}>
+        <div className={`${page.main} ${step <= 1 ? styles.column : ""}`}>
           <header className={page.header}>
             <h2 className={page.title}>
-              {step === 0
-                ? "Describe the team you need"
-                : step === 1
-                  ? "Who is on the team"
-                  : step === WORKSPACES_STEP
-                    ? `Where does ${current.name.trim() || "this department"} work?`
-                    : step === RULES_STEP
-                      ? "Rules and permissions"
-                      : forms.length > 1
-                        ? `Review ${forms.length} departments`
-                        : "Review and create"}
+              {step === 0 && outline
+                ? "Check the outline"
+                : step === 0
+                  ? "Describe the team you need"
+                  : step === 1
+                    ? "Who is on the team"
+                    : step === WORKSPACES_STEP
+                      ? `Where does ${current.name.trim() || "this department"} work?`
+                      : step === RULES_STEP
+                        ? "Rules and permissions"
+                        : forms.length > 1
+                          ? `Review ${forms.length} departments`
+                          : "Review and create"}
             </h2>
             {step === STEPS.length - 1 ? null : (
               <p className={page.lead}>
-                {step === 0
-                  ? "Say who leads, who else is on the team and what each person does."
-                  : step === 1
-                    ? "The lead splits each task among the members. Pick a person to set their role, instructions and model."
-                    : step === WORKSPACES_STEP
-                      ? "Choose the folders this team can edit. New tasks use the default. You can pick another when you start a task."
-                      : step === RULES_STEP
-                        ? "The rules every member follows, and what it may do without asking you."
-                        : null}
+                {step === 0 && outline
+                  ? `${outlineLine(forms)} Continue to write their instructions, or ask for a change first.`
+                  : step === 0
+                    ? "Say who leads, who else is on the team and what each person does."
+                    : step === 1
+                      ? "The lead splits each task among the people below."
+                      : step === WORKSPACES_STEP
+                        ? "Choose the folders this team can edit. New tasks use the default. You can pick another when you start a task."
+                        : step === RULES_STEP
+                          ? "The rules every member follows, and what it may do without asking you."
+                          : null}
               </p>
             )}
           </header>
@@ -291,34 +332,41 @@ export function NewDepartmentView({ describe, byHand }: { describe?: string; byH
           {step === 0 ? (
             <>
               {noProvider ? <NoProvider /> : null}
+              {outline ? <OutlineList forms={forms} /> : null}
               <DraftBox
                 name={DRAFT_BOX}
-                label="Describe the team"
+                label={outline ? "Ask for a change to the outline" : "Describe the team"}
                 placeholder="For example: I need a team of 3 to build landing pages. A lead on Opus plans the work, a developer on a free model writes the code, and a reviewer checks it."
                 action="Draft team"
                 drafted={drafted}
+                {...(outline
+                  ? {
+                      changePlaceholder: "Ask for a change, for example: merge the two researchers",
+                      updateLabel: "Change",
+                      next: { label: "Continue", note: WRITE_INSTRUCTIONS },
+                    }
+                  : {})}
                 {...(describe === undefined ? {} : { initial: describe })}
+                progressTitle="Drafting your team"
                 run={draft}
+                current={drafted ? forms : undefined}
+                restore={show}
+                compare={(before, after, reasons) => draftChanges(before, after, reasons, modelOf)}
               />
-              {drafted && readyMade === undefined ? (
-                <div className={styles.drafts}>
-                  {forms.map((one) => (
-                    <TeamCard key={one.key} form={one} chart />
-                  ))}
+              {outline ? null : (
+                <div className={page.row}>
+                  {drafted ? (
+                    <Button variant="primary" onClick={() => go(1)}>
+                      Review and edit
+                      <ArrowRight size={15} aria-hidden />
+                    </Button>
+                  ) : (
+                    <Button variant="ghost" onClick={() => go(1)}>
+                      Build it manually
+                    </Button>
+                  )}
                 </div>
-              ) : null}
-              <div className={page.row}>
-                {drafted ? (
-                  <Button variant="primary" onClick={() => go(1)}>
-                    Review and edit
-                    <ArrowRight size={15} aria-hidden />
-                  </Button>
-                ) : (
-                  <Button variant="ghost" onClick={() => go(1)}>
-                    Build it manually
-                  </Button>
-                )}
-              </div>
+              )}
               {(drafted && readyMade === undefined) || builtManually ? null : (
                 <ReadyCards
                   title="Or start from one of these team templates"
@@ -346,30 +394,34 @@ export function NewDepartmentView({ describe, byHand }: { describe?: string; byH
           {step === 1 ? (
             <>
               {switcher}
-              <div className={styles.pair}>
-                <label className={form.field}>
-                  <span className={form.label}>Name</span>
-                  <input
-                    className={form.input}
-                    value={current.name}
-                    placeholder="For example: Website"
-                    onChange={(event) => change({ name: event.target.value })}
-                  />
+              <div className={form.field}>
+                <label className={form.label} htmlFor="department-name">
+                  Name
                 </label>
-                <label className={form.field}>
-                  <span className={form.label}>What it does</span>
-                  <LineField
-                    value={current.purpose}
-                    placeholder="One line; the chief reads it when it plans"
-                    onChange={(purpose) => change({ purpose })}
-                  />
-                </label>
+                <input
+                  id="department-name"
+                  className={form.input}
+                  value={current.name}
+                  placeholder="For example: Website"
+                  onChange={(event) => change({ name: event.target.value })}
+                />
               </div>
-              <MemberEditor
+              <div className={form.field}>
+                <label className={form.label} htmlFor="department-does">
+                  What it does
+                </label>
+                <textarea
+                  id="department-does"
+                  className={`${form.input} ${styles.does}`}
+                  value={current.purpose}
+                  placeholder="The chief reads this when it plans"
+                  onChange={(event) => change({ purpose: event.target.value })}
+                />
+              </div>
+              <TeamPeople
+                key={current.key}
                 team={current}
                 onChange={(team) => change(team)}
-                selected={selected[current.key] ?? current.lead.key}
-                onSelect={(key) => setSelected({ ...selected, [current.key]: key })}
                 defaults={current.lead.settings}
               />
             </>

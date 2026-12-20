@@ -20,6 +20,8 @@ export interface PersonForm {
   purpose: string;
   instructions: string;
   settings: RoleSettings;
+  // Its section of the team; the lead has none (D-156).
+  group?: string;
   // A member the department already has.
   agentId?: string;
   // The template it was filled in from.
@@ -92,6 +94,9 @@ export function byRole<T>(
   return [...groups.values()];
 }
 
+// A blank group is no group.
+export const groupOf = (person: Pick<PersonForm, "group">) => person.group?.trim() || undefined;
+
 export function blankPerson(settings: RoleSettings, role = "", purpose = ""): PersonForm {
   return { key: nextKey(), role, purpose, instructions: "", settings };
 }
@@ -144,6 +149,7 @@ const personOfDraft = (person: DraftPerson): PersonForm => ({
   purpose: person.purpose,
   instructions: person.instructions,
   settings: person.settings,
+  ...(person.group === undefined ? {} : { group: person.group }),
   ...(person.agentId === undefined ? {} : { agentId: person.agentId }),
   ...(person.modelGuessed ? { modelGuessed: true } : {}),
 });
@@ -169,6 +175,7 @@ const draftPersonOf = (person: PersonForm): DraftPerson => ({
   purpose: person.purpose.trim(),
   instructions: person.instructions,
   settings: person.settings,
+  ...(groupOf(person) === undefined ? {} : { group: groupOf(person) }),
   ...(person.agentId === undefined ? {} : { agentId: person.agentId }),
 });
 
@@ -195,6 +202,7 @@ const personOfAgent = (agent: AgentRecord): PersonForm => ({
   purpose: agent.purpose ?? "",
   instructions: agent.settings.instructions ?? "",
   settings: settingsOfAgent(agent),
+  ...(agent.group === undefined ? {} : { group: agent.group }),
   agentId: agent.id,
 });
 
@@ -270,6 +278,7 @@ export const rolesOf = (members: readonly PersonForm[]): TeamRole[] =>
     purpose: member.purpose.trim(),
     instructions: member.instructions,
     settings: member.settings,
+    ...(groupOf(member) === undefined ? {} : { group: groupOf(member) }),
     ...(member.agentId === undefined ? {} : { agentId: member.agentId }),
     ...(member.profileId === undefined ? {} : { profileId: member.profileId }),
   }));

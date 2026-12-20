@@ -131,3 +131,14 @@
   border: 1px solid color-mix(in srgb, var(--bad) 35%, var(--border));
   border-radius: var(--radius-card);
 }
+
+/* People: the describe box, the fields and the list, one column. */
+.people {
+  display: flex;
+  flex-direction: column;
+  gap: 36px;
+}
+
+textarea.does {
+  min-height: 96px;
+}

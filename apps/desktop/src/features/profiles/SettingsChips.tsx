@@ -17,7 +17,7 @@ interface SettingsChipsProps {
 const AUTOMATIC = "~automatic";
 
 // Shown once there is more than one account to pick from (D-61).
-function AccountChip({
+export function AccountChip({
   value,
   onChange,
 }: {
