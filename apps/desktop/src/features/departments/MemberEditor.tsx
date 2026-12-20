@@ -1,6 +1,7 @@
 import type { AgentRecord, ProfileRecord, RoleSettings } from "@office-town/contract";
 import {
   BookmarkPlus,
+  Check,
   Copy,
   IdCard,
   Plus,
@@ -152,6 +153,9 @@ function PersonRow({
         ) : (
           <MemberState agentId={person.agentId} />
         )}
+        {selected ? (
+          <Check size={15} strokeWidth={3} className={styles.picked} aria-hidden />
+        ) : null}
       </button>
     </li>
   );
