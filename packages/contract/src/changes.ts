@@ -6,6 +6,7 @@ import { automationRecordSchema, automationRunSchema } from "./automations.ts";
 import { checkRecordSchema } from "./checks.ts";
 import { connectorRecordSchema } from "./connectors.ts";
 import { destinationRecordSchema } from "./destinations.ts";
+import { draftProgressSchema } from "./drafts.ts";
 import { feedPostSchema } from "./feed.ts";
 import { libraryItemSchema } from "./library.ts";
 import { milestoneRecordSchema } from "./milestones.ts";
@@ -47,5 +48,6 @@ export const changeSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("destination.removed"), destinationId: z.string().min(1) }),
   z.object({ type: z.literal("feed.post"), post: feedPostSchema }),
   z.object({ type: z.literal("feed.removed"), postId: z.string().min(1) }),
+  z.object({ type: z.literal("draft.progress"), progress: draftProgressSchema }),
 ]);
 export type Change = z.infer<typeof changeSchema>;

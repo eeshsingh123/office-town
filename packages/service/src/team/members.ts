@@ -120,6 +120,7 @@ function addMember(store: Store, departmentId: string, role: TeamRole): AgentRec
     colour: profile?.colour ?? identity.colour,
     role: role.role,
     purpose: role.purpose,
+    ...(role.group === undefined ? {} : { group: role.group }),
     departmentId,
     ...(profile === undefined ? {} : { profileId: profile.id }),
     settings: withInstructions(settings, role.instructions),
@@ -144,6 +145,7 @@ export function applyTeam(store: Store, department: DepartmentRecord, team: Team
     const after = store.updateAgent(member.id, {
       role: role.role,
       purpose: role.purpose,
+      ...(role.group === undefined ? {} : { group: role.group }),
       departmentId: department.id,
       settings: withInstructions(
         role.settings === undefined ? member.settings : { ...ownOf(member), ...role.settings },
@@ -154,13 +156,15 @@ export function applyTeam(store: Store, department: DepartmentRecord, team: Team
     const same =
       after.role === member.role &&
       after.purpose === member.purpose &&
+      after.group === member.group &&
       after.profileId === member.profileId &&
       canonical(after.settings) === canonical(member.settings);
     if (!same) updated.push(after);
   }
   const removed = members.filter((member) => !kept.has(member.id));
   for (const member of removed) {
-    const { departmentId: _, ...rest } = member;
+    // An assistant belongs to no department, so it keeps no section of one either.
+    const { departmentId: _, group: __, ...rest } = member;
     store.updateAgent(member.id, rest);
   }
   return { added, removed, updated };
@@ -192,9 +196,10 @@ export function describeWorkers(store: Store, workers: AgentRecord[]): string {
     .map((member) => {
       const { harness, model } = member.settings;
       const what = member.purpose ? `: ${member.purpose}` : "";
+      const group = member.group ? `, in ${member.group}` : "";
       const apps = reachableApps(store, member);
       const reaches = apps.length === 0 ? "" : `; apps: ${apps.join(", ")}`;
-      return `- ${member.name}, ${member.role ?? "worker"}${what} (${harness}${model ? `, ${model}` : ""}${reaches})`;
+      return `- ${member.name}, ${member.role ?? "worker"}${group}${what} (${harness}${model ? `, ${model}` : ""}${reaches})`;
     })
     .join("\n");
 }

@@ -157,11 +157,12 @@ export function accountRoutes(team: TeamContext, prices: PriceList): Route[] {
         for (const agent of store.listAgents()) {
           if (agent.settings.accountId !== account.id) continue;
           const { accountId: _, ...settings } = agent.settings;
-          const { colour, role, purpose, departmentId, autonomy, profileId } = agent;
+          const { colour, role, purpose, group, departmentId, autonomy, profileId } = agent;
           store.updateAgent(agent.id, {
             colour,
             role,
             purpose,
+            group,
             departmentId,
             autonomy,
             profileId,

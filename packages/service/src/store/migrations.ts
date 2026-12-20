@@ -1370,4 +1370,8 @@ export const migrations: readonly Migration[] = [
   keepConnectorCalls,
   listFoundItems,
   keepAnswers,
+  `
+  -- A member's section of its department, such as "Engineering"; NULL is ungrouped (D-156).
+  ALTER TABLE agents ADD COLUMN team_group TEXT;
+  `,
 ];
