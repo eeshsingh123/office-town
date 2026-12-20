@@ -26,13 +26,13 @@ export function RequestContext({ sessionId }: { sessionId: string }) {
       <span className={styles.separator} />
       <span>
         {harness}
-        {agent.latest.options.model === undefined ? "" : ` · ${agent.latest.options.model}`}
+        {agent.latest.options.model === undefined ? "" : `, ${agent.latest.options.model}`}
       </span>
       {step === undefined ? null : (
         <>
           <span className={styles.separator} />
           <span>
-            Step {step.number} · {step.title}
+            Step {step.number}: {step.title}
           </span>
         </>
       )}

@@ -137,7 +137,7 @@ function Results({
         <ListChecks size={18} className={styles.icon} aria-hidden />
         <div className={checks.resultsTitle}>
           <strong>
-            Round {check.round} · {summary}
+            Round {check.round}: {summary}
           </strong>
           {sent ? <span>Fixes sent to {agent.name}</span> : null}
         </div>
@@ -208,7 +208,7 @@ export function ReviewOffer({ agent, members, onReview, onShow }: ReviewOfferPro
         <p className={styles.text}>
           <strong>
             {latest.status === "running"
-              ? `${name} is running ${latest.items.length} checks · round ${latest.round}.`
+              ? `${name} is running ${latest.items.length} checks in round ${latest.round}.`
               : `${name} is writing the checklist.`}
           </strong>
         </p>

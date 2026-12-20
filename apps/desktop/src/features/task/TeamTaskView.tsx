@@ -43,13 +43,13 @@ const SUMMARY: [string, readonly AgentState[]][] = [
   ["stopped", ["stopped", "interrupted"]],
 ];
 
-// "1 at work · 2 free", with what needs the user first.
+// "1 at work, 2 free", with what needs the user first.
 function summaryOf(states: readonly AgentState[]): string {
   return SUMMARY.flatMap(([word, kinds]) => {
     const count = states.filter((state) => kinds.includes(state)).length;
     if (count === 0) return [];
     return `${count} ${count === 1 && word === "need you" ? "needs you" : word}`;
-  }).join(" · ");
+  }).join(", ");
 }
 
 type MemberProps = Parameters<typeof MemberRow>[0] & { taskId: string };
@@ -162,7 +162,7 @@ export function TeamTaskView({ taskId }: { taskId: string }) {
                 <span className={team.label}>Who works on this</span>
                 <span className={team.headCount}>
                   {peopleLine(members.length - visitors.length + partPeople)}
-                  {working === 0 ? "" : ` · ${working} at work`}
+                  {working === 0 ? "" : `, ${working} at work`}
                 </span>
               </div>
               <Member

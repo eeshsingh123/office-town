@@ -182,8 +182,8 @@ function GoalChat({
               <span className={styles.goalName}>{name}</span>
               <span className={styles.goalMeta}>
                 {dayAndTime(start)}
-                {task?.parentTaskId === undefined ? "" : ` · from ${chiefName}`}
-                {open || waiting ? "" : ` · ${messages} ${messages === 1 ? "message" : "messages"}`}
+                {task?.parentTaskId === undefined ? "" : `, from ${chiefName}`}
+                {open || waiting ? "" : `, ${messages} ${messages === 1 ? "message" : "messages"}`}
               </span>
             </span>
             {/* The panel's own status already speaks for the latest goal. */}
@@ -237,7 +237,7 @@ export function ChatTab({ agentId, named }: { agentId: string; named: boolean })
   const role =
     department === undefined
       ? agent.role
-      : `${agent.id === department.leadAgentId ? "lead" : (agent.role?.toLowerCase() ?? "worker")} · ${department.name}`;
+      : `${agent.id === department.leadAgentId ? "lead" : (agent.role?.toLowerCase() ?? "worker")} in ${department.name}`;
 
   return (
     <>

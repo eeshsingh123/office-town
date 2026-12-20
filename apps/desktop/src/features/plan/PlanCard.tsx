@@ -46,7 +46,7 @@ function ChangeList({ event, rows }: { event: PlanEvent; rows: PlanRow[] }) {
           <div className={styles.changeLabel}>Removed</div>
           {changes.removed.map((piece) => (
             <p key={piece.id} className={styles.removed}>
-              {piece.title} · {departmentName(piece, departments)}
+              {piece.title}, for {departmentName(piece, departments)}
             </p>
           ))}
         </div>
@@ -60,10 +60,10 @@ function ChangeList({ event, rows }: { event: PlanEvent; rows: PlanRow[] }) {
             <div className={styles.changeLabel}>{label}</div>
             {pieces.map((piece) => (
               <p key={piece.key}>
-                {piece.title} · {nameOf(rowOf(piece.key))}
+                {piece.title}, for {nameOf(rowOf(piece.key))}
                 {piece.waitsOn.length === 0
                   ? ""
-                  : ` · waits on ${piece.waitsOn.map((key) => rowOf(key)?.title ?? plan.find((one) => one.key === key)?.title ?? key).join(", ")}`}
+                  : `, after ${piece.waitsOn.map((key) => rowOf(key)?.title ?? plan.find((one) => one.key === key)?.title ?? key).join(", ")}`}
               </p>
             ))}
           </div>
@@ -125,7 +125,7 @@ export function PlanCard({ event, context }: { event: PlanEvent; context?: React
         <Network size={16} aria-hidden />
         {replan ? "Changed plan from " : "Plan from "}
         {chief?.name ?? "the chief"}
-        {chief === undefined ? "" : ` · ${taskName(chief.task)}`}
+        {chief === undefined ? "" : ` in ${taskName(chief.task)}`}
         <span className={card.since}>{minutes === 0 ? "just now" : `waiting ${minutes} min`}</span>
       </div>
       <div className={card.body}>
