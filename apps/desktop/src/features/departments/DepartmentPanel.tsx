@@ -50,7 +50,7 @@ function useLastWork(agentId: string): string | undefined {
     const task = tasks[latest.taskId]?.task;
     const what = brief === undefined ? task && taskName(task) : taskTitle(brief);
     if (what === undefined) return undefined;
-    return `Last: ${what} · ${ago(latest.endedAt ?? latest.createdAt)}`;
+    return `Last: ${what}, ${ago(latest.endedAt ?? latest.createdAt)}`;
   }, [agentId, sessions, tasks, delegations]);
 }
 
@@ -73,7 +73,7 @@ function MemberLine({ member, lead }: { member: Member; lead: boolean }) {
       ? (lastWork ?? STATE_LABELS.idle)
       : (stageOf(state, trace) ??
         (state === "working" && step !== undefined
-          ? `Step ${step.number} · ${step.title}`
+          ? `Step ${step.number}: ${step.title}`
           : state === "waiting"
             ? "Needs you"
             : STATE_LABELS[state]));
@@ -84,8 +84,8 @@ function MemberLine({ member, lead }: { member: Member; lead: boolean }) {
         <span>
           <strong>{record.name}</strong>
           <span className={styles.faint}>
-            {" "}
-            · {lead ? "lead" : (record.role?.toLowerCase() ?? "worker")} · {harness}
+            {", "}
+            {lead ? "lead" : (record.role?.toLowerCase() ?? "worker")} on {harness}
           </span>
         </span>
         <span className={`${styles.doing} ${state === "waiting" ? styles.waiting : ""}`}>
@@ -155,7 +155,7 @@ export function DepartmentHeader({ department }: { department: DepartmentRecord 
     <PanelHeader
       picture={<Avatar name={department.name} colour={lead?.colour ?? "var(--text-3)"} size={36} />}
       title={department.name}
-      subtitle={`Department · ${peopleLine(members.length)}`}
+      subtitle={`Department of ${peopleLine(members.length)}`}
       status={working ? <StateChip state="working" /> : undefined}
       actions={
         <PanelSettings
@@ -192,7 +192,7 @@ function DepartmentOutputs({ taskId }: { taskId: string }) {
 function DepartmentAppsSection(props: { departmentId: string; harnesses: string[] }) {
   const count = useTeamAppCount(props.departmentId, props.harnesses);
   return (
-    <PanelSection title={count === 0 ? "Apps" : `Apps · ${count}`}>
+    <PanelSection title={count === 0 ? "Apps" : `Apps (${count})`}>
       <DepartmentAppList {...props} />
     </PanelSection>
   );

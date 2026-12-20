@@ -281,12 +281,12 @@ function roomMenuOf(rooms: readonly Room[], seated: Seated[], onSelect: (ids: st
   };
 }
 
-// "Claude Code · Haiku 5.5": a model by its display name (D-66).
+// "Haiku 5.5 on Claude Code": a model by its display name (D-66).
 function detailOf(harness: string, options: SessionOptions): string {
   if (options.model === undefined) return harness;
   const models = lastCatalog(options.harness, options.environment)?.models;
   const name = modelName(models, options.model);
-  return name === undefined ? harness : `${harness} · ${name}`;
+  return name === undefined ? harness : `${name} on ${harness}`;
 }
 
 function seatedOf(
@@ -313,7 +313,7 @@ function seatedOf(
       group,
       free: asleep,
     } = one;
-    const where = [role, group].filter((line) => line !== undefined && line !== "").join(" · ");
+    const where = [role, group].filter((line) => line !== undefined && line !== "").join(", ");
     return {
       id: agent.id,
       name: agent.name,
@@ -798,7 +798,7 @@ export function Floor(props: FloorProps) {
               {/* The role only; a count only past one desk. */}
               <span className={styles.podLabel}>
                 <span className={styles.podName}>
-                  {pod.desks > 1 ? `${pod.label} · ${pod.desks}` : pod.label}
+                  {pod.desks > 1 ? `${pod.label} (${pod.desks})` : pod.label}
                 </span>
               </span>
             </div>
@@ -974,7 +974,7 @@ const Seat = memo(function Seat(props: SeatProps) {
               />
               <span className={styles.nameTag}>
                 {name}
-                {finished ? ` · ${STATE_LABELS[state].toLowerCase()}` : ""}
+                {finished ? `, ${STATE_LABELS[state].toLowerCase()}` : ""}
               </span>
             </button>
           </Tooltip.Trigger>

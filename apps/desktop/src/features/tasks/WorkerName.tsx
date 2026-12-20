@@ -11,6 +11,6 @@ export function WorkerName({ agent, others = 0 }: { agent: Agent; others?: numbe
   );
   const chief = useApp((state) => state.chiefId === agent.id);
   const model = useModelName(agent.latest.options, agent.latest.options.model);
-  const name = chief ? agent.name : (department ?? `Assistant · ${model}`);
+  const name = chief ? agent.name : (department ?? `Assistant on ${model}`);
   return <>{others === 0 ? name : `${name} and ${others} more`}</>;
 }

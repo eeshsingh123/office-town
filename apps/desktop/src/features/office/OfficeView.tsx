@@ -60,7 +60,7 @@ function bubbleOf(
   if (request !== undefined) {
     text = requestLabel(request);
   } else if (state === "working" && progress?.step !== undefined) {
-    text = `Step ${progress.step.number} of ${progress.stepCount} · ${progress.step.title}`;
+    text = `Step ${progress.step.number} of ${progress.stepCount}: ${progress.step.title}`;
   } else if (state === "working") {
     text = progress?.current?.title ?? "Working";
   } else if (state === "background") {
@@ -268,7 +268,7 @@ function layOut(layout: Layout) {
           colour: record.colour,
           position: room?.seats[seat]?.agent ?? plan.start,
           detail: harnessName(record.settings.harness),
-          where: `${record.id === department.leadAgentId ? "Lead" : (record.role ?? "Member")} · ${department.name}`,
+          where: `${record.id === department.leadAgentId ? "Lead" : (record.role ?? "Member")} in ${department.name}`,
         },
       ];
     });
@@ -292,7 +292,7 @@ function layOut(layout: Layout) {
       lines:
         task === undefined
           ? ["No task yet"]
-          : [working ? taskName(task) : `Last task · ${taskName(task)}`],
+          : [working ? taskName(task) : `Last task: ${taskName(task)}`],
       ...(statuses.length === 0 ? {} : { progress: { statuses, label: fraction(statuses) } }),
       ...(apps.length === 0
         ? {}

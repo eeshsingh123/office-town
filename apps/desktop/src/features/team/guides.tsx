@@ -22,8 +22,8 @@ export const CHIEF_STEPS: GuideStep[] = [
     text: "It plans one part per department and says which part waits on which. You approve the plan first.",
     picture: (
       <span className={guideParts.column}>
-        <span className={guideParts.chip}>1 · Sale page</span>
-        <span className={guideParts.chip}>2 · Email, after 1</span>
+        <span className={guideParts.chip}>1. Sale page</span>
+        <span className={guideParts.chip}>2. Email, after 1</span>
       </span>
     ),
   },

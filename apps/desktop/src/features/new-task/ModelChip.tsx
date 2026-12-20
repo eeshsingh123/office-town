@@ -121,7 +121,7 @@ export function ModelChip({
         ) : null}
         <span className={styles.chipText}>{placeholder ?? name}</span>
         {thinking === undefined || placeholder !== undefined || !showEffort ? null : (
-          <span className={styles.chipMuted}>· {thinking}</span>
+          <span className={styles.chipMuted}>{thinking}</span>
         )}
         <ChevronDown size={13} aria-hidden />
       </Popover.Trigger>

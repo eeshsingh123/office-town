@@ -70,7 +70,7 @@ function FreeMemberSide({ agentId }: { agentId: string }) {
   const harness = useHarnessName(record?.settings.harness ?? "");
   if (record === undefined) return null;
   const lead = department?.leadAgentId === record.id;
-  const role = `${lead ? "Lead" : (record.role ?? "Member")}${department === undefined ? "" : ` · ${department.name}`}`;
+  const role = `${lead ? "Lead" : (record.role ?? "Member")}${department === undefined ? "" : ` in ${department.name}`}`;
   return (
     <SidePanel
       kind="agent"
@@ -79,7 +79,7 @@ function FreeMemberSide({ agentId }: { agentId: string }) {
         <PanelHeader
           picture={<Avatar name={record.name} colour={record.colour} size={36} />}
           title={record.name}
-          subtitle={`${role} · ${harness}`}
+          subtitle={`${role}, on ${harness}`}
         />
       }
       chatAgentId={undefined}

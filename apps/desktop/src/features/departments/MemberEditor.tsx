@@ -331,7 +331,7 @@ export function MemberEditor({
                 <strong>{title}</strong>
                 <span>
                   {isLead ? "Leads the team" : "Reports to the lead"}
-                  {agent === undefined ? "" : ` · ${agent.name}`}
+                  {agent === undefined ? "" : `, ${agent.name}`}
                 </span>
               </div>
               <MoreMenu

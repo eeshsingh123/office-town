@@ -75,7 +75,7 @@ export function departmentMenu(departmentId: string): MenuContent | undefined {
       <MenuHeader
         face={<Avatar name={department.name} colour={lead?.colour ?? "var(--text-3)"} size={22} />}
         title={department.name}
-        detail={`${peopleLine(members.length)} · ${working ? STATE_LABELS.working : STATE_LABELS.idle}`}
+        detail={`${peopleLine(members.length)}, ${(working ? STATE_LABELS.working : STATE_LABELS.idle).toLowerCase()}`}
       />
     ),
     actions,

@@ -101,7 +101,7 @@ const ActiveRow = memo(function ActiveRow({
           <span>{taskName(task)}</span>
         </span>
         <span className={styles.taskMeta}>
-          <WorkerName agent={agent} others={others} /> · {detail}
+          <WorkerName agent={agent} others={others} />: {detail}
         </span>
       </button>
     </ContextMenu>

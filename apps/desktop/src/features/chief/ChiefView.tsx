@@ -158,7 +158,7 @@ function ChiefHome() {
             {queue.length === 0 ? null : (
               <section className={page.panel} aria-labelledby="queue-title">
                 <span id="queue-title" className={page.eyebrow}>
-                  Up next · {queue.length === 1 ? "1 goal" : `${queue.length} goals`}
+                  Up next: {queue.length === 1 ? "1 goal" : `${queue.length} goals`}
                 </span>
                 <ol className={styles.queue}>
                   {queue.map((task) => (

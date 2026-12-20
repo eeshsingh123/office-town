@@ -74,7 +74,7 @@ function DepartmentCard({
   const summary = folded
     ? lead === undefined
       ? people
-      : `${people} · ${lead.role ?? "Lead"} on ${leadModel}`
+      : `${people}, ${lead.role ?? "Lead"} on ${leadModel}`
     : (department.purpose ?? people);
   return (
     <article className={styles.department}>
@@ -165,7 +165,7 @@ function ChiefRow({ departments }: { departments: number }) {
         <span className={styles.text}>
           <strong>Chief</strong>
           <span>
-            {chief.name} · plans across {across} · {model}
+            {chief.name} plans across {across}, on {model}
           </span>
         </span>
         <StatePill state={working ? "working" : "idle"} />

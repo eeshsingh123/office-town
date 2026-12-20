@@ -36,7 +36,7 @@ function visitLabel({ view, selection }: Visit, state: AppState): string {
           : only === undefined
             ? undefined
             : state.agents[only]?.name;
-      return ["Office", room, agent].filter(Boolean).join(" · ");
+      return ["Office", room, agent].filter(Boolean).join(", ");
     }
     case "task": {
       const task = state.tasks[view.taskId]?.task;

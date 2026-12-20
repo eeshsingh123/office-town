@@ -285,7 +285,7 @@ export function CommandMenu() {
                 {chief === undefined && departments.length === 0 ? null : (
                   <Row
                     icon={Network}
-                    label={chief === undefined ? "Add a chief" : `Chief · ${chief.name}`}
+                    label={chief === undefined ? "Add a chief" : `Chief: ${chief.name}`}
                     onSelect={() => go({ name: "chief" })}
                   />
                 )}
