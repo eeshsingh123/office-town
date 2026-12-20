@@ -66,7 +66,7 @@ export interface Group {
   key: string;
   name: string;
   colour: string | undefined;
-  // What its asks share, such as "Research · Scratch · OpenCode".
+  // What its asks share, such as "Research, Scratch, OpenCode".
   meta: string;
   asks: Ask[];
   approvals: Ask[];

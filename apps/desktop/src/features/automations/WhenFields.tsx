@@ -206,7 +206,7 @@ const endText = (when: WhenForm) =>
         ? `Ends ${dayText(when.ends.date)}`
         : `Ends after ${when.ends.runs} ${when.ends.runs === 1 ? "run" : "runs"}`,
     `Times in ${when.timeZone}`,
-  ].join(" · ");
+  ].join(". ");
 
 const timeOf = (iso: string) => dateText(new Date(iso), "time");
 
@@ -358,7 +358,7 @@ function AfterLine({ automation }: { automation: AutomationRecord }) {
   const when = useWhenText(automation);
   return (
     <>
-      {when} · {who.name}
+      {when}, run by {who.name}
     </>
   );
 }

@@ -71,7 +71,7 @@ export function LimitAlerts({ alerts, now }: { alerts: readonly LimitAlert[]; no
             {stopped > 0 ? (
               <Button onClick={() => navigate({ name: "needs-you" })}>Open Needs you</Button>
             ) : users.length > 0 ? (
-              <AgentsCell users={users} label={`${provider} · ${label}`} asButton />
+              <AgentsCell users={users} label={`${provider}, ${label}`} asButton />
             ) : null}
             <Button
               variant="ghost"

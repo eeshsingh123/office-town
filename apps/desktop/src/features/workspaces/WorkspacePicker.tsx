@@ -67,7 +67,7 @@ function useUsageLine() {
             {shortPath(mainPath(workspace))}
           </span>
         )}
-        {parts.length > 0 ? <span className={styles.usage}>{parts.join(" · ")}</span> : null}
+        {parts.length > 0 ? <span className={styles.usage}>{parts.join(", ")}</span> : null}
       </>
     );
   };

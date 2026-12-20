@@ -55,7 +55,7 @@ export function PlanUsageCard() {
                   <span className={styles.muted}>
                     {[provider, identity?.plan === undefined ? undefined : planName(identity.plan)]
                       .filter(Boolean)
-                      .join(" · ")}
+                      .join(", ")}
                   </span>
                 </span>
               </div>

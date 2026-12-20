@@ -98,7 +98,7 @@ function Row({
     names.length > 0
       ? names.join(", ")
       : workspace.kind === "scratch"
-        ? `Solo tasks · ${usage?.taskCount ?? 0} task folder${usage?.taskCount === 1 ? "" : "s"}`
+        ? `Solo tasks, ${usage?.taskCount ?? 0} task folder${usage?.taskCount === 1 ? "" : "s"}`
         : "No department";
   return (
     <li className={styles.wsRow}>

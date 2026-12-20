@@ -33,7 +33,7 @@ interface Member {
   work?: Agent;
 }
 
-// What a member not on the latest goal did last, such as "Last: Build the hero · 2 h ago".
+// What a member not on the latest goal did last, such as "Last: Build the hero, 2 h ago".
 function useLastWork(agentId: string): string | undefined {
   const sessions = useApp((state) => state.sessions);
   const tasks = useApp((state) => state.tasks);

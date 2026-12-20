@@ -20,7 +20,7 @@ function Stop({ stop, now }: { stop: LimitStop; now: number }) {
   const [busy, setBusy] = useState(false);
   const { agent, account, next, resetsAt } = stop;
   const labelOf = useAccountLabels();
-  const accountName = `${harnessName} · ${labelOf(account)}`;
+  const accountName = `${labelOf(account)} on ${harnessName}`;
   const act = async (work: () => Promise<void>, done: string) => {
     setBusy(true);
     try {

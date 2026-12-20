@@ -536,7 +536,7 @@ export function AddApps({
             ) : (
               <>
                 <BadgeCheck size={13} aria-hidden />
-                By {entry.setup.maker} · Checked {checkedOn(entry.checked)}
+                By {entry.setup.maker}, checked {checkedOn(entry.checked)}
               </>
             )
           }
@@ -591,7 +591,7 @@ export function AddApps({
                 <>
                   <p className={styles.tested}>
                     <Check size={14} aria-hidden />
-                    Connected · works for <ProviderTags tags={["all"]} />
+                    Connected, works for <ProviderTags tags={["all"]} />
                   </p>
                   <Field label="What agents can do">
                     <ActionGroups actions={tested} />

@@ -79,7 +79,7 @@ export interface FreeMember {
   colour: string;
   position: Point;
   detail: string;
-  // "Writer · Marketing".
+  // "Writer, Marketing".
   where?: string;
 }
 

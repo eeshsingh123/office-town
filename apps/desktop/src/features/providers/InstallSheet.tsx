@@ -160,7 +160,7 @@ export function InstallSheet({ harness, onSignIn, onClose }: InstallSheetProps) 
         </div>
       ) : at === 1 ? (
         <div className={styles.note} role="status">
-          <strong>Installed{status.version ? ` · version ${status.version}` : ""}</strong>
+          <strong>Installed{status.version ? `, version ${status.version}` : ""}</strong>
           <span className={styles.muted}>
             Next: sign in. {description?.needs ?? ""}. The sign-in page opens in your browser.
           </span>

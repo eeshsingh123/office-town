@@ -154,7 +154,7 @@ function Node({ branch, depth }: { branch: Branch; depth: number }) {
             <span className={styles.line}>
               {app === undefined ? null : <AppLogo app={app.key} size="xs" />}
               <span className={styles.whenText}>
-                <WhenLine automation={automation} /> · {who.name}
+                <WhenLine automation={automation} />, run by {who.name}
               </span>
             </span>
           </span>
@@ -167,7 +167,7 @@ function Node({ branch, depth }: { branch: Branch; depth: number }) {
                 {cause}
                 {automation.paused === undefined ? null : (
                   <>
-                    {" · "}
+                    {". "}
                     <FixLink automation={automation} />
                   </>
                 )}
@@ -235,7 +235,7 @@ function SuggestionCard({
       </div>
       <h3 className={styles.suggestionTitle}>{automation.name}</h3>
       <p className={styles.line}>
-        {when} · {who.name}
+        {when}, run by {who.name}
       </p>
       <blockquote className={styles.reason}>{suggestion.why}</blockquote>
       <div className={page.row}>

@@ -4,7 +4,7 @@ import { systemName } from "./system.ts";
 const TITLE_LENGTH = 60;
 
 export function environmentName(environment: EnvironmentSpec): string {
-  return environment.kind === "wsl" ? `WSL · ${environment.distro}` : systemName;
+  return environment.kind === "wsl" ? `WSL (${environment.distro})` : systemName;
 }
 
 const POLITE_START =

@@ -69,7 +69,7 @@ function Paused({ paused, now }: { paused: PausedAccount; now: number }) {
           {pausedWindowLabel(pause.window).toLowerCase()} limit
         </strong>
         <span>
-          {harnessName} · {labelOf(accounts.find((account) => account.id === accountId))}: {names}.
+          {labelOf(accounts.find((account) => account.id === accountId))} on {harnessName}: {names}.
           {resetsAt === undefined
             ? ""
             : ` It resets at ${clock(resetsAt, now)}, ${inTime(resetsAt, now)}.`}

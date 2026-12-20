@@ -158,7 +158,7 @@ export function UsageView() {
 
   const nameOfAccount = (accountId: string) => {
     const account = accounts.find((known) => known.id === accountId);
-    return account === undefined ? accountId : `${nameOf(account.harness)} · ${labelOf(account)}`;
+    return account === undefined ? accountId : `${labelOf(account)} on ${nameOf(account.harness)}`;
   };
 
   return (

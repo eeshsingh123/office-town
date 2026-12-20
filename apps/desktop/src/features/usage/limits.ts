@@ -21,8 +21,8 @@ export const percent = (usedFraction: number) => `${Math.round(usedFraction * 10
 const WINDOWS: Record<string, { label: string; hours?: number }> = {
   five_hour: { label: "5-hour", hours: 5 },
   seven_day: { label: "Weekly", hours: 7 * 24 },
-  seven_day_opus: { label: "Weekly · Opus", hours: 7 * 24 },
-  seven_day_sonnet: { label: "Weekly · Sonnet", hours: 7 * 24 },
+  seven_day_opus: { label: "Weekly Opus", hours: 7 * 24 },
+  seven_day_sonnet: { label: "Weekly Sonnet", hours: 7 * 24 },
   month: { label: "Monthly", hours: 30 * 24 },
 };
 
@@ -51,7 +51,7 @@ function currentLimits(limits: AccountLimits | undefined, now = Date.now()): Usa
   );
 }
 
-const WINDOW_ORDER = ["5-hour", "Weekly", "Weekly · Opus", "Weekly · Sonnet", "Monthly"];
+const WINDOW_ORDER = ["5-hour", "Weekly", "Weekly Opus", "Weekly Sonnet", "Monthly"];
 const windowRank = (limit: UsageLimit) => {
   const at = WINDOW_ORDER.indexOf(windowLabel(limit));
   return at === -1 ? WINDOW_ORDER.length : at;
@@ -126,11 +126,11 @@ export function clock(at: number, now = Date.now()): string {
   return dateText(date, "dayMonth");
 }
 
-// One way to say a window everywhere: "Weekly 91% used · resets Tue 6:29 PM".
+// One way to say a window everywhere: "Weekly 91% used, resets Tue 6:29 PM".
 export function limitLine(limit: UsageLimit, now = Date.now()): string {
   const resetsAt = limit.resetsAt === undefined ? undefined : Date.parse(limit.resetsAt);
   const used = limit.usedFraction >= 1 ? "at limit" : `${percent(limit.usedFraction)} used`;
-  return `${windowLabel(limit)} ${used}${resetsAt === undefined ? "" : ` · resets ${clock(resetsAt, now)}`}`;
+  return `${windowLabel(limit)} ${used}${resetsAt === undefined ? "" : `, resets ${clock(resetsAt, now)}`}`;
 }
 
 // When the window runs out at this pace, before its reset; the time of a full one's reset.

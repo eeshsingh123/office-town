@@ -59,7 +59,7 @@ export function runsOf(automation: AutomationRecord): { label: string; value: st
   if (trigger.kind === "event") {
     if (lastLook === undefined) return { label: "Last checked", value: "Not yet" };
     const found = lastLook.found === 0 ? "nothing new" : `${lastLook.found} new`;
-    return { label: "Last checked", value: `${runTime(lastLook.at)} · ${found}` };
+    return { label: "Last checked", value: `${runTime(lastLook.at)}, ${found}` };
   }
   if (trigger.kind === "after") return last;
   return {
@@ -82,7 +82,7 @@ export function useStatusLine(automation: AutomationRecord): string {
   if (trigger.kind === "event") {
     if (lastLook === undefined) return "Watching";
     const found = lastLook.found === 0 ? "nothing new" : `${lastLook.found} new`;
-    return `Checked ${runTime(lastLook.at)} · ${found}`;
+    return `Checked ${runTime(lastLook.at)}, ${found}`;
   }
   if (trigger.kind === "after") return when;
   return automation.nextRunAt === undefined

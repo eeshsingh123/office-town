@@ -13,7 +13,7 @@ function ActionGroup({ title, list }: { title: string; list: ConnectorAction[] }
   return (
     <div className={styles.actionPanel}>
       <p className={styles.actionsHead}>
-        {title} · {list.length}
+        {title} ({list.length})
       </p>
       <ul className={styles.actionList}>
         {shown.map((action) => (

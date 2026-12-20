@@ -52,7 +52,7 @@ export function AccountRows({
                   ) : null}
                 </span>
                 <span className={styles.rowSub}>
-                  {[plan, agentsText(users)].filter(Boolean).join(" · ")}
+                  {[plan, agentsText(users)].filter(Boolean).join(", ")}
                 </span>
               </span>
               {signedOut ? (
@@ -72,7 +72,7 @@ export function AccountRows({
               ) : (
                 <span className={styles.muted}>
                   No limits shared
-                  {spend === undefined ? "" : ` · ${compactCount(week)} tokens this week`}
+                  {spend === undefined ? "" : `, ${compactCount(week)} tokens this week`}
                 </span>
               )}
               <span className={styles.accountMenu}>
