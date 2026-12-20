@@ -1,4 +1,5 @@
 import type {
+  Audience,
   DepartmentRecord,
   DepartmentSettings,
   NewDepartmentRequest,
@@ -123,10 +124,39 @@ export async function removeDepartment(
   }
   const members = store.listMembers(departmentId);
   store.removeDepartment(departmentId);
-  if (!withHistory) return;
-  for (const taskId of store.tasksOfDepartment(departmentId)) await deleteTask(context, taskId);
-  store.deleteDepartmentIfUnused(departmentId);
-  for (const member of members) store.deleteAgentIfUnused(member.id);
+  if (withHistory) {
+    for (const taskId of store.tasksOfDepartment(departmentId)) await deleteTask(context, taskId);
+    store.deleteDepartmentIfUnused(departmentId);
+    for (const member of members) store.deleteAgentIfUnused(member.id);
+  }
+  const deleted = members.filter((member) => store.getAgent(member.id) === undefined);
+  await forgetSharing(
+    store,
+    departmentId,
+    deleted.map((member) => member.id),
+  );
+}
+
+// Files and apps shared with a removed department, or with agents deleted with it, stop naming
+// them. Each stays where it is: one shared with nobody else is kept, shared with no one (D-159).
+async function forgetSharing(store: Store, departmentId: string, agentIds: string[]) {
+  const names = (audience: Audience) =>
+    audience.departmentIds.includes(departmentId) ||
+    audience.agentIds.some((id) => agentIds.includes(id));
+  const without = (audience: Audience): Audience => ({
+    ...audience,
+    departmentIds: audience.departmentIds.filter((id) => id !== departmentId),
+    agentIds: audience.agentIds.filter((id) => !agentIds.includes(id)),
+  });
+  for (const item of store.listLibrary()) {
+    if (names(item.givenTo))
+      await store.changeLibraryItem(item.id, { givenTo: without(item.givenTo) });
+  }
+  for (const connector of store.listConnectors()) {
+    if (names(connector.audience)) {
+      store.updateConnector(connector.id, { audience: without(connector.audience) });
+    }
+  }
 }
 
 export function updateDepartment(

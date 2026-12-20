@@ -3,13 +3,12 @@ import { Tabs } from "radix-ui";
 import { type FormEvent, type ReactNode, useState } from "react";
 import { api } from "../../api/client.ts";
 import { useDepartmentState } from "../../store/agents.ts";
-import { navigate, useApp } from "../../store/app-store.ts";
+import { useApp } from "../../store/app-store.ts";
 import { clearDrafts, ignoreDraft, readDraft, useDraft, useHasDraft } from "../../store/drafts.ts";
 import { Avatar } from "../../ui/Avatar.tsx";
 import { AUTONOMY } from "../../ui/autonomy.ts";
 import { Button } from "../../ui/Button.tsx";
 import { useBypassGate } from "../../ui/BypassDialog.tsx";
-import { ConfirmDialog } from "../../ui/ConfirmDialog.tsx";
 import { Count } from "../../ui/Count.tsx";
 import { Crumbs } from "../../ui/Crumbs.tsx";
 import { DraftNote } from "../../ui/DraftNote.tsx";
@@ -25,6 +24,7 @@ import { FilesSection } from "../library/FilesSection.tsx";
 import { useModelNames } from "../profiles/model-line.ts";
 import styles from "./DepartmentSettings.module.css";
 import { DepartmentWorkspaces } from "./DepartmentWorkspaces.tsx";
+import { RemoveDepartmentDialog } from "./RemoveDepartmentDialog.tsx";
 import { TeamPeople } from "./TeamPeople.tsx";
 import { departmentChanges } from "./team-changes.ts";
 import {
@@ -78,7 +78,6 @@ function SettingRow({
 
 function RemoveDepartment({ department }: { department: DepartmentRecord }) {
   const [open, setOpen] = useState(false);
-  const [withHistory, setWithHistory] = useState(false);
   return (
     <div className={styles.danger}>
       <span className={page.hint}>
@@ -87,47 +86,7 @@ function RemoveDepartment({ department }: { department: DepartmentRecord }) {
       <Button variant="danger" onClick={() => setOpen(true)}>
         Remove department
       </Button>
-      <ConfirmDialog
-        open={open}
-        onOpenChange={setOpen}
-        title={`Remove ${department.name}?`}
-        description="It is removed from the Office, and the chief stops giving it work. This cannot be undone."
-        confirmLabel="Remove"
-        onConfirm={async () => {
-          await api.removeDepartment(department.id, withHistory);
-          navigate({ name: "team" });
-        }}
-      >
-        <fieldset className={styles.fieldset}>
-          <legend className="visually-hidden">Its agents and task history</legend>
-          <label className={form.choice}>
-            <input
-              type="radio"
-              name="history"
-              checked={!withHistory}
-              onChange={() => setWithHistory(false)}
-            />
-            <span className={form.choiceText}>
-              <strong>Keep its agents and task history</strong>
-              <span className={form.hint}>
-                Its tasks stay in Tasks; its agents become assistants.
-              </span>
-            </span>
-          </label>
-          <label className={form.choice}>
-            <input
-              type="radio"
-              name="history"
-              checked={withHistory}
-              onChange={() => setWithHistory(true)}
-            />
-            <span className={form.choiceText}>
-              <strong>Delete its agents and task history</strong>
-              <span className={form.hint}>Files the agents made stay in the workspace.</span>
-            </span>
-          </label>
-        </fieldset>
-      </ConfirmDialog>
+      <RemoveDepartmentDialog department={department} open={open} onOpenChange={setOpen} />
     </div>
   );
 }

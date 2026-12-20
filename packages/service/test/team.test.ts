@@ -16,6 +16,7 @@ const native = { kind: "native" } as const;
 let directory: string;
 let core: Core;
 
+const claude = { harness: "claude", environment: { kind: "native" } };
 const call = (method: string, path: string, body?: unknown) => core.call(method, path, body);
 const propose = (session: FakeSession, input: object) =>
   core.callTool(session, "propose_team", input);
@@ -50,7 +51,7 @@ afterEach(async () => {
 });
 
 describe("teams", () => {
-  it("lets a new lead propose its team, which the user edits and approves into a department", async () => {
+  it("lets a new lead propose its team, which the user edits and approves into a department, and removes one cleanly", async () => {
     const project = join(directory, "bakery");
     mkdirSync(project);
     const workspace = (
@@ -167,6 +168,7 @@ describe("teams", () => {
         {
           role: "Designer",
           purpose: "Draws",
+          group: "Design",
           settings: { harness: "claude", environment: native },
         },
       ],
@@ -185,6 +187,28 @@ describe("teams", () => {
     const same = { ...byHand, roles: [{ ...byHand.roles[0], agentId: designer.id }] };
     expect((await call("PUT", `/departments/${department.id}/team`, same)).status).toBe(200);
     expect(core.store.getAgent(designer.id)?.settings.instructions).toBe("Use the brand colours");
+    expect(core.store.getAgent(designer.id)?.group).toBe("Design");
     expect(lead.sent).toHaveLength(told);
+
+    // Removing a department with its history leaves nothing shared that still names it (D-159).
+    const spare = (
+      await call("POST", "/departments", {
+        team: { name: "Spare", roles: [{ role: "Helper", purpose: "Helps", settings: claude }] },
+        workspaceIds: [workspace.id],
+        autonomy: "full",
+        lead: { settings: claude },
+      })
+    ).json;
+    const file = core.store.saveFile({ kind: "file", name: "a.md", content: Buffer.from("a") });
+    const item = (
+      await call("POST", `/workspaces/${workspace.id}/library`, {
+        attachmentId: file.id,
+        givenTo: { everyone: false, departmentIds: [spare.id, department.id], agentIds: [] },
+      })
+    ).json;
+    const spareMembers = core.store.listMembers(spare.id);
+    expect((await call("DELETE", `/departments/${spare.id}?history=delete`)).status).toBe(204);
+    expect(core.store.getLibraryItem(item.id)?.givenTo.departmentIds).toEqual([department.id]);
+    expect(spareMembers.map((one) => core.store.getAgent(one.id))).toEqual([undefined, undefined]);
   });
 });
