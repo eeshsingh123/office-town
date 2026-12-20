@@ -26,7 +26,7 @@ function Post({ post, now }: { post: FeedPost; now: number }) {
           <span className={`${feed.kind} ${kind.tone ?? ""}`}>{kind.label}</span>
         )}
         <span className={card.rowLine}>
-          {author.name} · {ago(post.createdAt, now)}
+          {author.name}, {ago(post.createdAt, now)}
         </span>
       </span>
       <button

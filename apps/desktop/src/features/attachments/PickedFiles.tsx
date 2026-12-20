@@ -16,7 +16,7 @@ function noteOf(
   if (one.attachment === undefined) return { text: "Adding", warn: false };
   if (one.kind === "folder") {
     return {
-      text: one.fromLibrary ? "Folder · from the Library" : "Folder · read-only",
+      text: one.fromLibrary ? "Folder from the Library" : "Folder, read-only",
       warn: false,
     };
   }
@@ -28,9 +28,9 @@ function noteOf(
       why: "This model can't see images, so another model describes the image in words first",
     };
   }
-  if (isOffice(one.name)) return { text: `${size} · may not be readable`, warn: true };
+  if (isOffice(one.name)) return { text: `${size}, may not be readable`, warn: true };
   const kind = one.kind === "image" ? "Image" : "File";
-  return { text: `${kind} · ${size}${one.fromLibrary ? " · from the Library" : ""}`, warn: false };
+  return { text: `${kind}, ${size}${one.fromLibrary ? ", from the Library" : ""}`, warn: false };
 }
 
 export function PickedFiles({

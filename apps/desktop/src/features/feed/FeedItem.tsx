@@ -85,7 +85,7 @@ export function useAuthor(post: FeedPost): Author {
     ? "Chief"
     : department === undefined
       ? "Assistant"
-      : `${department.name} · ${role}`;
+      : `${role} in ${department.name}`;
   return {
     name,
     line,

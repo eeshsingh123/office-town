@@ -107,7 +107,7 @@ function Row({ item }: { item: LibraryItem }) {
                 {file.name}
               </button>
             )}
-            <span>{meta.join(" · ")}</span>
+            <span>{meta.join(", ")}</span>
           </span>
         </span>
         <GivenToMenu item={item} />

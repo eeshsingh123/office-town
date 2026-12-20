@@ -270,7 +270,7 @@ function metaOf(asks: readonly Ask[], by: GroupBy): string {
       const values = new Set(asks.map(read));
       return values.size === 1 ? [...values][0] : `${values.size} ${plural}`;
     })
-    .join(" · ");
+    .join(", ");
 }
 
 // Groups keep their asks in order of urgency; the group with the most urgent ask comes first.

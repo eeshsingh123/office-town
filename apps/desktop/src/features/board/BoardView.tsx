@@ -270,7 +270,7 @@ export function BoardView() {
                     className={styles.seeAll}
                     onClick={() => navigate({ name: "tasks" })}
                   >
-                    Latest {DONE_SHOWN} shown · See all in Tasks
+                    Latest {DONE_SHOWN} shown. See all in Tasks
                   </button>
                 ) : null}
               </div>

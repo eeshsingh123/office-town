@@ -42,7 +42,7 @@ export function SentFiles({ uses }: { uses: readonly FileUse[] | undefined }) {
             : attachment.bytes === undefined
               ? ""
               : sizeText(attachment.bytes);
-        const detail = attachment.reference ? `${size} · from the Library` : size;
+        const detail = attachment.reference ? `${size}, from the Library` : size;
         return (
           <ContextMenu key={attachment.id} menu={() => fileMenu(attachment.path, attachment.kind)}>
             <li className={styles.sentRow} title={attachment.path}>
