@@ -11,6 +11,7 @@ const recordings = {
   "command-approved": recording("command-approved"),
   "interrupt-pending-permission": recording("interrupt-pending-permission"),
   "question-answered": recording("question-answered"),
+  "sub-agent": recording("sub-agent"),
 };
 
 describeAdapterConformance(codexAdapter, recordings);

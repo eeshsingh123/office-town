@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-// What `codex app-server` sends, as far as the translator reads it (schema of codex-cli 0.164).
+// What `codex app-server` sends, as far as the translator reads it (schema of codex-cli 0.179).
 
 export const threadResultSchema = z.looseObject({
   thread: z.looseObject({ id: z.string().min(1) }),
@@ -37,6 +37,12 @@ export const itemSchema = z.looseObject({
   query: z.string().optional(),
   prompt: z.string().nullish(),
   path: z.string().optional(),
+  model: z.string().nullish(),
+  // A sub-agent's thread: `spawnAgent` names it once spawned, a `subAgentActivity` item always.
+  receiverThreadIds: z.array(z.string()).optional(),
+  kind: z.string().optional(),
+  agentThreadId: z.string().optional(),
+  agentPath: z.string().nullish(),
 });
 export type Item = z.infer<typeof itemSchema>;
 
@@ -72,6 +78,11 @@ export const tokenUsageSchema = z.looseObject({
     last: breakdownSchema,
     modelContextWindow: z.number().int().positive().nullish(),
   }),
+});
+
+export const turnStartedSchema = z.looseObject({
+  threadId: z.string(),
+  turn: z.looseObject({ id: z.string() }),
 });
 
 export const turnCompletedSchema = z.looseObject({

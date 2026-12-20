@@ -56,12 +56,14 @@ function serverConfig(server: AttachedToolServer, index: number): string[] {
 // The server that carries every ChatGPT app, each tool marked with its app.
 const APPS_SERVER = "codex_apps";
 // OpenAI's own helpers that do nothing for an agent here (D-96): Pets, parental controls,
-// charts drawn in the Codex app, and documents open in it. They are never listed or turned on.
+// charts drawn in the Codex app, documents open in it, and ChatGPT's plugin settings. They are
+// never listed or turned on.
 const HIDDEN_APPS = new Set([
   "connector_openai_chatgpt_pets",
   "connector_openai_safety_settings",
   "connector_openai_visualize",
   "connector_openai_codex_document_control",
+  "connector_openai_plugin_management",
 ]);
 const serverOf = (id: string) =>
   id.startsWith(SERVER_PREFIX) ? id.slice(SERVER_PREFIX.length) : undefined;
@@ -95,6 +97,8 @@ function buildCommand(options: LaunchOptions): HarnessCommand {
   if (paths.length > 0) {
     args.push("-c", `sandbox_workspace_write.writable_roots=${JSON.stringify(paths)}`);
   }
+  // The workspace's AGENTS.md files are not read (checked live on 0.179).
+  if (options.isolated) args.push("-c", "project_doc_max_bytes=0");
   const env: Record<string, string> = {
     ...(options.accountFolder === undefined ? {} : accounts.env(options.accountFolder)),
   };
@@ -299,9 +303,11 @@ export const codexAdapter: Adapter = {
     usageLimits: true,
     images: true,
     isolation: "partial",
-    subAgents: { steps: false, wakes: false },
+    // A sub-agent that outlives the turn ends without a turn of its own (checked live on 0.179).
+    subAgents: { steps: true, wakes: false },
   },
-  isolationNote: "Your Codex settings file and AGENTS.md files still load.",
+  isolationNote:
+    "Your Codex settings and skills still load; the workspace's AGENTS.md files do not.",
   catalog,
   accounts,
   install,
