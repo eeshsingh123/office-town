@@ -194,6 +194,8 @@ export function DraftBox<T>({
     if (back === undefined) return;
     setVersions(list);
     setAt(index - 1);
+    // Suggestions were written for the version left behind.
+    setSuggestions([]);
     restore(back.value);
   };
 
@@ -210,6 +212,7 @@ export function DraftBox<T>({
     };
     setVersions([...list, copy]);
     setAt(list.length);
+    setSuggestions([]);
     restore(picked.value);
   };
 

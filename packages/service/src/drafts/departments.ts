@@ -107,6 +107,12 @@ function promptFor(
   choices: HarnessChoices[],
   steps: readonly StepNames[],
 ): string {
+  const own = choices.find((known) => known.harness.harness === request.drafter.harness);
+  const defaults = defaultEfforts(own?.models ?? []);
+  const defaultLine =
+    defaults.length === 0
+      ? "the default model takes none"
+      : `for the default model: ${defaults.join(", ")}`;
   const changing = current?.some((draft) => draft.departmentId !== undefined)
     ? "\n- You are changing a department that exists. Keep agent_id on every member who stays; leave it out for new members."
     : "";
@@ -133,7 +139,7 @@ PERSON is ${PERSON}
 - group: give members groups when the team has ${OUTLINE_FROM} or more people or the user asks for them: a short plain name, the same for everyone in that section. Else "". The lead has no group.
 - role: a short job title. People who do the same job share the exact same role, without numbers ("Developer" twice, not "Developer 1" and "Developer 2"). purpose: one line on what they do. instructions: 3 to 6 short points addressed to them, one per line: how they work, what to avoid, what to hand back. The lead's instructions say how to split the work and what to check before handing it back.
 - Models: when the user names a model or a kind of model for someone (such as "Opus" or "free models for routine work"), pick it from the list below and set model_from_user to true. Otherwise leave harness and model as "" and model_from_user false: that person uses the user's default model. Never pick a model the user did not ask for. A person in the current draft keeps its harness, model and effort unless the change is about them; write them back with model_from_user true.
-- effort: always set it, from the efforts the model lists (for the default model: low, medium or high): high for the lead and for hard work such as design, planning and review, medium for everyday work, low for simple lookups.
+- effort: always set it, from the efforts the model lists (${defaultLine}): high for the lead and for hard work such as design, planning and review, medium for everyday work, low for simple lookups.
 - reasons: for a person you add, change or remove in this request, one short line on why, only when the request does not already say why. Never write "as you asked". [] when there is nothing to add.${outline}
 - Write more than one department only when the user asks for more than one.${changing}
 ${ASKING}
@@ -170,9 +176,10 @@ function teamSettingsOf(
   const harness =
     model === undefined ? drafter.harness : (choice?.harness.harness ?? drafter.harness);
   const efforts = model?.efforts ?? defaultEfforts(own?.models ?? []);
+  // An effort the model does not take becomes medium, or the middle one where there is none.
   const effort = efforts.includes(written.effort ?? "")
     ? written.effort
-    : efforts.find((one) => one === "medium");
+    : (efforts.find((one) => one === "medium") ?? efforts[Math.floor((efforts.length - 1) / 2)]);
   return {
     settings: {
       harness,
