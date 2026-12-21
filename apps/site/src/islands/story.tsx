@@ -14,10 +14,26 @@ export interface Chapter {
   beats: number;
 }
 
+// How long a chapter plays: each beat but the last for beatMs, the last held for holdMs so it
+// can be read before the next chapter starts.
+export const chapterMs = (c: Chapter, beatMs: number, holdMs: number) =>
+  (c.beats - 1) * beatMs + holdMs;
+
 // A replay that does not loop holds on its last beat; a click on a point plays it again.
-export function useStory(chapters: readonly Chapter[], beatMs: number, loop = true) {
+export function useStory(
+  chapters: readonly Chapter[],
+  beatMs: number,
+  loop = true,
+  holdMs = beatMs,
+) {
   const root = useRef<HTMLDivElement>(null);
-  const [{ ch, beat }, setAt] = useState({ ch: 0, beat: 0 });
+  const [{ ch, beat }, setState] = useState({ ch: 0, beat: 0 });
+  // The timer reads the place from here, so a jump is seen at once.
+  const place = useRef({ ch: 0, beat: 0 });
+  const setAt = (to: { ch: number; beat: number }) => {
+    place.current = to;
+    setState(to);
+  };
   const [paused, setPaused] = useState(false);
   const [still, setStill] = useState(false);
   const [restart, setRestart] = useState(0);
@@ -35,22 +51,31 @@ export function useStory(chapters: readonly Chapter[], beatMs: number, loop = tr
       inView = entry?.isIntersecting === true;
     });
     io.observe(el);
-    const timer = window.setInterval(() => {
+    // One beat at a time, so the last beat of a chapter can stay up longer than the others.
+    let timer = 0;
+    const next = () => {
+      const { ch: c, beat: b } = place.current;
+      const length = chapters[c]?.beats ?? 1;
+      timer = window.setTimeout(tick, b + 1 < length ? beatMs : holdMs);
+    };
+    const tick = () => {
       // A closed tab keeps its place, as does a page in the background.
-      if (!inView || paused || document.hidden || el.closest("[data-off]")) return;
-      setAt((now) => {
-        const { ch: c, beat: b } = now;
+      if (inView && !paused && !document.hidden && !el.closest("[data-off]")) {
+        const { ch: c, beat: b } = place.current;
         const length = chapters[c]?.beats ?? 1;
-        if (b + 1 < length) return { ch: c, beat: b + 1 };
-        if (!loop && c === chapters.length - 1) return now;
-        return { ch: (c + 1) % chapters.length, beat: 0 };
-      });
-    }, beatMs);
+        if (b + 1 < length) setAt({ ch: c, beat: b + 1 });
+        else if (loop || c < chapters.length - 1) setAt({ ch: (c + 1) % chapters.length, beat: 0 });
+        next();
+      } else {
+        timer = window.setTimeout(tick, 250);
+      }
+    };
+    next();
     return () => {
       io.disconnect();
-      clearInterval(timer);
+      clearTimeout(timer);
     };
-  }, [chapters, beatMs, paused, restart, loop]);
+  }, [chapters, beatMs, holdMs, paused, restart, loop]);
 
   // A jump plays at once, even with the pointer still over the replay.
   const jump = (to: number) => {
@@ -89,6 +114,7 @@ export function Chapters({
   chapters,
   ch,
   beatMs,
+  holdMs = beatMs,
   paused,
   still,
   amber,
@@ -98,6 +124,7 @@ export function Chapters({
   chapters: readonly Chapter[];
   ch: number;
   beatMs: number;
+  holdMs?: number;
   paused: boolean;
   still: boolean;
   amber?: boolean;
@@ -116,7 +143,7 @@ export function Chapters({
           onClick={() => jump(i)}
           style={
             {
-              "--len": `${c.beats * beatMs}ms`,
+              "--len": `${chapterMs(c, beatMs, holdMs)}ms`,
               "--run": paused || still ? "paused" : "running",
             } as CSSProperties
           }

@@ -28,6 +28,7 @@ export function enhance() {
   watch();
   reveals(still);
   diagrams(still);
+  pauseOffscreen();
   for (const b of $$<HTMLButtonElement>(".hire")) {
     b.addEventListener("click", () => {
       b.textContent = "Hired";
@@ -57,31 +58,13 @@ function themeSwitch(root: HTMLElement, still: boolean) {
       }
       label();
     };
-    if (still) return apply();
-    if (document.startViewTransition) {
-      // A circle grows from the switch to reveal the other theme.
-      const r = button.getBoundingClientRect();
-      const x = r.left + r.width / 2;
-      const y = r.top + r.height / 2;
-      const end = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
-      document
-        .startViewTransition(apply)
-        .ready.then(() =>
-          root.animate(
-            { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${end}px at ${x}px ${y}px)`] },
-            {
-              duration: 560,
-              easing: "cubic-bezier(.4,0,.2,1)",
-              pseudoElement: "::view-transition-new(root)",
-            },
-          ),
-        )
-        .catch(() => {});
-    } else {
-      root.classList.add("fading");
-      apply();
-      setTimeout(() => root.classList.remove("fading"), 400);
-    }
+    // The colours change at once: animating the whole page froze it for half a second. Only
+    // the switch's icon turns.
+    apply();
+    if (still) return;
+    button.classList.toggle("turn", false);
+    void button.offsetWidth;
+    button.classList.toggle("turn", true);
   });
 }
 
@@ -215,6 +198,18 @@ function reveals(still: boolean) {
   check();
 }
 
+// A section out of view holds its looping animations, so the page does no work for parts
+// nobody can see.
+function pauseOffscreen() {
+  const io = new IntersectionObserver(
+    (entries) => {
+      for (const e of entries) e.target.toggleAttribute("data-idle", !e.isIntersecting);
+    },
+    { rootMargin: "100px 0px" },
+  );
+  for (const el of $$("main > section")) io.observe(el);
+}
+
 // Each diagram lists its steps in data-ph. Parts show (data-on), lines flow (data-fl) and text
 // changes (data-tx) by step. With reduced motion, each holds one telling step, still.
 function diagrams(still: boolean) {
@@ -242,7 +237,7 @@ function diagrams(still: boolean) {
         timer = window.setInterval(() => {
           at = (at + 1) % steps.length;
           show(steps[at] ?? 0);
-        }, 1700);
+        }, 1200);
       } else if (!entry?.isIntersecting && timer !== undefined) {
         clearInterval(timer);
         timer = undefined;
