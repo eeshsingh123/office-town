@@ -101,20 +101,12 @@ svg.lg {
   height: 16px;
   flex: none;
 }
-::view-transition-old(root),
-::view-transition-new(root) {
-  animation: none;
-  mix-blend-mode: normal;
-}
-/* A plain fade when the browser has no view transitions. */
-.fading,
-.fading * {
-  transition:
-    background-color 0.35s,
-    color 0.35s,
-    border-color 0.35s,
-    fill 0.35s,
-    stroke 0.35s;
+/* A section out of view holds its animations (enhance.ts). */
+[data-idle] *,
+[data-idle] *::before,
+[data-idle] *::after {
+  /* biome-ignore lint/complexity/noImportantStyles: an out-of-view section must hold every animation */
+  animation-play-state: paused !important;
 }
 
 /* header */
@@ -227,6 +219,15 @@ svg.lg {
 .tgl:hover {
   color: var(--ink);
   border-color: var(--ink3);
+}
+.tgl.turn svg {
+  animation: turn 0.35s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+@keyframes turn {
+  from {
+    transform: rotate(-90deg) scale(0.6);
+    opacity: 0;
+  }
 }
 .tgl svg {
   width: 18px;

@@ -8,7 +8,9 @@ import { type Chapter, Chapters, ReplayButton, useStory } from "./story.tsx";
 // box are the app's own; nothing here runs a model.
 
 const BASE = import.meta.env.BASE_URL;
-const BEAT_MS = 1500;
+// Each line comes in quickly; the finished step stays up long enough to read.
+const BEAT_MS = 700;
+const HOLD_MS = 2000;
 
 const CHAPTERS: Chapter[] = [
   {
@@ -259,7 +261,7 @@ function Brief() {
 }
 
 export function FeedShow() {
-  const story = useStory(CHAPTERS, BEAT_MS);
+  const story = useStory(CHAPTERS, BEAT_MS, true, HOLD_MS);
   const { ch, beat } = story;
   let tab = 0;
   let list: ReactNode;
@@ -325,6 +327,7 @@ export function FeedShow() {
         chapters={CHAPTERS}
         ch={ch}
         beatMs={BEAT_MS}
+        holdMs={HOLD_MS}
         paused={story.paused}
         still={story.still}
         jump={story.jump}

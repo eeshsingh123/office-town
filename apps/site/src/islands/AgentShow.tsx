@@ -7,7 +7,9 @@ import { type Chapter, Chapters, ReplayButton, useStory } from "./story.tsx";
 // lines are the ones OpenCode reports (a file write shows as "write"); nothing here runs a model.
 
 const BASE = import.meta.env.BASE_URL;
-const BEAT_MS = 1500;
+// Each line comes in quickly; the finished step stays up long enough to read.
+const BEAT_MS = 700;
+const HOLD_MS = 2000;
 
 const CHAPTERS: Chapter[] = [
   {
@@ -76,7 +78,7 @@ function Part({ on, children }: { on: boolean; children: ReactNode }) {
 }
 
 export function AgentShow() {
-  const story = useStory(CHAPTERS, BEAT_MS);
+  const story = useStory(CHAPTERS, BEAT_MS, true, HOLD_MS);
   const { at, ch } = story;
   const done = at >= DONE_AT;
   const asking = at >= ASK.from && at < ASK.to;
@@ -220,6 +222,7 @@ export function AgentShow() {
         chapters={CHAPTERS}
         ch={ch}
         beatMs={BEAT_MS}
+        holdMs={HOLD_MS}
         paused={story.paused}
         still={story.still}
         jump={story.jump}

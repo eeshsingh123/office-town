@@ -5,7 +5,9 @@ import { type Chapter, Chapters, ReplayButton, useStory } from "./story.tsx";
 // goes back with a note, warns about folders, and a lead asks before stopping one of its agents.
 // Cards, labels and buttons are the app's own; nothing here runs a model.
 
-const BEAT_MS = 1600;
+// Each line comes in quickly; the finished step stays up long enough to read.
+const BEAT_MS = 750;
+const HOLD_MS = 2200;
 
 const CHAPTERS: Chapter[] = [
   {
@@ -212,7 +214,7 @@ export function Answered({
 }
 
 export function NeedsYouShow() {
-  const story = useStory(CHAPTERS, BEAT_MS);
+  const story = useStory(CHAPTERS, BEAT_MS, true, HOLD_MS);
   const { ch, beat } = story;
   let body: ReactNode;
   let kind: "PLAN" | "ASK" = "PLAN";
@@ -282,6 +284,7 @@ export function NeedsYouShow() {
         chapters={CHAPTERS}
         ch={ch}
         beatMs={BEAT_MS}
+        holdMs={HOLD_MS}
         paused={story.paused}
         still={story.still}
         jump={story.jump}
