@@ -1,16 +1,17 @@
-/* The agent's colour, softened into the surface so faces stay calm in both themes. */
+/* The agent's colour at one set lightness in each theme (OKLCH), so every colour reads equally
+   calm, never muddy, and the letter keeps about 7:1 contrast. min() keeps grey colours grey. */
 .avatar {
   display: inline-grid;
   flex: none;
   place-items: center;
   border-radius: 50%;
   background: light-dark(
-    color-mix(in srgb, var(--colour) 20%, #ffffff),
-    color-mix(in srgb, var(--colour) 38%, #242321)
+    oklch(from var(--colour) 0.91 min(c, 0.045) h),
+    oklch(from var(--colour) 0.38 min(c, 0.055) h)
   );
   color: light-dark(
-    color-mix(in srgb, var(--colour) 75%, #26241f),
-    color-mix(in srgb, var(--colour) 35%, #ebe8e3)
+    oklch(from var(--colour) 0.42 min(c, 0.08) h),
+    oklch(from var(--colour) 0.9 min(c, 0.05) h)
   );
   font-weight: 700;
 }

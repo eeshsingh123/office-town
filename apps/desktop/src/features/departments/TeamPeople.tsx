@@ -164,6 +164,16 @@ export function TeamPeople({
     const name =
       (kept === undefined ? undefined : agentName(kept)) ?? (person.name?.trim() || role);
     const colour = colourOf(person, index);
+    // The role stands out softly; a name that already says it is not repeated, so a lead
+    // named after its role reads just "Lead".
+    const sameAsName = role.toLowerCase() === name.toLowerCase();
+    const chip = lead
+      ? role === "Lead" || sameAsName
+        ? "Lead"
+        : `Lead, ${role}`
+      : sameAsName
+        ? undefined
+        : role;
     const on = ticked.includes(person.key);
     const free = findModel(modelsOf(person.settings) ?? [], person.settings.model ?? "")?.access;
     const was = mark?.kind === "changed" ? mark.was : undefined;
@@ -201,10 +211,7 @@ export function TeamPeople({
               )}
             </span>
             <span className={styles.roleLine}>
-              {/* The role stands out softly; a name that already says it is not repeated. */}
-              {role.toLowerCase() === name.toLowerCase() && !lead ? null : (
-                <RoleChip role={lead && role !== "Lead" ? `Lead, ${role}` : role} colour={colour} />
-              )}
+              {chip === undefined ? null : <RoleChip role={chip} colour={colour} />}
               {person.purpose.trim() === "" ? null : (
                 <span className={styles.purpose} title={person.purpose}>
                   {person.purpose}
