@@ -35,6 +35,8 @@ export interface RoomSpec {
   desks: number;
   // Two or more, filled in order; their desks add up to `desks`.
   groups?: TeamGroup[];
+  // The first group is the lead's: alone and centred on the top row.
+  lead?: boolean;
 }
 
 // The area a sub-team's desks share inside its room.
@@ -115,18 +117,21 @@ function placeTeams(spec: RoomSpec, groups: readonly TeamGroup[], at: Point): Ro
     };
   });
   const rows: (typeof sized)[] = [];
-  for (const pod of sized) {
+  for (const [index, pod] of sized.entries()) {
     const row = rows.at(-1);
     const used = row?.reduce((sum, one) => sum + one.width + POD.gap, 0) ?? 0;
-    if (row !== undefined && used + pod.width <= POD_ROW) row.push(pod);
+    const alone = spec.lead === true && index <= 1;
+    if (row !== undefined && !alone && used + pod.width <= POD_ROW) row.push(pod);
     else rows.push([pod]);
   }
+  const widthOf = (row: typeof sized) =>
+    row.reduce((sum, one) => sum + one.width + POD.gap, -POD.gap);
+  const widest = Math.max(...rows.map(widthOf));
   const pods: Pod[] = [];
   const seats: Seat[] = [];
   let y = at.y + DEPARTMENT_POD_TOP;
-  let widest = 0;
   for (const row of rows) {
-    let x = at.x + POD_ROOM_SIDE;
+    let x = at.x + POD_ROOM_SIDE + (widest - widthOf(row)) / 2;
     for (const { group, columns, width, height } of row) {
       pods.push({ label: group.label, desks: group.desks, rect: { x, y, width, height } });
       for (let index = 0; index < group.desks; index += 1) {
@@ -138,30 +143,33 @@ function placeTeams(spec: RoomSpec, groups: readonly TeamGroup[], at: Point): Ro
       }
       x += width + POD.gap;
     }
-    widest = Math.max(widest, x - POD.gap - at.x);
     y += Math.max(...row.map((pod) => pod.height)) + POD.gap;
   }
-  const width = Math.max(MIN_ROOM_WIDTH, widest + POD_ROOM_SIDE);
+  const width = Math.max(MIN_ROOM_WIDTH, widest + 2 * POD_ROOM_SIDE);
   const height = y - POD.gap + POD_ROOM_SIDE - at.y;
   return { ...spec, rect: { ...at, width, height }, seats, pods };
 }
 
 function placeRoom(spec: RoomSpec, at: Point): Room {
   if (spec.groups !== undefined && spec.groups.length > 1) return placeTeams(spec, spec.groups, at);
-  const columns = Math.min(MAX_COLUMNS, Math.max(1, spec.desks));
-  const rows = Math.max(1, Math.ceil(spec.desks / columns));
+  const desks = Math.max(1, spec.desks);
+  const columns = Math.min(MAX_COLUMNS, desks);
+  // Desks per row, full rows first.
+  const rows = Array.from({ length: Math.ceil(desks / columns) }, (_, row) =>
+    Math.min(columns, desks - row * columns),
+  );
   const department = spec.kind === "department";
   const top = spec.kind === "chief" ? CHIEF_DESK_TOP : department ? DEPARTMENT_DESK_TOP : DESK_TOP;
   const pitchY = department ? DEPARTMENT_PITCH_Y : PITCH.y;
   const width = columns * PITCH.x + 70;
-  const height = top + (rows - 1) * pitchY + DESK.height + DESK_BOTTOM;
-  const left = at.x + (width - ((columns - 1) * PITCH.x + DESK.width)) / 2;
-  const seats = Array.from({ length: Math.max(1, spec.desks) }, (_, index) => {
-    const desk = {
-      x: left + (index % columns) * PITCH.x,
-      y: at.y + top + Math.floor(index / columns) * pitchY,
-    };
-    return { desk, agent: { x: desk.x + DESK.width / 2, y: desk.y - AGENT_ABOVE } };
+  const height = top + (rows.length - 1) * pitchY + DESK.height + DESK_BOTTOM;
+  // Each row centred in the room.
+  const seats = rows.flatMap((count, row) => {
+    const left = at.x + (width - ((count - 1) * PITCH.x + DESK.width)) / 2;
+    return Array.from({ length: count }, (_, index) => {
+      const desk = { x: left + index * PITCH.x, y: at.y + top + row * pitchY };
+      return { desk, agent: { x: desk.x + DESK.width / 2, y: desk.y - AGENT_ABOVE } };
+    });
   });
   return { ...spec, rect: { ...at, width, height }, seats };
 }
@@ -207,7 +215,29 @@ function settle(row: readonly Room[], placed: readonly Room[], inner: number): R
   return clear ? settled : [...row];
 }
 
-// Rows left to right from `top`, stepping past rooms already placed, then each row settled.
+// Where each row starts: as few rows as fit, with the rooms shared evenly and fuller rows first,
+// so the floor reads as a tree under the chief: four rooms as two and two, not three and one.
+function rowStarts(specs: readonly RoomSpec[], inner: number): Set<number> {
+  const widths = specs.map((spec) => placeRoom(spec, { x: 0, y: 0 }).rect.width);
+  const fits = (from: number, to: number) =>
+    to - from === 1 ||
+    widths.slice(from, to).reduce((sum, width) => sum + width + GAP.x, -GAP.x) <= inner;
+  for (let count = 1; count < specs.length; count += 1) {
+    const starts: number[] = [];
+    let from = 0;
+    for (let row = 0; row < count && from < specs.length; row += 1) {
+      const size = Math.ceil((specs.length - from) / (count - row));
+      if (!fits(from, from + size)) break;
+      starts.push(from);
+      from += size;
+    }
+    if (from === specs.length) return new Set(starts);
+  }
+  return new Set(specs.keys());
+}
+
+// Rows left to right from `top`, stepping past rooms already placed, then each row settled. With
+// nothing placed yet, rows break where rowStarts says.
 function pack(
   specs: readonly RoomSpec[],
   placed: readonly Room[],
@@ -217,7 +247,9 @@ function pack(
   const rooms: Room[] = [];
   let at = { x: MARGIN, y: top };
   let rowBottom = top;
-  for (const spec of specs) {
+  const starts = placed.length === 0 ? rowStarts(specs, inner) : new Set<number>();
+  for (const [index, spec] of specs.entries()) {
+    if (starts.has(index) && at.x > MARGIN) at = { x: MARGIN, y: rowBottom + GAP.y };
     let room = placeRoom(spec, at);
     for (;;) {
       if (at.x > MARGIN && room.rect.x + room.rect.width > MARGIN + inner) {
