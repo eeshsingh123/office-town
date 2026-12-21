@@ -8,7 +8,7 @@ export function JumpToLatest({ follow }: { follow: { away: boolean; toEnd: () =>
   return (
     <div className={styles.row}>
       <button type="button" className={styles.jump} onClick={follow.toEnd}>
-        <ArrowDown size={14} aria-hidden />
+        <ArrowDown size={12} aria-hidden />
         Jump to latest
       </button>
     </div>

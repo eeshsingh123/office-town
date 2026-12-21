@@ -8,25 +8,36 @@
   pointer-events: none;
 }
 
+/* Quiet until wanted: small, grey and a little faded, with no shadow; full on hover. The fill
+   stays mostly solid, as text showing through it would muddle the label. */
 .jump {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  height: 30px;
-  padding: 0 12px;
+  gap: 5px;
+  height: 26px;
+  padding: 0 10px;
   border: 1px solid var(--border);
   border-radius: 999px;
-  background: var(--surface);
-  box-shadow: var(--shadow-raised);
-  color: var(--text-2);
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
+  backdrop-filter: blur(6px);
+  color: var(--text-3);
   font: inherit;
-  font-size: var(--size-meta);
+  font-size: var(--size-small);
+  opacity: 0.85;
   transform: translateY(-100%);
   pointer-events: auto;
   cursor: pointer;
+  transition:
+    opacity var(--motion),
+    background-color var(--motion),
+    color var(--motion),
+    box-shadow var(--motion);
 }
 
-.jump:hover {
+.jump:hover,
+.jump:focus-visible {
+  opacity: 1;
+  background: var(--surface);
   color: var(--text);
-  background: var(--hover);
+  box-shadow: var(--shadow);
 }
