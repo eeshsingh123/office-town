@@ -1,45 +1,47 @@
 /* Tokens (D-37). Light and dark follow the system unless the user picks one (theme.ts).
-   The "Dusk" palette (D-53): warm greys, a muted slate blue for actions, soft amber only for
-   what needs the user. */
+   The "Dusk" palette (D-53, refined in D-169): warm greys, a muted slate blue for actions, soft
+   amber only for what needs the user. Every grey shares one warm hue (OKLCH 80) at a whisper of
+   tint, so the app reads neutral, never beige or blue. Dark mode is charcoal: the sidebar sits
+   below the page and cards a clear step above it. Text keeps at least 4.5:1 on every surface. */
 :root {
   color-scheme: light dark;
 
-  --bg: light-dark(#f6f4f1, #1c1b1a);
-  --surface: light-dark(#fdfcfa, #242321);
-  --side: light-dark(#efece7, #181716);
-  --hover: light-dark(#ebe7e1, #2c2b28);
-  --border: light-dark(#e2ddd6, #353330);
-  --border-strong: light-dark(#cec7bd, #48453f);
-  --text: light-dark(#26241f, #ebe8e3);
-  --text-2: light-dark(#5c564e, #b3aea6);
-  --text-3: light-dark(#736d64, #8f897f);
-  --accent: light-dark(#4b6488, #93a6c4);
-  --accent-soft: light-dark(#e3e9f1, #272d37);
-  --accent-text: light-dark(#3e5677, #afc0da);
-  --on-accent: light-dark(#ffffff, #141a24);
-  --warn: light-dark(#87582a, #e3c19c);
-  --warn-soft: light-dark(#f5e8da, #372c21);
-  --warn-border: light-dark(#e6cdb2, #5a4532);
-  --attention: light-dark(#b07a45, #d2a677);
+  --bg: light-dark(#f8f7f5, #191918);
+  --surface: light-dark(#fefdfc, #252422);
+  --side: light-dark(#f2f0ee, #141313);
+  --hover: light-dark(#eceae6, #2f2e2c);
+  --border: light-dark(#e2e0dc, #363533);
+  --border-strong: light-dark(#cbc8c4, #4b4945);
+  --text: light-dark(#22201d, #ebe9e6);
+  --text-2: light-dark(#56534e, #bbb9b5);
+  --text-3: light-dark(#6a6762, #999692);
+  --accent: light-dark(#47638b, #94acd0);
+  --accent-soft: light-dark(#e4ebf5, #272f3c);
+  --accent-text: light-dark(#3a557a, #b1c6e4);
+  --on-accent: light-dark(#ffffff, #101723);
+  --warn: light-dark(#865824, #e6c297);
+  --warn-soft: light-dark(#f9edde, #362a1d);
+  --warn-border: light-dark(#e9d0b1, #5e4832);
+  --attention: light-dark(#b67d3f, #dbac75);
   --on-attention: light-dark(#ffffff, #2a1a0a);
-  --ok: light-dark(#4f7a46, #9dbb93);
-  --ok-soft: light-dark(#e5eee2, #243021);
+  --ok: light-dark(#406f3b, #9dc295);
+  --ok-soft: light-dark(#e6f2e4, #22301f);
   /* A filled green button: soft sage in light mode, Done's green in dark. */
-  --ok-fill: light-dark(#b3cfaa, #9dbb93);
-  --on-ok: light-dark(#1f3019, #16200f);
+  --ok-fill: light-dark(#b2d2aa, #9dc295);
+  --on-ok: light-dark(#1c3018, #141f0e);
   /* Finished work waiting for the user's review: apart from Done's green. */
-  --review: light-dark(#76599a, #b9a2d6);
-  --review-soft: light-dark(#ece5f4, #2e2838);
-  --bad: light-dark(#a5473a, #df9286);
-  --bad-soft: light-dark(#f6e3df, #3a2522);
-  --code: light-dark(#f1eee9, #211f1e);
-  --floor: light-dark(#efece6, #201f1d);
-  --desk: light-dark(#e2ddd4, #2e2c29);
-  --desk-line: light-dark(#cfc8bc, #3d3a36);
+  --review: light-dark(#745499, #bea6dc);
+  --review-soft: light-dark(#f0e9f9, #2f2739);
+  --bad: light-dark(#a74639, #e69689);
+  --bad-soft: light-dark(#fbe8e4, #3b2421);
+  --code: light-dark(#f4f2ef, #1e1d1c);
+  --floor: light-dark(#f2f1ee, #1d1c1a);
+  --desk: light-dark(#e4e1dd, #302f2c);
+  --desk-line: light-dark(#d0ccc7, #413f3c);
   /* Behind an app's logo, so its own colour reads on it. */
-  --tile: light-dark(#ffffff, #2c2b28);
-  --shadow: 0 1px 3px light-dark(rgb(60 45 30 / 6%), rgb(0 0 0 / 25%));
-  --shadow-raised: 0 12px 32px light-dark(rgb(60 45 30 / 14%), rgb(0 0 0 / 45%));
+  --tile: light-dark(#ffffff, #2f2e2c);
+  --shadow: 0 1px 3px light-dark(rgb(40 35 28 / 7%), rgb(0 0 0 / 30%));
+  --shadow-raised: 0 12px 32px light-dark(rgb(40 35 28 / 14%), rgb(0 0 0 / 50%));
   --ring: 0 0 0 3px var(--accent-soft);
 
   --font-ui: "Google Sans Flex Variable", system-ui, sans-serif;
@@ -87,10 +89,10 @@
 }
 
 :root[data-more-contrast] {
-  --border: light-dark(#a39a8d, #6b665e);
-  --border-strong: light-dark(#7d7467, #8a847a);
-  --text: light-dark(#0f0e0c, #ffffff);
-  --text-2: light-dark(#2f2c27, #e2ded8);
-  --text-3: light-dark(#45413a, #c9c4bc);
-  --accent-text: light-dark(#2a3f5c, #cbd8ec);
+  --border: light-dark(#95928d, #6b6864);
+  --border-strong: light-dark(#6f6b66, #8f8c87);
+  --text: light-dark(#0a0907, #ffffff);
+  --text-2: light-dark(#32302c, #e0deda);
+  --text-3: light-dark(#484540, #c9c7c3);
+  --accent-text: light-dark(#274064, #c8d9f2);
 }

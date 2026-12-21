@@ -88,8 +88,8 @@ export function TopBar() {
           >
             <Gauge size={13} aria-hidden />
             {full.length === 1 && full[0] !== undefined
-              ? `${full[0].harness} · ${percent(Math.min(full[0].used, 1))} used`
-              : `${full.length} accounts · 100% used`}
+              ? `${full[0].harness} ${percent(Math.min(full[0].used, 1))} used`
+              : `${full.length} accounts 100% used`}
           </button>
         )}
         {order.length === 0 ? null : (

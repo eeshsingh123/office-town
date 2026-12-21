@@ -28,7 +28,8 @@ export const RELEASES: Release[] = [
       "New task always opens the New task page, even from Home, and Home's task box has Improve too",
       "The Office floor is more compact: desks sit closer and a lead sits beside a small group, so a whole team fits on screen",
       "Templates has two matching sections, Agent templates and Reviewers, each with its own button and a small empty box",
-      "When an account runs out, the Office bar says it in a few words, like Claude Code · 100% used, and you walk in front of desks, not behind them",
+      "Cleaner colours in light and dark mode: neutral warm greys instead of beige, and a charcoal dark mode where cards stand out from the page",
+      "When an account runs out, the Office bar says it in a few words, like Claude Code 100% used, and you walk in front of desks, not behind them",
     ],
   },
   {
