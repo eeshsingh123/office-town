@@ -101,13 +101,8 @@ function countedTokens(
   return working && none ? undefined : tokens;
 }
 
-// New input and output, so cached input does not inflate it.
-export function tokenCount(tokens: TokenTotals | undefined): string {
-  if (tokens === undefined) return "Counting";
-  const { inputTokens, outputTokens, cachedInputTokens } = tokens;
-  return compactCount(inputTokens - cachedInputTokens + outputTokens);
-}
-
 export function tokenLine(tokens: TokenTotals | undefined): string {
-  return tokens === undefined ? "Counting tokens" : `${tokenCount(tokens)} tokens`;
+  if (tokens === undefined) return "Counting tokens";
+  const { inputTokens, outputTokens, cachedInputTokens } = tokens;
+  return `${compactCount(inputTokens - cachedInputTokens + outputTokens)} tokens`;
 }

@@ -16,7 +16,8 @@ import { effortLabel } from "../profiles/model-name.ts";
 import { ProviderLogo } from "../providers/ProviderLogo.tsx";
 import { RequestCard } from "../requests/RequestCard.tsx";
 import { ReviewDialog } from "../task/ReviewDialog.tsx";
-import { tokenCount, useRunFacts } from "../task/run-facts.ts";
+import { RunStats } from "../task/RunCard.tsx";
+import { useRunFacts } from "../task/run-facts.ts";
 import { stopAgentAsk } from "../task/stop-asks.ts";
 import { AgentName } from "./AgentName.tsx";
 import type { FloorAgent } from "./Floor.tsx";
@@ -174,10 +175,9 @@ export function AgentNow({ member }: { member: FloorAgent }) {
                 : effortLabel(agent.latest.options.effort),
             ],
             ["Permissions", facts.permissions.label],
-            ["Time", facts.duration],
-            ["Tokens", tokenCount(facts.tokens)],
           ]}
         />
+        <RunStats facts={facts} />
       </PanelSection>
     </>
   );
