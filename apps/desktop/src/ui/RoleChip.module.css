@@ -1,5 +1,5 @@
-/* Same recipe as Avatar, so the chip matches the face beside it: one lightness for every colour,
-   text at about 8:1 in dark and 7:1 in light. */
+/* A light tint of the person's own colour, its text in that same hue at one lightness, so every
+   colour keeps its own look and reads at about 7:1. */
 .chip {
   display: inline-block;
   max-width: 100%;
@@ -7,13 +7,10 @@
   /* A role is free text and may wrap in a narrow column: a soft corner keeps two lines a tidy tag. */
   border-radius: var(--radius-small);
   background: light-dark(
-    oklch(from var(--colour) 0.94 min(c, 0.03) h),
-    oklch(from var(--colour) 0.34 min(c, 0.04) h)
+    color-mix(in oklab, var(--colour) 14%, var(--surface)),
+    color-mix(in oklab, var(--colour) 30%, var(--surface))
   );
-  color: light-dark(
-    oklch(from var(--colour) 0.42 min(c, 0.07) h),
-    oklch(from var(--colour) 0.87 min(c, 0.055) h)
-  );
+  color: light-dark(oklch(from var(--colour) 0.42 c h), oklch(from var(--colour) 0.87 c h));
   font-size: var(--size-small);
   font-weight: 500;
   line-height: 1.35;

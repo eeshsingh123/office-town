@@ -4,8 +4,7 @@ import { autonomySchema } from "./autonomy.ts";
 import { environmentSpecSchema, harnessSettingSchema } from "./options.ts";
 
 // Each keeps white text readable on top of it, in both themes.
-// In hue order. Twelve, not more: faces and chips draw each at one lightness and low chroma
-// (D-166), where closer hues stop looking different. Each keeps text at 6.3:1 or more (D-170).
+// In hue order, twelve calm presets that keep text at 6.3:1 or more (D-170).
 export const agentColours = [
   { value: "#A24F4E", label: "Red" },
   { value: "#B5602B", label: "Clay" },
@@ -21,8 +20,8 @@ export const agentColours = [
   { value: "#A2456E", label: "Rose" },
 ] as const;
 
-// One of the twelve, or any colour the user picks: faces and chips set their own lightness, so a
-// picked colour reads in both themes too.
+// One of the twelve, or any colour the user picks. Faces show it as picked, with a black or
+// white letter by its lightness; chips and names tint it.
 const agentColourSchema = z.string().regex(/^#[0-9A-F]{6}$/);
 export type AgentColour = z.infer<typeof agentColourSchema>;
 
