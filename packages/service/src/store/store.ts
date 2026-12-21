@@ -401,6 +401,8 @@ export interface Store {
   saveLimits(entry: AccountLimits): void;
   // Tokens per account, agent, task and model, over the turns that ended since then.
   accountUsageSince(since: string): TaskModelUsage[];
+  // One turn of a draft outside any task, read back by `accountUsageSince` as `draftingAgentId`.
+  keepDraftUsage(entry: { accountId: string; model: string | undefined; usage: TokenUsage }): void;
   // What a harness conversation's sessions recorded so far, over all of them.
   conversationUsage(harness: string, harnessSessionId: string): TokenUsage;
   // Sessions on the harness that ended since then and have turns not yet recounted.

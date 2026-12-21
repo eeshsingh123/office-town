@@ -28,6 +28,7 @@ import {
   type Delivery,
   type DepartmentRecord,
   type DepartmentSettings,
+  draftingAgentId,
   type EnvironmentSpec,
   type LibraryAudience,
   type LibraryItem,
@@ -1846,6 +1847,22 @@ class SqliteStore implements Store {
   listMembers(departmentId: string): AgentRecord[] {
     const ref = this.#departmentRow(departmentId).ref;
     return all<AgentRow>(this.#statements.membersOf, ref).map(toAgent);
+  }
+
+  keepDraftUsage(entry: { accountId: string; model: string | undefined; usage: TokenUsage }): void {
+    const { inputTokens, outputTokens, cachedInputTokens = 0 } = entry.usage;
+    transaction(this.#db, () => {
+      this.#statements.pruneKeptUsage.run(Date.now() - USAGE_KEPT_MS);
+      this.#statements.keepDraftUsage.run(
+        entry.accountId,
+        draftingAgentId,
+        entry.model ?? null,
+        Date.now(),
+        inputTokens,
+        outputTokens,
+        cachedInputTokens,
+      );
+    });
   }
 
   accountUsageSince(since: string): TaskModelUsage[] {

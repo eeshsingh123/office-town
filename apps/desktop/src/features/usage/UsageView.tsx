@@ -1,4 +1,4 @@
-import type { Account } from "@office-town/contract";
+import { type Account, draftingAgentId } from "@office-town/contract";
 import { Plus, RefreshCw } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { navigate, useApp } from "../../store/app-store.ts";
@@ -120,12 +120,14 @@ export function UsageView() {
     >();
     for (const row of periodRows ?? []) {
       const record = useApp.getState().agents[row.agentId];
-      const team =
-        record?.departmentId === undefined
+      const drafting = row.agentId === draftingAgentId;
+      const team = drafting
+        ? "Drafting"
+        : record?.departmentId === undefined
           ? "Assistants"
           : (departments[record.departmentId]?.name ?? "A team");
       // By id: two departments may share a name.
-      const key = `${record?.departmentId ?? "assistants"}/${row.accountId}`;
+      const key = `${drafting ? "drafting" : (record?.departmentId ?? "assistants")}/${row.accountId}`;
       const known = teams.get(key) ?? { key, team, accountId: row.accountId, tasks: 0, tokens: 0 };
       known.tasks += row.tasks;
       known.tokens += tokensOf([row]);

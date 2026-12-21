@@ -526,6 +526,10 @@ export const queries = {
       AND e.payload ->> '$.usage' IS NOT NULL
     GROUP BY 1, 2, 3`,
   pruneKeptUsage: "DELETE FROM kept_usage WHERE at < ?",
+  keepDraftUsage: `
+    INSERT INTO kept_usage
+      (account_id, agent_id, model, at, input_tokens, output_tokens, cached_input_tokens)
+    VALUES (?, ?, ?, ?, ?, ?, ?)`,
   conversationUsage: `
     SELECT coalesce(sum(e.payload ->> '$.usage.inputTokens'), 0) AS inputTokens,
            coalesce(sum(e.payload ->> '$.usage.outputTokens'), 0) AS outputTokens,
