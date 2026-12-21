@@ -38,10 +38,11 @@
   white-space: nowrap;
 }
 
-.role {
-  overflow: hidden;
-  color: var(--text-3);
-  text-overflow: ellipsis;
+.nameLine {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
 }
 
 .facts {
@@ -134,13 +135,6 @@
 
 .applyRow > :last-child {
   margin-left: auto;
-}
-
-.applyScope {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 6px;
 }
 
 .modelError {
@@ -240,6 +234,8 @@
 }
 
 .modelLineText {
+  /* A short name such as "Haiku 5.5" stays whole; a long one gives way first. */
+  min-width: 9ch;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

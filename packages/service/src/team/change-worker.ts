@@ -1,9 +1,8 @@
 import { randomUUID } from "node:crypto";
-import type { AgentRecord, DepartmentModelRequest } from "@office-town/contract";
+import type { AgentRecord } from "@office-town/contract";
 import { findNamed } from "@office-town/contract";
 import { z } from "zod";
 import { levelOf } from "../autonomy/policy.ts";
-import { RecordNotFoundError } from "../store/store.ts";
 import { type Caller, defineTool, ToolError } from "../tools/tools.ts";
 import { isLead, NOT_YET, teamOf } from "./delegate.ts";
 import { noteLead } from "./direct-message.ts";
@@ -44,43 +43,6 @@ export async function modelChangedByUser(context: TeamContext, agent: AgentRecor
     latest.taskId,
     `The user moved ${agent.name} to ${model} on ${harness}. If its last piece failed, call resume_work to have it carry on.`,
     `The user changed the model of ${agent.name}`,
-  );
-}
-
-// One pick for everyone, from the run card. The lead hears once, not once per worker.
-export async function moveDepartment(
-  context: TeamContext,
-  departmentId: string,
-  { harness, model, effort }: DepartmentModelRequest,
-) {
-  const { store } = context;
-  const department = store.getDepartment(departmentId);
-  if (department === undefined) throw new RecordNotFoundError("department");
-  const members = store.listMembers(departmentId);
-  for (const member of members) {
-    // Read again: an earlier member's stop gave the user time to edit this one.
-    const agent = store.getAgent(member.id);
-    if (agent === undefined) continue;
-    const { accountId, ...settings } = changed(agent, model, effort);
-    // An account belongs to its AI app.
-    const account =
-      accountId === undefined || agent.settings.harness !== harness ? {} : { accountId };
-    const saved = store.updateAgent(agent.id, {
-      ...agent,
-      settings: { ...settings, ...account, harness },
-    });
-    await applyModelChange(context, saved.id);
-  }
-  const worker = members.find((member) => member.id !== department.leadAgentId);
-  if (worker === undefined) return;
-  const [latest] = store.listAgentSessions(worker.id, { limit: 1 }).sessions;
-  if (latest === undefined) return;
-  await noteLead(
-    context,
-    worker,
-    latest.taskId,
-    `The user moved everyone in ${department.name} to ${model ?? "the default model"} on ${harness}. If a piece failed, call resume_work to have its worker carry on.`,
-    `The user changed the model of ${department.name}`,
   );
 }
 

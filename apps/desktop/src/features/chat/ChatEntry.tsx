@@ -8,7 +8,6 @@ import { clockTime } from "../../ui/format.ts";
 import { Markdown } from "../../ui/Markdown.tsx";
 import menu from "../../ui/Menu.module.css";
 import { SentFiles } from "../attachments/SentFiles.tsx";
-import { TaggedText, useAppNames } from "../connectors/AppTags.tsx";
 import { ShownResult } from "../outputs/OutputCards.tsx";
 import { DELEGATION_STATUS } from "../work/delegation-status.ts";
 import { PieceIcon } from "../work/PieceIcon.tsx";
@@ -17,6 +16,7 @@ import { useYourName, YouAvatar } from "../you/YouAvatar.tsx";
 import styles from "./Chat.module.css";
 import type { ChatItem, DelegationThread, ThreadState } from "./chat-items.ts";
 import { MessageMenu } from "./MessageMenu.tsx";
+import { TaggedText, useKnownPeople, useKnownTags } from "./Tags.tsx";
 
 function Said({
   who,
@@ -177,7 +177,9 @@ export function ChatEntry({ item, speaker, noted, goalId }: ChatEntryProps) {
     return department === undefined ? undefined : state.agents[department.leadAgentId];
   });
   const yourName = useYourName();
-  const appNames = useAppNames();
+  const tags = useKnownTags();
+  const people = useKnownPeople();
+  const withPeople = (text: string) => <TaggedText text={text} tags={people} />;
   switch (item.kind) {
     case "user":
       return (
@@ -186,7 +188,7 @@ export function ChatEntry({ item, speaker, noted, goalId }: ChatEntryProps) {
             <div className={styles.bubble}>
               <Markdown
                 text={item.text}
-                renderText={(text) => <TaggedText text={text} names={appNames} />}
+                renderText={(text) => <TaggedText text={text} tags={tags} />}
               />
             </div>
           </MessageMenu>
@@ -208,7 +210,7 @@ export function ChatEntry({ item, speaker, noted, goalId }: ChatEntryProps) {
         <Said who={speaker} meta={` ${clockTime(item.at)}`}>
           <MessageMenu text={item.text}>
             <div className={menu.contents}>
-              <Markdown text={item.text} />
+              <Markdown text={item.text} renderText={withPeople} />
             </div>
           </MessageMenu>
         </Said>
@@ -221,7 +223,11 @@ export function ChatEntry({ item, speaker, noted, goalId }: ChatEntryProps) {
         >
           <MessageMenu text={item.text}>
             <div className={menu.contents}>
-              {item.brief ? <Brief text={item.text} /> : <Markdown text={item.text} />}
+              {item.brief ? (
+                <Brief text={item.text} />
+              ) : (
+                <Markdown text={item.text} renderText={withPeople} />
+              )}
             </div>
           </MessageMenu>
           <SentFiles uses={item.files} />

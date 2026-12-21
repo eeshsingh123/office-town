@@ -12,19 +12,22 @@ import { AgentConnectors } from "../connectors/AgentConnectors.tsx";
 import { AppLogo } from "../connectors/AppLogo.tsx";
 import { ResultCard } from "../outputs/OutputCards.tsx";
 import { useResults } from "../outputs/use-task-outputs.ts";
+import { effortLabel } from "../profiles/model-name.ts";
+import { ProviderLogo } from "../providers/ProviderLogo.tsx";
 import { RequestCard } from "../requests/RequestCard.tsx";
 import { ReviewDialog } from "../task/ReviewDialog.tsx";
-import { tokenLine, useRunFacts } from "../task/run-facts.ts";
+import { RunStats } from "../task/RunCard.tsx";
+import { useRunFacts } from "../task/run-facts.ts";
 import { stopAgentAsk } from "../task/stop-asks.ts";
 import { AgentName } from "./AgentName.tsx";
 import type { FloorAgent } from "./Floor.tsx";
 import styles from "./Office.module.css";
 import { pin, unpin, usePinned } from "./pins.ts";
 import {
-  Facts,
   PanelHeader,
   PanelSection,
   PersonPlace,
+  Properties,
   SectionAction,
   StateChip,
 } from "./SidePanel.tsx";
@@ -155,16 +158,26 @@ export function AgentNow({ member }: { member: FloorAgent }) {
       <AgentConnectors agent={agent.record} />
 
       <PanelSection title="Runs on">
-        <Facts
-          facts={[
-            facts.harness,
-            facts.model,
-            facts.effort,
-            facts.permissions.label,
-            facts.duration,
-            tokenLine(facts.tokens),
+        <Properties
+          rows={[
+            [
+              "App",
+              <>
+                <ProviderLogo harness={agent.latest.options.harness} size="sm" />
+                {facts.harness}
+              </>,
+            ],
+            ["Model", facts.model],
+            [
+              "Effort",
+              agent.latest.options.effort === undefined
+                ? undefined
+                : effortLabel(agent.latest.options.effort),
+            ],
+            ["Permissions", facts.permissions.label],
           ]}
         />
+        <RunStats facts={facts} />
       </PanelSection>
     </>
   );

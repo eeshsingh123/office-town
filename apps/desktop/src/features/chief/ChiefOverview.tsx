@@ -1,18 +1,21 @@
+import type { AgentSettings } from "@office-town/contract";
 import { ArrowUpRight } from "lucide-react";
 import { nameOf } from "../../store/agent-names.ts";
-import { navigate, useApp } from "../../store/app-store.ts";
+import { navigate, useApp, useHarnessName } from "../../store/app-store.ts";
 import { Avatar } from "../../ui/Avatar.tsx";
 import { Button } from "../../ui/Button.tsx";
 import { taskName } from "../../ui/format.ts";
 import office from "../office/Office.module.css";
 import {
-  Facts,
   PanelHeader,
   PanelSection,
   PanelSettings,
+  Properties,
   StateChip,
 } from "../office/SidePanel.tsx";
-import { ModelTag } from "../profiles/ModelTag.tsx";
+import { useModelsFor } from "../profiles/model-line.ts";
+import { effortLabel, modelName } from "../profiles/model-name.ts";
+import { ProviderLogo } from "../providers/ProviderLogo.tsx";
 import { RequestCard } from "../requests/RequestCard.tsx";
 import { useChiefGoals } from "../work/use-chief-goals.ts";
 import styles from "./Chief.module.css";
@@ -86,11 +89,29 @@ export function ChiefNow({ chiefId }: { chiefId: string }) {
         </PanelSection>
       )}
       <PanelSection title="Runs on">
-        <Facts
-          facts={[chief === undefined ? null : <ModelTag key="model" settings={chief.settings} />]}
-        />
+        {chief === undefined ? null : <SettingsRows settings={chief.settings} />}
       </PanelSection>
     </>
+  );
+}
+
+function SettingsRows({ settings }: { settings: AgentSettings }) {
+  const app = useHarnessName(settings.harness);
+  const models = useModelsFor(settings);
+  return (
+    <Properties
+      rows={[
+        [
+          "App",
+          <>
+            <ProviderLogo harness={settings.harness} size="sm" />
+            {app}
+          </>,
+        ],
+        ["Model", modelName(models, settings.model) ?? "Default model"],
+        ["Effort", settings.effort === undefined ? undefined : effortLabel(settings.effort)],
+      ]}
+    />
   );
 }
 

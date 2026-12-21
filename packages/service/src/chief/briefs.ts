@@ -66,7 +66,7 @@ Your first step is to plan. Look around just enough to judge the work, then call
 Harnesses and models for a new department's lead:
 ${describeChoices(input.choices)}
 
-Each piece's result reaches you as a message when its department finishes, and passes on to the pieces that wait on it. To steer a lead while its department works, use message_lead. If a piece fails, propose a changed plan with propose_plan, or finish. When every piece is done, end with a short account of the whole goal for the user.${updates}
+Each piece's result reaches you as a message when its department finishes, and passes on to the pieces that wait on it. To steer a lead while its department works, use message_lead. A person the user tags in a message, such as @maya-patel, names the department they want on that part: give it that department, and pass on who they named. If a piece fails, propose a changed plan with propose_plan, or finish. When every piece is done, end with a short account of the whole goal for the user.${updates}
 
 ${HANDOVER_ASK} If you cannot go on without the user's decision, ask with the ask_user tool.`;
   return {

@@ -23,6 +23,7 @@ import { clearDrafts, fits, ignoreDraft, useDraft } from "../../store/drafts.ts"
 import { track } from "../../store/live.ts";
 import { useTemplates } from "../../store/templates.ts";
 import { defaultWorkspace, useWorkspaces } from "../../store/workspaces.ts";
+import { useActiveOptionInView } from "../../ui/active-option.ts";
 import { AUTONOMY } from "../../ui/autonomy.ts";
 import { Button } from "../../ui/Button.tsx";
 import { useBypassGate } from "../../ui/BypassDialog.tsx";
@@ -33,9 +34,9 @@ import { sizeText, typeLabel } from "../attachments/kinds.ts";
 import { AttachButton, PickedFiles } from "../attachments/PickedFiles.tsx";
 import { useAttachments } from "../attachments/use-attachments.ts";
 import { useSeesImages } from "../attachments/use-sees-images.ts";
+import { appTags, TagLayer, tagOf, useTaggableApps } from "../chat/Tags.tsx";
 import { useChief } from "../chief/use-chief.ts";
 import { AppLogo } from "../connectors/AppLogo.tsx";
-import { TagLayer, tagOf, useTaggableApps } from "../connectors/AppTags.tsx";
 import { keptLevel } from "../departments/team-form.ts";
 import { ImproveButton, ImprovePanel, useImprove } from "../drafts/Improve.tsx";
 import { useLibrary } from "../library/library.ts";
@@ -439,6 +440,9 @@ export const Composer = memo(function Composer({ home = false }: ComposerProps) 
   const listed: Option[] = mention === undefined ? [] : matching(mention);
   const active = Math.min(highlight, listed.length - 1);
   const listId = useId();
+  useActiveOptionInView(
+    mention === undefined || listed.length === 0 ? undefined : `${listId}-${active}`,
+  );
   const noTemplates = mention?.kind === "/" && (templates ?? []).length === 0;
 
   const pickMention = (option: Option) => {
@@ -563,7 +567,7 @@ export const Composer = memo(function Composer({ home = false }: ComposerProps) 
               }}
             />
           ) : (
-            <TagLayer field={box} text={prompt} names={apps} />
+            <TagLayer field={box} text={prompt} tags={appTags(apps)} />
           )}
           <textarea
             hidden={reading}

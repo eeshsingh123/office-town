@@ -90,18 +90,20 @@ export function SectionAction({ label, onClick }: { label: string; onClick: () =
   );
 }
 
-export function Facts({ facts }: { facts: readonly ReactNode[] }) {
+// A label and its value on each row, as an issue's details sit in Linear or a page's properties
+// in Notion: easier to scan than a row of chips, and each value says what it is.
+export function Properties({ rows }: { rows: readonly (readonly [string, ReactNode])[] }) {
   return (
-    <div className={styles.facts}>
-      {facts
-        .filter((fact) => fact !== undefined && fact !== null && fact !== "")
-        .map((fact, index) => (
-          // biome-ignore lint/suspicious/noArrayIndexKey: the list is fixed per panel
-          <span key={index} className={styles.fact}>
-            {fact}
-          </span>
+    <dl className={styles.properties}>
+      {rows
+        .filter(([, value]) => value !== undefined && value !== null && value !== "")
+        .map(([label, value]) => (
+          <div key={label} className={styles.property}>
+            <dt>{label}</dt>
+            <dd>{value}</dd>
+          </div>
         ))}
-    </div>
+    </dl>
   );
 }
 

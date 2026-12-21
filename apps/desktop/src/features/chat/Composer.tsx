@@ -11,12 +11,12 @@ import fileStyles from "../attachments/Attachments.module.css";
 import { AttachButton, PickedFiles } from "../attachments/PickedFiles.tsx";
 import { useAttachments } from "../attachments/use-attachments.ts";
 import { useSeesImages } from "../attachments/use-sees-images.ts";
-import { TagLayer, useAppPicker, useTaggableApps } from "../connectors/AppTags.tsx";
 import { useLibrary } from "../library/library.ts";
 import { useLibraryPicker } from "../library/use-library-picker.tsx";
 import { useOffice } from "../office/office-state.ts";
 import { AgentGoneModel, useGoneModel } from "../profiles/GoneModel.tsx";
 import styles from "./Chat.module.css";
+import { appTags, TagLayer, usePeopleToTag, useTaggableApps, useTagPicker } from "./Tags.tsx";
 
 // Only a lead at work gets the note.
 function useLead(agent: AgentRecord) {
@@ -81,8 +81,10 @@ export function Composer({
     onPick: attached.addFromLibrary,
   });
 
+  const people = usePeopleToTag(agent);
   const apps = useTaggableApps(agent);
-  const appPicker = useAppPicker({ apps, text, setText, field });
+  const tags = [...people, ...appTags(apps)];
+  const tagPicker = useTagPicker({ tags, text, setText, field });
 
   useEffect(() => {
     if (compose === undefined) return;
@@ -113,7 +115,7 @@ export function Composer({
   const target = followUp ?? latestGoal;
   const to = target === undefined ? undefined : nameOf(target);
   const onKeyDown = (event: KeyboardEvent) => {
-    if (picker.onKeyDown(event) || appPicker.onKeyDown(event)) return;
+    if (picker.onKeyDown(event) || tagPicker.onKeyDown(event)) return;
     // Enter while an input method composes picks a word; it does not send.
     if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
       void send(event);
@@ -140,27 +142,27 @@ export function Composer({
       <PickedFiles files={attached} seesImages={seesImages} />
       <div className={styles.box}>
         {picker.list}
-        {appPicker.list}
+        {tagPicker.list}
         <AttachButton files={attached} library={library} className={fileStyles.attach} />
         <label htmlFor={id} className="visually-hidden">
           Message {agentNameOf(agent)}
         </label>
-        <TagLayer field={field} text={text} names={apps} />
+        <TagLayer field={field} text={text} tags={tags} />
         <textarea
           id={id}
           ref={field}
           rows={1}
           value={text}
           placeholder={`Message ${agentNameOf(agent)}`}
-          {...(appPicker.open ? appPicker.comboboxProps : picker.comboboxProps)}
+          {...(tagPicker.open ? tagPicker.comboboxProps : picker.comboboxProps)}
           onChange={(change) => {
             setText(change.target.value);
             picker.onInput(change.target.value, change.target.selectionStart);
-            appPicker.onInput(change.target.value, change.target.selectionStart);
+            tagPicker.onInput(change.target.value, change.target.selectionStart);
           }}
           onBlur={() => {
             picker.close();
-            appPicker.close();
+            tagPicker.close();
           }}
           onKeyDown={onKeyDown}
           onPaste={attached.onPaste}
