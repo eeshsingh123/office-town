@@ -42,7 +42,7 @@
   --shadow-raised: 0 12px 32px light-dark(rgb(60 45 30 / 14%), rgb(0 0 0 / 45%));
   --ring: 0 0 0 3px var(--accent-soft);
 
-  --font-ui: "Plus Jakarta Sans Variable", system-ui, sans-serif;
+  --font-ui: "Google Sans Flex Variable", system-ui, sans-serif;
   --font-mono: "Geist Mono Variable", ui-monospace, monospace;
   --size-ui: 14px;
   --size-agent: 14.5px;

@@ -15,7 +15,19 @@
 .markdown p,
 .markdown ul,
 .markdown ol {
-  margin: 0 0 8px;
+  margin: 0 0 11px;
+}
+
+/* Long replies read best near 72 characters a line; code and tables keep the full width. */
+.markdown p,
+.markdown ul,
+.markdown ol,
+.markdown blockquote,
+.markdown h1,
+.markdown h2,
+.markdown h3,
+.markdown h4 {
+  max-width: 72ch;
 }
 
 .markdown ul,
@@ -23,19 +35,49 @@
   padding-left: 22px;
 }
 
+.markdown li + li {
+  margin-top: 4px;
+}
+
+.markdown li > ul,
+.markdown li > ol {
+  margin: 4px 0 0;
+}
+
 .markdown h1,
 .markdown h2,
 .markdown h3,
 .markdown h4 {
-  margin: 14px 0 6px;
+  margin: 16px 0 6px;
   font-size: var(--size-agent);
   font-weight: 600;
+  line-height: 1.35;
+}
+
+.markdown h1 {
+  font-size: 17px;
+}
+
+.markdown h2 {
+  font-size: 15.5px;
 }
 
 .markdown code {
   padding: 1px 4px;
   border-radius: 4px;
   background: var(--code);
+}
+
+/* A short name stays on one line; a path longer than the line still wraps. */
+.markdown :not(pre) > code {
+  font-size: var(--size-meta);
+  overflow-wrap: break-word;
+}
+
+.markdown hr {
+  margin: 16px 0;
+  border: 0;
+  border-top: 1px solid var(--border);
 }
 
 .markdown pre {
@@ -63,6 +105,11 @@
   padding: 4px 8px;
   border: 1px solid var(--border);
   text-align: left;
+}
+
+.markdown th {
+  background: var(--surface);
+  font-weight: 600;
 }
 
 .markdown blockquote {
