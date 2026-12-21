@@ -93,6 +93,9 @@ import {
   harnessDescriptionSchema,
   harnessInstallSchema,
   harnessStatusSchema,
+  type ImproveTextReply,
+  type ImproveTextRequest,
+  improveTextReplySchema,
   type LibraryItem,
   type LibraryItemChange,
   libraryItemSchema,
@@ -415,6 +418,8 @@ export const api = {
     write("POST", "/drafts/chief", request, chiefDraftReplySchema),
   draftDepartments: (request: DepartmentDraftRequest): Promise<DepartmentDraftReply> =>
     write("POST", "/drafts/departments", request, departmentDraftReplySchema),
+  improveText: (request: ImproveTextRequest): Promise<ImproveTextReply> =>
+    write("POST", "/drafts/improve", request, improveTextReplySchema),
   // Its own request then fails; the last finished version stays.
   stopDraft: (draftId: string): Promise<void> => send("POST", `/drafts/${id(draftId)}/stop`),
   messageAgent: (

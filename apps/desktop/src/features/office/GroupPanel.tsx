@@ -53,7 +53,7 @@ function FreshRow({ record }: { record: AgentRecord }) {
       <Avatar name={nameOf(record)} colour={record.colour} size={28} />
       <span className={styles.freshText}>
         <strong>{nameOf(record)}</strong>
-        <span>
+        <span className={styles.freshDetail}>
           {record.role === undefined ? "Not started yet" : `${record.role}, not started yet`}
         </span>
       </span>

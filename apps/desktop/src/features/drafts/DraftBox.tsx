@@ -10,7 +10,9 @@ import composer from "../new-task/Composer.module.css";
 import { ModelChip } from "../new-task/ModelChip.tsx";
 import styles from "./DraftBox.module.css";
 import { type DraftChange, DraftHistory, type DraftVersion } from "./DraftHistory.tsx";
+import { DraftQuestions, firstAnswers } from "./DraftQuestions.tsx";
 import { DraftSteps } from "./DraftSteps.tsx";
+import { Improve } from "./Improve.tsx";
 import { forgetProgress } from "./progress.ts";
 import { useDrafter } from "./use-drafter.ts";
 
@@ -147,13 +149,7 @@ export function DraftBox<T>({
       setNotes(all);
       setText("");
       setQuestions(answer.questions);
-      setAnswers(
-        Object.fromEntries(
-          answer.questions.flatMap((question, number) =>
-            question.options[0] === undefined ? [] : [[number, question.options[0]]],
-          ),
-        ),
-      );
+      setAnswers(firstAnswers(answer.questions));
       setSuggestions(answer.suggestions);
       if (answer.value !== undefined) {
         const changes =
@@ -237,10 +233,6 @@ export function DraftBox<T>({
     event.preventDefault();
     submit();
   };
-  const answered = questions.flatMap((question, index) => {
-    const answer = answers[index]?.trim();
-    return answer ? [`Q: ${question.question} A: ${answer}`] : [];
-  });
 
   return (
     <div className={styles.box} data-tour="draft">
@@ -268,6 +260,7 @@ export function DraftBox<T>({
           </Button>
         </div>
       </form>
+      {drafted || busy ? null : <Improve kind="describe" value={text} onChange={setText} />}
 
       {draftId === undefined ? null : (
         <DraftSteps draftId={draftId} title={progressTitle} onStop={stop} />
@@ -284,51 +277,12 @@ export function DraftBox<T>({
       )}
 
       {questions.length === 0 || busy ? null : (
-        <section className={styles.questions} aria-label="Questions about your draft">
-          {questions.map((question, index) => {
-            const own = question.options.includes(answers[index] ?? "")
-              ? ""
-              : (answers[index] ?? "");
-            return (
-              <div key={question.question} className={styles.question}>
-                <strong className={styles.questionText}>{question.question}</strong>
-                <div className={styles.options}>
-                  {question.options.map((option) => (
-                    <button
-                      key={option}
-                      type="button"
-                      className={styles.option}
-                      aria-pressed={answers[index] === option}
-                      onClick={() => setAnswers({ ...answers, [index]: option })}
-                    >
-                      {option}
-                    </button>
-                  ))}
-                </div>
-                <div className={form.field}>
-                  <label className={form.hint} htmlFor={`${textId}-own-${index}`}>
-                    Or write your own answer
-                  </label>
-                  <input
-                    id={`${textId}-own-${index}`}
-                    className={form.input}
-                    value={own}
-                    onChange={(change) => setAnswers({ ...answers, [index]: change.target.value })}
-                  />
-                </div>
-              </div>
-            );
-          })}
-          <div className={styles.questionActions}>
-            <Button
-              variant="primary"
-              disabled={answered.length === 0}
-              onClick={() => void send(answered, "answers")}
-            >
-              Continue
-            </Button>
-          </div>
-        </section>
+        <DraftQuestions
+          questions={questions}
+          answers={answers}
+          onAnswers={setAnswers}
+          onContinue={(answered) => void send(answered, "answers")}
+        />
       )}
 
       {suggestions.length === 0 || busy || questions.length > 0 ? null : (

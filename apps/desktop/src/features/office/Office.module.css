@@ -1102,7 +1102,7 @@
   min-width: 0;
 }
 
-.freshText span {
+.freshDetail {
   color: var(--text-2);
   font-size: var(--size-meta);
 }

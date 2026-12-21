@@ -9,6 +9,8 @@ import { Avatar } from "../../ui/Avatar.tsx";
 import { Button } from "../../ui/Button.tsx";
 import dialog from "../../ui/Dialog.module.css";
 import form from "../../ui/Form.module.css";
+import { MarkdownField } from "../../ui/MarkdownField.tsx";
+import { Improve } from "../drafts/Improve.tsx";
 import { FilesSection } from "../library/FilesSection.tsx";
 import { ModelChip } from "../new-task/ModelChip.tsx";
 import { AgentProfileDialog } from "../office/AgentProfile.tsx";
@@ -222,12 +224,19 @@ export function PersonDialog({
                     ? "How to split the work and what to check before handing it back. Read before every task."
                     : "How they work and what they hand back. Read before every task."}
                 </p>
-                <textarea
+                <MarkdownField
                   id={`${id}-instructions`}
+                  label="Instructions"
                   className={`${form.input} ${styles.instructions}`}
                   aria-describedby={`${id}-instructions-hint`}
                   value={edit.instructions}
-                  onChange={(event) => change({ instructions: event.target.value })}
+                  onChange={(instructions) => change({ instructions })}
+                />
+                <Improve
+                  kind="instructions"
+                  value={edit.instructions}
+                  onChange={(instructions) => change({ instructions })}
+                  context={`Instructions for ${isLead ? "the lead" : `a ${edit.role.trim() || "team member"}`}${edit.purpose.trim() ? `, who ${edit.purpose.trim()}` : ""}`}
                 />
               </div>
               {workspaceId === undefined || departmentId === undefined ? null : agent ===

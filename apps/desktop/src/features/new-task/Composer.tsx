@@ -36,6 +36,7 @@ import { useChief } from "../chief/use-chief.ts";
 import { AppLogo } from "../connectors/AppLogo.tsx";
 import { TagLayer, tagOf, useTaggableApps } from "../connectors/AppTags.tsx";
 import { keptLevel } from "../departments/team-form.ts";
+import { Improve } from "../drafts/Improve.tsx";
 import { useLibrary } from "../library/library.ts";
 import { selectAgent } from "../office/office-state.ts";
 import { useGoneModel, useGoneWords } from "../profiles/GoneModel.tsx";
@@ -746,6 +747,7 @@ export const Composer = memo(function Composer({ home = false }: ComposerProps) 
           )}
         </div>
       )}
+      {home ? null : <Improve kind="task" value={prompt} onChange={setPrompt} />}
       {error === undefined ? null : (
         <p className={styles.error} role="alert">
           {error}

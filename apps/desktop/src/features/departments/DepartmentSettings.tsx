@@ -20,6 +20,7 @@ import { StatePill } from "../../ui/StatusIcon.tsx";
 import { showToast } from "../../ui/Toast.tsx";
 import { DepartmentApps } from "../connectors/DepartmentApps.tsx";
 import { DraftBox, type DraftRequest, type DraftResult } from "../drafts/DraftBox.tsx";
+import { Improve } from "../drafts/Improve.tsx";
 import { FilesSection } from "../library/FilesSection.tsx";
 import { useModelNames } from "../profiles/model-line.ts";
 import styles from "./DepartmentSettings.module.css";
@@ -269,6 +270,12 @@ function Editor({
                 placeholder="For example: Use TypeScript"
                 addLabel="Add a rule"
                 onChange={(rules) => change({ rules })}
+              />
+              <Improve
+                kind="rules"
+                value={team.rules}
+                onChange={(rules) => change({ rules })}
+                context={`Team rules of the ${team.name} department${team.purpose.trim() ? `, which ${team.purpose.trim()}` : ""}`}
               />
             </SettingRow>
 

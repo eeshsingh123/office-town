@@ -27,6 +27,7 @@ import { ConfirmDialog } from "../../ui/ConfirmDialog.tsx";
 import { Crumbs } from "../../ui/Crumbs.tsx";
 import { DraftNote } from "../../ui/DraftNote.tsx";
 import form from "../../ui/Form.module.css";
+import { MarkdownField } from "../../ui/MarkdownField.tsx";
 import { Notice } from "../../ui/Notice.tsx";
 import page from "../../ui/Page.module.css";
 import { PageHeader } from "../../ui/PageHeader.tsx";
@@ -39,6 +40,7 @@ import { setUpThrough, signIn } from "../connectors/connectors.ts";
 import { ProviderTags } from "../connectors/ProviderTags.tsx";
 import { DraftBox, type DraftRequest, type DraftResult } from "../drafts/DraftBox.tsx";
 import { fieldChanges } from "../drafts/field-changes.ts";
+import { Improve } from "../drafts/Improve.tsx";
 import { NoProvider, useNoProvider } from "../new-task/NoProvider.tsx";
 import { OptionsChip } from "../new-task/OptionsChip.tsx";
 import { isReady, useHarnessStatuses } from "../providers/providers.ts";
@@ -648,12 +650,13 @@ function Setup({
                 className={`${styles.promptBox} ${attached.dragging ? fileStyles.dropping : ""}`}
                 {...attached.dropHandlers}
               >
-                <textarea
+                <MarkdownField
                   id="automation-instructions"
+                  label="Instructions"
                   className={styles.promptInput}
                   value={taskForm.prompt}
                   placeholder="What each run does, written to whoever does it"
-                  onChange={(event) => setTask({ prompt: event.target.value })}
+                  onChange={(prompt) => setTask({ prompt })}
                   onPaste={attached.onPaste}
                 />
                 <PickedFiles
@@ -673,6 +676,12 @@ function Setup({
                 Each run is also given today's date, what started it, the last run's result and its
                 notes.
               </span>
+              <Improve
+                kind="task"
+                value={taskForm.prompt}
+                onChange={(prompt) => setTask({ prompt })}
+                context="The task an automation starts each run with"
+              />
             </div>
           </Section>
 
