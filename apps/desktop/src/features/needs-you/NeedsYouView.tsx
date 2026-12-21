@@ -24,7 +24,6 @@ import { Fact, Facts } from "../../ui/Facts.tsx";
 import page from "../../ui/Page.module.css";
 import { PageHeader } from "../../ui/PageHeader.tsx";
 import tabs from "../../ui/PageTabs.module.css";
-import { NO_COLOUR, personColour } from "../../ui/person-colour.ts";
 import { SearchBox } from "../../ui/SearchBox.tsx";
 import { TabRow } from "../../ui/TabRow.tsx";
 import { useNow } from "../../ui/use-now.ts";
@@ -169,7 +168,7 @@ function AskRow({ ask, now, open, selected, onToggle, onSelect }: AskRowProps) {
             {ask.detail === undefined ? null : <span className={styles.detail}>{ask.detail}</span>}
           </span>
           <span className={styles.who}>
-            <Avatar name={ask.agentName} colour={ask.agentColour ?? NO_COLOUR} size={20} />
+            <Avatar name={ask.agentName} colour={ask.agentColour ?? "#8f897f"} size={20} />
             <span className={styles.whoName}>{ask.agentName}</span>
           </span>
           <span className={styles.age} data-old={old}>
@@ -226,11 +225,7 @@ function GroupSection(props: GroupSectionProps) {
           <ChevronDown size={16} aria-hidden data-folded={folded} />
         </button>
         {group.colour === undefined ? null : (
-          <span
-            className={styles.swatch}
-            style={{ background: personColour(group.colour) }}
-            aria-hidden
-          />
+          <span className={styles.swatch} style={{ background: group.colour }} aria-hidden />
         )}
         <div className={styles.groupName}>
           <span className={styles.groupTitle}>{group.name}</span>

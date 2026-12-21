@@ -1,7 +1,6 @@
 import { type AgentColour, agentColours } from "@office-town/contract";
 import { Check } from "lucide-react";
 import form from "./Form.module.css";
-import { personColour, personColourName } from "./person-colour.ts";
 
 interface ColourPickerProps {
   label: string;
@@ -22,19 +21,17 @@ export function ColourPicker({ label, value, onChange }: ColourPickerProps) {
             type="button"
             role="radio"
             aria-checked={value === colour.value}
-            aria-label={personColourName(colour.value, colour.label)}
-            title={personColourName(colour.value, colour.label)}
+            aria-label={colour.label}
+            title={colour.label}
             className={form.swatch}
-            style={{ background: personColour(colour.value) }}
+            style={{ background: colour.value }}
             onClick={() => onChange(colour.value)}
           >
             {value === colour.value ? <Check size={14} strokeWidth={3} aria-hidden /> : null}
           </button>
         ))}
       </div>
-      {picked === undefined ? null : (
-        <span className={form.hint}>{personColourName(picked.value, picked.label)}</span>
-      )}
+      {picked === undefined ? null : <span className={form.hint}>{picked.label}</span>}
     </div>
   );
 }

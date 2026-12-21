@@ -6,7 +6,6 @@ import { Card } from "../../ui/Card.tsx";
 import { EmptyState } from "../../ui/EmptyState.tsx";
 import { Fact, Facts } from "../../ui/Facts.tsx";
 import { compactCount, dateText } from "../../ui/format.ts";
-import { personColour } from "../../ui/person-colour.ts";
 import { Segments } from "../../ui/Segments.tsx";
 import { useTeams } from "../tasks/TasksView.tsx";
 import styles from "./Activity.module.css";
@@ -117,7 +116,7 @@ function Bars(props: {
                   .map((part) => (
                     <i
                       key={part.team.key}
-                      style={{ flex: part.count, background: personColour(part.team.colour) }}
+                      style={{ flex: part.count, background: part.team.colour }}
                     />
                   ))}
               </span>
@@ -270,7 +269,7 @@ export const ActivityCard = memo(function ActivityCard({ now }: { now: number })
                 <ul className={styles.legend}>
                   {legend.map((team) => (
                     <li key={team.key}>
-                      <i style={{ background: personColour(team.colour) }} aria-hidden />
+                      <i style={{ background: team.colour }} aria-hidden />
                       {team.name}
                       <strong>{team.count}</strong>
                     </li>

@@ -7,7 +7,6 @@ import { Card } from "../../ui/Card.tsx";
 import { Count } from "../../ui/Count.tsx";
 import { EmptyState } from "../../ui/EmptyState.tsx";
 import { ago } from "../../ui/format.ts";
-import { personText } from "../../ui/person-colour.ts";
 import { TaskStatusTag } from "../tasks/TaskStatusIcon.tsx";
 import { showTasksTab, useTeams } from "../tasks/TasksView.tsx";
 import type { Item, Tab } from "../tasks/task-list.ts";
@@ -28,10 +27,7 @@ function Team({ item }: { item: Item }) {
   const team = teams.get(item.team);
   if (team === undefined) return null;
   return (
-    <span
-      className={styles.team}
-      style={team.colour === undefined ? undefined : { color: personText(team.colour) }}
-    >
+    <span className={styles.team} style={{ color: team.colour }}>
       {team.name}
     </span>
   );
