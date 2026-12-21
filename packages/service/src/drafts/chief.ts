@@ -3,7 +3,7 @@ import { z } from "zod";
 import { describeChoices } from "../team/briefs.ts";
 import type { TeamContext } from "../team/members.ts";
 import { harnessChoices } from "../team/team-tasks.ts";
-import { SHORT_STEPS, stepsAsk } from "./progress.ts";
+import { type StepNames, stepsAsk } from "./progress.ts";
 import { askForJson } from "./run.ts";
 import { ASKING, asked, requestOf, settingsOf, writtenReplyShape } from "./written.ts";
 
@@ -24,6 +24,20 @@ const writtenChiefSchema = z.object({
 // The name people see, such as "Atlas"; its handle stays "@chief".
 const displayNameOf = (name: string) => name.replace(/^@/, "").trim().slice(0, 40) || "Chief";
 
+const STEPS: readonly StepNames[] = [
+  {
+    todo: "Read your departments",
+    now: "Reading your departments",
+    done: "Read your departments",
+  },
+  { todo: "Pick the model", now: "Picking the model", done: "Picked the model" },
+  {
+    todo: "Write planning rules",
+    now: "Writing planning rules",
+    done: "Wrote planning rules",
+  },
+];
+
 export async function draftChief(
   context: TeamContext,
   request: ChiefDraftRequest,
@@ -40,7 +54,7 @@ export async function draftChief(
       : `\n\nThe current draft; change only what the user asks:\n${JSON.stringify(request.current)}`;
   const prompt = `You help a user of Office Town set up the chief: one AI agent that takes a big goal, splits it into parts, hands each part to one of the user's departments (teams of AI agents), and reports back. The user approves every plan.
 
-Write the chief the user describes. ${stepsAsk(SHORT_STEPS)} The JSON object:
+Write the chief the user describes. ${stepsAsk(STEPS)} The JSON object:
 {"questions":[{"question":"...","options":["..."]}],"suggestions":["..."],"chief":{"name":"...","rules":"...","harness":"...","model":"...","effort":"...","model_from_user":false}}
 
 - name: the chief's name as people read it, such as "Atlas"; "Chief" if the user gave none.
@@ -55,7 +69,7 @@ ${describeChoices(choices)}${draft}
 
 ${requestOf(request.notes, request.applied, request.current !== undefined)}`;
   const follow =
-    request.draftId === undefined ? undefined : { draftId: request.draftId, steps: SHORT_STEPS };
+    request.draftId === undefined ? undefined : { draftId: request.draftId, steps: STEPS };
   const written = await askForJson(
     context,
     request.drafter,
