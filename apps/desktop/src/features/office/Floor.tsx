@@ -840,7 +840,7 @@ export function Floor(props: FloorProps) {
         />
       )}
 
-      {/* Under the agents, so an agent the player stands on stays readable. */}
+      {/* Before the seats, so their bubbles (same layer, later) stay above the player. */}
       <You start={plan.start} />
       {seated.map((one) => (
         <Seat

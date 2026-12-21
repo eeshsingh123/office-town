@@ -396,8 +396,10 @@
   z-index: 2;
 }
 
+/* Over desks and faces, so walking past a desk never hides the player; under the bubbles. */
 .you {
   position: absolute;
+  z-index: 1;
   display: grid;
   place-items: center;
   width: 36px;
