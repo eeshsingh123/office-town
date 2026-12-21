@@ -24,7 +24,7 @@ export const RELEASES: Release[] = [
     changes: [
       "The Office reads as an org chart: departments in even, centred rows under the chief, and each lead alone at the top of their room with the team below. Arrange rooms at the top of the Office puts rooms you dragged back in place",
       "Pick any colour for a person, a template or yourself: the last swatch opens a picker with a shade area, a hue bar and a hex box. Faces show the exact colour picked",
-      "The Talk to pop-up on the Office floor is light in light mode",
+      "Messages you send on a task and in chat sit in a soft warm grey box instead of blue, and the Talk to pop-up on the Office floor is light in light mode",
       "Fixed: names agents write show in colour in bold text, headings, tables, briefs and results, and after a bracket",
       "Fixed: letters sit in the middle of every face, and faces in the middle of each row of a department's member list in the Office",
     ],
