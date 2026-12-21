@@ -21,7 +21,9 @@ export const agentColours = [
   { value: "#A2456E", label: "Rose" },
 ] as const;
 
-const agentColourSchema = z.enum(agentColours.map((colour) => colour.value));
+// One of the twelve, or any colour the user picks: faces and chips set their own lightness, so a
+// picked colour reads in both themes too.
+const agentColourSchema = z.string().regex(/^#[0-9A-F]{6}$/);
 export type AgentColour = z.infer<typeof agentColourSchema>;
 
 // A handle such as "@kai": unique, never changes on its own, and what a lead names a worker by.

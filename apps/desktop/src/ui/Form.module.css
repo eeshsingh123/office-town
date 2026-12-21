@@ -79,7 +79,8 @@ textarea.input.line {
    set; they shrink a little in a narrow side panel rather than wrap one alone. */
 .swatches {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 28px));
+  /* Twelve colours and the custom one, in two rows. */
+  grid-template-columns: repeat(7, minmax(0, 28px));
   gap: 12px;
 }
 
@@ -102,7 +103,37 @@ textarea.input.line {
   cursor: pointer;
 }
 
-.swatch[aria-checked="true"] {
+/* Any other colour: a colour wheel until one is picked, then that colour. */
+.customSwatch {
+  position: relative;
+  background: conic-gradient(
+    #a24f4e,
+    #866700,
+    #2f7565,
+    #007b93,
+    #3a6ea5,
+    #6553ae,
+    #a2456e,
+    #a24f4e
+  );
+}
+
+.colourInput {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.customSwatch:has(.colourInput:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.swatch[aria-checked="true"],
+.customSwatch[data-picked="true"] {
   box-shadow:
     0 0 0 2px var(--surface),
     0 0 0 4px var(--text);

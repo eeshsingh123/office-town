@@ -190,6 +190,8 @@
   width: 18px;
   height: 18px;
   border-radius: 5px;
+  /* No lighter than the twelve colours, so the white mark reads on a colour picked freely. */
+  background: oklch(from var(--colour) min(l, 0.6) c h);
   color: #fff;
 }
 

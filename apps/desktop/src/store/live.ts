@@ -307,6 +307,18 @@ export async function placeRoom(roomId: string, position: RoomPosition): Promise
   }
 }
 
+// Every dragged room back in its automatic place; a failed save puts the rooms back.
+export async function arrangeRooms(): Promise<void> {
+  const before = useApp.getState().roomPositions;
+  useApp.setState({ roomPositions: {} });
+  try {
+    for (const roomId of Object.keys(before)) await api.forgetRoomPosition(roomId);
+  } catch (error) {
+    useApp.setState({ roomPositions: before });
+    throw error;
+  }
+}
+
 export async function deleteTask(taskId: string): Promise<void> {
   await api.deleteTask(taskId);
   useApp.setState((state) => withoutTask(state, taskId));

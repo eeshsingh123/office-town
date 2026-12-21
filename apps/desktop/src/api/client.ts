@@ -562,6 +562,8 @@ export const api = {
     read(`/harnesses/${id(harness)}/status?${environmentQuery(environment)}`, harnessStatusSchema),
   saveRoomPosition: (roomId: string, position: RoomPosition): Promise<void> =>
     send("PUT", `/room-positions/${id(roomId)}`, position),
+  forgetRoomPosition: (roomId: string): Promise<void> =>
+    send("DELETE", `/room-positions/${id(roomId)}`),
   // Without ids, the standing team: department members and the chief.
   listAgents: (ids: readonly string[] = []): Promise<AgentRecord[]> =>
     read(

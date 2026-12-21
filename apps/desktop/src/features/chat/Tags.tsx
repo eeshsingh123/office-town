@@ -13,6 +13,7 @@ import {
 import { useApp } from "../../store/app-store.ts";
 import { Avatar } from "../../ui/Avatar.tsx";
 import { useActiveOptionInView } from "../../ui/active-option.ts";
+import { Markdown } from "../../ui/Markdown.tsx";
 import { AppLogo } from "../connectors/AppLogo.tsx";
 import { type AppHolder, usableBy } from "../connectors/connectors.ts";
 import pickerStyles from "../library/Library.module.css";
@@ -102,6 +103,12 @@ export function useKnownPeople(): Tag[] {
   return useMemo(() => Object.values(agents).map((agent) => personTag(agent, undefined)), [agents]);
 }
 
+// An agent's words, with the people it names, such as a lead's @maya-patel, in their colours.
+export function PeopleMarkdown({ text }: { text: string }) {
+  const people = useKnownPeople();
+  return <Markdown text={text} renderText={(words) => <TaggedText text={words} tags={people} />} />;
+}
+
 // Every app and person, to show tags in messages already sent.
 export function useKnownTags(): Tag[] {
   const connectors = useApp((state) => state.connectors);
@@ -117,7 +124,9 @@ export function useKnownTags(): Tag[] {
 
 type TagPart = { text: string } | { tag: Tag; text: string };
 
-// "@" after a space or at the start, then a known tag, then nothing that would carry the word on.
+// "@" at the start or after anything but a letter, digit, dot, dash or underscore, such as a space
+// or "(", so an
+// address such as "me@site" never reads as a tag. Then a known tag, and nothing that carries it on.
 // Longest first, so "@Google Drive" is not read as "@Google", nor "@ana-li-2" as "@ana-li".
 function splitTags(text: string, tags: readonly Tag[]): TagPart[] {
   if (tags.length === 0 || !text.includes("@")) return [{ text }];
@@ -130,7 +139,7 @@ function splitTags(text: string, tags: readonly Tag[]): TagPart[] {
   while (index < text.length) {
     const before = index === 0 ? " " : (text[index - 1] ?? " ");
     const found =
-      text[index] === "@" && /\s/.test(before)
+      text[index] === "@" && !/[\p{L}\p{N}._-]/u.test(before)
         ? longest.find(({ tag, written }) => {
             const end = index + written.length;
             const next = text[end] ?? "";

@@ -1,4 +1,12 @@
-import { AtSign, type LucideIcon, Sparkles, TriangleAlert, Users, Wrench } from "lucide-react";
+import {
+  AtSign,
+  LayoutGrid,
+  type LucideIcon,
+  Sparkles,
+  TriangleAlert,
+  Users,
+  Wrench,
+} from "lucide-react";
 
 export interface Release {
   // YYYY-MM-DD, newest first.
@@ -9,6 +17,17 @@ export interface Release {
 }
 
 export const RELEASES: Release[] = [
+  {
+    date: "2026-12-21",
+    title: "Office layout and any colour",
+    icon: LayoutGrid,
+    changes: [
+      "Office rooms sit in centred rows under the chief, each row the same height. Arrange rooms at the top of the Office puts rooms you dragged back in place",
+      "Pick any colour for a person, a template or yourself: the last swatch opens a colour picker that takes a hex code",
+      "The Talk to pop-up on the Office floor is light in light mode",
+      "Fixed: names agents write show in colour in bold text, headings, tables, briefs and results, and after a bracket",
+    ],
+  },
   {
     date: "2026-12-21",
     title: "Tag people in messages",

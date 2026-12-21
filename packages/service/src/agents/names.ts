@@ -110,6 +110,10 @@ export const familyName = (): string => pick(FAMILY);
 // The colour fewest of `used` have, the preferred one when it ties, else one at random among ties.
 export function leastUsedColour(used: readonly string[], preferred?: AgentColour): AgentColour {
   const counts = new Map<AgentColour, number>(agentColours.map(({ value }) => [value, 0]));
+  // A colour the user picked themselves stays, unless someone already has it.
+  if (preferred !== undefined && !counts.has(preferred) && !used.includes(preferred)) {
+    return preferred;
+  }
   for (const colour of used) {
     const known = counts.get(colour as AgentColour);
     if (known !== undefined) counts.set(colour as AgentColour, known + 1);

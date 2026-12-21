@@ -1,5 +1,5 @@
 import { type AgentColour, agentColours } from "@office-town/contract";
-import { Check } from "lucide-react";
+import { Check, Pipette } from "lucide-react";
 import form from "./Form.module.css";
 
 interface ColourPickerProps {
@@ -9,8 +9,10 @@ interface ColourPickerProps {
 }
 
 // The pick carries a tick and its name shows under the row, so it never rests on colour alone.
+// The last swatch opens the system's colour picker, which also takes a hex code.
 export function ColourPicker({ label, value, onChange }: ColourPickerProps) {
   const picked = agentColours.find((colour) => colour.value === value);
+  const custom = picked === undefined;
   return (
     <div className={form.swatchPicker}>
       <div role="radiogroup" aria-label={label} className={form.swatches}>
@@ -30,8 +32,27 @@ export function ColourPicker({ label, value, onChange }: ColourPickerProps) {
             {value === colour.value ? <Check size={14} strokeWidth={3} aria-hidden /> : null}
           </button>
         ))}
+        <label
+          className={`${form.swatch} ${form.customSwatch}`}
+          style={custom ? { background: value } : undefined}
+          title="Pick any colour"
+          data-picked={custom}
+        >
+          {custom ? (
+            <Check size={14} strokeWidth={3} aria-hidden />
+          ) : (
+            <Pipette size={13} aria-hidden />
+          )}
+          <input
+            type="color"
+            className={form.colourInput}
+            aria-label="Pick any colour"
+            value={value.toLowerCase()}
+            onChange={(event) => onChange(event.target.value.toUpperCase())}
+          />
+        </label>
       </div>
-      {picked === undefined ? null : <span className={form.hint}>{picked.label}</span>}
+      <span className={form.hint}>{picked?.label ?? `Your colour, ${value}`}</span>
     </div>
   );
 }

@@ -1,7 +1,17 @@
-import { Gauge, MapIcon, PanelRightClose, PanelRightOpen, Plus, SquareKanban } from "lucide-react";
+import {
+  Gauge,
+  LayoutGrid,
+  MapIcon,
+  PanelRightClose,
+  PanelRightOpen,
+  Plus,
+  SquareKanban,
+} from "lucide-react";
 import { ToggleGroup } from "radix-ui";
 import { navigate, useApp } from "../../store/app-store.ts";
+import { arrangeRooms } from "../../store/live.ts";
 import { Button } from "../../ui/Button.tsx";
+import { showToast } from "../../ui/Toast.tsx";
 import { useNow } from "../../ui/use-now.ts";
 import { useAccountLabels } from "../usage/identity.ts";
 import { fullest, percent } from "../usage/limits.ts";
@@ -40,6 +50,7 @@ export function TopBar() {
   const focus = useApp((state) => state.focus);
   const hasDepartments = useApp((state) => Object.keys(state.departments).length > 0);
   const mode = useOffice((state) => state.mode);
+  const moved = useApp((state) => Object.keys(state.roomPositions).length > 0);
   const panelOpen = useOffice((state) => state.panelOpen);
   // The panel toggle only once something is picked; nothing picked, the panel stays closed.
   const picked = useApp(
@@ -103,6 +114,19 @@ export function TopBar() {
             {at === -1 ? `${order.length} need you` : `${at + 1} of ${order.length}`}
           </button>
         )}
+        {/* Only once a room was dragged; untouched rooms already sit in rows under the chief. */}
+        {mode === "floor" && moved ? (
+          <Button
+            variant="ghost"
+            onClick={() => {
+              arrangeRooms().catch(() => showToast("Could not arrange the rooms. Try again."));
+            }}
+            title="Put every room you moved back in rows under the chief"
+          >
+            <LayoutGrid size={14} aria-hidden />
+            Arrange rooms
+          </Button>
+        ) : null}
         {/* An empty office offers it in its sample room instead. */}
         {hasDepartments ? (
           <Button onClick={() => navigate({ name: "new-department" })}>

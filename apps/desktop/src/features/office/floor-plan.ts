@@ -178,7 +178,36 @@ function overlaps(a: Rect, b: Rect): boolean {
 const bottomOf = (rooms: readonly Room[]) =>
   Math.max(0, ...rooms.map(({ rect }) => rect.y + rect.height));
 
-// Rows left to right from `top`, stepping past rooms already placed.
+const shifted = (room: Room, by: number): Room => {
+  const move = <T extends Point>(point: T): T => ({ ...point, x: point.x + by });
+  return {
+    ...room,
+    rect: move(room.rect),
+    seats: room.seats.map(({ desk, agent }) => ({ desk: move(desk), agent: move(agent) })),
+    ...(room.pods === undefined
+      ? {}
+      : { pods: room.pods.map((pod) => ({ ...pod, rect: move(pod.rect) })) }),
+  };
+};
+
+// A row centred under the chief, its rooms as tall as its tallest, so the rows read as a grid.
+// A row that would then touch a room placed before stays as packed.
+function settle(row: readonly Room[], placed: readonly Room[], inner: number): Room[] {
+  const first = row[0];
+  const last = row.at(-1);
+  if (first === undefined || last === undefined) return [];
+  const used = last.rect.x + last.rect.width - first.rect.x;
+  const by = Math.round(MARGIN + (inner - used) / 2 - first.rect.x);
+  const height = Math.max(...row.map(({ rect }) => rect.height));
+  const settled = row.map((room) => {
+    const moved = by > 0 ? shifted(room, by) : room;
+    return { ...moved, rect: { ...moved.rect, height } };
+  });
+  const clear = settled.every((room) => !placed.some((other) => overlaps(room.rect, other.rect)));
+  return clear ? settled : [...row];
+}
+
+// Rows left to right from `top`, stepping past rooms already placed, then each row settled.
 function pack(
   specs: readonly RoomSpec[],
   placed: readonly Room[],
@@ -205,7 +234,8 @@ function pack(
     rowBottom = Math.max(rowBottom, room.rect.y + room.rect.height);
     at = { x: room.rect.x + room.rect.width + GAP.x, y: at.y };
   }
-  return rooms;
+  const rows = Map.groupBy(rooms, (room) => room.rect.y);
+  return [...rows.values()].flatMap((row) => settle(row, placed, inner));
 }
 
 // A dragged room stays put unless an earlier moved room took the spot; other rooms step past moved ones.

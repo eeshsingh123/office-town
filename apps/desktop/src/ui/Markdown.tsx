@@ -13,15 +13,22 @@ const plugins = [remarkGfm];
 
 type RenderText = (text: string) => ReactNode;
 
-// Plain words in paragraphs and list items go through `renderText`, such as to show app tags;
+// Plain words go through `renderText`, such as to show tags, in bold and headings and tables too;
 // code is left as written.
 function withText(render: RenderText): Components {
   const each = (children: ReactNode) =>
     Children.map(children, (child) => (typeof child === "string" ? render(child) : child));
+  const tags = ["p", "li", "strong", "em", "del", "td", "th", "h1", "h2", "h3", "h4"] as const;
   return {
     ...components,
-    p: ({ node: _, children, ...props }) => <p {...props}>{each(children)}</p>,
-    li: ({ node: _, children, ...props }) => <li {...props}>{each(children)}</li>,
+    ...Object.fromEntries(
+      tags.map((Tag) => [
+        Tag,
+        ({ node: _, children, ...props }: { node?: unknown; children?: ReactNode }) => (
+          <Tag {...props}>{each(children)}</Tag>
+        ),
+      ]),
+    ),
   };
 }
 
