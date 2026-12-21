@@ -1,14 +1,15 @@
-import { CornerDownRight } from "lucide-react";
 import type { CSSProperties, ReactNode } from "react";
-import { APPS, FAQ, INTRO_VIDEO, RELEASES, REPO, TEMPLATES } from "./data.ts";
+import { AGENTS, APPS, FAQ, INTRO_VIDEO, RELEASES, REPO, TEMPLATES } from "./data.ts";
 import { AgentShow } from "./islands/AgentShow.tsx";
+import { BuilderShow } from "./islands/BuilderShow.tsx";
 import { FeedShow } from "./islands/FeedShow.tsx";
 import { HeroShow } from "./islands/HeroShow.tsx";
 import { NeedsYouShow } from "./islands/NeedsYouShow.tsx";
+import { OneJob } from "./islands/OneJob.tsx";
 import { TeamTabs } from "./islands/TeamTabs.tsx";
 import { Ic, Logo, Sprite, Use } from "./parts/icons.tsx";
 import { LocalDiagram } from "./parts/LocalDiagram.tsx";
-import { CrewDiagram, ProviderRow } from "./parts/Providers.tsx";
+import { ProviderRow } from "./parts/Providers.tsx";
 import { ReadyTeams, SizeDiagrams } from "./parts/SizeDiagrams.tsx";
 
 // The whole landing page, told as a story: what it is, what it runs on, watching the work, staying
@@ -105,47 +106,32 @@ const FACTS = [
   ["code", "Open source", "MIT licence. Read the code, change it, build it yourself."],
 ] as const;
 
-// A light copy of a real Feed post from the bakery run: Research's update when its part was done.
-// The bars grow in once it comes into view.
-const BARS = [
-  { label: "Average order", value: 40 },
-  { label: "Delivery cost", value: 11 },
-  { label: "Contribution", value: 12, main: true },
-];
+// The @ list in a lead's message box: the people on that lead's team.
+const TAGGED = ["r2", "r3"] as const;
 
-function ResearchPost() {
+function TagBox() {
   return (
     <>
-      <span className="fp-after">
-        <CornerDownRight size={13} aria-hidden />
-        After Research finished "Online bakery market research"
-      </span>
-      <b className="fp-title">
-        Research is done: a $40 delivered order leaves about $10–$14 before labor
-      </b>
-      <div className="fp-chart">
-        <small>Per delivered order, estimates in $</small>
-        {BARS.map((bar, i) => (
-          <div className={`fp-bar${bar.main ? " main" : ""}`} key={bar.label}>
-            <span>{bar.label}</span>
-            <span className="fp-track">
-              <i style={{ "--v": bar.value / 40, "--i": i } as CSSProperties} />
-              <em className="mono">{bar.value}</em>
+      <div className="tg-list">
+        {TAGGED.map((id) => {
+          const agent = AGENTS[id];
+          return agent ? (
+            <span className={id === "r3" ? "on" : undefined} key={id}>
+              <span className="av2" style={{ "--c": agent.colour } as CSSProperties}>
+                {agent.name[0]}
+              </span>
+              <b>{agent.name}</b>
+              <small>{agent.role}</small>
             </span>
-          </div>
-        ))}
+          ) : null;
+        })}
       </div>
-      <ul className="fp-list">
-        <li>
-          Typical delivery order is about <b>$40</b>. An everyday basket is $18–$25 and an occasion
-          cake is $55–$65.
-        </li>
-        <li>
-          Delivery costs $9–$13 per order at 3–5 miles. Competitors charge $3–$5 delivery and give
-          free delivery above a $15–$25 minimum.
-        </li>
-        <li>Direct ordering costs $0–$49 a month plus card fees. Marketplaces take 15–30%.</li>
-      </ul>
+      <div className="tg-box">
+        <p>
+          Ask <mark>@Priya Shah</mark> to check two more bakeries nearby.
+        </p>
+        <span className="sbtn pri">Send</span>
+      </div>
     </>
   );
 }
@@ -221,9 +207,11 @@ export function Page() {
             <div className="hhead">
               <div>
                 <span className="early">
-                  <mark>Early access</mark> · Free and open source
+                  <mark>Early access</mark> Free and open source
                 </span>
-                <h1>Describe a task. A team of AI agents gets it done.</h1>
+                <h1>
+                  <span>Describe a task.</span> A team of AI agents gets it done.
+                </h1>
               </div>
               <div className="hside">
                 <p className="lede">
@@ -285,22 +273,9 @@ export function Page() {
             <div className="body rv">
               <ProviderRow />
             </div>
-            <div className="card mixcard rv" style={d(1)}>
-              <div className="mix-t">
-                <span className="flabel">
-                  <Ic name="rooms" />
-                  Mixed providers
-                </span>
-                <h3>A lead on one provider, workers on another.</h3>
-                <p>
-                  In our bakery run, Research's lead ran on Claude Code and split the work between
-                  two workers on OpenCode. One of them ran on a free model.
-                </p>
-              </div>
-              <div className="dg">
-                <CrewDiagram />
-              </div>
-            </div>
+            <Island name="job" className="card bento flip rv isl-c2 oj-card">
+              <OneJob />
+            </Island>
           </div>
         </section>
 
@@ -384,6 +359,20 @@ export function Page() {
           </div>
         </section>
 
+        <section className="sec tight" id="builder">
+          <div className="wrap">
+            <Head
+              n="05"
+              kicker="Department builder"
+              title="Describe a team. Get a department."
+              lede="Say who leads and what each person does. The app drafts the team, step by step, and seats it in the Office."
+            />
+            <Island name="builder" className="card bento body rv isl-c2">
+              <BuilderShow />
+            </Island>
+          </div>
+        </section>
+
         <section className="sec" id="teams">
           <div className="wrap">
             <Island name="teams" className="rv">
@@ -395,7 +384,7 @@ export function Page() {
         <section className="sec conn" id="connectors">
           <div className="wrap">
             <Head
-              n="06"
+              n="07"
               kicker="Connectors"
               title="Your agents use the apps you already use."
               lede="Turn an app on for a department and its agents can work in it. Every app on the list is checked again before each release."
@@ -462,7 +451,7 @@ export function Page() {
         <section className="sec" id="features">
           <div className="wrap">
             <Head
-              n="07"
+              n="08"
               kicker="Everything a team needs"
               title="Set it up once. Every task after uses it."
               lede="Folders to work in, files to share, agents to hire again and work that repeats on its own."
@@ -474,7 +463,7 @@ export function Page() {
                 title="Give each team its own folders"
                 text="A workspace is a list of folders. Agents work in the first one; you mark the others Can edit or Read only."
                 caption="Removing a workspace never touches your files"
-                head={["Workspace · Sunrise Bakery", "3 folders"]}
+                head={["Sunrise Bakery workspace", "3 folders"]}
               >
                 <div className="li">
                   <Ic name="folder" />
@@ -504,7 +493,7 @@ export function Page() {
                 label="Library"
                 title="Hand everyone the same files"
                 text="Put a brand guide, a price list or a brief in the Library. Everyone, one department or one agent can read it. Nobody can change it."
-                caption="Read only for agents · no size limit"
+                caption="Read only for agents, with no size limit"
                 head={["Library", "3 files"]}
               >
                 <div className="li">
@@ -515,7 +504,7 @@ export function Page() {
                 <div className="li hl">
                   <Ic name="doc" />
                   <span className="mono">price-list.csv</span>
-                  <span className="read">Read by the analyst · 9:04</span>
+                  <span className="read">Sofia Reyes read it at 9:04</span>
                 </div>
                 <div className="li">
                   <Ic name="doc" />
@@ -562,7 +551,7 @@ export function Page() {
                   <Ic name="sun" />
                   <b>Morning brief</b>
                   <span className="tag">Auto</span>
-                  <small>Every weekday at 8:00 · free model</small>
+                  <small>Every weekday at 8:00, on a free model</small>
                 </div>
                 <div className="auto">
                   <Ic name="folder" />
@@ -600,7 +589,7 @@ export function Page() {
                 <div className="pg-hero">
                   <span>Sunrise Bakery</span>
                   <b>Fresh bread, at your door by 9.</b>
-                  <em>Order now · $4 delivery</em>
+                  <em>Order now, $4 delivery</em>
                 </div>
                 <div className="pg-row">
                   <span>
@@ -617,15 +606,14 @@ export function Page() {
 
               <Row
                 flip
-                icon="feed"
-                label="Feed"
-                title="Read along without asking"
-                text="Each department posts a short update when its part is done, with the numbers, charts and pictures that matter."
-                caption="A post from the bakery run"
-                head={["Feed · Research", "43 min ago"]}
-                bodyClass="fpost"
+                icon="reply"
+                label="Tags"
+                title="Hand a part to one person"
+                text="Type @ in a lead's message box and pick someone on the team. The lead gives that part of the work to them."
+                caption="In the chief's message box, @ lists everyone in your departments"
+                head={["Message to Maya Patel", "Research"]}
               >
-                <ResearchPost />
+                <TagBox />
               </Row>
             </div>
           </div>
@@ -634,7 +622,7 @@ export function Page() {
         <section className="sec tight" id="local">
           <div className="wrap">
             <Head
-              n="08"
+              n="09"
               kicker="Your computer"
               title="It all stays on your computer."
               lede="Your tasks, teams and files live in a folder on your machine. Your agents talk only to the providers and apps you connect."
@@ -657,7 +645,7 @@ export function Page() {
         <section className="sec flat" id="faq">
           <div className="wrap faqg">
             <Head
-              n="09"
+              n="10"
               kicker="Questions"
               title="Frequently asked questions"
               lede={
@@ -680,7 +668,7 @@ export function Page() {
         <section className="sec get" id="download">
           <div className="wrap">
             <Head
-              n="10"
+              n="11"
               kicker="Download"
               title="Give your first task to a team."
               lede="Free and open source. Early access, so expect frequent updates."
@@ -696,7 +684,7 @@ export function Page() {
               <Os
                 os="mac"
                 name="macOS"
-                file="Apple silicon · .dmg"
+                file=".dmg for Apple silicon"
                 first="First time: open it once, then within the hour System Settings, Privacy & Security, Open Anyway."
                 delay={2}
               />

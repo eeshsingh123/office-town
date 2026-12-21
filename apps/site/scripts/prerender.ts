@@ -62,7 +62,7 @@ async function latestRelease(): Promise<Latest> {
       if (!asset) continue;
       out.links[os] = asset.browser_download_url;
       const size = `${Math.round(asset.size / 1024 / 1024)} MB`;
-      out.meta[os] = [version, date, size].filter(Boolean).join(" · ");
+      out.meta[os] = [version, date, size].filter(Boolean).join(", ");
     }
     if (version && release.html_url) out.notes = { url: release.html_url, version };
     return out;
@@ -106,7 +106,7 @@ await writeFile(
 await writeFile(
   join(dist, "404.html"),
   page(
-    "Not found · Office Town",
+    "Not found, Office Town",
     "This page isn't here. Office Town's home page is.",
     renderNotFound(),
   ),

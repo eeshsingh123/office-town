@@ -25,10 +25,10 @@
   --kb: light-dark(#1f2735, #2c3648);
   --kbt: #cbd7e8;
   --wall-tile: light-dark(#ffffff, #e9edf3);
-  --t-res: light-dark(#5f8159, #9dbb93);
-  --t-fin: light-dark(#76649c, #b9a2d6);
-  --t-mkt: light-dark(#a8664e, #df9e86);
-  --t-chf: light-dark(#4b6488, #93a6c4);
+  --t-res: light-dark(#138268, #2fa283);
+  --t-fin: light-dark(#6553ae, #9483dc);
+  --t-mkt: light-dark(#b5602b, #cc7440);
+  --t-chf: light-dark(#3a6ea5, #5a90cf);
   --sh2: 0 24px 60px light-dark(rgb(40 45 60 / 14%), rgb(0 0 0 / 50%));
   --gut: clamp(16px, 4vw, 40px);
 }
@@ -409,7 +409,22 @@ h2 {
 
 /* hero */
 .hero {
-  padding: clamp(40px, 7vw, 88px) 0 clamp(56px, 8vw, 96px);
+  padding: clamp(32px, 4.4vw, 60px) 0 clamp(56px, 8vw, 96px);
+}
+/* The Office floor's own dots behind the window, fading in below the words. */
+.hero {
+  position: relative;
+  isolation: isolate;
+}
+.hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-image: radial-gradient(circle, var(--bstrong) 1px, transparent 1.3px);
+  background-size: 22px 22px;
+  background-position: center;
+  mask-image: linear-gradient(transparent 340px, #000 660px, #000 calc(100% - 180px), transparent);
 }
 .hhead {
   display: grid;
@@ -433,9 +448,12 @@ h2 {
   text-underline-offset: 4px;
   text-decoration-skip-ink: none;
 }
+h1 span {
+  display: block;
+}
 h1 {
-  margin-top: 20px;
-  font-size: clamp(38px, 5.6vw, 70px);
+  margin-top: 16px;
+  font-size: clamp(38px, 5.2vw, 66px);
   line-height: 1.03;
   letter-spacing: -0.045em;
   font-weight: 800;
@@ -597,7 +615,7 @@ h1 {
 .canvas {
   position: relative;
   flex: 1;
-  padding: 34px 24px 100px;
+  padding: 22px 20px 24px;
   background-color: var(--bg);
   background-image: radial-gradient(circle, var(--bstrong) 1px, transparent 1.3px);
   background-size: 22px 22px;
@@ -620,11 +638,21 @@ h1 {
 }
 .lk-q {
   stroke: var(--ink3);
-  stroke-dasharray: 6 6;
+  stroke-dasharray: 5 5;
   opacity: 0.7;
 }
+/* A handover draws itself from the room that finished to the one that starts. */
 .lk-w {
   stroke: var(--acc);
+}
+.links .lk-w {
+  stroke-dasharray: 1;
+  animation: draw 0.9s ease-out backwards;
+}
+@keyframes draw {
+  from {
+    stroke-dashoffset: 1;
+  }
 }
 .lk-d {
   stroke: var(--ok);
@@ -665,14 +693,17 @@ h1 {
 .ftop {
   display: flex;
   justify-content: center;
-  margin-bottom: 58px;
+  margin-bottom: 44px;
 }
 .drooms {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
   align-items: flex-start;
-  gap: 44px 26px;
+  gap: 44px 20px;
+}
+.drooms .room {
+  min-width: 284px;
 }
 .room {
   position: relative;
@@ -680,23 +711,19 @@ h1 {
   border: 2px solid var(--bstrong);
   border-radius: 16px;
   background: var(--floor);
-  padding: 26px 12px 12px;
+  padding: 11px 12px 12px;
+}
+.room[data-room="chief"] {
+  background: var(--surface);
 }
 .sign {
-  position: absolute;
-  top: -14px;
-  left: 14px;
   display: flex;
   align-items: center;
   gap: 7px;
-  height: 26px;
-  padding: 0 10px 0 6px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: var(--surface);
-  font-size: 13px;
+  height: 24px;
+  margin: 0 2px 4px;
+  font-size: 15px;
   white-space: nowrap;
-  box-shadow: var(--sh);
 }
 .sign .grip {
   width: 8px;
@@ -764,29 +791,88 @@ h1 {
 .pods {
   display: grid;
   grid-auto-flow: column;
-  grid-auto-columns: 120px;
+  grid-auto-columns: 124px;
+  justify-content: center;
   gap: 8px;
+  padding-top: 24px;
 }
+.pods:empty {
+  display: none;
+}
+.pods + .pods {
+  padding-top: 32px;
+}
+/* A desk, as the app draws it (D-166): the face with its status, then the plate under it. */
 .pod {
   position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
-  padding: 28px 5px 8px;
-  border: 1px solid var(--desk-line);
-  border-radius: 12px;
-  background: color-mix(in srgb, var(--desk) 35%, var(--floor));
+  gap: 8px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
   cursor: pointer;
-  text-align: left;
+}
+.pod .av2 {
+  box-shadow:
+    0 0 0 3px var(--surface),
+    0 2px 6px rgb(0 0 0 / 18%);
+  transition: box-shadow 0.2s;
+}
+.plate {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  min-height: 62px;
+  justify-content: center;
+  padding: 6px 6px 7px;
+  border: 1px solid var(--desk-line);
+  border-radius: 8px;
+  background: var(--desk);
+  text-align: center;
   transition: border-color 0.2s;
 }
-.pod:hover {
+.plate b {
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+.sq .plate {
+  min-height: 40px;
+}
+.pod:hover .plate {
   border-color: var(--ink3);
 }
-.pod[aria-pressed="true"] {
+.pod[aria-pressed="true"] .plate {
   border-color: var(--acc);
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--acc) 35%, transparent);
+}
+.pod[aria-pressed="true"] .av2 {
+  box-shadow:
+    0 0 0 3px var(--surface),
+    0 0 0 5px var(--acc),
+    0 2px 6px rgb(0 0 0 / 18%);
+}
+/* The role, softly in the person's own colour, as the app's role chip. */
+.rchip {
+  max-width: 100%;
+  padding: 1px 7px;
+  border-radius: 5px;
+  background: light-dark(
+    color-mix(in oklab, var(--c) 14%, var(--surface)),
+    color-mix(in oklab, var(--c) 30%, var(--surface))
+  );
+  color: light-dark(oklch(from var(--c) 0.42 c h), oklch(from var(--c) 0.87 c h));
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.35;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .av2 {
   position: relative;
@@ -797,8 +883,8 @@ h1 {
   place-items: center;
   font-size: 13px;
   font-weight: 700;
-  background: color-mix(in srgb, var(--c) 24%, var(--surface));
-  color: color-mix(in srgb, var(--c) 75%, var(--ink));
+  background: var(--c);
+  color: #fff;
   flex: none;
 }
 .sq .av2 {
@@ -830,54 +916,27 @@ h1 {
   border-right-color: transparent;
   animation: spin 1s linear infinite;
 }
-.hd {
-  max-width: 100%;
-  padding: 1px 6px;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  background: var(--surface);
-  font-size: 10.5px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.dsk {
-  width: 58px;
-  height: 20px;
-  border-radius: 6px;
-  background: var(--desk);
-  border: 1px solid var(--desk-line);
-}
-.role {
-  align-self: stretch;
-  font-size: 10px;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+.pst {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 3px;
+  font-size: 11.5px;
+  line-height: 1.3;
   color: var(--ink3);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  margin-top: 2px;
 }
 .zz {
-  position: absolute;
-  top: 7px;
-  left: 50%;
-  transform: translateX(-50%);
-  display: flex;
+  display: inline-flex;
   align-items: flex-end;
   gap: 1px;
-  font-size: 10px;
+  font-size: 9px;
   font-weight: 600;
-  color: var(--ink3);
 }
 .zz span {
   animation: doze 2.6s ease-in-out infinite;
   opacity: 0.45;
 }
 .zz span + span {
-  font-size: 12.5px;
+  font-size: 11px;
   animation-delay: 0.5s;
 }
 @keyframes doze {
@@ -888,11 +947,11 @@ h1 {
 }
 .bub {
   position: absolute;
-  top: 2px;
+  bottom: calc(100% - 4px);
   left: 50%;
   transform: translateX(-50%);
   z-index: 2;
-  max-width: calc(100% + 18px);
+  max-width: calc(100% + 24px);
   padding: 2px 8px;
   border: 1px solid var(--line);
   border-radius: 9px;
@@ -903,23 +962,17 @@ h1 {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  animation: bubin 0.25s ease-out;
 }
-.you {
-  position: absolute;
-  bottom: 16px;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 1;
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  background: var(--ink);
-  color: var(--bg);
-  display: grid;
-  place-items: center;
-  font-size: 10px;
-  font-weight: 700;
-  box-shadow: var(--sh);
+.pod .bub {
+  bottom: auto;
+  top: -28px;
+}
+@keyframes bubin {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 4px);
+  }
 }
 .apanel {
   position: absolute;
@@ -1057,25 +1110,46 @@ h1 {
   font-size: 12px;
   color: var(--ink3);
 }
-.ap-chips {
+.ap-runs {
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1fr);
+  gap: 7px 8px;
+  margin: 0;
+}
+.ap-runs dt,
+.ap-stats dt {
+  color: var(--ink3);
+}
+.ap-runs dd {
   display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-.ap-chips span {
-  display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 3px 9px;
-  border-radius: 7px;
-  background: var(--raise);
-  border: 1px solid var(--line2);
-  font-size: 12px;
-  color: var(--ink2);
+  gap: 7px;
+  margin: 0;
 }
-.ap-chips svg {
-  width: 12px;
-  height: 12px;
+.ap-runs svg {
+  width: 14px;
+  height: 14px;
+}
+.ap-stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  margin: 3px 0 0;
+  padding-top: 9px;
+  border-top: 1px solid var(--line2);
+}
+.ap-stats dt {
+  font-size: 12px;
+}
+.ap-stats dd {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 22px;
+}
+.ap-stats small {
+  font-size: 12.5px;
+  font-weight: 400;
+  color: var(--ink2);
 }
 
 /* team size diagrams (README style) */
@@ -1153,12 +1227,12 @@ h1 {
   fill: var(--ink2);
 }
 .dgm .avc {
-  fill: color-mix(in srgb, var(--c) 24%, var(--surface));
+  fill: var(--c);
 }
 .dgm .avt {
   font-size: 9.5px;
   font-weight: 700;
-  fill: color-mix(in srgb, var(--c) 75%, var(--ink));
+  fill: #fff;
   text-anchor: middle;
 }
 .dgm .ar {
@@ -1454,9 +1528,9 @@ h1 {
   color: var(--ink2);
   white-space: nowrap;
 }
-.fd-kind.ok {
-  background: var(--ok-soft);
-  color: var(--ok);
+.fd-kind.rev {
+  background: var(--review-soft);
+  color: var(--review);
 }
 .fd-kind.att {
   background: var(--att-soft);
@@ -1733,10 +1807,12 @@ h1 {
   margin-top: 12px;
   font-size: 13px;
   color: var(--ink3);
-  text-align: right;
 }
-.flip .cap {
-  text-align: left;
+.frow .cap {
+  max-width: none;
+  margin: 14px 4px 0;
+  font-size: 14px;
+  color: var(--ink3);
 }
 .li {
   display: flex;
@@ -2304,9 +2380,10 @@ details p {
 .lost-room .pods {
   grid-auto-columns: minmax(0, 1fr);
 }
+.lost-room .pods {
+  padding-top: 0;
+}
 .lost-room .pod {
-  height: 96px;
-  justify-content: center;
   cursor: default;
 }
 
@@ -2341,7 +2418,8 @@ details p {
   .faqg .head {
     position: static;
   }
-  .frow {
+  .frow,
+  .frow.flip {
     grid-template-columns: minmax(0, 1fr);
   }
   .frow.flip .ftext {
@@ -2361,7 +2439,36 @@ details p {
     display: none;
   }
 }
+/* Narrower than three rooms: each room seats its lead beside the others, so the floor stays short. */
+@media (max-width: 1060px) {
+  .drooms {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: stretch;
+    gap: 30px 16px;
+  }
+  .drooms .room {
+    min-width: 0;
+  }
+  .seats {
+    display: flex;
+    gap: 8px;
+  }
+  .seats .pods {
+    flex: var(--n, 1) 1 0;
+    grid-auto-columns: minmax(0, 1fr);
+    gap: 8px;
+    padding-top: 28px;
+  }
+}
 @media (max-width: 760px) {
+  .drooms {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+  .ftop {
+    margin-bottom: 14px;
+  }
   .rts {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -2373,15 +2480,7 @@ details p {
     display: none;
   }
   .canvas {
-    padding: 30px 12px 64px;
-  }
-  .drooms {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 34px;
-  }
-  .pods {
-    grid-auto-columns: minmax(0, 1fr);
+    padding: 14px 12px 16px;
   }
   .links {
     display: none;
@@ -2406,22 +2505,11 @@ details p {
   }
 }
 @media (max-width: 420px) {
-  .idl {
-    display: none;
+  .pods {
+    gap: 6px;
   }
-  .pod {
-    padding: 28px 4px 8px;
-  }
-  .hd {
-    font-size: 10px;
-    padding: 1px 5px;
-  }
-  .dsk {
-    width: 44px;
-  }
-  .role {
-    font-size: 9px;
-    letter-spacing: 0.03em;
+  .plate {
+    padding: 7px 4px 8px;
   }
   .ctas .btn {
     flex: 1 1 100%;
@@ -2467,7 +2555,7 @@ details p {
 }
 .spanel {
   max-width: 400px;
-  height: 530px;
+  height: 636px;
 }
 .spanel .ap-b {
   flex: 1;
@@ -2836,6 +2924,7 @@ details p {
   animation: rise 0.4s ease-out;
 }
 .ny-rows small {
+  flex: none;
   margin-left: auto;
   color: var(--ink3);
   font-size: 11.5px;
@@ -2981,10 +3070,156 @@ details p {
   }
 }
 
-/* Hero: the whole loop as three steps above one app window. The floor sets the window's size;
-   Home's Describe box, then Needs you, lie over it until the plan is approved. */
+/* Hero: the whole loop as four steps above one app window, sidebar and all. On a wide screen the
+   window has a fixed height; below that the floor sets it. Home, Needs you and the task's outputs
+   lie over the floor in turn. */
 .hshow {
-  margin-top: clamp(36px, 5vw, 56px);
+  margin-top: clamp(28px, 3.4vw, 40px);
+}
+.hwin {
+  display: grid;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--bg);
+  box-shadow: var(--sh2);
+  overflow: hidden;
+}
+.side {
+  display: none;
+}
+@media (min-width: 1061px) {
+  .hwin {
+    grid-template-rows: minmax(0, 1fr);
+    height: 724px;
+  }
+  .hwin .app {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+  }
+}
+@media (min-width: 1240px) {
+  .hwin {
+    grid-template-columns: 204px minmax(0, 1fr);
+  }
+  .side {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    padding: 14px 10px 0;
+    border-right: 1px solid var(--line);
+    background: var(--side);
+    font-size: 13px;
+    color: var(--ink2);
+    overflow: hidden;
+  }
+}
+.side svg {
+  flex: none;
+}
+.sd-brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 8px 12px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.sd-brand svg {
+  width: 22px;
+  height: 22px;
+}
+.sd-new {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  height: 34px;
+  margin-bottom: 6px;
+  padding: 0 9px;
+  border-radius: 9px;
+  background: var(--acc);
+  color: var(--on-acc);
+  font-weight: 600;
+}
+.side kbd {
+  margin-left: auto;
+  padding: 0 5px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  font: 500 10.5px / 17px var(--mono);
+}
+.sd-new kbd {
+  border-color: transparent;
+  background: color-mix(in srgb, var(--on-acc) 18%, transparent);
+}
+.sd-g {
+  display: grid;
+  gap: 1px;
+}
+.sd-g > small {
+  padding: 9px 9px 2px;
+  font-size: 11.5px;
+  color: var(--ink3);
+}
+.sd-i {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex: none;
+  height: 27px;
+  padding: 0 8px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  white-space: nowrap;
+  transition:
+    background-color 0.25s,
+    border-color 0.25s;
+}
+.sd-i.on {
+  border-color: var(--line);
+  background: var(--surface);
+  color: var(--ink);
+}
+.sd-n {
+  display: grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  margin-left: auto;
+  padding: 0 5px;
+  border-radius: 99px;
+  background: var(--att-soft);
+  color: var(--att);
+  font-size: 11px;
+  animation: rise 0.3s ease-out;
+}
+.sd-f {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  background: var(--c, #3a6ea5);
+  color: #fff;
+  font: 700 8.5px var(--sans);
+}
+.sd-f.sq {
+  border-radius: 5px;
+}
+.sd-chief {
+  margin-top: 8px;
+}
+.side .spin {
+  margin-left: auto;
+  color: var(--acc);
+}
+.hwin .app {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
 }
 .hsteps {
   display: flex;
@@ -3062,9 +3297,7 @@ details p {
   z-index: 6;
   display: grid;
   place-items: center;
-  padding: clamp(16px, 4vw, 48px);
-  border: 1px solid var(--line);
-  border-radius: 18px;
+  padding: 0;
   background: var(--bg);
   overflow: hidden;
   transition:
@@ -3079,18 +3312,203 @@ details p {
 :root:not(.js) .hov {
   display: none;
 }
+:root:not(.js) .sd-i.on {
+  border-color: transparent;
+  background: none;
+}
+:root:not(.js) .sd-i[data-page="Office"] {
+  border-color: var(--line);
+  background: var(--surface);
+}
 @media (prefers-reduced-motion: reduce) {
   .hshow:not([data-picked]) .hov {
     display: none;
   }
 }
 .hs-home {
-  width: min(900px, 100%);
+  width: min(920px, 100%);
   align-self: start;
   display: grid;
-  gap: 18px;
+  gap: 20px;
+  padding: clamp(24px, 3.4vw, 40px) clamp(14px, 3vw, 36px);
   animation: rise 0.4s ease-out;
 }
+/* The task's Outputs tab once the work is back: its files on the left, the one open on the right,
+   and the review bar under them, as the app lays it out. */
+.rsv {
+  width: 100%;
+  align-self: stretch;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  background: var(--surface);
+  overflow: hidden;
+  animation: rise 0.4s ease-out;
+}
+.tag.rev {
+  background: var(--review-soft);
+  color: var(--review);
+}
+.rs-top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--line);
+}
+.rs-t {
+  display: grid;
+  min-width: 0;
+  margin-right: auto;
+}
+.rs-t b {
+  font-size: 15px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.rs-t small {
+  font-size: 12.5px;
+  color: var(--ink3);
+}
+.rsv .seg2 i {
+  margin-left: 2px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--acc-soft);
+  color: var(--acc-ink);
+  font: 600 11px var(--mono);
+}
+.rs-body {
+  display: grid;
+  grid-template-columns: minmax(0, 250px) minmax(0, 1fr);
+  min-height: 0;
+  overflow: hidden;
+}
+.rs-files {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  margin: 0;
+  padding: 10px;
+  list-style: none;
+  border-right: 1px solid var(--line);
+  background: var(--bg);
+}
+.rs-files li {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 8px 10px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  color: var(--ink3);
+  animation: rise 0.3s ease-out;
+  transition:
+    background-color 0.25s,
+    border-color 0.25s;
+}
+.rs-files li svg {
+  margin-top: 2px;
+  flex: none;
+}
+.rs-files li span {
+  display: grid;
+  min-width: 0;
+}
+.rs-files li b {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.rs-files li small {
+  font-size: 12px;
+}
+.rs-files li.on {
+  background: var(--surface);
+  border-color: var(--line);
+  box-shadow: var(--sh);
+}
+.rs-view {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  min-width: 0;
+  opacity: 0.4;
+  transition: opacity 0.3s;
+}
+.rs-view.on {
+  opacity: 1;
+}
+.rs-vh {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--line);
+  font-size: 12.5px;
+  color: var(--ink2);
+}
+.rs-view .rv-be {
+  padding: 18px clamp(16px, 2.4vw, 32px);
+  animation: rise 0.35s ease-out;
+}
+/* Sliders beside the two options, the chart across the width under them, so it fills the page. */
+@media (min-width: 761px) {
+  .rs-view .rv-be {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px 28px;
+  }
+  .rs-view .be-out {
+    align-self: center;
+  }
+  .rs-view .be-chart,
+  .rs-view .be-axis {
+    grid-column: 1 / -1;
+  }
+  .rs-view .be-chart * {
+    vector-effect: non-scaling-stroke;
+  }
+  .rs-view .be-chart g circle {
+    r: 2.4px;
+  }
+}
+.rs-wait {
+  min-height: 260px;
+}
+.rs-bar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 10px 16px;
+  border-top: 1px solid var(--line);
+  font-size: 12.5px;
+  color: var(--ink3);
+}
+.rs-bar > span:first-child {
+  margin-right: auto;
+}
+.rs-bar .sbtn {
+  gap: 6px;
+}
+@media (max-width: 760px) {
+  .rs-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .rs-files {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .rs-top .seg2,
+  .rs-bar > span:first-child {
+    display: none;
+  }
+}
+
 /* Home, as the app lays it out, a little smaller to fit the frame. */
 .hm-head {
   display: grid;
@@ -3280,24 +3698,8 @@ details p {
   font-style: normal;
   font-weight: 600;
 }
-.hm-prog {
-  flex: none;
-  width: 64px;
-  height: 5px;
-  border-radius: 99px;
-  background: var(--line2);
-  overflow: hidden;
-}
-.hm-prog i {
-  display: block;
-  height: 100%;
-  border-radius: inherit;
-  background: var(--acc);
-}
 .hm-since {
   flex: none;
-  width: 44px;
-  text-align: right;
 }
 @media (max-width: 1000px) {
   .hm-grid {
@@ -3312,7 +3714,6 @@ details p {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .hm-tiles .hm-tile:nth-child(n + 3),
-  .hm-prog,
   .hm-tabs span:not(.on) {
     display: none;
   }
@@ -3389,9 +3790,28 @@ details p {
   font-size: 12.5px;
   color: var(--ink3);
 }
+.cmp-end {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.cmp-model {
+  padding: 0 8px 0 10px;
+  border-left: 1px solid var(--line);
+  border-radius: 0;
+}
+/* Needs you as a page of the window, not a card in it. */
 .nyv.hs-ny {
+  align-self: stretch;
+  width: min(860px, 100%);
+  max-width: none;
   height: auto;
-  min-height: 360px;
+  padding: clamp(14px, 2.4vw, 28px) clamp(0px, 2vw, 24px);
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  font-size: 14px;
   animation: rise 0.4s ease-out;
 }
 .intro {
@@ -3406,6 +3826,399 @@ details p {
   display: block;
   width: 100%;
   height: auto;
+}
+
+/* Department builder: the app's New department page in a frame of fixed height, so the page
+   around it never moves while the replay plays. */
+.bld {
+  width: 100%;
+  height: 470px;
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: var(--sh2);
+  overflow: hidden;
+  text-align: left;
+}
+.bld.office {
+  background-color: var(--bg);
+  background-image: radial-gradient(circle, var(--bstrong) 1px, transparent 1.3px);
+  background-size: 22px 22px;
+}
+.bd-rail {
+  display: flex;
+  gap: 14px;
+  margin: 0;
+  padding: 11px 16px;
+  list-style: none;
+  border-bottom: 1px solid var(--line);
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink3);
+  white-space: nowrap;
+  overflow: hidden;
+}
+.bd-rail li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.bd-rail b {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 5px;
+  border: 1px solid var(--line2);
+  font: 600 10.5px var(--mono);
+}
+.bd-rail li.on {
+  color: var(--ink);
+}
+.bd-rail li.on b {
+  border-color: transparent;
+  background: var(--kb);
+  color: var(--kbt);
+}
+.bd-rail li.past b {
+  border-color: transparent;
+  background: var(--ok-soft);
+  color: var(--ok);
+}
+.bd-obar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 16px;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+  font-size: 13px;
+}
+.bd-obar span {
+  color: var(--ink3);
+}
+.bd-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px 20px;
+  overflow: hidden;
+  animation: rise 0.35s ease-out;
+}
+.bd-head h4 {
+  margin: 0;
+  font-size: 17px;
+  letter-spacing: -0.01em;
+}
+.bd-head p {
+  margin: 3px 0 0;
+  font-size: 13px;
+  color: var(--ink3);
+}
+.bd-cmp .cmp-text {
+  min-height: 92px;
+  font-size: 14px;
+}
+.bd-cmp .cmp-text.bd-short {
+  min-height: 0;
+  padding-bottom: 14px;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  color: var(--ink2);
+}
+.bd-cmp .cmp-chip .lg {
+  width: 14px;
+  height: 14px;
+}
+.bd-ends {
+  display: flex;
+  gap: 6px;
+}
+.bd-ends .sbtn,
+.bd-sug .sbtn,
+.bd-prog .sbtn {
+  gap: 6px;
+}
+.sbtn.ghost {
+  border-color: transparent;
+  background: none;
+}
+.spin-i {
+  animation: spin 1s linear infinite;
+  flex: none;
+}
+/* Improve's suggestion, under the box, with what it added. */
+.bd-sug {
+  display: grid;
+  gap: 8px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--bg);
+  font-size: 13px;
+  animation: rise 0.3s ease-out;
+}
+.bd-sug header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+.bd-sug header small {
+  color: var(--ink3);
+  font-size: 12px;
+}
+.bd-sug p {
+  margin: 0;
+  line-height: 1.5;
+}
+.bd-sug .bd-added {
+  color: var(--ok);
+  font-weight: 500;
+}
+.bd-sug footer {
+  display: flex;
+  gap: 6px;
+}
+/* Drafting: one line with the time and Stop, then the steps, done in past tense. */
+.bd-prog {
+  display: grid;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--bg);
+  animation: rise 0.3s ease-out;
+}
+.bd-ph {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 13.5px;
+  font-weight: 600;
+}
+.bd-ph > span:first-child {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.bd-ph small {
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink3);
+}
+.bd-steps {
+  display: grid;
+  gap: 7px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+}
+.bd-steps li {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--ink);
+}
+.bd-steps li[data-state="todo"] {
+  color: var(--ink3);
+}
+.bd-ic {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 1.5px solid var(--line2);
+  flex: none;
+  color: var(--acc);
+}
+.bd-steps li[data-state="done"] .bd-ic {
+  border-color: transparent;
+  background: var(--ok-soft);
+  color: var(--ok);
+}
+.bd-steps li[data-state="now"] .bd-ic {
+  border-color: transparent;
+}
+.bd-ic svg {
+  width: 11px;
+  height: 11px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.shimmer {
+  background:
+    linear-gradient(90deg, var(--ink) 0 40%, var(--ink3) 50%, var(--ink) 60% 100%) 0 0 / 250% 100%;
+  background-clip: text;
+  color: transparent;
+  animation: shimmer 1.8s linear infinite;
+}
+@keyframes shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -150% 0;
+  }
+}
+/* Who is on the team: one row a person, as the app's list. */
+.bd-list {
+  display: grid;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow: hidden;
+}
+.bd-cols,
+.bd-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.8fr) 64px;
+  gap: 12px;
+  align-items: center;
+  padding: 8px 12px;
+}
+.bd-cols {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--ink3);
+  background: var(--bg);
+}
+.bd-row {
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+  animation: rise 0.3s ease-out;
+}
+.bd-who {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.bd-who > span:last-child {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.bd-rl {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.bd-rl .rchip {
+  flex: none;
+}
+.bd-rl small {
+  font-size: 12px;
+  color: var(--ink3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.bd-model {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  color: var(--ink2);
+}
+.bd-model > span:not(.tag) {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.bd-model .lg {
+  width: 14px;
+  height: 14px;
+  flex: none;
+}
+.bd-model .tag {
+  height: 20px;
+  padding: 0 7px;
+  font-size: 11px;
+}
+.bd-eff {
+  color: var(--ink2);
+}
+/* The new room, seated: lead on top, a rug under the two who share a role. */
+.bd-floor {
+  flex: 1;
+  display: grid;
+  place-items: center;
+}
+.bd-room {
+  padding: 22px 16px 16px;
+}
+.bd-team {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  margin-top: 10px;
+}
+.bd-rug {
+  position: relative;
+  padding: 0 8px 8px;
+  border: 1px solid var(--desk-line);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--desk) 45%, transparent);
+}
+.bd-rugl {
+  position: absolute;
+  top: 6px;
+  left: 10px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--ink2);
+}
+.bd-room .pod {
+  cursor: default;
+  transition:
+    opacity 0.3s,
+    transform 0.3s;
+}
+.bd-room .pod.gone {
+  opacity: 0;
+  transform: translateY(6px);
+}
+@media (max-width: 760px) {
+  .bld {
+    height: 620px;
+  }
+  .bd-rail li:not(.on) {
+    display: none;
+  }
+  .bd-cols,
+  .bd-row {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 0.9fr);
+  }
+  .bd-cols span:last-child,
+  .bd-eff {
+    display: none;
+  }
+  .bd-team {
+    flex-wrap: wrap;
+    justify-content: center;
+    row-gap: 0;
+  }
+  .bd-room .pods {
+    grid-auto-columns: 112px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .shimmer {
+    background: none;
+    color: inherit;
+    animation: none;
+  }
 }
 
 /* Works with: one strip of logos, then a mixed team drawn like the team-size pictures. */
@@ -3459,39 +4272,235 @@ details p {
   padding: 0 7px;
   font-size: 11.5px;
 }
-.mixcard {
-  margin-top: 14px;
-  display: grid;
-  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
-  gap: 24px clamp(24px, 4vw, 56px);
-  align-items: center;
-  padding: clamp(18px, 2.4vw, 28px) clamp(18px, 2.4vw, 28px) clamp(18px, 2.4vw, 28px)
-    clamp(20px, 3vw, 40px);
+/* The bakery run by provider: the job in the middle, each provider's agents on a side, and a line
+   from everyone who is on it now. Names step aside when there is no room; hovering shows them. */
+.oj-card {
+  margin-top: clamp(20px, 2.4vw, 28px);
 }
-.mix-t h3 {
-  margin-top: 14px;
-  font-size: clamp(20px, 2vw, 24px);
-  line-height: 1.2;
-  letter-spacing: -0.02em;
-  font-weight: 720;
+/* The picture takes the wider side. */
+@media (min-width: 1001px) {
+  .bento.oj-card {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.45fr);
+  }
+}
+.bento .art.oj {
+  container-type: inline-size;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 24px;
+  padding-top: 60px;
+}
+.oj h3 {
+  text-align: center;
   text-wrap: balance;
+  font-size: clamp(19px, 2vw, 23px);
 }
-.mix-t p {
-  margin-top: 10px;
-  max-width: 44ch;
-  font-size: 15.5px;
+.oj-ps {
+  display: flex;
+  justify-content: space-between;
+}
+.oj-ps span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14.5px;
+  font-weight: 700;
+}
+.oj-ps svg {
+  width: 18px;
+  height: 18px;
+}
+.oj-row {
+  --row: 60px;
+  display: grid;
+  grid-template-columns: auto minmax(20px, 1fr) auto minmax(20px, 1fr) auto;
+  align-items: center;
+}
+.oj-crew {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.oj-crew li {
+  position: relative;
+  display: flex;
+  flex-direction: row-reverse;
+  align-items: center;
+  gap: 10px;
+  height: var(--row);
+}
+.oj-crew.right li {
+  flex-direction: row;
+}
+.oj-crew button {
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+}
+.oj-crew .av2 {
+  width: 42px;
+  height: 42px;
+  font-size: 15px;
+  opacity: 0.4;
+  transition:
+    opacity 0.35s ease,
+    box-shadow 0.35s ease;
+}
+.oj-crew button:hover .av2,
+.oj-crew button:focus-visible .av2 {
+  opacity: 1;
+}
+.oj-crew .on .av2 {
+  opacity: 1;
+  box-shadow:
+    0 0 0 3px var(--raise),
+    0 0 0 5px var(--acc);
+}
+.oj-name {
+  font-size: 13.5px;
+  color: var(--ink3);
+  white-space: nowrap;
+  transition: color 0.35s ease;
+}
+.oj-crew .on .oj-name {
+  color: var(--ink);
+  font-weight: 600;
+}
+/* Who is working, or whoever the pointer is on. One line, so nothing covers the job. */
+.oj-who {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 2px 12px;
+  margin: 0;
+  font-size: 13.5px;
   color: var(--ink2);
 }
-.mixcard .dg {
+.oj-who b {
+  color: var(--ink);
+}
+.oj-model {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.oj-model svg {
+  width: 14px;
+  height: 14px;
+}
+.oj-lines {
   width: 100%;
-  max-width: 540px;
-  justify-self: end;
+  height: calc(var(--row) * 5);
+  padding: 0 8px;
 }
-.dgm .t2.end {
-  text-anchor: end;
+.oj-lines path {
+  fill: none;
+  stroke: var(--bstrong);
+  stroke-width: 1.5;
+  opacity: 0.45;
+  vector-effect: non-scaling-stroke;
+  transition: stroke 0.35s ease;
 }
-.dgm .tc tspan.free {
-  fill: var(--ok);
+/* Work flows from the person to the job. */
+.oj-lines .on {
+  stroke: var(--acc);
+  stroke-width: 2;
+  stroke-dasharray: 6 5;
+  opacity: 1;
+  animation: oj-flow 0.7s linear infinite;
+}
+@keyframes oj-flow {
+  from {
+    stroke-dashoffset: 11;
+  }
+}
+.oj-job {
+  display: grid;
+  gap: 14px;
+  justify-items: start;
+  padding: 18px 20px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: var(--sh);
+}
+.oj-job > b {
+  font-size: 16px;
+}
+.oj-job ul {
+  display: grid;
+  gap: 9px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.oj-job li {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 14px;
+  color: var(--ink3);
+  white-space: nowrap;
+}
+.oj-job li.ok,
+.oj-job li.now {
+  color: var(--ink);
+}
+.oj-job li svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: var(--ok);
+  stroke-width: 2.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.oj-job li i {
+  width: 12px;
+  height: 12px;
+  margin: 0 1px;
+}
+.oj-job li .spin {
+  color: var(--acc);
+}
+.oj-job .later {
+  border: 1.6px solid var(--bstrong);
+  border-radius: 50%;
+}
+@container (max-width: 560px) {
+  .oj-name {
+    display: none;
+  }
+}
+@container (max-width: 400px) {
+  .oj-row {
+    --row: 52px;
+  }
+  .oj-crew .av2 {
+    width: 36px;
+    height: 36px;
+  }
+  .oj-job {
+    padding: 14px 13px;
+  }
+  .oj-job > b {
+    font-size: 14.5px;
+  }
+  .oj-job li {
+    font-size: 13px;
+    gap: 7px;
+  }
+  .oj-lines {
+    padding: 0 5px;
+  }
+  /* Two lines kept, as a long model name takes the second. */
+  .oj-who {
+    min-height: 44px;
+    align-content: start;
+  }
 }
 
 /* Your computer: the box around what stays on it, and the few lines that leave it. */
@@ -3577,86 +4586,67 @@ details p {
   color: var(--ink3);
 }
 
-/* Feed row: a light copy of Research's post, its bars growing in. */
-.mb.fpost {
-  gap: 10px;
-  padding: 18px 20px 20px;
+/* Tags row: the @ list over a lead's message box. */
+.tg-list {
+  display: grid;
+  gap: 2px;
+  width: min(290px, 100%);
+  padding: 5px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
   background: var(--surface);
+  box-shadow: var(--sh2);
 }
-.fp-after {
+.tg-list > span {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 9px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  font-size: 13.5px;
+}
+.tg-list > .on {
+  background: var(--raise);
+}
+.tg-list .av2 {
+  width: 24px;
+  height: 24px;
+  font-size: 11px;
+}
+.tg-list b {
+  font-weight: 600;
+}
+.tg-list small {
+  margin-left: auto;
   font-size: 12.5px;
   color: var(--ink3);
 }
-.fp-title {
-  font-size: 15.5px;
-  line-height: 1.35;
-  letter-spacing: -0.01em;
-}
-.fp-chart {
-  display: grid;
-  gap: 6px;
-  margin-top: 2px;
-}
-.fp-chart small {
-  font-size: 12px;
-  color: var(--ink3);
-}
-.fp-bar {
-  display: grid;
-  grid-template-columns: 104px minmax(0, 1fr);
-  gap: 10px;
-  align-items: center;
-  font-size: 13px;
-  color: var(--ink2);
-}
-.fp-bar.main > span:first-child {
-  color: var(--ink);
-  font-weight: 650;
-}
-.fp-track {
+.tg-box {
   display: flex;
-  align-items: center;
-  gap: 8px;
+  align-items: flex-end;
+  gap: 14px;
+  padding: 14px;
+  border: 1px solid var(--acc);
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow: 0 0 0 3px var(--acc-soft);
 }
-.fp-track i {
-  width: calc(var(--v) * 86%);
-  height: 18px;
-  border-radius: 4px;
-  background: light-dark(#c9d0dc, #4a5263);
-  transform-origin: left;
-}
-.fp-bar.main i {
-  background: var(--acc);
-}
-.fp-track em {
-  font-size: 12px;
-  font-style: normal;
-  color: var(--ink2);
-}
-.rv.wait .fp-track i {
-  transform: scaleX(0.04);
-}
-.rv.wait.in .fp-track i {
-  transform: none;
-  transition: transform 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) calc(0.25s + var(--i) * 0.12s);
-}
-.fp-list {
-  margin: 4px 0 0;
-  padding-left: 20px;
-  display: grid;
-  gap: 4px;
-  font-size: 13.5px;
-  line-height: 1.5;
-  color: var(--ink2);
-}
-.fp-list li::marker {
-  color: var(--ink3);
-}
-.fp-list b {
+.tg-box p {
+  flex: 1;
+  margin: 0;
+  max-width: none;
+  font-size: 15px;
   color: var(--ink);
+}
+.tg-box mark {
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: light-dark(
+    color-mix(in oklab, #a2456e 14%, var(--surface)),
+    color-mix(in oklab, #a2456e 34%, var(--surface))
+  );
+  color: light-dark(#7d2b52, #f2b3cf);
+  font-weight: 600;
 }
 
 /* Download: what each installer is, from the latest release. */
@@ -3680,13 +4670,8 @@ details p {
   .plogos {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
-  .mixcard,
   .local {
     grid-template-columns: minmax(0, 1fr);
-  }
-  .mixcard .dg {
-    max-width: none;
-    justify-self: stretch;
   }
   .dg.local-dg {
     border-right: 0;
@@ -3694,13 +4679,6 @@ details p {
   }
   .facts {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-/* Once the floor's rooms wrap, the window is tall: the page sits at its top, as in the app. */
-@media (max-width: 1265px) {
-  .hov {
-    place-items: start center;
-    padding-top: clamp(28px, 6vw, 64px);
   }
 }
 @media (max-width: 640px) {
@@ -3727,9 +4705,6 @@ details p {
   }
   .plogos a {
     height: 100px;
-  }
-  .fp-bar {
-    grid-template-columns: 92px minmax(0, 1fr);
   }
 }
 @media (max-width: 420px) {
@@ -4230,7 +5205,6 @@ details p {
   border-radius: 12px;
   background: var(--surface);
   border: 1px solid var(--line);
-  border-top: 3px solid var(--c);
 }
 .be-oh {
   display: flex;

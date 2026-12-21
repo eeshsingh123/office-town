@@ -16,10 +16,10 @@ import { LIVE_RESULTS } from "./TeamResults.tsx";
 // effort, then who paid for whom, and a working copy of what they made.
 
 const TINT: Record<TeamTint, string> = {
-  res: "#5f8159",
-  fin: "#76649c",
-  mkt: "#a8664e",
-  chf: "#4b6488",
+  res: "#2f7565",
+  fin: "#6553ae",
+  mkt: "#b5602b",
+  chf: "#3a6ea5",
 };
 // Each plan's share of the team, in the site's team colours.
 const PLAN_TINT: Record<Plan, string> = {
@@ -180,7 +180,7 @@ export function TeamTabs() {
     <>
       <div className="head">
         <span className="kick">
-          <b>05</b>Mixed teams
+          <b>06</b>Mixed teams
         </span>
         <h2>The right model for each job.</h2>
         <p className="lede">
@@ -211,7 +211,7 @@ export function TeamTabs() {
             <span className="tpk-t">
               <b>{t.tab}</b>
               <small>
-                {peopleOf(t)} agents · {providersOf(t).size}{" "}
+                {peopleOf(t)} agents, {providersOf(t).size}{" "}
                 {providersOf(t).size === 1 ? "provider" : "providers"}
               </small>
             </span>

@@ -32,7 +32,7 @@ export function renderNotFound(): string {
             <div className="pods">
               {[0, 1, 2].map((i) => (
                 <span className="pod" key={i}>
-                  <span className="dsk" />
+                  <span className="plate" />
                 </span>
               ))}
             </div>

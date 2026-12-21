@@ -93,7 +93,8 @@ export function AgentShow() {
   const last = finished
     .map((line, i) => ({ line, time: clock(i * 2) }))
     .reverse()
-    .slice(0, 3);
+    // Fewer while a question or a result takes the room, so what it runs on stays in view.
+    .slice(0, asking ? 1 : done ? 2 : 3);
   const seconds = 576 + at * 23;
   const spent = `${Math.floor(seconds / 60)}m ${seconds % 60}s`;
 
@@ -102,10 +103,10 @@ export function AgentShow() {
       <div className="art show" ref={story.root} {...story.hover}>
         <section className="spanel" aria-label="A replay of an agent's side panel">
           <div className="ap-h">
-            <span className="av2" style={{ "--c": "#76649c" } as CSSProperties}>
+            <span className="av2" style={{ "--c": "#6553ae" } as CSSProperties}>
               H
             </span>
-            <b>@hal-9166</b>
+            <b>Hannah Lee</b>
             <Part on={ch === 2}>
               {asking ? (
                 <span className="tag att">Needs you</span>
@@ -115,7 +116,7 @@ export function AgentShow() {
                 <span className="tag ok">Idle</span>
               )}
             </Part>
-            <small>Game builder · Game studio</small>
+            <small>Game builder in Game studio</small>
           </div>
           <div className="ap-tabs" aria-hidden="true">
             <span>Overview</span>
@@ -151,7 +152,7 @@ export function AgentShow() {
             {busy && step ? (
               <Part on={ch === 1}>
                 <span className="sp-step">
-                  Step {step.n} of {STEP_COUNT} · {step.title}
+                  Step {step.n} of {STEP_COUNT}: {step.title}
                 </span>
                 <span className="sp-bar">
                   <i style={{ width: `${((step.n - 1) / STEP_COUNT) * 100}%` }} />
@@ -178,7 +179,7 @@ export function AgentShow() {
                   />
                   <span>
                     <b>index.html</b>
-                    <small>Page · opens in the app</small>
+                    <small>A page that opens in the app</small>
                   </span>
                 </span>
               </Part>
@@ -195,18 +196,29 @@ export function AgentShow() {
             </Part>
             <Part on={ch === 3}>
               <h4>Runs on</h4>
-              <span className="ap-chips">
-                <span>
+              <dl className="ap-runs">
+                <dt>App</dt>
+                <dd>
                   <Logo id="opencode" />
                   OpenCode
-                </span>
-                <span>DeepSeek V4.1 Flash</span>
-                <span>Max</span>
-                <span>Auto</span>
-                <span>
-                  {spent} · {done ? "61k tokens" : "Counting tokens"}
-                </span>
-              </span>
+                </dd>
+                <dt>Model</dt>
+                <dd>DeepSeek V4.1 Flash</dd>
+                <dt>Effort</dt>
+                <dd>Max</dd>
+                <dt>Permissions</dt>
+                <dd>Auto</dd>
+              </dl>
+              <dl className="ap-stats">
+                <div>
+                  <dt>Time</dt>
+                  <dd>{spent}</dd>
+                </div>
+                <div>
+                  <dt>Tokens</dt>
+                  <dd>{done ? "61k" : <small>Counting</small>}</dd>
+                </div>
+              </dl>
             </Part>
           </div>
           <div className="sp-foot" aria-hidden="true">

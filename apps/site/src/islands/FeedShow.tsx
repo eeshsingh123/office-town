@@ -43,14 +43,14 @@ const TABS = ["All", "Needs you", "Results", "Automations", "Suggested"];
 const REPLY = "Make the rocks a little slower at the start.";
 const UPDATES = [
   "Research is done: a $40 delivered order leaves about $10–$14 before labor",
-  "Finance · Step 2 of 4 · $4 fee",
-  "Finance · Step 3 of 4 · Break-even",
+  "Finance, step 2 of 4: $4 fee",
+  "Finance, step 3 of 4: Break-even",
 ];
 
 type Kind = "result" | "milestone" | "living" | "needs" | "automation";
 const KIND: Record<Kind, [string, string]> = {
-  result: ["Result", "ok"],
-  milestone: ["Milestone", "ok"],
+  result: ["Result", "rev"],
+  milestone: ["Milestone", "rev"],
   living: ["Working", "live"],
   needs: ["Needs you", "att"],
   automation: ["Automation", ""],
@@ -85,7 +85,7 @@ function Post({
           {who[0]?.toUpperCase()}
         </span>
         <span className="fd-who">
-          <b>@{who}</b>
+          <b>{who}</b>
           <small>{line}</small>
         </span>
         <span className={`fd-kind ${tone}`}>{label}</span>
@@ -129,9 +129,9 @@ function Game({
 }) {
   return (
     <Post
-      who="hal-9166"
-      colour="#76649c"
-      line="Game builder · Game studio"
+      who="Hannah Lee"
+      colour="#6553ae"
+      line="Game builder in Game studio"
       kind={sent ? "living" : "result"}
       time="2m ago"
       title="Paper Boat River Dodge is ready to play"
@@ -146,18 +146,18 @@ function Game({
         <img className="dk" src={`${BASE}img/game-dark.webp`} alt="" />
         <span>
           <b>index.html</b>
-          <small>Page · opens in the app</small>
+          <small>A page that opens in the app</small>
         </span>
       </span>
       {sent ? (
-        <p className="fd-sent ny-in">You replied · @hal-9166 is back at work on it.</p>
+        <p className="fd-sent ny-in">You replied. Hannah Lee is back at work on it.</p>
       ) : (
         <Actions open="Review" reply pressed={replying === true && !typed} />
       )}
       {replying && !sent ? (
         <div className="fd-reply ny-in">
           <span className={`ny-field${typed ? " typed" : ""}`}>
-            {typed || "Reply to @hal-9166"}
+            {typed || "Reply to Hannah Lee"}
             {typed !== REPLY ? <i className="caret" /> : null}
           </span>
           <span className="fd-rb">
@@ -173,9 +173,9 @@ function Game({
 function Research({ fresh }: { fresh?: boolean }) {
   return (
     <Post
-      who="ivo-4022"
-      colour="#5f8159"
-      line="Lead · Research"
+      who="Maya Patel"
+      colour="#2f7565"
+      line="Lead in Research"
       kind="milestone"
       time="43m ago"
       title="Research is done: a $40 delivered order leaves about $10–$14 before labor"
@@ -201,8 +201,8 @@ function Research({ fresh }: { fresh?: boolean }) {
 function Live({ lines }: { lines: number }) {
   return (
     <Post
-      who="chief"
-      colour="#4b6488"
+      who="Chief"
+      colour="#3a6ea5"
       line="Chief"
       kind="living"
       time="now"
@@ -228,8 +228,8 @@ function Live({ lines }: { lines: number }) {
 function Needs() {
   return (
     <Post
-      who="chief"
-      colour="#4b6488"
+      who="Chief"
+      colour="#3a6ea5"
       line="Chief"
       kind="needs"
       time="7m ago"
@@ -247,9 +247,9 @@ function Needs() {
 function Brief() {
   return (
     <Post
-      who="flo-7949"
-      colour="#a8664e"
-      line="Assistant · Morning brief"
+      who="Fiona Clarke"
+      colour="#b5602b"
+      line="Assistant for Morning brief"
       kind="automation"
       time="8:00 AM"
       title="Morning brief: two tasks finished overnight, one plan waits for you"
@@ -308,7 +308,7 @@ export function FeedShow() {
         <section className="fdv" aria-label="A replay of the Feed page">
           <div className="ny-top">
             <b>Feed</b>
-            <small className="fd-new">1 needs you · 1 at work · 3 new since 9:00 AM</small>
+            <small className="fd-new">3 new since 9:00 AM</small>
             <span className="ny-tabs" aria-hidden="true">
               {TABS.map((t, i) => (
                 <span key={t} className={i === tab ? "on" : ""}>

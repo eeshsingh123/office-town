@@ -94,7 +94,7 @@ export function Plan({
           <rect x="15" y="16" width="6" height="5" rx="1" />
           <path d="M12 8v4M6 16v-4h12v4" />
         </svg>
-        {changed ? "Changed plan from" : "Plan from"} @chief · Sunrise Bakery online delivery launch
+        {changed ? "Changed plan from Chief" : "Plan from Chief"}
       </div>
       <div className="ny-cb">
         <p className="ny-q">
@@ -170,7 +170,7 @@ function Ask({
           <path d="M12 3l8 3v6c0 4.5-3.4 8.2-8 9-4.6-.8-8-4.5-8-9V6z" />
           <path d="M8.5 12l2.5 2.5 4.5-5" />
         </svg>
-        Needs your approval · {who}
+        {who} needs your approval
       </div>
       <div className="ny-cb">
         <b className="ny-at">{title}</b>
@@ -219,7 +219,7 @@ export function NeedsYouShow() {
   let body: ReactNode;
   let kind: "PLAN" | "ASK" = "PLAN";
   let row = "Plan with 3 parts";
-  let from = "@chief";
+  let from = "Chief";
   let waiting = 1;
   if (ch === 0) {
     if (beat < 3) body = <Plan note="" press={beat === 2 ? "approve" : undefined} />;
@@ -229,7 +229,7 @@ export function NeedsYouShow() {
         <Answered
           text="Plan with 3 parts"
           result="Approved"
-          working="Research is working · Finance and Marketing wait their turn"
+          working="Research is working. Finance and Marketing wait their turn"
         />
       );
     }
@@ -243,10 +243,10 @@ export function NeedsYouShow() {
     else {
       kind = "ASK";
       row = "Edit delivery-notes.md";
-      from = "@ezra-5343 · Research";
+      from = "Daniel Brooks";
       body = (
         <Ask
-          who="@ezra-5343 · Research · Manual"
+          who="Daniel Brooks in Research"
           title="Edit delivery-notes.md"
           detail="research/delivery-notes.md"
           options={["Allow once", "Always allow", "Reject"]}
@@ -256,20 +256,20 @@ export function NeedsYouShow() {
     }
   } else {
     kind = "ASK";
-    row = "Stop @jem-4885";
-    from = "@ivo-4022 · Research";
+    row = "Stop Priya Shah";
+    from = "Maya Patel";
     if (beat < 3)
       body = (
         <Ask
-          who="@ivo-4022 · Lead · Research"
-          title="Stop @jem-4885, asked by @ivo-4022. The competitor list is done."
+          who="Maya Patel, who leads Research,"
+          title="Stop Priya Shah, asked by Maya Patel. The competitor list is done."
           options={["Stop them", "Let them work"]}
           press={beat === 2}
         />
       );
     else {
       waiting = 0;
-      body = <Answered text="Stop @jem-4885, asked by @ivo-4022" result="Allowed" />;
+      body = <Answered text="Stop Priya Shah, asked by Maya Patel" result="Allowed" />;
     }
   }
   return (
@@ -337,9 +337,9 @@ export function NeedsYouPage({
         </svg>
         <span>
           <b>Sunrise Bakery online delivery launch</b>
-          <small>No department · No workspace · Claude Code</small>
+          <small>Chief, on Claude Code</small>
         </span>
-        <small className="ny-old">{waiting ? "1 request · Oldest 7m" : "Nothing waiting"}</small>
+        <small className="ny-old">{waiting ? "7 min ago" : "Nothing waiting"}</small>
       </div>
       {waiting ? (
         <div className="ny-row" key={`${turn}-${row}`}>

@@ -1,14 +1,29 @@
-import { ChevronDown, CornerDownLeft, Network, Paperclip, SlidersHorizontal } from "lucide-react";
+import {
+  Check,
+  ChevronDown,
+  CornerDownLeft,
+  Eye,
+  FileText,
+  LayoutTemplate,
+  Network,
+  Paperclip,
+  SlidersHorizontal,
+  Sparkles,
+} from "lucide-react";
 import { type CSSProperties, memo, useState } from "react";
-import { TEAMS } from "../data.ts";
+import { ROOMS, type RoomKey, TEAMS } from "../data.ts";
+import { Logo } from "../parts/icons.tsx";
+import { type AppPage, AppSidebar } from "./AppSidebar.tsx";
 import { Floor } from "./Floor.tsx";
 import { Answered, NeedsYouPage, Plan } from "./NeedsYouShow.tsx";
 import { type Chapter, ReplayButton, useStory } from "./story.tsx";
+import { BreakEven } from "./TeamResults.tsx";
 
-// The whole loop in about fifteen seconds: a task typed into Home's Describe box for the chief,
-// the chief's plan waiting in Needs you and approved, then the Office floor at work. It plays once
-// and holds on the floor; the steps above it play any part again. Under reduced motion it shows
-// the floor, still. The box, chips and cards are the app's own; nothing here runs a model.
+// The whole loop in about twenty seconds, in one app window whose sidebar follows along: a task
+// typed into Home's Describe box for the chief, the chief's plan waiting in Needs you and approved,
+// the Office floor at work, then the task's outputs with the analyst's calculator open. It loops;
+// the steps above it play any part again, and pointing at the floor or the result holds it. Under
+// reduced motion it shows the floor, still. Every page is the app's own; nothing here runs a model.
 
 const BEAT_MS = 160;
 const BAKERY = TEAMS[0];
@@ -24,9 +39,14 @@ const CHAPTERS: Chapter[] = [
   { icon: "", title: "Describe the task", text: "", beats: PRESS_AT + 4 },
   { icon: "", title: "Approve the plan", text: "", beats: 26 },
   { icon: "", title: "Watch them work", text: "", beats: 34 },
+  { icon: "", title: "Open the result", text: "", beats: 40 },
 ];
 
 const FLOOR = 2;
+const RESULT = 3;
+const PAGES: AppPage[] = ["Home", "Needs you", "Office", "Tasks"];
+// Two other showcase teams are busy all along.
+const BUSY = ["Game studio", "Interview prep"];
 // The floor redraws only when it starts or stops, not on every beat of the steps before it.
 const StillFloor = memo(Floor);
 
@@ -39,32 +59,19 @@ function Describe({ beat }: { beat: number }) {
   const pressed = beat >= PRESS_AT;
   const working = [
     ...(pressed
-      ? [
-          {
-            name: "Sunrise Bakery goes online",
-            team: "Chief",
-            tint: "chf",
-            line: "Planning",
-            done: 0,
-            since: "now",
-          },
-        ]
+      ? [{ name: "Sunrise Bakery goes online", team: "Chief", tint: "chf", since: "just now" }]
       : []),
     {
       name: "Paper Boat River Dodge Game",
       team: "Game studio",
       tint: "fin",
-      line: "Step 3 of 4 · Playtest",
-      done: 0.6,
-      since: "18 min",
+      since: "18 min ago",
     },
     {
       name: "Backend System Design Interview Study Kit",
       team: "Interview prep",
       tint: "res",
-      line: "Step 2 of 5 · Flashcards",
-      done: 0.35,
-      since: "24 min",
+      since: "24 min ago",
     },
   ];
   return (
@@ -105,9 +112,19 @@ function Describe({ beat }: { beat: number }) {
               <ChevronDown size={13} aria-hidden />
             </span>
           </span>
-          <span className={`sbtn pri cmp-start${pressed ? " press" : ""}`}>
-            Start
-            <CornerDownLeft size={14} aria-hidden />
+          <span className="cmp-end">
+            <span className={`cmp-chip${typed ? "" : " off"}`}>
+              <Sparkles size={14} aria-hidden />
+              Improve
+            </span>
+            <span className="cmp-chip cmp-model">
+              <Logo id="claude" />
+              <ChevronDown size={13} aria-hidden />
+            </span>
+            <span className={`sbtn pri cmp-start${pressed ? " press" : ""}`}>
+              Start
+              <CornerDownLeft size={14} aria-hidden />
+            </span>
           </span>
         </div>
       </div>
@@ -139,7 +156,7 @@ function Describe({ beat }: { beat: number }) {
         <span className="hm-tile">
           <small>Tokens, last 7 days</small>
           <b>1.4M</b>
-          <em>Claude Code 910K, OpenCode 480K</em>
+          <em>Claude Code 910k, OpenCode 480k</em>
         </span>
       </div>
       <div className="hm-grid">
@@ -159,15 +176,12 @@ function Describe({ beat }: { beat: number }) {
           </div>
           <ul className="hm-rows">
             {working.map((w) => (
-              <li key={w.name} className={w.since === "now" ? "new" : undefined}>
+              <li key={w.name} className={w.team === "Chief" ? "new" : undefined}>
                 <span>
                   <b>{w.name}</b>
                   <small>
-                    <em style={{ color: `var(--t-${w.tint})` }}>{w.team}</em> · {w.line}
+                    <em style={{ color: `var(--t-${w.tint})` }}>{w.team}</em>
                   </small>
-                </span>
-                <span className="hm-prog">
-                  <i style={{ width: `${w.done * 100}%` }} />
                 </span>
                 <small className="hm-since">{w.since}</small>
               </li>
@@ -184,7 +198,7 @@ function Describe({ beat }: { beat: number }) {
               <li>
                 <span>
                   <small>
-                    <span className="fd-kind ok">Result</span> Trip planning · 20 min ago
+                    <span className="fd-kind rev">Result</span> Emma Weber, 20 min ago
                   </small>
                   <b>4-day autumn Kyoto trip plan page</b>
                 </span>
@@ -192,7 +206,7 @@ function Describe({ beat }: { beat: number }) {
               <li>
                 <span>
                   <small>
-                    <span className="fd-kind ok">Milestone</span> Interview prep · 31 min ago
+                    <span className="fd-kind rev">Milestone</span> Clara Moreau, 31 min ago
                   </small>
                   <b>Explanations and questions are written</b>
                 </span>
@@ -213,7 +227,7 @@ function Approve({ beat }: { beat: number }) {
       waiting={approved ? 0 : 1}
       kind="PLAN"
       row="Plan with 3 parts"
-      from="@chief"
+      from="Chief"
       turn={0}
     >
       {approved ? (
@@ -225,15 +239,103 @@ function Approve({ beat }: { beat: number }) {
   );
 }
 
+// What the bakery team handed back, in the task's Outputs tab: each department's files arrive,
+// then the analyst's break-even calculator opens, working. Titles are the run's own.
+const OUTPUTS = [
+  { title: "Research findings", by: "Research", kind: "doc" },
+  { title: "Delivery pricing options", by: "Finance", kind: "doc" },
+  { title: "Break-even calculator", by: "Finance", kind: "page" },
+  { title: "Launch page", by: "Marketing", kind: "page" },
+  { title: "Launch email", by: "Marketing", kind: "doc" },
+  { title: "Three launch posts", by: "Marketing", kind: "doc" },
+] as const;
+const OPEN = 2;
+const OPEN_AT = OUTPUTS.length + 3;
+
+function Result({ beat }: { beat: number }) {
+  const shown = Math.min(OUTPUTS.length, beat + 1);
+  const open = beat >= OPEN_AT;
+  return (
+    <section className="rsv" aria-label="A replay of a finished task's outputs">
+      <header className="rs-top">
+        <span className="rs-t">
+          <b>Sunrise Bakery goes online</b>
+          <small>Chief, 3 departments, 8 people</small>
+        </span>
+        <span className="tag rev">To review</span>
+        <span className="seg2" aria-hidden="true">
+          <span>Work</span>
+          <span className="on">
+            Outputs <i>{shown}</i>
+          </span>
+        </span>
+      </header>
+      <div className="rs-body">
+        <ul className="rs-files">
+          {OUTPUTS.slice(0, shown).map((o, i) => (
+            <li key={o.title} className={open && i === OPEN ? "on" : undefined}>
+              {o.kind === "page" ? (
+                <LayoutTemplate size={15} aria-hidden />
+              ) : (
+                <FileText size={15} aria-hidden />
+              )}
+              <span>
+                <b>{o.title}</b>
+                <small>
+                  {o.by}, {o.kind === "page" ? "page" : "document"}
+                </small>
+              </span>
+            </li>
+          ))}
+        </ul>
+        <div className={`rs-view${open ? " on" : ""}`}>
+          <div className="rs-vh">
+            <span className="mono">break-even-calculator.html</span>
+            <span className="seg">
+              <b>Preview</b>
+              <i>Code</i>
+            </span>
+          </div>
+          {open ? <BreakEven /> : <div className="rs-wait" />}
+        </div>
+      </div>
+      <footer className="rs-bar">
+        <span>{shown} outputs from 3 departments</span>
+        <span className="sbtn">
+          <Eye size={14} aria-hidden />
+          Send for review
+        </span>
+        <span className="sbtn pri">
+          <Check size={14} aria-hidden />
+          Mark done
+        </span>
+      </footer>
+    </section>
+  );
+}
+
 export function HeroShow() {
-  const story = useStory(CHAPTERS, BEAT_MS, false);
+  const story = useStory(CHAPTERS, BEAT_MS);
   // Under reduced motion it holds on the floor until a step is picked.
   const [picked, setPicked] = useState(false);
+  // The rooms at work on the floor, for the sidebar beside it.
+  const [rooms, setRooms] = useState<RoomKey[]>(["fin"]);
   const stage = story.still && !picked ? FLOOR : story.ch;
   const jump = (to: number) => {
     setPicked(true);
     story.jump(to);
   };
+  const waiting = stage === 1 && story.beat < APPROVED_AT ? 1 : 0;
+  const chiefAt = stage === 0 ? story.beat >= PRESS_AT : stage === FLOOR || waiting === 0;
+  const working = [
+    ...BUSY,
+    ...(chiefAt && stage !== RESULT ? ["Chief"] : []),
+    ...(stage === FLOOR
+      ? ROOMS.filter((room) => rooms.includes(room.key)).map((room) => room.name)
+      : stage === 1 && waiting === 0
+        ? ["Research"]
+        : []),
+  ];
   return (
     <div className="hshow" ref={story.root} data-picked={picked ? "" : undefined}>
       <div className="hsteps">
@@ -260,12 +362,19 @@ export function HeroShow() {
         ))}
         <ReplayButton onClick={() => jump(0)} />
       </div>
-      <div className="hstage">
-        <StillFloor paused={stage !== FLOOR} key={story.round} />
-        <div className={`hov${stage === FLOOR ? " gone" : ""}`} aria-hidden={stage === FLOOR}>
-          {stage === 0 ? <Describe beat={story.beat} /> : null}
-          {/* Kept while it fades, so the floor shows through the answered plan. */}
-          {stage === 0 ? null : <Approve beat={stage === 1 ? story.beat : APPROVED_AT} />}
+      <div className="hwin">
+        <AppSidebar page={PAGES[stage] ?? "Home"} waiting={waiting} working={working} />
+        {/* Pointing at the floor or the result holds the step, so it can be tried. */}
+        <div className="hstage" {...(stage >= FLOOR ? story.hover : {})}>
+          <StillFloor paused={stage !== FLOOR} onWork={setRooms} key={story.round} />
+          <div className={`hov${stage === FLOOR ? " gone" : ""}`} aria-hidden={stage === FLOOR}>
+            {stage === 0 ? <Describe beat={story.beat} /> : null}
+            {/* Kept while it fades, so the floor shows through the answered plan. */}
+            {stage === 1 || stage === FLOOR ? (
+              <Approve beat={stage === 1 ? story.beat : APPROVED_AT} />
+            ) : null}
+            {stage === RESULT ? <Result beat={story.beat} /> : null}
+          </div>
         </div>
       </div>
     </div>
