@@ -130,3 +130,26 @@ export const draftProgressSchema = z.object({
   thinking: z.string(),
 });
 export type DraftProgress = z.infer<typeof draftProgressSchema>;
+
+// What a text being improved is for; each kind tells the model who reads it.
+export const improveKinds = ["describe", "instructions", "rules", "task"] as const;
+export type ImproveKind = (typeof improveKinds)[number];
+
+// The user's own text made clearer, as a suggestion they take or leave.
+export const improveTextRequestSchema = z.object({
+  text: z.string().trim().min(1).max(20_000),
+  kind: z.enum(improveKinds),
+  drafter: roleSettingsSchema,
+  draftId: z.string().min(1),
+  // What the field belongs to, such as the department and the person's role.
+  context: z.string().trim().max(2_000).optional(),
+  // The user's answers to the questions the last run asked.
+  answers: z.array(z.string().trim().min(1)).optional(),
+});
+export type ImproveTextRequest = z.infer<typeof improveTextRequestSchema>;
+
+export const improveTextReplySchema = z.object({
+  text: z.string(),
+  questions: z.array(draftQuestionSchema),
+});
+export type ImproveTextReply = z.infer<typeof improveTextReplySchema>;
