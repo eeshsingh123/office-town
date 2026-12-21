@@ -27,7 +27,6 @@ import { ConfirmDialog } from "../../ui/ConfirmDialog.tsx";
 import { Crumbs } from "../../ui/Crumbs.tsx";
 import { DraftNote } from "../../ui/DraftNote.tsx";
 import form from "../../ui/Form.module.css";
-import { MarkdownField } from "../../ui/MarkdownField.tsx";
 import { Notice } from "../../ui/Notice.tsx";
 import page from "../../ui/Page.module.css";
 import { PageHeader } from "../../ui/PageHeader.tsx";
@@ -40,7 +39,7 @@ import { setUpThrough, signIn } from "../connectors/connectors.ts";
 import { ProviderTags } from "../connectors/ProviderTags.tsx";
 import { DraftBox, type DraftRequest, type DraftResult } from "../drafts/DraftBox.tsx";
 import { fieldChanges } from "../drafts/field-changes.ts";
-import { ImproveButton, ImprovePanel, useImprove } from "../drafts/Improve.tsx";
+import { LongTextField } from "../drafts/LongTextField.tsx";
 import { NoProvider, useNoProvider } from "../new-task/NoProvider.tsx";
 import { OptionsChip } from "../new-task/OptionsChip.tsx";
 import { isReady, useHarnessStatuses } from "../providers/providers.ts";
@@ -305,12 +304,6 @@ function Setup({
   const trigger = triggerOf(when, githubId);
   const preview = usePreview(existing?.id, task, trigger);
   const setTask = (change: Partial<TaskForm>) => setTaskForm({ ...taskForm, ...change });
-  const improve = useImprove({
-    kind: "task",
-    value: taskForm.prompt,
-    onChange: (prompt) => setTask({ prompt }),
-    context: "The task an automation starts each run with",
-  });
   const setWhenPart = (change: Partial<WhenForm>) => setWhen({ ...when, ...change });
 
   // Check now's answer stands only for the app, the words and who looked.
@@ -652,39 +645,47 @@ function Setup({
               <label className={form.label} htmlFor="automation-instructions">
                 Instructions
               </label>
-              <div
-                className={`${styles.promptBox} ${attached.dragging ? fileStyles.dropping : ""}`}
-                {...attached.dropHandlers}
-              >
-                <MarkdownField
-                  id="automation-instructions"
-                  label="Instructions"
-                  className={styles.promptInput}
-                  value={taskForm.prompt}
-                  placeholder="What each run does, written to whoever does it"
-                  onChange={(prompt) => setTask({ prompt })}
-                  onPaste={attached.onPaste}
-                />
-                <PickedFiles
-                  files={attached}
-                  seesImages={undefined}
-                  className={styles.promptFiles}
-                />
-                <div className={styles.promptBar}>
-                  <AttachButton files={attached} className={fileStyles.attach} />
-                  <OptionsChip
-                    value={startingOptions(defaults, taskForm.options)}
-                    onChange={(key, on) => setTask({ options: { ...taskForm.options, [key]: on } })}
-                  />
-                  <span className={styles.promptGap} />
-                  <ImproveButton improve={improve} />
-                </div>
-              </div>
-              <span className={form.hint}>
-                Each run is also given today's date, what started it, the last run's result and its
-                notes.
-              </span>
-              <ImprovePanel improve={improve} />
+              <LongTextField
+                kind="task"
+                context="The task an automation starts each run with"
+                id="automation-instructions"
+                label="Instructions"
+                className={styles.promptInput}
+                value={taskForm.prompt}
+                placeholder="What each run does, written to whoever does it"
+                onChange={(prompt) => setTask({ prompt })}
+                onPaste={attached.onPaste}
+                frame={({ text, improve }) => (
+                  <div
+                    className={`${styles.promptBox} ${attached.dragging ? fileStyles.dropping : ""}`}
+                    {...attached.dropHandlers}
+                  >
+                    {text}
+                    <PickedFiles
+                      files={attached}
+                      seesImages={undefined}
+                      className={styles.promptFiles}
+                    />
+                    <div className={styles.promptBar}>
+                      <AttachButton files={attached} className={fileStyles.attach} />
+                      <OptionsChip
+                        value={startingOptions(defaults, taskForm.options)}
+                        onChange={(key, on) =>
+                          setTask({ options: { ...taskForm.options, [key]: on } })
+                        }
+                      />
+                      <span className={styles.promptGap} />
+                      {improve}
+                    </div>
+                  </div>
+                )}
+                under={
+                  <span className={form.hint}>
+                    Each run is also given today's date, what started it, the last run's result and
+                    its notes.
+                  </span>
+                }
+              />
             </div>
           </Section>
 

@@ -70,6 +70,39 @@ kbd {
   }
 }
 
+/* The words of the step running now shimmer softly (D-165); Less motion stills them. */
+.shimmer {
+  background:
+    linear-gradient(90deg, var(--text) 0 40%, var(--text-3) 50%, var(--text) 60% 100%) 0 0 / 250%
+    100%;
+  background-clip: text;
+  color: transparent;
+  animation: shimmer 1.8s linear infinite;
+}
+
+@keyframes shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -150% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shimmer {
+    background: none;
+    color: inherit;
+    animation: none;
+  }
+}
+
+:root[data-less-motion] .shimmer {
+  background: none;
+  color: inherit;
+  animation: none;
+}
+
 /* One slim scrollbar everywhere, without the arrow buttons. */
 * {
   scrollbar-width: thin;

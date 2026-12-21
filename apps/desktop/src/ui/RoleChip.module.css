@@ -1,0 +1,19 @@
+/* Mixed like Avatar's colours, so the chip matches the face beside it in both themes. */
+.chip {
+  display: inline-block;
+  max-width: 100%;
+  padding: 1px 8px;
+  border-radius: var(--radius-chip);
+  background: light-dark(
+    color-mix(in srgb, var(--colour) 16%, #ffffff),
+    color-mix(in srgb, var(--colour) 30%, #242321)
+  );
+  color: light-dark(
+    color-mix(in srgb, var(--colour) 70%, #26241f),
+    color-mix(in srgb, var(--colour) 40%, #ebe8e3)
+  );
+  font-size: var(--size-small);
+  font-weight: 500;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}

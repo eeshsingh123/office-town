@@ -39,6 +39,26 @@
   font-weight: 500;
 }
 
+/* Name, role chip, then the quieter app, which is cut first on a narrow panel. */
+.memberName {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.memberName > :not(.app) {
+  flex: none;
+}
+
+.app {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text-3);
+  text-overflow: ellipsis;
+}
+
 .faint {
   color: var(--text-3);
 }

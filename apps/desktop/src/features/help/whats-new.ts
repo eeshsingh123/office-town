@@ -22,6 +22,9 @@ export const RELEASES: Release[] = [
       "A person's instructions and an automation's task read formatted until you click them, and so do a describe box and New task when their text is Markdown",
       "Drafting and Improve count toward your usage, shown as Drafting",
       "A new font, Google Sans Flex, and long replies with clearer headings, lists and spacing",
+      "In the Office, each desk is a name plate: the person's name, their role in their own colour, and Idle when they have nothing to do. A department's name sits inside its room, and only people who share a role are grouped",
+      "Team lists show each person's name with their role as a soft chip in their colour",
+      "In a task's chat, the step running now shows its time so far, a failed step says Failed, and Working shows the time since the last update",
     ],
   },
   {

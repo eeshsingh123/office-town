@@ -36,7 +36,7 @@ export function StepList({ steps, live }: { steps: readonly DraftStep[]; live: b
             <span className="visually-hidden">{STATE_WORDS[step.state]}: </span>
           </span>
           <span>
-            <span className={step.state === "now" && live ? styles.shimmer : undefined}>
+            <span className={step.state === "now" && live ? "shimmer" : undefined}>
               {step.title}
             </span>
             {step.detail === undefined ? null : (

@@ -9,6 +9,7 @@ import { progressOf, stageOf } from "../../trace/progress.ts";
 import { Avatar } from "../../ui/Avatar.tsx";
 import { Button } from "../../ui/Button.tsx";
 import { ago, taskName, taskTitle } from "../../ui/format.ts";
+import { RoleChip } from "../../ui/RoleChip.tsx";
 import { STATE_LABELS, StatusIcon } from "../../ui/StatusIcon.tsx";
 import { DepartmentAppList, useTeamAppCount } from "../connectors/DepartmentApps.tsx";
 import { startNewTask } from "../new-task/start-new-task.ts";
@@ -78,16 +79,17 @@ function MemberLine({ member, lead }: { member: Member; lead: boolean }) {
           : state === "waiting"
             ? "Needs you"
             : STATE_LABELS[state]));
+  // Its role stands out as a chip, unless its name already says it (D-164).
+  const named = lead ? "Lead" : (record.role ?? "Worker");
+  const role = named.toLowerCase() === nameOf(record).toLowerCase() ? undefined : named;
   return (
     <button type="button" className={styles.member} onClick={() => select([record.id])}>
       <Avatar name={nameOf(record)} colour={record.colour} size={26} />
       <span className={styles.memberText}>
-        <span>
+        <span className={styles.memberName}>
           <strong>{nameOf(record)}</strong>
-          <span className={styles.faint}>
-            {", "}
-            {lead ? "lead" : (record.role?.toLowerCase() ?? "worker")} on {harness}
-          </span>
+          {role === undefined ? null : <RoleChip role={role} colour={record.colour} />}
+          <span className={styles.app}>on {harness}</span>
         </span>
         <span className={`${styles.doing} ${state === "waiting" ? styles.waiting : ""}`}>
           {state === undefined ? null : <StatusIcon state={state} size={12} />}

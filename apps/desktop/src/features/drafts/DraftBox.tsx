@@ -6,14 +6,13 @@ import { api } from "../../api/client.ts";
 import { useDraft } from "../../store/drafts.ts";
 import { Button } from "../../ui/Button.tsx";
 import form from "../../ui/Form.module.css";
-import { MarkdownField } from "../../ui/MarkdownField.tsx";
 import composer from "../new-task/Composer.module.css";
 import { ModelChip } from "../new-task/ModelChip.tsx";
 import styles from "./DraftBox.module.css";
 import { type DraftChange, DraftHistory, type DraftVersion } from "./DraftHistory.tsx";
 import { DraftQuestions, firstAnswers } from "./DraftQuestions.tsx";
 import { DraftSteps } from "./DraftSteps.tsx";
-import { ImproveButton, ImprovePanel, useImprove } from "./Improve.tsx";
+import { LongTextField } from "./LongTextField.tsx";
 import { forgetProgress } from "./progress.ts";
 import { useDrafter } from "./use-drafter.ts";
 
@@ -98,7 +97,6 @@ export function DraftBox<T>({
   const [notes, setNotes] = useDraft<string[]>(`${name}.notes`, []);
   const [applied, setApplied] = useDraft(`${name}.applied`, 0);
   const [text, setText] = useDraft(`${name}.text`, initial ?? "");
-  const improve = useImprove({ kind: "describe", value: text, onChange: setText });
   const draftId = useRunning((running) => running[name]);
   const busy = draftId !== undefined;
   const [error, setError] = useState<string>();
@@ -238,36 +236,42 @@ export function DraftBox<T>({
 
   return (
     <div className={styles.box} data-tour="draft">
-      <form className={composer.composer} onSubmit={submit}>
-        <label className="visually-hidden" htmlFor={textId}>
-          {label}
-        </label>
-        <MarkdownField
-          id={textId}
-          label={label}
-          onlyMarkdown
-          className={`${composer.prompt} ${styles.text}`}
-          value={text}
-          rows={drafted ? 1 : 3}
-          placeholder={drafted ? changePlaceholder : placeholder}
-          disabled={busy}
-          onChange={setText}
-          onKeyDown={onKeyDown}
-        />
-        <div className={composer.bar}>
-          <div className={composer.chips} title="The model that writes the draft">
-            <ModelChip value={drafter} recent={[]} onChange={setDrafter} />
-          </div>
-          <div className={composer.ends}>
-            {drafted || busy ? null : <ImproveButton improve={improve} withModel={false} />}
-            <Button type="submit" variant="primary" disabled={busy || text.trim() === ""}>
-              {drafted ? <ArrowUp size={15} aria-hidden /> : <Sparkles size={15} aria-hidden />}
-              {drafted ? updateLabel : action}
-            </Button>
-          </div>
-        </div>
-      </form>
-      {drafted || busy ? null : <ImprovePanel improve={improve} />}
+      <LongTextField
+        kind="describe"
+        // Once drafted, the box asks for changes, which Improve does not rewrite.
+        improves={!drafted && !busy}
+        withModel={false}
+        id={textId}
+        label={label}
+        onlyMarkdown
+        className={`${composer.prompt} ${styles.text}`}
+        value={text}
+        rows={drafted ? 1 : 3}
+        placeholder={drafted ? changePlaceholder : placeholder}
+        disabled={busy}
+        onChange={setText}
+        onKeyDown={onKeyDown}
+        frame={({ text: box, improve }) => (
+          <form className={composer.composer} onSubmit={submit}>
+            <label className="visually-hidden" htmlFor={textId}>
+              {label}
+            </label>
+            {box}
+            <div className={composer.bar}>
+              <div className={composer.chips} title="The model that writes the draft">
+                <ModelChip value={drafter} recent={[]} onChange={setDrafter} />
+              </div>
+              <div className={composer.ends}>
+                {improve}
+                <Button type="submit" variant="primary" disabled={busy || text.trim() === ""}>
+                  {drafted ? <ArrowUp size={15} aria-hidden /> : <Sparkles size={15} aria-hidden />}
+                  {drafted ? updateLabel : action}
+                </Button>
+              </div>
+            </div>
+          </form>
+        )}
+      />
 
       {draftId === undefined ? null : (
         <DraftSteps draftId={draftId} title={progressTitle} onStop={stop} />

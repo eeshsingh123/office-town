@@ -270,7 +270,16 @@
   text-decoration: line-through;
 }
 
+.roleLine {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
 .purpose {
+  flex: 1 1 0;
+  min-width: 0;
   overflow: hidden;
   font-size: var(--size-meta);
   color: var(--text-3);
