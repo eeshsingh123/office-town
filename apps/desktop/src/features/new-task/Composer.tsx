@@ -27,6 +27,7 @@ import { AUTONOMY } from "../../ui/autonomy.ts";
 import { Button } from "../../ui/Button.tsx";
 import { useBypassGate } from "../../ui/BypassDialog.tsx";
 import { taskName } from "../../ui/format.ts";
+import { looksLikeMarkdown, MarkdownPreview } from "../../ui/MarkdownField.tsx";
 import fileStyles from "../attachments/Attachments.module.css";
 import { sizeText, typeLabel } from "../attachments/kinds.ts";
 import { AttachButton, PickedFiles } from "../attachments/PickedFiles.tsx";
@@ -144,6 +145,9 @@ export const Composer = memo(function Composer({ home = false }: ComposerProps) 
     handed?.prompt === undefined ? undefined : ignoreDraft,
   );
   const improve = useImprove({ kind: "task", value: prompt, onChange: setPrompt });
+  // Markdown, such as from Improve, reads formatted while the box is not being typed in.
+  const [focused, setFocused] = useState(!home);
+  const reading = !focused && looksLikeMarkdown(prompt);
   const [workspaceId, setWorkspaceId] = useDraft(
     `${TASK_DRAFT}.workspaceId`,
     remembered.workspaceId,
@@ -545,8 +549,24 @@ export const Composer = memo(function Composer({ home = false }: ComposerProps) 
           <label htmlFor="task-prompt" className="visually-hidden">
             Your task
           </label>
-          <TagLayer field={box} text={prompt} names={apps} />
+          {reading ? (
+            <MarkdownPreview
+              text={prompt}
+              label="your task"
+              className={styles.prompt}
+              onOpen={() => {
+                setFocused(true);
+                requestAnimationFrame(() => {
+                  box.current?.focus();
+                  box.current?.setSelectionRange(prompt.length, prompt.length);
+                });
+              }}
+            />
+          ) : (
+            <TagLayer field={box} text={prompt} names={apps} />
+          )}
           <textarea
+            hidden={reading}
             ref={box}
             id="task-prompt"
             role="combobox"
@@ -567,7 +587,11 @@ export const Composer = memo(function Composer({ home = false }: ComposerProps) 
               setHighlight(0);
             }}
             onKeyDown={onKeyDown}
-            onBlur={() => setMention(undefined)}
+            onFocus={() => setFocused(true)}
+            onBlur={() => {
+              setMention(undefined);
+              setFocused(false);
+            }}
             onPaste={attached.onPaste}
             placeholder="Describe the task. Type @ to choose who does it or tag an app."
             // biome-ignore lint/a11y/noAutofocus: New task exists to take this text

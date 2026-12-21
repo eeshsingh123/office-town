@@ -19,7 +19,7 @@ export const RELEASES: Release[] = [
       "Pick the model Improve uses from the logo beside its button. It is the same model that drafts departments, chiefs and automations",
       "Improve's questions stay after Use it, so you can answer them and improve again. A long suggestion shows its start, with Show all",
       "Drafting and Improve show their steps in one calm list, with the time so far and Stop. A finished suggestion keeps its steps under Improved in",
-      "A person's instructions and an automation's task read formatted until you click them",
+      "A person's instructions and an automation's task read formatted until you click them, and so do a describe box and New task when their text is Markdown",
       "Drafting and Improve count toward your usage, shown as Drafting",
       "A new font, Google Sans Flex, and long replies with clearer headings, lists and spacing",
     ],

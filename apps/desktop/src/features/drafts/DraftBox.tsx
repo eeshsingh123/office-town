@@ -6,6 +6,7 @@ import { api } from "../../api/client.ts";
 import { useDraft } from "../../store/drafts.ts";
 import { Button } from "../../ui/Button.tsx";
 import form from "../../ui/Form.module.css";
+import { MarkdownField } from "../../ui/MarkdownField.tsx";
 import composer from "../new-task/Composer.module.css";
 import { ModelChip } from "../new-task/ModelChip.tsx";
 import styles from "./DraftBox.module.css";
@@ -241,14 +242,16 @@ export function DraftBox<T>({
         <label className="visually-hidden" htmlFor={textId}>
           {label}
         </label>
-        <textarea
+        <MarkdownField
           id={textId}
+          label={label}
+          onlyMarkdown
           className={`${composer.prompt} ${styles.text}`}
           value={text}
           rows={drafted ? 1 : 3}
           placeholder={drafted ? changePlaceholder : placeholder}
           disabled={busy}
-          onChange={(change) => setText(change.target.value)}
+          onChange={setText}
           onKeyDown={onKeyDown}
         />
         <div className={composer.bar}>
