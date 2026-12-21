@@ -15,6 +15,7 @@ import { Button } from "../../ui/Button.tsx";
 import { EmptyState, NoMatch } from "../../ui/EmptyState.tsx";
 import { ago, taskName } from "../../ui/format.ts";
 import { Notice } from "../../ui/Notice.tsx";
+import { NO_COLOUR } from "../../ui/person-colour.ts";
 import { SearchBox } from "../../ui/SearchBox.tsx";
 import { TabRow } from "../../ui/TabRow.tsx";
 import { Exchange } from "../requests/Exchange.tsx";
@@ -70,7 +71,7 @@ function AnsweredRow({ item, now }: { item: AnsweredRequest; now: number }) {
         <span className={styles.kind} data-kind={item.type}>
           {KIND[item.type]}
         </span>
-        <Avatar name={name} colour={agent?.colour ?? "#8f897f"} size={20} />
+        <Avatar name={name} colour={agent?.colour ?? NO_COLOUR} size={20} />
         <span className={styles.what}>
           <span className={styles.who}>
             <strong>{name}</strong> {item.want}

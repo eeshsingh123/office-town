@@ -23,6 +23,7 @@ import { Count } from "../../ui/Count.tsx";
 import { Crumbs } from "../../ui/Crumbs.tsx";
 import { ago, sinceTime, taskName } from "../../ui/format.ts";
 import page from "../../ui/Page.module.css";
+import { NO_COLOUR } from "../../ui/person-colour.ts";
 import { showToast } from "../../ui/Toast.tsx";
 import { AudienceMenu, useHolders } from "../library/GivenToMenu.tsx";
 import { ProviderLogo } from "../providers/ProviderLogo.tsx";
@@ -203,7 +204,7 @@ function CallRow({ call }: { call: ConnectorCall }) {
         className={styles.actRow}
         onClick={() => navigate({ name: "task", taskId: call.taskId })}
       >
-        <Avatar name={nameOf(agent) ?? "?"} colour={agent?.colour ?? "#736d64"} size={28} />
+        <Avatar name={nameOf(agent) ?? "?"} colour={agent?.colour ?? NO_COLOUR} size={28} />
         <span className={styles.connText}>
           <code className={styles.actionName}>{call.tool}</code>
           <span className={styles.sub}>

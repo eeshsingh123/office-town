@@ -1,5 +1,6 @@
 import type { CSSProperties } from "react";
 import styles from "./Avatar.module.css";
+import { personColour } from "./person-colour.ts";
 
 interface AvatarProps {
   name: string;
@@ -16,7 +17,7 @@ export function Avatar({ name, colour, size = 26 }: AvatarProps) {
         {
           width: size,
           height: size,
-          "--colour": colour,
+          "--colour": personColour(colour),
           fontSize: Math.round(size * 0.4),
         } as CSSProperties
       }

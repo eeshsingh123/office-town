@@ -1,45 +1,46 @@
 /* Tokens (D-37). Light and dark follow the system unless the user picks one (theme.ts).
-   The "Dusk" palette (D-53): warm greys, a muted slate blue for actions, soft amber only for
-   what needs the user. */
+   The "Slate" palette (D-168): cool blue-grey surfaces that share the accent's hue, so the app
+   reads as one calm colour; the app's blue for actions; soft amber only for what needs the user.
+   Written in OKLCH so each step is evenly light whatever its hue. */
 :root {
   color-scheme: light dark;
 
-  --bg: light-dark(#f6f4f1, #1c1b1a);
-  --surface: light-dark(#fdfcfa, #242321);
-  --side: light-dark(#efece7, #181716);
-  --hover: light-dark(#ebe7e1, #2c2b28);
-  --border: light-dark(#e2ddd6, #353330);
-  --border-strong: light-dark(#cec7bd, #48453f);
-  --text: light-dark(#26241f, #ebe8e3);
-  --text-2: light-dark(#5c564e, #b3aea6);
-  --text-3: light-dark(#736d64, #8f897f);
-  --accent: light-dark(#4b6488, #93a6c4);
-  --accent-soft: light-dark(#e3e9f1, #272d37);
-  --accent-text: light-dark(#3e5677, #afc0da);
-  --on-accent: light-dark(#ffffff, #141a24);
-  --warn: light-dark(#87582a, #e3c19c);
-  --warn-soft: light-dark(#f5e8da, #372c21);
-  --warn-border: light-dark(#e6cdb2, #5a4532);
-  --attention: light-dark(#b07a45, #d2a677);
-  --on-attention: light-dark(#ffffff, #2a1a0a);
-  --ok: light-dark(#4f7a46, #9dbb93);
-  --ok-soft: light-dark(#e5eee2, #243021);
-  /* A filled green button: soft sage in light mode, Done's green in dark. */
-  --ok-fill: light-dark(#b3cfaa, #9dbb93);
-  --on-ok: light-dark(#1f3019, #16200f);
+  --bg: light-dark(oklch(0.975 0.006 255), oklch(0.165 0.012 255));
+  --surface: light-dark(oklch(0.995 0.004 255), oklch(0.205 0.012 255));
+  --side: light-dark(oklch(0.955 0.008 255), oklch(0.145 0.012 255));
+  --hover: light-dark(oklch(0.935 0.01 255), oklch(0.25 0.013 255));
+  --border: light-dark(oklch(0.9 0.01 255), oklch(0.285 0.013 255));
+  --border-strong: light-dark(oklch(0.82 0.012 255), oklch(0.37 0.014 255));
+  --text: light-dark(oklch(0.22 0.012 255), oklch(0.94 0.005 255));
+  --text-2: light-dark(oklch(0.43 0.015 255), oklch(0.78 0.01 255));
+  --text-3: light-dark(oklch(0.52 0.015 255), oklch(0.65 0.012 255));
+  --accent: light-dark(oklch(0.5 0.12 255), oklch(0.74 0.09 255));
+  --accent-soft: light-dark(oklch(0.94 0.03 255), oklch(0.3 0.05 255));
+  --accent-text: light-dark(oklch(0.45 0.12 255), oklch(0.84 0.07 255));
+  --on-accent: light-dark(#ffffff, oklch(0.2 0.03 255));
+  --warn: light-dark(oklch(0.5 0.11 65), oklch(0.85 0.1 78));
+  --warn-soft: light-dark(oklch(0.96 0.04 82), oklch(0.3 0.045 78));
+  --warn-border: light-dark(oklch(0.87 0.07 80), oklch(0.43 0.07 78));
+  --attention: light-dark(oklch(0.62 0.13 68), oklch(0.8 0.12 75));
+  --on-attention: light-dark(#ffffff, oklch(0.22 0.04 75));
+  --ok: light-dark(oklch(0.5 0.11 150), oklch(0.8 0.11 150));
+  --ok-soft: light-dark(oklch(0.95 0.035 150), oklch(0.29 0.045 150));
+  /* A filled green button: soft green in light mode, Done's green in dark. */
+  --ok-fill: light-dark(oklch(0.83 0.09 150), oklch(0.8 0.11 150));
+  --on-ok: light-dark(oklch(0.27 0.06 150), oklch(0.22 0.05 150));
   /* Finished work waiting for the user's review: apart from Done's green. */
-  --review: light-dark(#76599a, #b9a2d6);
-  --review-soft: light-dark(#ece5f4, #2e2838);
-  --bad: light-dark(#a5473a, #df9286);
-  --bad-soft: light-dark(#f6e3df, #3a2522);
-  --code: light-dark(#f1eee9, #211f1e);
-  --floor: light-dark(#efece6, #201f1d);
-  --desk: light-dark(#e2ddd4, #2e2c29);
-  --desk-line: light-dark(#cfc8bc, #3d3a36);
+  --review: light-dark(oklch(0.5 0.13 300), oklch(0.78 0.1 300));
+  --review-soft: light-dark(oklch(0.95 0.03 300), oklch(0.3 0.05 300));
+  --bad: light-dark(oklch(0.52 0.16 25), oklch(0.75 0.13 25));
+  --bad-soft: light-dark(oklch(0.95 0.03 25), oklch(0.3 0.06 25));
+  --code: light-dark(oklch(0.96 0.008 255), oklch(0.185 0.012 255));
+  --floor: light-dark(oklch(0.965 0.008 255), oklch(0.18 0.012 255));
+  --desk: light-dark(oklch(0.935 0.012 255), oklch(0.235 0.014 255));
+  --desk-line: light-dark(oklch(0.86 0.014 255), oklch(0.31 0.014 255));
   /* Behind an app's logo, so its own colour reads on it. */
-  --tile: light-dark(#ffffff, #2c2b28);
-  --shadow: 0 1px 3px light-dark(rgb(60 45 30 / 6%), rgb(0 0 0 / 25%));
-  --shadow-raised: 0 12px 32px light-dark(rgb(60 45 30 / 14%), rgb(0 0 0 / 45%));
+  --tile: light-dark(#ffffff, oklch(0.25 0.013 255));
+  --shadow: 0 1px 3px light-dark(rgb(20 30 50 / 7%), rgb(0 0 0 / 30%));
+  --shadow-raised: 0 12px 32px light-dark(rgb(20 30 50 / 14%), rgb(0 0 0 / 50%));
   --ring: 0 0 0 3px var(--accent-soft);
 
   --font-ui: "Google Sans Flex Variable", system-ui, sans-serif;
@@ -87,10 +88,10 @@
 }
 
 :root[data-more-contrast] {
-  --border: light-dark(#a39a8d, #6b665e);
-  --border-strong: light-dark(#7d7467, #8a847a);
-  --text: light-dark(#0f0e0c, #ffffff);
-  --text-2: light-dark(#2f2c27, #e2ded8);
-  --text-3: light-dark(#45413a, #c9c4bc);
-  --accent-text: light-dark(#2a3f5c, #cbd8ec);
+  --border: light-dark(oklch(0.62 0.015 255), oklch(0.5 0.015 255));
+  --border-strong: light-dark(oklch(0.5 0.015 255), oklch(0.62 0.015 255));
+  --text: light-dark(oklch(0.12 0.01 255), #ffffff);
+  --text-2: light-dark(oklch(0.3 0.015 255), oklch(0.9 0.008 255));
+  --text-3: light-dark(oklch(0.38 0.015 255), oklch(0.82 0.01 255));
+  --accent-text: light-dark(oklch(0.38 0.12 255), oklch(0.9 0.06 255));
 }

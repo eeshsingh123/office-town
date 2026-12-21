@@ -459,7 +459,7 @@
   position: fixed;
   inset: 0;
   z-index: 20;
-  background: rgb(20 18 15 / 28%);
+  background: rgb(10 15 25 / 28%);
 }
 
 .sheet {

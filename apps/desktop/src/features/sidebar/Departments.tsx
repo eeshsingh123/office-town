@@ -5,6 +5,7 @@ import { navigate, useApp } from "../../store/app-store.ts";
 import { ContextMenu } from "../../ui/ActionMenu.tsx";
 import { Avatar } from "../../ui/Avatar.tsx";
 import menu from "../../ui/Menu.module.css";
+import { NO_COLOUR, personColour } from "../../ui/person-colour.ts";
 import { useNow } from "../../ui/use-now.ts";
 import { departmentMenu } from "../departments/department-menu.tsx";
 import { startNewTask } from "../new-task/start-new-task.ts";
@@ -78,7 +79,11 @@ function ChiefEntry() {
       aria-current={current ? "page" : undefined}
       onClick={() => navigate({ name: "chief" })}
     >
-      <span className={styles.chiefIcon} style={{ background: chief.colour }} aria-hidden>
+      <span
+        className={styles.chiefIcon}
+        style={{ background: personColour(chief.colour) }}
+        aria-hidden
+      >
         <Network size={11} />
       </span>
       <span className={styles.text}>Chief</span>
@@ -183,7 +188,7 @@ const DepartmentList = memo(function DepartmentList({
                 aria-current={room === department.id ? "page" : undefined}
                 onClick={() => selectRoom(department.id)}
               >
-                <Avatar name={department.name} colour={lead?.colour ?? "#8f897f"} size={18} />
+                <Avatar name={department.name} colour={lead?.colour ?? NO_COLOUR} size={18} />
                 <span className={styles.text}>{department.name}</span>
                 <StateMark state={states.get(department.id)} />
               </button>

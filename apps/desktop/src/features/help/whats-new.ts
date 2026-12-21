@@ -27,6 +27,7 @@ export const RELEASES: Release[] = [
       "In a task's chat, the step running now shows its time so far, a failed step says Failed, and Working shows the time since the last update",
       "New task always opens the New task page, even from Home, and Home's task box has Improve too",
       "The Office floor is more compact: desks sit closer and a lead sits beside a small group, so a whole team fits on screen",
+      "New colours across the app: cool slate greys with the app's blue, and calmer person colours with no browns",
       "Templates has two matching sections, Agent templates and Reviewers, each with its own button and a small empty box",
     ],
   },

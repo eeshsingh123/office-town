@@ -1,5 +1,6 @@
 import { Folder, LoaderCircle, type LucideIcon } from "lucide-react";
 import type { CSSProperties } from "react";
+import { personColour } from "../../ui/person-colour.ts";
 import { AppLogo } from "../connectors/AppLogo.tsx";
 import styles from "./ReadyCards.module.css";
 
@@ -43,7 +44,7 @@ export function ReadyCards({ title, cards, picked, disabled, busy, onPick }: Rea
             <span className={styles.top}>
               <span
                 className={styles.tile}
-                style={{ "--tile": card.colour } as CSSProperties}
+                style={{ "--tile": personColour(card.colour) } as CSSProperties}
                 aria-hidden
               >
                 {busy === card.id ? (

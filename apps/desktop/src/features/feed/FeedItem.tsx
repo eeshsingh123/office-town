@@ -28,6 +28,7 @@ import { ConfirmButton } from "../../ui/ConfirmDialog.tsx";
 import { Count } from "../../ui/Count.tsx";
 import { ago } from "../../ui/format.ts";
 import { Markdown } from "../../ui/Markdown.tsx";
+import { NO_COLOUR } from "../../ui/person-colour.ts";
 import { showToast } from "../../ui/Toast.tsx";
 import { useWidth } from "../../ui/use-width.ts";
 import { TARGET_DRAFT } from "../new-task/targets.ts";
@@ -90,7 +91,7 @@ export function useAuthor(post: FeedPost): Author {
   return {
     name,
     line,
-    face: (size) => <Avatar name={name} colour={agent?.colour ?? "#8a8a8a"} size={size} />,
+    face: (size) => <Avatar name={name} colour={agent?.colour ?? NO_COLOUR} size={size} />,
   };
 }
 

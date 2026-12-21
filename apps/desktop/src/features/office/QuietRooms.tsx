@@ -1,6 +1,7 @@
 import type { DepartmentRecord } from "@office-town/contract";
 import { useApp } from "../../store/app-store.ts";
 import { Button } from "../../ui/Button.tsx";
+import { personColour } from "../../ui/person-colour.ts";
 import styles from "./Office.module.css";
 import { setShowAllRooms, useOffice } from "./office-state.ts";
 
@@ -44,7 +45,9 @@ export function QuietRooms(props: {
           onClick={() => onOpenRoom(department.id)}
         >
           <i
-            style={{ background: agents[department.leadAgentId]?.colour ?? "var(--text-3)" }}
+            style={{
+              background: personColour(agents[department.leadAgentId]?.colour ?? "var(--text-3)"),
+            }}
             aria-hidden
           />
           {department.name}
