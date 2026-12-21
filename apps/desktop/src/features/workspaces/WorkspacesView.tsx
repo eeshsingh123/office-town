@@ -1,6 +1,7 @@
 import type { WorkspaceRecord, WorkspaceUsage } from "@office-town/contract";
 import { ArrowDown, Copy, GitBranch, ListX, Pencil, Plus, TriangleAlert } from "lucide-react";
 import { useState } from "react";
+import { nameOf } from "../../store/agent-names.ts";
 import { navigate, useApp } from "../../store/app-store.ts";
 import { forSession, useKept, useKeptScroll } from "../../store/kept.ts";
 import {
@@ -145,7 +146,7 @@ function Row({
               {working.slice(0, 3).map((agentId) => {
                 const agent = agents[agentId];
                 return agent === undefined ? null : (
-                  <Avatar key={agentId} name={agent.name} colour={agent.colour} size={20} />
+                  <Avatar key={agentId} name={nameOf(agent)} colour={agent.colour} size={20} />
                 );
               })}
             </span>

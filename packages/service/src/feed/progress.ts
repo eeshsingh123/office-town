@@ -11,6 +11,7 @@ import {
   type ProgressUpdate,
   progressChartSchema,
   type SessionEvent,
+  shownName,
 } from "@office-town/contract";
 import { z } from "zod";
 import { isChiefCaller, isChiefTask } from "../chief/chief.ts";
@@ -99,7 +100,8 @@ export class ProgressMarks {
 
   #part(part: DelegationRecord): void {
     if (part.status !== "done") return;
-    const name = this.#store.getAgent(part.workerAgentId)?.name ?? "A worker";
+    const worker = this.#store.getAgent(part.workerAgentId);
+    const name = worker === undefined ? "A worker" : shownName(worker);
     const what = part.title === undefined ? "a part" : quoted(part.title);
     this.#mark(part.taskId, `part:${part.id}`, `After ${name} finished ${what}`);
   }

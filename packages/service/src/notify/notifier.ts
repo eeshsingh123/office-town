@@ -5,6 +5,7 @@ import {
   NOTICE_DEFAULTS,
   type NoticeKind,
   type SessionEvent,
+  shownName,
   type TaskRecord,
   type UserProfile,
 } from "@office-town/contract";
@@ -65,7 +66,8 @@ export function teamName(store: Store, task: TaskRecord): string {
     task.departmentId === undefined ? undefined : store.getDepartment(task.departmentId);
   if (department !== undefined) return department.name;
   const agentId = task.leadAgentId ?? store.listSessions(task.id)[0]?.agentId;
-  return (agentId === undefined ? undefined : store.getAgent(agentId)?.name) ?? "An agent";
+  const agent = agentId === undefined ? undefined : store.getAgent(agentId);
+  return agent === undefined ? "An agent" : shownName(agent);
 }
 
 type PermissionRequest = Extract<SessionEvent, { type: "permission.requested" }>;
@@ -338,7 +340,8 @@ export class Notifier {
     const session = this.#store.getSession(sessionId);
     const task = this.#taskOf(sessionId);
     if (!waiting || session === undefined || task === undefined) return;
-    const name = this.#store.getAgent(session.agentId)?.name ?? "An agent";
+    const agent = this.#store.getAgent(session.agentId);
+    const name = agent === undefined ? "An agent" : shownName(agent);
     if (isAsk(event)) this.#askOut(event, task, name);
     const own = isAsk(event) ? this.#automationPlaces(task) : NONE;
     this.notify("needs-you", task.id, `${name} ${want}`, taskName(task), own);

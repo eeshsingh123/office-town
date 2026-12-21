@@ -1,10 +1,12 @@
 import type { RoleSettings } from "@office-town/contract";
 import { Plus } from "lucide-react";
 import { useState } from "react";
+import { nameOf as agentName } from "../../store/agent-names.ts";
 import { useApp } from "../../store/app-store.ts";
 import { Avatar } from "../../ui/Avatar.tsx";
 import { Button } from "../../ui/Button.tsx";
 import { Pill } from "../../ui/Pill.tsx";
+import { chipRole, RoleChip } from "../../ui/RoleChip.tsx";
 import { ModelChip } from "../new-task/ModelChip.tsx";
 import { useModels } from "../profiles/model-line.ts";
 import { effortLabel, findModel, modelName } from "../profiles/model-name.ts";
@@ -157,6 +159,18 @@ export function TeamPeople({
     const lead = person.key === team.lead.key && !gone;
     const mark: Mark | undefined = gone ? { kind: "removed" } : marks.get(person.key);
     const role = person.role.trim() || (lead ? "Lead" : "New member");
+    // A kept person shows their own name; a new one the name drafted for them, else the role.
+    const kept = person.agentId === undefined ? undefined : agents[person.agentId];
+    const name =
+      (kept === undefined ? undefined : agentName(kept)) ?? (person.name?.trim() || role);
+    const colour = colourOf(person, index);
+    // The role stands out softly; a name that already says it is not repeated (D-170).
+    const own = chipRole(role, name);
+    const chip = lead
+      ? own === undefined || own === "Lead"
+        ? chipRole("Lead", name)
+        : `Lead, ${own}`
+      : own;
     const on = ticked.includes(person.key);
     const free = findModel(modelsOf(person.settings) ?? [], person.settings.model ?? "")?.access;
     const was = mark?.kind === "changed" ? mark.was : undefined;
@@ -173,7 +187,7 @@ export function TeamPeople({
               type="checkbox"
               className={styles.check}
               checked={on}
-              aria-label={`Select ${role}`}
+              aria-label={`Select ${name}`}
               onChange={() => toggle(person.key)}
             />
           )}
@@ -182,23 +196,25 @@ export function TeamPeople({
           type="button"
           className={styles.who}
           disabled={gone}
-          aria-label={gone ? undefined : `Edit ${role}`}
+          aria-label={gone ? undefined : `Edit ${name}`}
           onClick={() => setEditing({ person, isNew: false })}
         >
-          <Avatar name={role} colour={colourOf(person, index)} size={32} />
+          <Avatar name={name} colour={colour} size={32} />
           <span className={styles.whoText}>
             <span className={styles.name}>
-              <strong className={styles.role}>{role}</strong>
-              {lead ? <Pill tone="accent">Lead</Pill> : null}
+              <strong className={styles.role}>{name}</strong>
               {mark === undefined ? null : (
                 <Pill tone={MARK[mark.kind].tone}>{MARK[mark.kind].word}</Pill>
               )}
             </span>
-            {person.purpose.trim() === "" ? null : (
-              <span className={styles.purpose} title={person.purpose}>
-                {person.purpose}
-              </span>
-            )}
+            <span className={styles.roleLine}>
+              {chip === undefined ? null : <RoleChip role={chip} colour={colour} />}
+              {person.purpose.trim() === "" ? null : (
+                <span className={styles.purpose} title={person.purpose}>
+                  {person.purpose}
+                </span>
+              )}
+            </span>
           </span>
         </button>
         <span className={styles.model}>

@@ -1,5 +1,5 @@
 import type { ProfileRecord } from "@office-town/contract";
-import { Copy, LayoutGrid, LayoutTemplate, List, Pencil, Plus, Trash2 } from "lucide-react";
+import { Copy, LayoutGrid, List, Pencil, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { navigate, useApp } from "../../store/app-store.ts";
 import { type Keep, oneOf, useKept } from "../../store/kept.ts";
@@ -10,13 +10,14 @@ import { Button } from "../../ui/Button.tsx";
 import { ChoiceMenu } from "../../ui/ChoiceMenu.tsx";
 import { ClearFilters } from "../../ui/ClearFilters.tsx";
 import { ConfirmDialog } from "../../ui/ConfirmDialog.tsx";
-import { EmptyState, NoMatch } from "../../ui/EmptyState.tsx";
+import { NoMatch } from "../../ui/EmptyState.tsx";
 import form from "../../ui/Form.module.css";
 import { FoldedGuide, useGuideHidden } from "../../ui/Guide.tsx";
 import page from "../../ui/Page.module.css";
 import { PageHeader } from "../../ui/PageHeader.tsx";
 import { SearchBox } from "../../ui/SearchBox.tsx";
 import { showToast } from "../../ui/Toast.tsx";
+import { ModelTag } from "./ModelTag.tsx";
 import { useModels } from "./model-line.ts";
 import { modelLine, modelName } from "./model-name.ts";
 import { ReviewersSection } from "./ReviewersSection.tsx";
@@ -160,12 +161,6 @@ export function TemplatesView() {
           id="templates-title"
           title="Templates"
           lead="Saved agent setups and reviewers you can reuse."
-          actions={
-            <Button variant="primary" onClick={() => open(undefined)}>
-              <Plus size={14} aria-hidden />
-              New template
-            </Button>
-          }
         />
 
         {templates === undefined ? null : all.length === 0 && !guideHidden ? (
@@ -174,161 +169,184 @@ export function TemplatesView() {
           <FoldedGuide title="How templates work" steps={TEMPLATE_STEPS} />
         )}
 
-        {all.length === 0 ? null : (
-          <div className={styles.tools}>
-            {all.length >= 8 || query !== "" ? (
-              <SearchBox
-                value={query}
-                onChange={(value) => setQuery(value)}
-                label="Search templates"
-                placeholder="Search templates by name or job"
-              />
-            ) : null}
-            {filters.length <= 2 && filter === "" ? null : (
-              <fieldset className={`${form.row} ${form.group}`}>
-                <legend className="visually-hidden">Filter by provider</legend>
-                {filters.map((choice) => (
-                  <button
-                    key={choice.value}
-                    type="button"
-                    className={form.chip}
-                    aria-pressed={filter === choice.value}
-                    onClick={() => setFilter(choice.value)}
-                  >
-                    {choice.label}
-                  </button>
-                ))}
-              </fieldset>
-            )}
-            <ClearFilters
-              shown={query !== "" || filter !== ""}
-              onClear={() => {
-                setQuery("");
-                setFilter("");
-              }}
-            />
-            <div className={styles.toolsEnd}>
-              {many ? (
-                <fieldset className={`${styles.segment} ${form.group}`}>
-                  <legend className="visually-hidden">View as</legend>
-                  <button
-                    type="button"
-                    aria-pressed={layout === "cards"}
-                    onClick={() => chooseLayout("cards")}
-                  >
-                    <LayoutGrid size={14} aria-hidden />
-                    Cards
-                  </button>
-                  <button
-                    type="button"
-                    aria-pressed={layout === "list"}
-                    onClick={() => chooseLayout("list")}
-                  >
-                    <List size={14} aria-hidden />
-                    List
-                  </button>
-                </fieldset>
-              ) : null}
-              {all.length < 2 ? null : (
-                <ChoiceMenu label="Sort" value={sort} choices={SORTS} onChange={setSort} />
+        {/* Templates and Reviewers are two matching sections: a heading with its count and button,
+            then the list or a small empty box, so an empty page has no gap in the middle. */}
+        <section className={styles.section} aria-labelledby="agent-templates-title">
+          <div className={styles.sectionHead}>
+            <div>
+              <h2 id="agent-templates-title" className={styles.sectionTitle}>
+                Agent templates
+              </h2>
+              {templates === undefined || all.length === 0 ? null : (
+                <p className={form.hint}>
+                  {shown.length === all.length
+                    ? `${all.length} ${all.length === 1 ? "template" : "templates"}`
+                    : `${shown.length} of ${all.length} templates`}
+                </p>
               )}
             </div>
+            <div className={styles.headActions}>
+              <Button variant="primary" onClick={() => open(undefined)}>
+                <Plus size={14} aria-hidden />
+                New template
+              </Button>
+            </div>
           </div>
-        )}
-
-        {templates === undefined ? null : all.length === 0 ? (
-          <EmptyState
-            icon={LayoutTemplate}
-            title="No templates yet"
-            hint="Templates you save show up here."
-          />
-        ) : (
-          <div className={styles.results}>
-            <p className={form.hint}>
-              {shown.length === all.length
-                ? `${all.length} template${all.length === 1 ? "" : "s"}`
-                : `${shown.length} of ${all.length} templates`}
-            </p>
-            {shown.length === 0 ? (
-              <NoMatch title="No templates match" />
-            ) : shownLayout === "cards" ? (
-              <ul className={styles.grid} aria-label="Templates">
-                {shown.map((template) => (
-                  <li key={template.id} className={styles.card}>
+          {all.length === 0 ? null : (
+            <div className={styles.tools}>
+              {all.length >= 8 || query !== "" ? (
+                <SearchBox
+                  value={query}
+                  onChange={(value) => setQuery(value)}
+                  label="Search templates"
+                  placeholder="Search templates by name or job"
+                />
+              ) : null}
+              {filters.length <= 2 && filter === "" ? null : (
+                <fieldset className={`${form.row} ${form.group}`}>
+                  <legend className="visually-hidden">Filter by provider</legend>
+                  {filters.map((choice) => (
+                    <button
+                      key={choice.value}
+                      type="button"
+                      className={form.chip}
+                      aria-pressed={filter === choice.value}
+                      onClick={() => setFilter(choice.value)}
+                    >
+                      {choice.label}
+                    </button>
+                  ))}
+                </fieldset>
+              )}
+              <ClearFilters
+                shown={query !== "" || filter !== ""}
+                onClear={() => {
+                  setQuery("");
+                  setFilter("");
+                }}
+              />
+              <div className={styles.toolsEnd}>
+                {many ? (
+                  <fieldset className={`${styles.segment} ${form.group}`}>
+                    <legend className="visually-hidden">View as</legend>
                     <button
                       type="button"
-                      className={styles.cardBody}
-                      aria-label={`Edit ${template.name}`}
-                      onClick={() => open(template)}
+                      aria-pressed={layout === "cards"}
+                      onClick={() => chooseLayout("cards")}
                     >
-                      <span className={styles.cardTop}>
-                        <Avatar name={template.name} colour={template.colour} size={32} />
-                        <span className={styles.cardText}>
-                          <strong>{template.name}</strong>
-                          <span className={styles.job}>
-                            {template.role || "No job written yet"}
-                          </span>
-                        </span>
-                      </span>
-                      <span className={styles.overview}>
-                        {modelLine(template.settings, harnesses, modelsOf(template.settings))}
-                      </span>
+                      <LayoutGrid size={14} aria-hidden />
+                      Cards
                     </button>
-                    <div className={styles.cardFoot}>
-                      <span className={form.hint}>
-                        {usedText(uses === undefined ? undefined : (uses[template.id] ?? 0))}
-                      </span>
-                      {actions(template)}
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <div className={styles.tableWrap}>
-                <table className={styles.table}>
-                  <thead>
-                    <tr>
-                      <th>Template</th>
-                      <th>Model</th>
-                      <th>Provider</th>
-                      <th>Used for</th>
-                      <th>
-                        <span className="visually-hidden">Actions</span>
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {shown.map((template) => (
-                      <tr key={template.id} onClick={() => open(template)}>
-                        <td>
-                          <span className={styles.who}>
-                            <Avatar name={template.name} colour={template.colour} size={24} />
-                            <span className={styles.cardText}>
-                              <strong>{template.name}</strong>
-                              <span className={form.hint}>{template.role}</span>
+                    <button
+                      type="button"
+                      aria-pressed={layout === "list"}
+                      onClick={() => chooseLayout("list")}
+                    >
+                      <List size={14} aria-hidden />
+                      List
+                    </button>
+                  </fieldset>
+                ) : null}
+                {all.length < 2 ? null : (
+                  <ChoiceMenu label="Sort" value={sort} choices={SORTS} onChange={setSort} />
+                )}
+              </div>
+            </div>
+          )}
+
+          {templates === undefined ? null : all.length === 0 ? (
+            <div className={styles.empty}>
+              <strong>No templates yet</strong>
+              <span className={form.hint}>
+                Save an agent's setup to reuse it in tasks and teams.
+              </span>
+            </div>
+          ) : (
+            <div className={styles.results}>
+              {shown.length === 0 ? (
+                <NoMatch title="No templates match" />
+              ) : shownLayout === "cards" ? (
+                <ul className={styles.grid} aria-label="Templates">
+                  {shown.map((template) => (
+                    <li key={template.id} className={styles.card}>
+                      <button
+                        type="button"
+                        className={styles.cardBody}
+                        aria-label={`Edit ${template.name}`}
+                        onClick={() => open(template)}
+                      >
+                        <span className={styles.cardTop}>
+                          <Avatar name={template.name} colour={template.colour} size={32} />
+                          <span className={styles.cardText}>
+                            <strong>{template.name}</strong>
+                            <span className={styles.job}>
+                              {template.role || "No job written yet"}
                             </span>
                           </span>
-                        </td>
-                        <td>
-                          {modelName(modelsOf(template.settings), template.settings.model) ??
-                            "Default model"}
-                        </td>
-                        <td>
-                          {harnesses.find((known) => known.harness === template.settings.harness)
-                            ?.name ?? template.settings.harness}
-                        </td>
-                        <td className={form.hint}>
+                        </span>
+                        <span className={styles.overview}>
+                          <ModelTag
+                            settings={template.settings}
+                            models={modelsOf(template.settings)}
+                          />
+                        </span>
+                      </button>
+                      <div className={styles.cardFoot}>
+                        <span className={form.hint}>
                           {usedText(uses === undefined ? undefined : (uses[template.id] ?? 0))}
-                        </td>
-                        <td>{actions(template)}</td>
+                        </span>
+                        {actions(template)}
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <div className={styles.tableWrap}>
+                  <table className={styles.table}>
+                    <thead>
+                      <tr>
+                        <th>Template</th>
+                        <th>Model</th>
+                        <th>Provider</th>
+                        <th>Used for</th>
+                        <th>
+                          <span className="visually-hidden">Actions</span>
+                        </th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </div>
-        )}
+                    </thead>
+                    <tbody>
+                      {shown.map((template) => (
+                        <tr key={template.id} onClick={() => open(template)}>
+                          <td>
+                            <span className={styles.who}>
+                              <Avatar name={template.name} colour={template.colour} size={24} />
+                              <span className={styles.cardText}>
+                                <strong>{template.name}</strong>
+                                <span className={form.hint}>{template.role}</span>
+                              </span>
+                            </span>
+                          </td>
+                          <td>
+                            {modelName(modelsOf(template.settings), template.settings.model) ??
+                              "Default model"}
+                          </td>
+                          <td>
+                            {harnesses.find((known) => known.harness === template.settings.harness)
+                              ?.name ?? template.settings.harness}
+                          </td>
+                          <td className={form.hint}>
+                            {usedText(uses === undefined ? undefined : (uses[template.id] ?? 0))}
+                          </td>
+                          <td>{actions(template)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+          )}
+        </section>
         <ReviewersSection />
       </div>
       {editing === undefined ? null : (

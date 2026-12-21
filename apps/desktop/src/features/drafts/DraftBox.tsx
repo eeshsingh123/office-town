@@ -1,6 +1,6 @@
 import type { DraftQuestion, DraftReason, RoleSettings } from "@office-town/contract";
 import { ArrowRight, ArrowUp, Plus, Sparkles } from "lucide-react";
-import { type FormEvent, type KeyboardEvent, useEffect, useId, useRef, useState } from "react";
+import { type KeyboardEvent, useEffect, useId, useRef, useState } from "react";
 import { create } from "zustand";
 import { api } from "../../api/client.ts";
 import { useDraft } from "../../store/drafts.ts";
@@ -10,7 +10,9 @@ import composer from "../new-task/Composer.module.css";
 import { ModelChip } from "../new-task/ModelChip.tsx";
 import styles from "./DraftBox.module.css";
 import { type DraftChange, DraftHistory, type DraftVersion } from "./DraftHistory.tsx";
+import { DraftQuestions, firstAnswers } from "./DraftQuestions.tsx";
 import { DraftSteps } from "./DraftSteps.tsx";
+import { LongTextField } from "./LongTextField.tsx";
 import { forgetProgress } from "./progress.ts";
 import { useDrafter } from "./use-drafter.ts";
 
@@ -58,7 +60,8 @@ interface DraftBoxProps<T> {
   // The version before any request, such as the department as saved.
   startLabel?: string;
   // A step the draft waits on, such as Continue once the outline is checked.
-  next?: { label: string; note: string } | undefined;
+  // `history` names its version for the user; the note is written for the model.
+  next?: { label: string; note: string; history: string } | undefined;
 }
 
 type Asked = "describe" | "change" | "answers" | "next";
@@ -98,6 +101,8 @@ export function DraftBox<T>({
   const draftId = useRunning((running) => running[name]);
   const busy = draftId !== undefined;
   const [error, setError] = useState<string>();
+  // After Stop: the core's own words, "Stopped. The last finished version is kept."
+  const [stoppedNote, setStoppedNote] = useState<string>();
   const [questions, setQuestions] = useDraft<DraftQuestion[]>(`${name}.questions`, []);
   const [answers, setAnswers] = useDraft<Record<number, string>>(`${name}.answers`, {});
   const [suggestions, setSuggestions] = useDraft<string[]>(`${name}.suggestions`, []);
@@ -134,6 +139,7 @@ export function DraftBox<T>({
     useRunning.setState({ [name]: id });
     stopped.current = false;
     setError(undefined);
+    setStoppedNote(undefined);
     const before = current;
     const { list, index } = withEdits();
     try {
@@ -147,13 +153,7 @@ export function DraftBox<T>({
       setNotes(all);
       setText("");
       setQuestions(answer.questions);
-      setAnswers(
-        Object.fromEntries(
-          answer.questions.flatMap((question, number) =>
-            question.options[0] === undefined ? [] : [[number, question.options[0]]],
-          ),
-        ),
-      );
+      setAnswers(firstAnswers(answer.questions));
       setSuggestions(answer.suggestions);
       if (answer.value !== undefined) {
         const changes =
@@ -166,7 +166,9 @@ export function DraftBox<T>({
               ? "First draft"
               : asked === "answers"
                 ? "Your answers to the questions"
-                : labelOf(fresh[0] ?? ""),
+                : asked === "next" && next !== undefined
+                  ? next.history
+                  : labelOf(fresh[0] ?? ""),
           at: new Date().toISOString(),
           value: answer.value,
           changes,
@@ -176,7 +178,9 @@ export function DraftBox<T>({
         setApplied(all.length);
       }
     } catch (failure) {
-      if (!stopped.current) setError(failure instanceof Error ? failure.message : String(failure));
+      const message = failure instanceof Error ? failure.message : String(failure);
+      if (stopped.current) setStoppedNote(message);
+      else setError(message);
     }
     forgetProgress(id);
     useRunning.setState({ [name]: undefined });
@@ -226,10 +230,9 @@ export function DraftBox<T>({
     void send([initial], "describe");
   }, []);
 
-  const submit = (event?: FormEvent) => {
-    event?.preventDefault();
-    // The box can sit inside a page's own form, which must not save on a request.
-    event?.stopPropagation();
+  // Not a form: the box sits inside pages' own forms, and a form inside a form made the page's
+  // submit reload the app. Enter and the button send instead.
+  const submit = () => {
     void send([text], drafted ? "change" : "describe");
   };
   const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
@@ -237,40 +240,59 @@ export function DraftBox<T>({
     event.preventDefault();
     submit();
   };
-  const answered = questions.flatMap((question, index) => {
-    const answer = answers[index]?.trim();
-    return answer ? [`Q: ${question.question} A: ${answer}`] : [];
-  });
 
   return (
     <div className={styles.box} data-tour="draft">
-      <form className={composer.composer} onSubmit={submit}>
-        <label className="visually-hidden" htmlFor={textId}>
-          {label}
-        </label>
-        <textarea
-          id={textId}
-          className={`${composer.prompt} ${styles.text}`}
-          value={text}
-          rows={drafted ? 1 : 3}
-          placeholder={drafted ? changePlaceholder : placeholder}
-          disabled={busy}
-          onChange={(change) => setText(change.target.value)}
-          onKeyDown={onKeyDown}
-        />
-        <div className={composer.bar}>
-          <div className={composer.chips} title="The model that writes the draft">
-            <ModelChip value={drafter} recent={[]} onChange={setDrafter} />
+      <LongTextField
+        kind="describe"
+        // Once drafted, the box asks for changes, which Improve does not rewrite.
+        improves={!drafted && !busy}
+        withModel={false}
+        id={textId}
+        label={label}
+        onlyMarkdown
+        className={`${composer.prompt} ${styles.text}`}
+        value={text}
+        rows={drafted ? 1 : 3}
+        placeholder={drafted ? changePlaceholder : placeholder}
+        disabled={busy}
+        onChange={setText}
+        onKeyDown={onKeyDown}
+        frame={({ text: box, improve }) => (
+          <div className={composer.composer}>
+            <label className="visually-hidden" htmlFor={textId}>
+              {label}
+            </label>
+            {box}
+            <div className={composer.bar}>
+              <div className={composer.chips} title="The model that writes the draft">
+                <ModelChip value={drafter} recent={[]} onChange={setDrafter} />
+              </div>
+              <div className={composer.ends}>
+                {improve}
+                <Button
+                  type="button"
+                  variant="primary"
+                  disabled={busy || text.trim() === ""}
+                  onClick={submit}
+                >
+                  {drafted ? <ArrowUp size={15} aria-hidden /> : <Sparkles size={15} aria-hidden />}
+                  {drafted ? updateLabel : action}
+                </Button>
+              </div>
+            </div>
           </div>
-          <Button type="submit" variant="primary" disabled={busy || text.trim() === ""}>
-            {drafted ? <ArrowUp size={15} aria-hidden /> : <Sparkles size={15} aria-hidden />}
-            {drafted ? updateLabel : action}
-          </Button>
-        </div>
-      </form>
+        )}
+      />
 
       {draftId === undefined ? null : (
         <DraftSteps draftId={draftId} title={progressTitle} onStop={stop} />
+      )}
+
+      {stoppedNote === undefined || busy ? null : (
+        <p className={form.hint} role="status">
+          {stoppedNote}
+        </p>
       )}
 
       {error === undefined ? null : (
@@ -284,51 +306,12 @@ export function DraftBox<T>({
       )}
 
       {questions.length === 0 || busy ? null : (
-        <section className={styles.questions} aria-label="Questions about your draft">
-          {questions.map((question, index) => {
-            const own = question.options.includes(answers[index] ?? "")
-              ? ""
-              : (answers[index] ?? "");
-            return (
-              <div key={question.question} className={styles.question}>
-                <strong className={styles.questionText}>{question.question}</strong>
-                <div className={styles.options}>
-                  {question.options.map((option) => (
-                    <button
-                      key={option}
-                      type="button"
-                      className={styles.option}
-                      aria-pressed={answers[index] === option}
-                      onClick={() => setAnswers({ ...answers, [index]: option })}
-                    >
-                      {option}
-                    </button>
-                  ))}
-                </div>
-                <div className={form.field}>
-                  <label className={form.hint} htmlFor={`${textId}-own-${index}`}>
-                    Or write your own answer
-                  </label>
-                  <input
-                    id={`${textId}-own-${index}`}
-                    className={form.input}
-                    value={own}
-                    onChange={(change) => setAnswers({ ...answers, [index]: change.target.value })}
-                  />
-                </div>
-              </div>
-            );
-          })}
-          <div className={styles.questionActions}>
-            <Button
-              variant="primary"
-              disabled={answered.length === 0}
-              onClick={() => void send(answered, "answers")}
-            >
-              Continue
-            </Button>
-          </div>
-        </section>
+        <DraftQuestions
+          questions={questions}
+          answers={answers}
+          onAnswers={setAnswers}
+          onContinue={(answered) => void send(answered, "answers")}
+        />
       )}
 
       {suggestions.length === 0 || busy || questions.length > 0 ? null : (

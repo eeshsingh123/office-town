@@ -4,26 +4,35 @@ import { navigate, useApp } from "../../store/app-store.ts";
 import { Button } from "../../ui/Button.tsx";
 import { useNow } from "../../ui/use-now.ts";
 import { useAccountLabels } from "../usage/identity.ts";
-import { fullest } from "../usage/limits.ts";
+import { fullest, percent } from "../usage/limits.ts";
 import { FindOnFloor } from "./FindOnFloor.tsx";
 import { setPanelOpen, showMode, useOffice } from "./office-state.ts";
 import styles from "./TopBar.module.css";
 import { useCounts } from "./use-counts.ts";
 import { goToNextWaiting } from "./waiting-keys.ts";
 
-// Accounts used up right now; the bar names one, Usage has the rest.
-function useFullAccounts(): string[] {
+interface FullAccount {
+  harness: string;
+  account: string;
+  used: number;
+}
+
+// Accounts used up right now; the bar names the program, Usage has the rest.
+function useFullAccounts(): FullAccount[] {
   const harnesses = useApp((state) => state.harnesses);
   const accounts = useApp((state) => state.accounts);
   const limits = useApp((state) => state.limits);
   const labelOf = useAccountLabels();
   const now = useNow(60_000);
   return accounts
-    .filter((account) => (fullest(limits[account.id], now)?.usedFraction ?? 0) >= 1)
-    .map((account) => {
-      const harness = harnesses.find((known) => known.harness === account.harness)?.name;
-      return `${labelOf(account)} on ${harness ?? account.harness}`;
-    });
+    .map((account) => ({ account, used: fullest(limits[account.id], now)?.usedFraction ?? 0 }))
+    .filter(({ used }) => used >= 1)
+    .map(({ account, used }) => ({
+      harness:
+        harnesses.find((known) => known.harness === account.harness)?.name ?? account.harness,
+      account: labelOf(account),
+      used,
+    }));
 }
 
 // Only what can be acted on: counts live on Home, usage on its own page.
@@ -75,12 +84,12 @@ export function TopBar() {
             type="button"
             className={styles.limit}
             onClick={() => navigate({ name: "usage" })}
-            title="Open Usage"
+            title={`${full.map((one) => `${one.account} on ${one.harness}`).join(", ")}. Open Usage`}
           >
             <Gauge size={13} aria-hidden />
-            {full.length === 1
-              ? `${full[0]} is at its limit`
-              : `${full.length} accounts at their limit`}
+            {full.length === 1 && full[0] !== undefined
+              ? `${full[0].harness} ${percent(Math.min(full[0].used, 1))} used`
+              : `${full.length} accounts 100% used`}
           </button>
         )}
         {order.length === 0 ? null : (

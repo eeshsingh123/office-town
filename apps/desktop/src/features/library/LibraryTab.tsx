@@ -4,6 +4,7 @@ import { DropdownMenu } from "radix-ui";
 import { useRef, useState } from "react";
 import { api } from "../../api/client.ts";
 import { shell } from "../../shell.ts";
+import { nameOf } from "../../store/agent-names.ts";
 import { useApp } from "../../store/app-store.ts";
 import { ContextMenu, type MenuContent, MoreMenu } from "../../ui/ActionMenu.tsx";
 import { Button } from "../../ui/Button.tsx";
@@ -69,7 +70,7 @@ function Row({ item }: { item: LibraryItem }) {
     file.kind === "folder" ? "Linked folder" : sizeText(file.bytes ?? 0),
     adder === undefined
       ? `Added ${ago(item.createdAt)}`
-      : `Added by ${adder.name} ${ago(item.createdAt)}`,
+      : `Added by ${nameOf(adder)} ${ago(item.createdAt)}`,
   ];
   const menuOf = () => itemMenu(item, () => input.current?.click());
   // Clicking the name opens it, where it can be opened safely.

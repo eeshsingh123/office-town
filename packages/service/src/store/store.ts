@@ -34,6 +34,7 @@ import type {
   ProfileRecord,
   ProfileRequest,
   ProfileUses,
+  RenameAgentRequest,
   ReviewerRecord,
   ReviewerRequest,
   SendBack,
@@ -131,6 +132,7 @@ export interface NewConnectorCall {
 
 export interface NewAgentRecord {
   name: string;
+  displayName?: string;
   colour: AgentColour;
   role?: string;
   purpose?: string;
@@ -401,6 +403,8 @@ export interface Store {
   saveLimits(entry: AccountLimits): void;
   // Tokens per account, agent, task and model, over the turns that ended since then.
   accountUsageSince(since: string): TaskModelUsage[];
+  // One turn of a draft outside any task, read back by `accountUsageSince` as `draftingAgentId`.
+  keepDraftUsage(entry: { accountId: string; model: string | undefined; usage: TokenUsage }): void;
   // What a harness conversation's sessions recorded so far, over all of them.
   conversationUsage(harness: string, harnessSessionId: string): TokenUsage;
   // Sessions on the harness that ended since then and have turns not yet recounted.
@@ -416,11 +420,15 @@ export interface Store {
   listPendingRequests(): PendingRequestList;
   createAgent(agent: NewAgentRecord): AgentRecord;
   getAgent(id: string): AgentRecord | undefined;
-  isNameTaken(name: string): boolean;
+  // The handle, or the display name in any case, belongs to an agent.
+  isNameTaken(name: string, displayName?: string): boolean;
+  // The colours of the newest agents.
+  recentColours(limit: number): string[];
   listAgents(): AgentRecord[];
   listStandingAgents(): AgentRecord[];
   getAgents(ids: readonly string[]): AgentRecord[];
-  renameAgent(id: string, name: string): AgentRecord;
+  // Changes the display name, the handle, or both.
+  renameAgent(id: string, change: RenameAgentRequest): AgentRecord;
   updateAgent(id: string, change: AgentChange): AgentRecord;
   createDepartment(department: NewDepartment): DepartmentRecord;
   getDepartment(id: string): DepartmentRecord | undefined;

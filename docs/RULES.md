@@ -36,14 +36,15 @@
 1. The module works end to end and was actually run.
 2. Lint, typecheck and tests pass.
 3. The diff was re-read against this file.
-4. DECISIONS.md and MEMORY.md reflect any new decision or state.
+4. MEMORY.md reflects the new state; DECISIONS.md changes only for a decision that meets its bar (Docs).
 
 ## Docs
 
 The four docs drive every session, so they stay short and current.
 
-- A new decision joins its topic in DECISIONS.md as one bullet under a new `D-n`, merged into an existing bullet where it refines one. A bullet is at most three lines: what was decided and, while it still guides work, why. Limits, counts, copy, screen layouts and edge cases are how it is built: they go in the code comment that cites the number and in the PR, never in the bullet. Numbers are never reused; a number the code cites stays findable, and one nothing cites or needs may be dropped at an audit.
-- MEMORY.md holds what the next session needs: state, open questions, how to run. No "not checked" list (owner): unchecked items go in the PR description and the final report. Git already holds history; drop it.
-- A brief in `docs/briefs/` is deleted once its work is built; its decision keeps the outcome.
+- DECISIONS.md holds at most 50 bullets (owner). A decision earns one only if it constrains work across features: architecture, a safety or product rule, a hard-won why. A feature's behaviour, limits, copy, layout and edge cases are not decisions: they live in the code and the PR. Most PRs add none. A refinement merges into its bullet (adding its number); at the cap, merge or drop one first. Numbers are never reused, every number the code cites appears in a bullet, and a dropped number leaves the code too.
+- MEMORY.md holds what the next session needs: state, open questions, how to run. No history, no per-PR changelog, no "not checked" list (owner): those go in the PR and the final report.
+- MODULES.md: built modules shrink to where they live; only the next module is detailed.
+- A brief in `docs/briefs/` is deleted once its work is built; its PR keeps the outcome.
 - What's new (`features/help/whats-new.ts`) keeps at most 5 releases from the last 7 days (owner), each at most 5 lines of what the user can now do or will notice. No polish, internal fixes or how it works. When adding one, delete what falls outside.
 - After each milestone (a module or phase merged), audit all four: merge overlaps, cut what no longer changes what the next session does, fix what went stale.

@@ -93,6 +93,9 @@ import {
   harnessDescriptionSchema,
   harnessInstallSchema,
   harnessStatusSchema,
+  type ImproveTextReply,
+  type ImproveTextRequest,
+  improveTextReplySchema,
   type LibraryItem,
   type LibraryItemChange,
   libraryItemSchema,
@@ -125,6 +128,7 @@ import {
   profileRecordSchema,
   profileUsesSchema,
   progressUpdatesSchema,
+  type RenameAgentRequest,
   type ReviewerRecord,
   type ReviewerRequest,
   type RoomPosition,
@@ -414,6 +418,8 @@ export const api = {
     write("POST", "/drafts/chief", request, chiefDraftReplySchema),
   draftDepartments: (request: DepartmentDraftRequest): Promise<DepartmentDraftReply> =>
     write("POST", "/drafts/departments", request, departmentDraftReplySchema),
+  improveText: (request: ImproveTextRequest): Promise<ImproveTextReply> =>
+    write("POST", "/drafts/improve", request, improveTextReplySchema),
   // Its own request then fails; the last finished version stays.
   stopDraft: (draftId: string): Promise<void> => send("POST", `/drafts/${id(draftId)}/stop`),
   messageAgent: (
@@ -570,8 +576,8 @@ export const api = {
       `/agents/${id(agentId)}/sessions${before === undefined ? "" : `?before=${id(before)}`}`,
       sessionPageSchema,
     ),
-  renameAgent: (agentId: string, name: string): Promise<AgentRecord> =>
-    write("PUT", `/agents/${id(agentId)}/name`, { name }, agentRecordSchema),
+  renameAgent: (agentId: string, change: RenameAgentRequest): Promise<AgentRecord> =>
+    write("PUT", `/agents/${id(agentId)}/name`, change, agentRecordSchema),
   updateAgent: (agentId: string, profile: AgentProfileRequest): Promise<AgentRecord> =>
     write("PUT", `/agents/${id(agentId)}`, profile, agentRecordSchema),
   saveYou: (you: UserProfile): Promise<UserProfile> => write("PUT", "/you", you, userProfileSchema),

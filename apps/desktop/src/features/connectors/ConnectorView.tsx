@@ -10,6 +10,7 @@ import {
 import { Globe, KeyRound, Monitor, Power, SquareArrowOutUpRight, Unplug } from "lucide-react";
 import { useEffect, useState } from "react";
 import { api } from "../../api/client.ts";
+import { nameOf } from "../../store/agent-names.ts";
 import { navigate, useApp } from "../../store/app-store.ts";
 import { knowAgents } from "../../store/live.ts";
 import { MoreMenu } from "../../ui/ActionMenu.tsx";
@@ -202,11 +203,11 @@ function CallRow({ call }: { call: ConnectorCall }) {
         className={styles.actRow}
         onClick={() => navigate({ name: "task", taskId: call.taskId })}
       >
-        <Avatar name={agent?.name ?? "?"} colour={agent?.colour ?? "#736d64"} size={28} />
+        <Avatar name={nameOf(agent) ?? "?"} colour={agent?.colour ?? "#736d64"} size={28} />
         <span className={styles.connText}>
           <code className={styles.actionName}>{call.tool}</code>
           <span className={styles.sub}>
-            {[agent?.name ?? "An agent", team?.name, task === undefined ? "" : taskName(task)]
+            {[nameOf(agent) ?? "An agent", team?.name, task === undefined ? "" : taskName(task)]
               .filter((part) => part !== undefined && part !== "")
               .join(", ")}
           </span>

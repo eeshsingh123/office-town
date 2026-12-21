@@ -42,6 +42,11 @@
   line-height: 1.55;
 }
 
+/* Kept in place, for its caret and tags, while its text reads formatted. */
+.prompt[hidden] {
+  display: none;
+}
+
 .prompt::placeholder {
   color: var(--text-3);
 }
@@ -128,6 +133,13 @@
   flex: none;
   font-weight: 400;
   color: var(--text-3);
+}
+
+/* Improve beside Start. */
+.ends {
+  display: flex;
+  align-items: center;
+  gap: 6px;
 }
 
 .start {

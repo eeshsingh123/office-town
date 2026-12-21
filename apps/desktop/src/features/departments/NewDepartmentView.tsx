@@ -343,7 +343,11 @@ export function NewDepartmentView({ describe, byHand }: { describe?: string; byH
                   ? {
                       changePlaceholder: "Ask for a change, for example: merge the two researchers",
                       updateLabel: "Change",
-                      next: { label: "Continue", note: WRITE_INSTRUCTIONS },
+                      next: {
+                        label: "Continue",
+                        note: WRITE_INSTRUCTIONS,
+                        history: "Instructions written for everyone",
+                      },
                     }
                   : {})}
                 {...(describe === undefined ? {} : { initial: describe })}

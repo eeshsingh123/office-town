@@ -1,7 +1,7 @@
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import type { AgentRecord, AgentSettings } from "@office-town/contract";
-import { freeIdentity } from "../agents/agents.ts";
+import { freeColour, freeName } from "../agents/agents.ts";
 import type { Store } from "../store/store.ts";
 import type { Caller } from "../tools/tools.ts";
 
@@ -46,10 +46,9 @@ export function saveChief(store: Store, settings: AgentSettings): AgentRecord {
   if (chief !== undefined) {
     return store.updateAgent(chief.id, { role: chief.role, autonomy: chief.autonomy, settings });
   }
-  const identity = freeIdentity(store);
   const created = store.createAgent({
-    name: store.isNameTaken(CHIEF_NAME) ? identity.name : CHIEF_NAME,
-    colour: identity.colour,
+    ...(store.isNameTaken(CHIEF_NAME) ? freeName(store) : { name: CHIEF_NAME }),
+    colour: freeColour(store),
     role: "Chief",
     autonomy: "full",
     settings,

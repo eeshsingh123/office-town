@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { Dialog } from "radix-ui";
 import { useState } from "react";
+import { nameOf } from "../../store/agent-names.ts";
 import { useLiveState } from "../../store/agents.ts";
 import { useApp } from "../../store/app-store.ts";
 import { MoreMenu } from "../../ui/ActionMenu.tsx";
@@ -23,7 +24,8 @@ import { StateTag } from "../../ui/StatusIcon.tsx";
 import { FilesSection } from "../library/FilesSection.tsx";
 import { AgentProfileDialog } from "../office/AgentProfile.tsx";
 import { JobFields, ModelField } from "../profiles/AgentFields.tsx";
-import { useModelLine, useModelName } from "../profiles/model-line.ts";
+import { ModelTag } from "../profiles/ModelTag.tsx";
+import { useModelName } from "../profiles/model-line.ts";
 import { SaveTemplateDialog, type TemplateSource } from "../profiles/SaveTemplateDialog.tsx";
 import { TemplatePicker } from "../profiles/TemplatePicker.tsx";
 import { ProviderLogo } from "../providers/ProviderLogo.tsx";
@@ -82,11 +84,10 @@ interface MemberEditorProps {
 }
 
 function LockedLead({ person, note }: { person: PersonForm; note: string }) {
-  const model = useModelLine(person.settings);
   return (
     <div className={form.field}>
       <span className={form.label}>Model</span>
-      <span>{model}</span>
+      <ModelTag settings={person.settings} />
       <p className={form.hint}>{note}</p>
     </div>
   );
@@ -221,8 +222,8 @@ export function MemberEditor({
     if (!open) setOpened(undefined);
   };
 
-  const nameOf = (one: PersonForm) =>
-    one.agentId === undefined ? undefined : agents[one.agentId]?.name;
+  const memberName = (one: PersonForm) =>
+    one.agentId === undefined ? one.name?.trim() || undefined : nameOf(agents[one.agentId]);
   const colourOf = (one: PersonForm) => {
     const own = one.agentId === undefined ? undefined : agents[one.agentId]?.colour;
     return own ?? memberColour(team.members.indexOf(one));
@@ -233,7 +234,7 @@ export function MemberEditor({
   const shown = team.members.filter(
     (one) =>
       (role === undefined || baseRole(roleOf(one)) === role) &&
-      `${one.role} ${one.purpose} ${nameOf(one) ?? ""}`.toLowerCase().includes(words),
+      `${one.role} ${one.purpose} ${memberName(one) ?? ""}`.toLowerCase().includes(words),
   );
   const withState = departmentId !== undefined;
   const title = person === undefined ? "" : roleOf(person, isLead);
@@ -293,7 +294,7 @@ export function MemberEditor({
             <ul className={styles.rows}>
               <PersonRow
                 person={team.lead}
-                name={nameOf(team.lead)}
+                name={memberName(team.lead)}
                 colour={(team.lead.agentId && agents[team.lead.agentId]?.colour) || LEAD_COLOUR}
                 lead
                 withState={withState}
@@ -304,7 +305,7 @@ export function MemberEditor({
                 <PersonRow
                   key={member.key}
                   person={member}
-                  name={nameOf(member)}
+                  name={memberName(member)}
                   colour={colourOf(member)}
                   withState={withState}
                   selected={member.key === selected}
@@ -318,7 +319,7 @@ export function MemberEditor({
           ) : null}
           {leaving.length === 0 ? null : (
             <p className={form.hint}>
-              Leaves the team on Save: {leaving.map((one) => one.name).join(", ")}
+              Leaves the team on Save: {leaving.map((one) => nameOf(one)).join(", ")}
             </p>
           )}
         </div>
@@ -326,12 +327,12 @@ export function MemberEditor({
         {person === undefined ? null : (
           <section className={styles.card} aria-label={title}>
             <header className={styles.head}>
-              <Avatar name={agent?.name ?? title} colour={colour} size={40} />
+              <Avatar name={nameOf(agent) ?? title} colour={colour} size={40} />
               <div className={styles.headText}>
                 <strong>{title}</strong>
                 <span>
                   {isLead ? "Leads the team" : "Reports to the lead"}
-                  {agent === undefined ? "" : `, ${agent.name}`}
+                  {agent === undefined ? "" : `, ${nameOf(agent)}`}
                 </span>
               </div>
               <MoreMenu
@@ -354,7 +355,7 @@ export function MemberEditor({
                         setOpened({
                           kind: "save",
                           source: {
-                            who: agent?.name ?? (person.role || "this team member"),
+                            who: nameOf(agent) ?? (person.role || "this team member"),
                             name: person.role,
                             job: person.purpose,
                             colour,
@@ -380,6 +381,25 @@ export function MemberEditor({
                 <LockedLead person={person} note={leadLocked} />
               ) : (
                 <>
+                  {person.agentId === undefined ? (
+                    <div className={form.field}>
+                      <label className={form.label} htmlFor={`member-name-${person.key}`}>
+                        Name
+                      </label>
+                      <input
+                        id={`member-name-${person.key}`}
+                        className={form.input}
+                        value={person.name ?? ""}
+                        maxLength={40}
+                        placeholder={
+                          isLead
+                            ? "For example: Studio Lead"
+                            : person.role.trim() || "For example: Copywriter"
+                        }
+                        onChange={(change) => update({ name: change.target.value })}
+                      />
+                    </div>
+                  ) : null}
                   <div className={form.field}>
                     <label className={form.label} htmlFor={`member-role-${person.key}`}>
                       Role
@@ -398,11 +418,7 @@ export function MemberEditor({
                     notes={person.instructions}
                     onJob={(purpose) => update({ purpose })}
                     onNotes={(instructions) => update({ instructions })}
-                    jobHint={
-                      isLead
-                        ? "One line, shown on cards."
-                        : "One line, shown on cards. The lead uses it to hand out work."
-                    }
+                    {...(isLead ? {} : { jobHint: "The lead uses it to hand out work." })}
                     notesHint={
                       isLead
                         ? "How to split the work, and what to check before handing it back. Read before every task."
@@ -436,7 +452,7 @@ export function MemberEditor({
                 <FilesSection
                   workspaceId={workspaceId}
                   holder={{ departmentId, agentId: agent.id }}
-                  name={agent.name}
+                  name={nameOf(agent)}
                 />
               )}
             </div>

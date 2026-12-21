@@ -2,6 +2,7 @@ import { ChevronRight, FolderOpen, GitBranch } from "lucide-react";
 import { Tabs } from "radix-ui";
 import { type ReactNode, useState } from "react";
 import { shell } from "../../shell.ts";
+import { nameOf } from "../../store/agent-names.ts";
 import { navigate, useApp } from "../../store/app-store.ts";
 import { useWorkingNow, useWorkspaces, useWorkspaceUsage } from "../../store/workspaces.ts";
 import { liveStateOf } from "../../trace/progress.ts";
@@ -303,7 +304,7 @@ export function WorkspaceView({
                           <span className={styles.optionText}>
                             <span className={styles.fullPath}>{copy.branch ?? "Own copy"}</span>
                             <span className={styles.sub}>
-                              {agents[copy.agentId]?.name ?? "A worker"}
+                              {nameOf(agents[copy.agentId]) ?? "A worker"}
                             </span>
                           </span>
                         </li>

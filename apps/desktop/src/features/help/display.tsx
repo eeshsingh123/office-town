@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { nameOf } from "../../store/agent-names.ts";
 import { useApp } from "../../store/app-store.ts";
 import { requestLabel } from "../needs-you/request-label.ts";
 
@@ -32,7 +33,7 @@ export function RequestAnnouncer() {
     const [, request] = fresh.at(-1) ?? [];
     if (!on || request === undefined) return;
     const agentId = sessions[request.event.sessionId]?.agentId;
-    const name = (agentId === undefined ? undefined : agents[agentId]?.name) ?? "An agent";
+    const name = (agentId === undefined ? undefined : nameOf(agents[agentId])) ?? "An agent";
     setMessage(`${name} needs you: ${requestLabel(request)}`);
   }, [waiting, sessions, agents, on]);
   return (

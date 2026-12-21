@@ -17,6 +17,7 @@ import {
   useState,
 } from "react";
 import { api } from "../../api/client.ts";
+import { nameOf } from "../../store/agent-names.ts";
 import { navigate, useApp, type View } from "../../store/app-store.ts";
 import { clearDrafts, fits, ignoreDraft, useDraft } from "../../store/drafts.ts";
 import { track } from "../../store/live.ts";
@@ -26,6 +27,7 @@ import { AUTONOMY } from "../../ui/autonomy.ts";
 import { Button } from "../../ui/Button.tsx";
 import { useBypassGate } from "../../ui/BypassDialog.tsx";
 import { taskName } from "../../ui/format.ts";
+import { looksLikeMarkdown, MarkdownPreview } from "../../ui/MarkdownField.tsx";
 import fileStyles from "../attachments/Attachments.module.css";
 import { sizeText, typeLabel } from "../attachments/kinds.ts";
 import { AttachButton, PickedFiles } from "../attachments/PickedFiles.tsx";
@@ -35,6 +37,7 @@ import { useChief } from "../chief/use-chief.ts";
 import { AppLogo } from "../connectors/AppLogo.tsx";
 import { TagLayer, tagOf, useTaggableApps } from "../connectors/AppTags.tsx";
 import { keptLevel } from "../departments/team-form.ts";
+import { ImproveButton, ImprovePanel, useImprove } from "../drafts/Improve.tsx";
 import { useLibrary } from "../library/library.ts";
 import { selectAgent } from "../office/office-state.ts";
 import { useGoneModel, useGoneWords } from "../profiles/GoneModel.tsx";
@@ -141,6 +144,10 @@ export const Composer = memo(function Composer({ home = false }: ComposerProps) 
     handed?.prompt ?? "",
     handed?.prompt === undefined ? undefined : ignoreDraft,
   );
+  const improve = useImprove({ kind: "task", value: prompt, onChange: setPrompt });
+  // Markdown, such as from Improve, reads formatted while the box is not being typed in.
+  const [focused, setFocused] = useState(!home);
+  const reading = !focused && looksLikeMarkdown(prompt);
   const [workspaceId, setWorkspaceId] = useDraft(
     `${TASK_DRAFT}.workspaceId`,
     remembered.workspaceId,
@@ -405,7 +412,7 @@ export const Composer = memo(function Composer({ home = false }: ComposerProps) 
       : [
           {
             id: CHIEF,
-            name: chief.record.name,
+            name: nameOf(chief.record),
             note: "Plans across departments for you to approve",
           },
         ]),
@@ -504,7 +511,7 @@ export const Composer = memo(function Composer({ home = false }: ComposerProps) 
     target === SOLO
       ? "Assistant"
       : target === CHIEF
-        ? (chief?.record.name ?? "Chief")
+        ? (nameOf(chief?.record) ?? "Chief")
         : proposing
           ? "New department"
           : (department?.name ?? "");
@@ -513,7 +520,7 @@ export const Composer = memo(function Composer({ home = false }: ComposerProps) 
     plan =
       chief === undefined ? null : chief.busy && chief.current !== undefined ? (
         <>
-          <b>{chief.record.name}</b> is busy with "{taskName(chief.current)}". This goal starts
+          <b>{nameOf(chief.record)}</b> is busy with "{taskName(chief.current)}". This goal starts
           after it.
         </>
       ) : (
@@ -542,8 +549,24 @@ export const Composer = memo(function Composer({ home = false }: ComposerProps) 
           <label htmlFor="task-prompt" className="visually-hidden">
             Your task
           </label>
-          <TagLayer field={box} text={prompt} names={apps} />
+          {reading ? (
+            <MarkdownPreview
+              text={prompt}
+              label="your task"
+              className={styles.prompt}
+              onOpen={() => {
+                setFocused(true);
+                requestAnimationFrame(() => {
+                  box.current?.focus();
+                  box.current?.setSelectionRange(prompt.length, prompt.length);
+                });
+              }}
+            />
+          ) : (
+            <TagLayer field={box} text={prompt} names={apps} />
+          )}
           <textarea
+            hidden={reading}
             ref={box}
             id="task-prompt"
             role="combobox"
@@ -564,7 +587,11 @@ export const Composer = memo(function Composer({ home = false }: ComposerProps) 
               setHighlight(0);
             }}
             onKeyDown={onKeyDown}
-            onBlur={() => setMention(undefined)}
+            onFocus={() => setFocused(true)}
+            onBlur={() => {
+              setMention(undefined);
+              setFocused(false);
+            }}
             onPaste={attached.onPaste}
             placeholder="Describe the task. Type @ to choose who does it or tag an app."
             // biome-ignore lint/a11y/noAutofocus: New task exists to take this text
@@ -708,21 +735,24 @@ export const Composer = memo(function Composer({ home = false }: ComposerProps) 
               sendResult={{ on: sendResult, onChange: setSendResult }}
             />
           </div>
-          <Button
-            variant="primary"
-            className={styles.start}
-            disabled={!ready}
-            busy={starting}
-            onClick={start}
-            title={
-              noProvider
-                ? NO_PROVIDER
-                : "Enter starts, Shift+Enter adds a line. # adds a Library file, / a template."
-            }
-          >
-            Start
-            {starting ? null : <CornerDownLeft size={14} aria-hidden />}
-          </Button>
+          <div className={styles.ends}>
+            <ImproveButton improve={improve} />
+            <Button
+              variant="primary"
+              className={styles.start}
+              disabled={!ready}
+              busy={starting}
+              onClick={start}
+              title={
+                noProvider
+                  ? NO_PROVIDER
+                  : "Enter starts, Shift+Enter adds a line. # adds a Library file, / a template."
+              }
+            >
+              Start
+              {starting ? null : <CornerDownLeft size={14} aria-hidden />}
+            </Button>
+          </div>
         </div>
       </div>
       {missing === undefined && plan === null ? null : (
@@ -745,6 +775,7 @@ export const Composer = memo(function Composer({ home = false }: ComposerProps) 
           )}
         </div>
       )}
+      <ImprovePanel improve={improve} />
       {error === undefined ? null : (
         <p className={styles.error} role="alert">
           {error}

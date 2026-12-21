@@ -8,7 +8,8 @@ import type {
   RoleSettings,
 } from "@office-town/contract";
 import { z } from "zod";
-import { RecordNotFoundError } from "../store/store.ts";
+import { freeName } from "../agents/agents.ts";
+import { RecordNotFoundError, type Store } from "../store/store.ts";
 import { describeChoices, type HarnessChoices } from "../team/briefs.ts";
 import type { TeamContext } from "../team/members.ts";
 import { harnessChoices } from "../team/team-tasks.ts";
@@ -191,17 +192,43 @@ function teamSettingsOf(
   };
 }
 
+type Namer = (role: string) => string;
+
+// New people are named here, so the changes card shows who joins. A redraft keeps the name a
+// role had, so refining the words never renames anyone (D-170).
+function namerFor(store: Store, current: DepartmentDraft[] | undefined): Namer {
+  const earlier = new Map<string, string[]>();
+  for (const draft of current ?? []) {
+    for (const person of [draft.lead, ...draft.members]) {
+      if (person.agentId !== undefined || person.name === undefined) continue;
+      const key = person.role.trim().toLowerCase();
+      earlier.set(key, [...(earlier.get(key) ?? []), person.name]);
+    }
+  }
+  const used = new Set<string>();
+  return (role) => {
+    const again = earlier
+      .get(role.trim().toLowerCase())
+      ?.find((name) => !used.has(name.toLowerCase()));
+    const name = again ?? freeName(store, undefined, used).displayName;
+    used.add(name.toLowerCase());
+    return name;
+  };
+}
+
 function toDraft(
   written: z.infer<typeof writtenDepartmentsSchema>["departments"][number],
   base: DepartmentDraft | undefined,
   members: AgentRecord[],
   choices: HarnessChoices[],
   drafter: RoleSettings,
+  nameOf: Namer,
 ): DepartmentDraft {
   // A kept member keeps what the drafter left alone, so a change elsewhere never resets it.
   const keptOf = (one: WrittenPerson) =>
     base?.members.find((each) => each.agentId === one.agent_id);
-  const person = (one: WrittenPerson, keepable: boolean): DraftPerson => {
+  // An existing department keeps its lead, so only a new one names it.
+  const person = (one: WrittenPerson, keepable: boolean, named = true): DraftPerson => {
     const kept = keepable ? members.find((member) => member.id === one.agent_id) : undefined;
     const group = one.group?.trim();
     const settings = teamSettingsOf(one, choices, drafter);
@@ -209,6 +236,7 @@ function toDraft(
     const unchanged = before !== undefined && one.model_from_user !== true;
     return {
       role: one.role,
+      ...(kept === undefined && named ? { name: nameOf(one.role) } : {}),
       purpose: one.purpose.trim(),
       instructions: one.instructions.trim(),
       ...(unchanged ? { settings: before.settings } : settings),
@@ -221,7 +249,7 @@ function toDraft(
     name: written.name,
     purpose: written.purpose.trim(),
     rules: written.rules.trim(),
-    lead: person(written.lead, false),
+    lead: person(written.lead, false, base?.departmentId === undefined),
     members: written.members.map((member) => person(member, true)),
   };
 }
@@ -258,8 +286,9 @@ export async function draftDepartments(
       : context.store
           .listMembers(department.id)
           .filter((member) => member.id !== department.leadAgentId);
+  const nameOf = namerFor(context.store, current);
   const departments = written.departments.map((each, index) =>
-    toDraft(each, index === 0 ? changing : undefined, members, choices, request.drafter),
+    toDraft(each, index === 0 ? changing : undefined, members, choices, request.drafter, nameOf),
   );
   const people = departments.reduce((sum, one) => sum + one.members.length + 1, 0);
   const reasons = written.reasons.flatMap(({ role, reason }) =>

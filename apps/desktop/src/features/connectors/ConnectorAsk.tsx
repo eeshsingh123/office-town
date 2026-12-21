@@ -1,6 +1,7 @@
 import { type AppAudience, appAskSchema, type UserRequestEvent } from "@office-town/contract";
 import { type ReactNode, useState } from "react";
 import { api } from "../../api/client.ts";
+import { nameOf } from "../../store/agent-names.ts";
 import { navigate, useApp } from "../../store/app-store.ts";
 import { Button } from "../../ui/Button.tsx";
 import { showToast } from "../../ui/Toast.tsx";
@@ -68,7 +69,7 @@ function AppAskBody({ event, context }: { event: PermissionEvent; context: React
     ...(department === undefined
       ? []
       : [{ value: "department" as const, label: `${department.name} (department)` }]),
-    { value: "agent", label: `Just ${agent?.name ?? "this agent"}` },
+    { value: "agent", label: `Just ${nameOf(agent) ?? "this agent"}` },
     { value: "everyone", label: "Everyone" },
   ];
   const answer = (optionId: string) =>
@@ -119,7 +120,7 @@ function AppAskBody({ event, context }: { event: PermissionEvent; context: React
         ask.suggested !== "department" &&
         !(ask.suggested === "agent" && ask.departmentId === undefined) &&
         ask.suggested === audience
-          ? `. ${agent?.name ?? "The agent"} suggested this`
+          ? `. ${nameOf(agent) ?? "The agent"} suggested this`
           : null}
       </label>
       {waiting ? <p className={styles.hint}>Waiting for the sign-in in your browser</p> : null}

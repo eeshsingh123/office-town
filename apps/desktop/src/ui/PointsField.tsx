@@ -1,5 +1,5 @@
 import { Plus, X } from "lucide-react";
-import { type KeyboardEvent, useEffect, useRef, useState } from "react";
+import { type KeyboardEvent, type ReactNode, useEffect, useRef, useState } from "react";
 import styles from "./PointsField.module.css";
 import { pointsOf, textOf } from "./points.ts";
 
@@ -15,6 +15,8 @@ interface PointsFieldProps {
   label: string;
   placeholder: string;
   addLabel: string;
+  // Buttons at the end of the bottom row, such as Improve.
+  actions?: ReactNode;
 }
 
 let lastKey = 0;
@@ -30,7 +32,14 @@ const listOf = (value: string): Point[] => {
 // Text kept as one point per line, edited as a list: Enter starts a new point, Backspace at the
 // start of one joins it to the one above. The list is split only when the text changes from outside,
 // so typing never reflows it.
-export function PointsField({ value, onChange, label, placeholder, addLabel }: PointsFieldProps) {
+export function PointsField({
+  value,
+  onChange,
+  label,
+  placeholder,
+  addLabel,
+  actions,
+}: PointsFieldProps) {
   const [points, setPoints] = useState(() => listOf(value));
   const sent = useRef(value);
   const boxes = useRef(new Map<number, HTMLTextAreaElement>());
@@ -155,10 +164,13 @@ export function PointsField({ value, onChange, label, placeholder, addLabel }: P
           </li>
         ))}
       </ol>
-      <button type="button" className={styles.add} onClick={add}>
-        <Plus size={13} aria-hidden />
-        {addLabel}
-      </button>
+      <div className={styles.foot}>
+        <button type="button" className={styles.add} onClick={add}>
+          <Plus size={13} aria-hidden />
+          {addLabel}
+        </button>
+        {actions}
+      </div>
     </div>
   );
 }

@@ -1,7 +1,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import { Avatar } from "../../ui/Avatar.tsx";
 import { Count } from "../../ui/Count.tsx";
-import { useModelLine } from "../profiles/model-line.ts";
+import { ModelTag } from "../profiles/ModelTag.tsx";
 import styles from "./TeamCard.module.css";
 import {
   byRole,
@@ -18,27 +18,23 @@ function Person({
   person,
   colour,
   lead,
-  title,
   className = "",
 }: {
   person: PersonForm;
   colour: string;
   lead: boolean;
-  // Replaces the role, such as inside a box that already names it.
-  title?: string;
   className?: string;
 }) {
-  const model = useModelLine(person.settings);
   const role = person.role.trim() || (lead ? "Lead" : "New member");
   return (
     <li className={`${lead ? styles.lead : styles.member} ${className}`}>
       <Avatar name={role} colour={colour} size={28} />
       <span className={styles.text}>
-        <strong>{title ?? role}</strong>
+        <strong>{role}</strong>
         {person.purpose.trim() === "" ? null : <span>{person.purpose}</span>}
       </span>
       <span className={`${styles.model} ${person.modelGuessed ? styles.guessed : ""}`}>
-        {model}
+        <ModelTag settings={person.settings} />
       </span>
     </li>
   );
@@ -116,13 +112,12 @@ function Chart({ form }: { form: DepartmentForm }) {
                   <Count value={people.length} tone="accent" />
                 </span>
                 <ul className={styles.groupPeople}>
-                  {people.map((member, index) => (
+                  {people.map((member) => (
                     <Person
                       key={member.key}
                       person={member}
                       colour={colourOf(member)}
                       lead={false}
-                      title={`No. ${index + 1}`}
                     />
                   ))}
                 </ul>

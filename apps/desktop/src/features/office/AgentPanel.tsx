@@ -20,7 +20,14 @@ import { AgentName } from "./AgentName.tsx";
 import type { FloorAgent } from "./Floor.tsx";
 import styles from "./Office.module.css";
 import { pin, unpin, usePinned } from "./pins.ts";
-import { Facts, PanelHeader, PanelSection, SectionAction, StateChip } from "./SidePanel.tsx";
+import {
+  Facts,
+  PanelHeader,
+  PanelSection,
+  PersonPlace,
+  SectionAction,
+  StateChip,
+} from "./SidePanel.tsx";
 
 // A CLI's own lookups before it acts, shown nowhere as work.
 const HELPER_STEP = /^(ToolSearch|tool_search)\b/i;
@@ -50,14 +57,21 @@ export function AgentHeader({ member }: { member: FloorAgent }) {
   );
   const role = agent.record.guest
     ? "Reviewer"
-    : department === undefined
-      ? (agent.record.role ?? "Agent")
-      : `${department.leadAgentId === agent.id ? "Lead" : (agent.record.role ?? "Member")} in ${department.name}`;
+    : department?.leadAgentId === agent.id
+      ? "Lead"
+      : agent.record.role;
   return (
     <PanelHeader
       picture={<Avatar name={agent.name} colour={agent.colour} size={36} />}
       title={<AgentName agentId={agent.id} name={agent.name} />}
-      subtitle={role}
+      subtitle={
+        <PersonPlace
+          name={agent.name}
+          colour={agent.colour}
+          role={role}
+          place={agent.record.guest ? undefined : department?.name}
+        />
+      }
       status={<StateChip state={state} />}
     />
   );
@@ -147,7 +161,8 @@ export function AgentNow({ member }: { member: FloorAgent }) {
             facts.model,
             facts.effort,
             facts.permissions.label,
-            `${facts.duration}, ${tokenLine(facts.tokens)}`,
+            facts.duration,
+            tokenLine(facts.tokens),
           ]}
         />
       </PanelSection>

@@ -6,7 +6,9 @@ import type {
   Team,
   TeamRole,
 } from "@office-town/contract";
+import { findNamed } from "@office-town/contract";
 import { z } from "zod";
+import { freeName } from "../agents/agents.ts";
 import { LEAD_CHECKS, leadMilestones } from "../goal/briefs.ts";
 import { briefMilestones } from "../goal/record.ts";
 import { AnswerError, type CoreRequestHandler } from "../registry/session-registry.ts";
@@ -27,7 +29,7 @@ const roleSchema = z.object({
   keep: z
     .string()
     .optional()
-    .describe("To keep a worker the team already has, its name, such as @ben-1042."),
+    .describe("To keep a worker the team already has, its handle, such as @maya-patel."),
 });
 
 const inputSchema = z.object({
@@ -208,13 +210,18 @@ export function proposeTeam(context: TeamContext) {
       if (environment === undefined) throw new RecordNotFoundError("session");
       const members = department === undefined ? [] : store.listMembers(department.id);
       const team: Team = { name, roles: [] };
+      // Named now, so the user approves the people they will see (D-170).
+      const used = new Set<string>();
       for (const proposed of roles) {
-        const kept = members.find((member) => member.name === proposed.keep);
+        const kept = proposed.keep === undefined ? undefined : findNamed(members, proposed.keep);
         if (proposed.keep !== undefined && kept === undefined) {
           throw new ToolError(`${proposed.keep} is not on your team.`);
         }
+        const named = kept === undefined ? freeName(store, undefined, used).displayName : undefined;
+        if (named !== undefined) used.add(named.toLowerCase());
         const role: TeamRole = {
           role: proposed.role,
+          ...(named === undefined ? {} : { name: named }),
           purpose: proposed.purpose,
           settings: await checkedSettings(context, proposed, environment),
           ...(kept === undefined ? {} : { agentId: kept.id }),

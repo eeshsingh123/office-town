@@ -20,6 +20,7 @@ import type { AgentState } from "../../trace/progress.ts";
 import { ContextMenu, type MenuAction, type MenuContent } from "../../ui/ActionMenu.tsx";
 import { Button } from "../../ui/Button.tsx";
 import { compactCount } from "../../ui/format.ts";
+import { chipRole, RoleChip } from "../../ui/RoleChip.tsx";
 import { STATE_LABELS } from "../../ui/StatusIcon.tsx";
 import { departmentMenu } from "../departments/department-menu.tsx";
 import { modelName } from "../profiles/model-name.ts";
@@ -31,6 +32,7 @@ import { DoorChips } from "./DoorChips.tsx";
 import type { DoorChip } from "./doors.ts";
 import { FocusCard } from "./FocusCard.tsx";
 import {
+  AGENT_ABOVE,
   clampToFloor,
   contains,
   DESK,
@@ -78,13 +80,13 @@ export interface FreeMember {
   name: string;
   colour: string;
   position: Point;
-  detail: string;
-  // "Writer, Marketing".
+  // Its AI app, one fact per line.
+  detail: string[];
+  // Its department; the plate already shows its role.
   where?: string;
+  // Its role in the department, shown as a chip on its plate.
+  role?: string;
 }
-
-// From the agent's centre to the top of its desk.
-const DESK_BELOW = 46;
 
 export interface RoomSign {
   title: string;
@@ -109,8 +111,10 @@ interface Seated {
   part?: ShownStatus[];
   // The session whose request the floor opens when it pans to this agent.
   sessionId?: string;
-  detail: string;
+  // Its model and AI app, one per line, on hover (D-170).
+  detail: string[];
   where?: string;
+  role?: string;
   asleep?: boolean;
 }
 
@@ -281,12 +285,12 @@ function roomMenuOf(rooms: readonly Room[], seated: Seated[], onSelect: (ids: st
   };
 }
 
-// "Haiku 5.5 on Claude Code": a model by its display name (D-66).
-function detailOf(harness: string, options: SessionOptions): string {
-  if (options.model === undefined) return harness;
+// "Haiku 5.5", then "Claude Code": a model by its display name (D-66), each on its own line.
+function detailOf(harness: string, options: SessionOptions): string[] {
+  if (options.model === undefined) return [harness];
   const models = lastCatalog(options.harness, options.environment)?.models;
   const name = modelName(models, options.model);
-  return name === undefined ? harness : `${name} on ${harness}`;
+  return name === undefined ? [harness] : [name, harness];
 }
 
 function seatedOf(
@@ -313,7 +317,8 @@ function seatedOf(
       group,
       free: asleep,
     } = one;
-    const where = [role, group].filter((line) => line !== undefined && line !== "").join(", ");
+    // The plate shows the role, so hover adds only where it sits.
+    const where = group;
     return {
       id: agent.id,
       name: agent.name,
@@ -327,6 +332,7 @@ function seatedOf(
       ...(posted === undefined ? {} : { posted }),
       ...(part === undefined ? {} : { part }),
       ...(where === "" ? {} : { where }),
+      ...(role === undefined ? {} : { role }),
     };
   });
   for (const member of free) {
@@ -336,11 +342,11 @@ function seatedOf(
   if (chief === undefined || office === undefined || seated.some(({ id }) => id === chief.id)) {
     return seated;
   }
-  return [...seated, { ...chief, position: office.agent, detail: "Chief" }];
+  return [...seated, { ...chief, position: office.agent, detail: ["Chief"] }];
 }
 
 // An agent's details from the last draw while they are equal in value, so its desk skips the
-// redraw that new objects for the same details would cause (D-152).
+// redraw that new objects for the same details would cause.
 function useKeptSeats(seated: Seated[]): Seated[] {
   const kept = useRef(new Map<string, Seated>());
   const next = seated.map((one) => {
@@ -787,23 +793,21 @@ export function Floor(props: FloorProps) {
         );
       })}
       {rooms.flatMap((one) =>
-        (one.pods ?? []).map((pod) => {
-          const { x, y, width, height } = pod.rect;
-          return (
-            <div
-              key={`${pod.rect.x},${pod.rect.y}`}
-              className={styles.pod}
-              style={{ left: x, top: y, width, height }}
-            >
-              {/* The role only; a count only past one desk. */}
-              <span className={styles.podLabel}>
-                <span className={styles.podName}>
-                  {pod.desks > 1 ? `${pod.label} (${pod.desks})` : pod.label}
-                </span>
-              </span>
-            </div>
-          );
-        }),
+        // One person alone in a role needs no outline: its plate names the role (D-166).
+        (one.pods ?? [])
+          .filter((pod) => pod.desks > 1)
+          .map((pod) => {
+            const { x, y, width, height } = pod.rect;
+            return (
+              <div
+                key={`${pod.rect.x},${pod.rect.y}`}
+                className={styles.pod}
+                style={{ left: x, top: y, width, height }}
+              >
+                <span className={styles.podLabel}>{`${pod.label} (${pod.desks})`}</span>
+              </div>
+            );
+          }),
       )}
       {rooms
         .filter((one) => one.kind !== "sample")
@@ -839,7 +843,7 @@ export function Floor(props: FloorProps) {
         />
       )}
 
-      {/* Under the agents, so an agent the player stands on stays readable. */}
+      {/* Before the seats, so their bubbles (same layer, later) stay above the player. */}
       <You start={plan.start} />
       {seated.map((one) => (
         <Seat
@@ -890,37 +894,18 @@ interface SeatProps extends Seated {
 }
 
 // One agent at its desk. Memoised, so a floor redraw, such as the player stepping into a room,
-// skips every agent whose own details did not change (D-152).
+// skips every agent whose own details did not change.
 const Seat = memo(function Seat(props: SeatProps) {
   const { id, name, colour, state, position, bubble, posted, detail, where, part, asleep } = props;
-  const { selected, near, focused, chief, actions } = props;
+  const { role, selected, near, focused, chief, actions } = props;
   const finished = state !== undefined && FINISHED.includes(state);
   const kind: PanelKind = chief ? "chief" : "agent";
+  // A free member, or one whose turn ended well, is idle; a stopped or failed one says so.
+  const idle = asleep === true || state === "idle" || state === "done";
+  const ended = idle ? "Idle" : finished ? STATE_LABELS[state] : undefined;
+  const shownRole = chipRole(role, name);
   return (
     <div className={styles.seat}>
-      {part === undefined ? null : (
-        <div
-          className={styles.deskCount}
-          style={{ left: position.x - DESK.width / 2, top: position.y + DESK_BELOW }}
-          aria-hidden
-        >
-          {/* One fill, not a segment each, so any number of milestones fits the desk. */}
-          <span className={styles.deskBar}>
-            <i style={{ width: `${(metCount(part) / part.length) * 100}%` }} />
-          </span>
-          <span>{fraction(part)}</span>
-        </div>
-      )}
-      {asleep !== true ? null : (
-        <div
-          className={styles.sleep}
-          style={{ left: position.x, top: position.y - 44 }}
-          aria-hidden
-        >
-          <span className={styles.doze}>z</span>
-          <span className={styles.doze}>z</span>
-        </div>
-      )}
       {/* A post shows over a sleeping agent too: a team's members sleep once it finishes. */}
       {bubble === undefined || (asleep === true && posted !== true) ? null : posted === true ? (
         // A new post: it opens in Feed (D-140).
@@ -947,9 +932,15 @@ const Seat = memo(function Seat(props: SeatProps) {
               id={`agent-${id}`}
               type="button"
               className={`${styles.agent} ${finished || asleep === true ? styles.finished : ""}`}
-              style={{ left: position.x - 60, top: position.y - 18 }}
+              style={{
+                left: position.x - DESK.width / 2,
+                // The face's centre is the agent's point; its plate starts at the desk.
+                top: position.y - 18,
+                width: DESK.width,
+                gap: AGENT_ABOVE - 18,
+              }}
               aria-pressed={selected}
-              aria-label={`${name}, ${detail}, ${(state === undefined ? STATE_LABELS.idle : STATE_LABELS[state]).toLowerCase()}`}
+              aria-label={`${name}, ${detail.join(", ")}, ${(state === undefined ? STATE_LABELS.idle : STATE_LABELS[state]).toLowerCase()}`}
               onClick={(event) =>
                 actions.pick(id, event.shiftKey || event.ctrlKey || event.metaKey)
               }
@@ -972,9 +963,30 @@ const Seat = memo(function Seat(props: SeatProps) {
                 square={chief}
                 focused={focused}
               />
-              <span className={styles.nameTag}>
-                {name}
-                {finished ? `, ${STATE_LABELS[state].toLowerCase()}` : ""}
+              {/* The desk itself: who sits here, their role, and how they are (D-166). */}
+              <span className={styles.plate} style={{ minHeight: DESK.height }}>
+                <span className={styles.plateName}>{name}</span>
+                {shownRole === undefined ? null : <RoleChip role={shownRole} colour={colour} />}
+                {ended === undefined ? null : (
+                  <span className={styles.plateState}>
+                    {ended}
+                    {idle ? (
+                      <span className={styles.sleep} aria-hidden>
+                        <span className={styles.doze}>z</span>
+                        <span className={styles.doze}>z</span>
+                      </span>
+                    ) : null}
+                  </span>
+                )}
+                {part === undefined ? null : (
+                  <span className={styles.deskCount} aria-hidden>
+                    {/* One fill, not a segment each, so any number of milestones fits the plate. */}
+                    <span className={styles.deskBar}>
+                      <i style={{ width: `${(metCount(part) / part.length) * 100}%` }} />
+                    </span>
+                    <span>{fraction(part)}</span>
+                  </span>
+                )}
               </span>
             </button>
           </Tooltip.Trigger>
@@ -983,8 +995,12 @@ const Seat = memo(function Seat(props: SeatProps) {
           {/* Below, as the work bubble shows above the agent at the same moment. */}
           <Tooltip.Content className={styles.tooltip} side="bottom" sideOffset={6}>
             {where === undefined ? null : <strong>{where}</strong>}
-            {where === undefined ? null : <br />}
-            {detail}
+            {detail.map((line, index) => (
+              <span key={line}>
+                {index === 0 && where === undefined ? null : <br />}
+                {line}
+              </span>
+            ))}
           </Tooltip.Content>
         </Tooltip.Portal>
       </Tooltip.Root>

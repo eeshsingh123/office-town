@@ -20,6 +20,7 @@ import { StatePill } from "../../ui/StatusIcon.tsx";
 import { showToast } from "../../ui/Toast.tsx";
 import { DepartmentApps } from "../connectors/DepartmentApps.tsx";
 import { DraftBox, type DraftRequest, type DraftResult } from "../drafts/DraftBox.tsx";
+import { ImproveButton, ImprovePanel, useImprove } from "../drafts/Improve.tsx";
 import { FilesSection } from "../library/FilesSection.tsx";
 import { useModelNames } from "../profiles/model-line.ts";
 import styles from "./DepartmentSettings.module.css";
@@ -124,6 +125,12 @@ function Editor({
     setRoster(start.roster);
   };
   const change = (next: Partial<DepartmentForm>) => keepTeam({ ...team, ...next });
+  const improve = useImprove({
+    kind: "rules",
+    value: team.rules,
+    onChange: (rules) => change({ rules }),
+    context: `Team rules of the ${team.name} department${team.purpose.trim() ? `, which ${team.purpose.trim()}` : ""}`,
+  });
   const gate = useBypassGate(team.autonomy, (autonomy) => change({ autonomy }), department.name);
   const departments = useApp((state) => state.departments);
   const otherNames = Object.values(departments)
@@ -262,14 +269,16 @@ function Editor({
 
         <Tabs.Content value="settings" className={tabs.panel}>
           <div className={styles.settings}>
-            <SettingRow title="Team rules" hint="Every member follows these, on every task.">
+            <SettingRow title="Team rules">
               <PointsField
                 label="Team rules"
                 value={team.rules}
                 placeholder="For example: Use TypeScript"
                 addLabel="Add a rule"
                 onChange={(rules) => change({ rules })}
+                actions={<ImproveButton improve={improve} />}
               />
+              <ImprovePanel improve={improve} />
             </SettingRow>
 
             <SettingRow title="Permissions" hint="What the team may do without asking you.">

@@ -128,7 +128,7 @@ function MainAction({ status }: { status: AgentStatus }) {
 
 interface AgentCardProps {
   agentId: string;
-  // Shown after the line, such as the room it sits in.
+  // Shown beside the name, apart from the step, such as the room it sits in.
   where?: string | undefined;
   onUnpin?: () => void;
 }
@@ -148,8 +148,11 @@ export function AgentCard({ agentId, where, onUnpin }: AgentCardProps) {
         >
           <Avatar name={agent.name} colour={agent.colour} size={24} />
           <span className={styles.text}>
-            <strong>{agent.name}</strong>
-            <span>{where === undefined ? line : `${line}, ${where}`}</span>
+            <span className={styles.nameLine}>
+              <strong>{agent.name}</strong>
+              {where === undefined ? null : <span className={styles.where}>{where}</span>}
+            </span>
+            <span>{line}</span>
           </span>
         </button>
         <MainAction status={status} />

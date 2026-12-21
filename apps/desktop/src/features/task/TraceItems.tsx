@@ -1,4 +1,4 @@
-import { QUIET_AFTER_MS } from "@office-town/contract";
+import { findNamed, QUIET_AFTER_MS } from "@office-town/contract";
 import {
   Bot,
   Check,
@@ -23,6 +23,7 @@ import {
 import { memo, type ReactNode, useLayoutEffect, useRef, useState } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { api } from "../../api/client.ts";
+import { nameOf } from "../../store/agent-names.ts";
 import { useApp } from "../../store/app-store.ts";
 import { useTraces } from "../../store/live.ts";
 import { CONTINUED_LINE } from "../../trace/activity.ts";
@@ -39,6 +40,7 @@ import {
 import { Avatar } from "../../ui/Avatar.tsx";
 import { byteSize, elapsed } from "../../ui/format.ts";
 import { Markdown, StreamedMarkdown } from "../../ui/Markdown.tsx";
+import { Ticking } from "../../ui/Ticking.tsx";
 import { SentFiles, useFileUses } from "../attachments/SentFiles.tsx";
 import { MessageMenu } from "../chat/MessageMenu.tsx";
 import { AppLogo } from "../connectors/AppLogo.tsx";
@@ -120,12 +122,12 @@ function Thinking({ text }: { text: string }) {
 // "Mira: no news for 30 minutes." An open turn with no event, no sub-agent and nothing asked.
 // Short of that, a turn between visible steps says it is working: the model may be writing a
 // step that some providers, such as OpenCode, send only once it is complete.
-function useTurnLine(place: Place): { quiet?: string; working?: string } {
+function useTurnLine(place: Place): { quiet?: string; working?: string; since?: string } {
   const session = useApp((state) => state.sessions[place.sessionId]);
   const trace = useApp((state) => state.traces[place.sessionId]);
   const live = useApp((state) => state.liveText[place.sessionId]);
   const name = useApp((state) =>
-    session === undefined ? undefined : state.agents[session.agentId]?.name,
+    session === undefined ? undefined : nameOf(state.agents[session.agentId]),
   );
   const asking = useApp((state) =>
     Object.values(state.waiting).some(({ event }) => event.sessionId === place.sessionId),
@@ -143,24 +145,28 @@ function useTurnLine(place: Place): { quiet?: string; working?: string } {
     (live?.streaming[""] ?? "") === "" &&
     progress.current === undefined;
   if (!between) return {};
-  return { working: minutes === 0 ? "Working" : `Working, last update ${minutes}m ago` };
+  // The time since the last update counts up beside it.
+  return { working: "Working", ...(latest === undefined ? {} : { since: latest }) };
 }
 
 export function Stage({ place }: { place: Place }) {
   const session = useApp((state) => state.sessions[place.sessionId]);
   const trace = useApp((state) => state.traces[place.sessionId]);
   const thinking = useApp((state) => state.liveText[place.sessionId]?.thinking);
-  const { quiet, working } = useTurnLine(place);
-  const stage =
+  const { quiet, working, since } = useTurnLine(place);
+  const named =
     quiet ??
-    (session === undefined ? undefined : stageOf(agentState(session, trace, false), trace)) ??
-    working;
+    (session === undefined ? undefined : stageOf(agentState(session, trace, false), trace));
+  const stage = named ?? working;
   if (stage === undefined) return null;
   return (
     <div className={styles.stage} role="status">
       <div className={styles.stageLine}>
         <LoaderCircle size={14} className={`${styles.running} spin`} aria-hidden />
         <span className={`${styles.rowTitle} ${styles.summary}`}>{stage}</span>
+        {named === undefined && since !== undefined ? (
+          <Ticking since={since} className={styles.meta} />
+        ) : null}
       </div>
       {thinking === undefined ? null : <Thinking text={thinking} />}
     </div>
@@ -173,7 +179,7 @@ function useUpdateTaken(action: TraceAction, sessionId: string): boolean {
     useShallow((state) => {
       if (!action.queued) return [];
       const name = delegatedTo(action.input);
-      const worker = Object.values(state.agents).find((agent) => agent.name === name);
+      const worker = findNamed(Object.values(state.agents), name);
       const taskId = state.sessions[sessionId]?.taskId;
       return Object.values(state.sessions)
         .filter((session) => session.agentId === worker?.id && session.taskId === taskId)
@@ -200,7 +206,8 @@ function ActionStatus({
   }
   if (action.status === "completed")
     return <Check size={14} className={styles.ok} aria-label="Done" />;
-  if (action.status === "failed") return <X size={14} className={styles.bad} aria-label="Failed" />;
+  // The row's title says "Failed:" in words.
+  if (action.status === "failed") return <X size={14} className={styles.bad} aria-hidden />;
   if (!live) return <CircleMinus size={14} className={styles.quiet} aria-label="Interrupted" />;
   return <LoaderCircle size={14} className={`${styles.running} spin`} aria-label="Running" />;
 }
@@ -277,6 +284,8 @@ const ActionRow = memo(function ActionRow({
   const Icon = KIND_ICONS[action.actionKind];
   // Its steps open in the side panel, so the trace keeps to the agent's own work.
   if (action.subAgent) return <SubAgentCard action={action} place={place} />;
+  const failed = action.status === "failed";
+  const running = action.status === "running" && place.live && !(action.queued && !taken);
   return (
     <div>
       <button
@@ -290,12 +299,17 @@ const ActionRow = memo(function ActionRow({
         ) : (
           <AppLogo app={action.app} size="sm" />
         )}
-        <span className={styles.rowTitle}>
-          {taken ? `Sent to ${delegatedTo(action.input)}` : action.title}
+        <span className={`${styles.rowTitle} ${failed ? styles.bad : ""}`}>
+          {failed ? "Failed: " : null}
+          <span className={running ? "shimmer" : undefined}>
+            {taken ? `Sent to ${delegatedTo(action.input)}` : action.title}
+          </span>
         </span>
-        {action.endedAt === undefined ? null : (
+        {action.endedAt !== undefined ? (
           <span className={styles.meta}>{elapsed(action.startedAt, action.endedAt)}</span>
-        )}
+        ) : running ? (
+          <Ticking since={action.startedAt} className={styles.meta} />
+        ) : null}
         <ActionStatus action={action} live={place.live} taken={taken} />
       </button>
       {action.actionKind === "delegate" ? (
@@ -376,13 +390,11 @@ function RequestLine({ request, live }: { request: TraceRequest; live: boolean }
 function WorkerLink({ input }: { input: unknown }) {
   const show = useMemberLinks();
   const name = delegatedTo(input);
-  const worker = useApp((state) =>
-    Object.values(state.agents).find((agent) => agent.name === name),
-  );
+  const worker = useApp((state) => findNamed(Object.values(state.agents), name));
   if (show === undefined || worker === undefined) return null;
   return (
     <button type="button" className={styles.link} onClick={() => show(worker.id)}>
-      Open {worker.name}'s activity
+      Open {nameOf(worker)}'s activity
     </button>
   );
 }
@@ -393,7 +405,7 @@ function LeadLink({ agentId }: { agentId: string }) {
   if (show === undefined || lead === undefined) return null;
   return (
     <button type="button" className={styles.link} onClick={() => show(lead.id)}>
-      Open {lead.name}'s activity
+      Open {nameOf(lead)}'s activity
     </button>
   );
 }
@@ -502,14 +514,16 @@ function Result({ item }: { item: TraceMessage }) {
         : "could not finish";
   return (
     <div className={styles.fromOffice}>
-      {worker === undefined ? null : <Avatar name={worker.name} colour={worker.colour} size={22} />}
+      {worker === undefined ? null : (
+        <Avatar name={nameOf(worker)} colour={worker.colour} size={22} />
+      )}
       <div className={styles.fromOfficeBody}>
         <div className={styles.fromOfficeHead}>
           {show === undefined || worker === undefined ? (
-            <strong>{worker?.name ?? "A worker"}</strong>
+            <strong>{nameOf(worker) ?? "A worker"}</strong>
           ) : (
             <button type="button" className={styles.link} onClick={() => show(worker.id)}>
-              {worker.name}
+              {nameOf(worker)}
             </button>
           )}{" "}
           {how}

@@ -48,7 +48,7 @@ export function useEnvironments(): readonly EnvironmentSpec[] {
   return loaded.value ?? lastEnvironments;
 }
 
-function useModelsOf(settings: Pick<Settings, "harness" | "environment"> | undefined) {
+export function useModelsFor(settings: Pick<Settings, "harness" | "environment"> | undefined) {
   const harnesses = useApp((state) => state.harnesses);
   const description = harnesses.find((known) => known.harness === settings?.harness);
   return useCatalog(description, settings?.environment ?? { kind: "native" }).models;
@@ -58,12 +58,12 @@ export function useModelName(
   settings: Pick<Settings, "harness" | "environment"> | undefined,
   id: string | undefined,
 ): string {
-  return modelName(useModelsOf(settings), id) ?? "Default model";
+  return modelName(useModelsFor(settings), id) ?? "Default model";
 }
 
 export function useModelLine(settings: Settings | undefined): string {
   const harnesses = useApp((state) => state.harnesses);
-  const models = useModelsOf(settings);
+  const models = useModelsFor(settings);
   return settings === undefined ? "" : modelLine(settings, harnesses, models);
 }
 

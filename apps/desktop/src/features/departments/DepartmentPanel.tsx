@@ -1,6 +1,7 @@
 import type { AgentRecord, DepartmentRecord, TaskRecord } from "@office-town/contract";
 import { ArrowUpRight } from "lucide-react";
 import { useMemo } from "react";
+import { nameOf } from "../../store/agent-names.ts";
 import { type Agent, stateOf, useWaitingSessions, workOf } from "../../store/agents.ts";
 import { navigate, select, useApp } from "../../store/app-store.ts";
 import { teamAtWork } from "../../store/records.ts";
@@ -8,6 +9,8 @@ import { progressOf, stageOf } from "../../trace/progress.ts";
 import { Avatar } from "../../ui/Avatar.tsx";
 import { Button } from "../../ui/Button.tsx";
 import { ago, taskName, taskTitle } from "../../ui/format.ts";
+import { Parts } from "../../ui/Parts.tsx";
+import { chipRole, RoleChip } from "../../ui/RoleChip.tsx";
 import { STATE_LABELS, StatusIcon } from "../../ui/StatusIcon.tsx";
 import { DepartmentAppList, useTeamAppCount } from "../connectors/DepartmentApps.tsx";
 import { startNewTask } from "../new-task/start-new-task.ts";
@@ -21,6 +24,7 @@ import {
 } from "../office/SidePanel.tsx";
 import { ResultRows } from "../outputs/OutputCards.tsx";
 import { useResults } from "../outputs/use-task-outputs.ts";
+import { ProviderLogo } from "../providers/ProviderLogo.tsx";
 import { tokenLine } from "../task/run-facts.ts";
 import { StopTeamButton } from "../task/StopButton.tsx";
 import styles from "./DepartmentPanel.module.css";
@@ -33,8 +37,8 @@ interface Member {
   work?: Agent;
 }
 
-// What a member not on the latest goal did last, such as "Last: Build the hero, 2 h ago".
-function useLastWork(agentId: string): string | undefined {
+// What a member not on the latest goal did last: "Last: Build the hero", then "2 h ago" apart.
+function useLastWork(agentId: string): string[] | undefined {
   const sessions = useApp((state) => state.sessions);
   const tasks = useApp((state) => state.tasks);
   const delegations = useApp((state) => state.delegations);
@@ -50,7 +54,7 @@ function useLastWork(agentId: string): string | undefined {
     const task = tasks[latest.taskId]?.task;
     const what = brief === undefined ? task && taskName(task) : taskTitle(brief);
     if (what === undefined) return undefined;
-    return `Last: ${what}, ${ago(latest.endedAt ?? latest.createdAt)}`;
+    return [`Last: ${what}`, ago(latest.endedAt ?? latest.createdAt)];
   }, [agentId, sessions, tasks, delegations]);
 }
 
@@ -69,23 +73,32 @@ function MemberLine({ member, lead }: { member: Member; lead: boolean }) {
   const trace = work === undefined ? undefined : traces[work.latest.id];
   const step = trace === undefined ? undefined : progressOf(trace).step;
   const doing =
-    state === undefined
-      ? (lastWork ?? STATE_LABELS.idle)
-      : (stageOf(state, trace) ??
-        (state === "working" && step !== undefined
-          ? `Step ${step.number}: ${step.title}`
-          : state === "waiting"
-            ? "Needs you"
-            : STATE_LABELS[state]));
+    state === undefined ? (
+      lastWork === undefined ? (
+        STATE_LABELS.idle
+      ) : (
+        <Parts parts={lastWork} />
+      )
+    ) : (
+      (stageOf(state, trace) ??
+      (state === "working" && step !== undefined
+        ? `Step ${step.number}: ${step.title}`
+        : state === "waiting"
+          ? "Needs you"
+          : STATE_LABELS[state]))
+    );
+  // Its role stands out as a chip, unless its name already says it (D-170).
+  const role = chipRole(lead ? "Lead" : (record.role ?? "Worker"), nameOf(record));
   return (
     <button type="button" className={styles.member} onClick={() => select([record.id])}>
-      <Avatar name={record.name} colour={record.colour} size={26} />
+      <Avatar name={nameOf(record)} colour={record.colour} size={26} />
       <span className={styles.memberText}>
-        <span>
-          <strong>{record.name}</strong>
-          <span className={styles.faint}>
-            {", "}
-            {lead ? "lead" : (record.role?.toLowerCase() ?? "worker")} on {harness}
+        <span className={styles.memberName}>
+          <strong>{nameOf(record)}</strong>
+          {role === undefined ? null : <RoleChip role={role} colour={record.colour} />}
+          {/* The provider as its logo, named on hover and to screen readers. */}
+          <span className={styles.app} title={harness}>
+            <ProviderLogo harness={record.settings.harness} size="sm" />
           </span>
         </span>
         <span className={`${styles.doing} ${state === "waiting" ? styles.waiting : ""}`}>
@@ -103,7 +116,7 @@ function OpenDelegations({ task, members }: { task: TaskRecord; members: Member[
     .filter((one) => one.taskId === task.id && one.status === "working")
     .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
   if (open.length === 0) return null;
-  const names = new Map(members.map(({ record }) => [record.id, record.name]));
+  const names = new Map(members.map(({ record }) => [record.id, nameOf(record)]));
   return (
     <PanelSection title="Handed out">
       <ul className={styles.delegations}>

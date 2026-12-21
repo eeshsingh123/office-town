@@ -1,6 +1,7 @@
 import { Settings, Trash2 } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import { api } from "../../api/client.ts";
+import { nameOf } from "../../store/agent-names.ts";
 import { navigate, useApp } from "../../store/app-store.ts";
 import { useDraft } from "../../store/drafts.ts";
 import { track } from "../../store/live.ts";
@@ -10,7 +11,7 @@ import { ConfirmDialog } from "../../ui/ConfirmDialog.tsx";
 import { taskName } from "../../ui/format.ts";
 import page from "../../ui/Page.module.css";
 import { StatePill } from "../../ui/StatusIcon.tsx";
-import { useModelLine } from "../profiles/model-line.ts";
+import { ModelTag } from "../profiles/ModelTag.tsx";
 import { RequestCard } from "../requests/RequestCard.tsx";
 import { TaskStatusOf, TaskStatusTag } from "../tasks/TaskStatusIcon.tsx";
 import styles from "./Chief.module.css";
@@ -93,7 +94,6 @@ function RemoveChief({ name, busy }: { name: string; busy: boolean }) {
 
 function ChiefHome() {
   const chief = useChief();
-  const summary = useModelLine(chief?.record.settings);
   const waiting = useApp((state) =>
     Object.values(state.waiting).find(
       ({ event }) => state.sessions[event.sessionId]?.agentId === chief?.record.id,
@@ -109,11 +109,11 @@ function ChiefHome() {
     <section className={page.page} aria-labelledby="chief-title">
       <div className={styles.home}>
         <header className={styles.homeHead}>
-          <Avatar name={record.name} colour={record.colour} size={56} />
+          <Avatar name={nameOf(record)} colour={record.colour} size={56} />
           <div className={styles.homeName}>
             <div className={page.row}>
               <h1 id="chief-title" className={page.title}>
-                {record.name}
+                {nameOf(record)}
               </h1>
               <StatePill state={waiting !== undefined ? "waiting" : busy ? "working" : "idle"} />
             </div>
@@ -125,7 +125,7 @@ function ChiefHome() {
           </Button>
         </header>
 
-        <GoalBox name={record.name} />
+        <GoalBox name={nameOf(record)} />
 
         <div className={styles.homeGrid}>
           <div className={page.main}>
@@ -201,13 +201,15 @@ function ChiefHome() {
                   ))}
                 </ul>
               )}
-              <span className={page.hint}>{summary}</span>
+              {chief === undefined ? null : (
+                <ModelTag settings={chief.record.settings} className={page.hint} />
+              )}
             </section>
           </aside>
         </div>
         {/* Last on the page, away from Settings. */}
         <div>
-          <RemoveChief name={record.name} busy={busy || queue.length > 0} />
+          <RemoveChief name={nameOf(record)} busy={busy || queue.length > 0} />
         </div>
       </div>
     </section>

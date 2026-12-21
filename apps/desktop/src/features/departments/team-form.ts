@@ -1,4 +1,5 @@
 import {
+  type AgentColour,
   type AgentRecord,
   type Autonomy,
   agentColours,
@@ -17,6 +18,8 @@ import { defaultLevel } from "../task/task-options.ts";
 export interface PersonForm {
   key: number;
   role: string;
+  // What a new person will be called; empty lets the core pick a name (D-170).
+  name?: string;
   purpose: string;
   instructions: string;
   settings: RoleSettings;
@@ -55,9 +58,13 @@ export const nextKey = () => {
   return lastKey;
 };
 
-export const LEAD_COLOUR = agentColours[3]?.value ?? "#3A6EA5";
+export const LEAD_COLOUR: AgentColour = "#3A6EA5";
+// A draft's rows step five hues at a time past the lead's blue, so no two of the first eleven
+// share a colour and neighbours look far apart. Saving picks the department's least used (D-170).
+const LEAD_AT = agentColours.findIndex(({ value }) => value === LEAD_COLOUR);
 export const memberColour = (index: number) =>
-  agentColours[(index + 4) % agentColours.length]?.value ?? LEAD_COLOUR;
+  agentColours[(LEAD_AT + 5 * ((index % (agentColours.length - 1)) + 1)) % agentColours.length]
+    ?.value ?? LEAD_COLOUR;
 
 export function settingsOf(department: DepartmentRecord): DepartmentSettings {
   const {
@@ -72,12 +79,6 @@ export function settingsOf(department: DepartmentRecord): DepartmentSettings {
 
 // "Developer 2" works in the same role as "Developer"; older drafts numbered people that way.
 export const baseRole = (role: string) => role.trim().replace(/\s*#?\d+$/, "") || role.trim();
-
-// Which one of its role a numbered person is ("Developer 2" is 2).
-export function roleNumber(role: string): number | undefined {
-  const digits = /\s*#?(\d+)$/.exec(role.trim())?.[1];
-  return digits === undefined ? undefined : Number(digits);
-}
 
 // People sharing a role, in the order each role first appears.
 export function byRole<T>(
@@ -143,9 +144,14 @@ export const keptDepartments = (saved: unknown) =>
     ? (saved as DepartmentForm[]).map((one) => ({ ...one, autonomy: keptLevel(one.autonomy) }))
     : undefined;
 
+// A name only a new person needs; a kept one already has its own.
+const nameOf = (person: Pick<PersonForm, "name" | "agentId">) =>
+  person.agentId === undefined ? person.name?.trim() || undefined : undefined;
+
 const personOfDraft = (person: DraftPerson): PersonForm => ({
   key: nextKey(),
   role: person.role,
+  ...(person.name === undefined ? {} : { name: person.name }),
   purpose: person.purpose,
   instructions: person.instructions,
   settings: person.settings,
@@ -172,6 +178,7 @@ export function formOfDraft(draft: DepartmentDraft, kept?: DepartmentForm): Depa
 
 const draftPersonOf = (person: PersonForm): DraftPerson => ({
   role: person.role.trim() || "Member",
+  ...(nameOf(person) === undefined ? {} : { name: nameOf(person) }),
   purpose: person.purpose.trim(),
   instructions: person.instructions,
   settings: person.settings,
@@ -264,6 +271,7 @@ export function personOfRole(
   return {
     key: nextKey(),
     role: role.role,
+    ...(role.name === undefined ? {} : { name: role.name }),
     purpose: role.purpose,
     instructions: role.instructions ?? agent?.settings.instructions ?? "",
     settings: role.settings ?? (agent === undefined ? defaults : settingsOfAgent(agent)),
@@ -275,6 +283,7 @@ export function personOfRole(
 export const rolesOf = (members: readonly PersonForm[]): TeamRole[] =>
   members.map((member) => ({
     role: member.role.trim(),
+    ...(nameOf(member) === undefined ? {} : { name: nameOf(member) }),
     purpose: member.purpose.trim(),
     instructions: member.instructions,
     settings: member.settings,
@@ -290,6 +299,7 @@ export function teamOf(form: DepartmentForm): Team {
     name: form.name.trim(),
     lead: {
       role: lead.role.trim() || "Lead",
+      ...(nameOf(lead) === undefined ? {} : { name: nameOf(lead) }),
       purpose: lead.purpose.trim(),
       instructions: lead.instructions,
       ...(form.departmentId === undefined ? {} : { settings: lead.settings }),

@@ -1,4 +1,4 @@
-import "@fontsource-variable/plus-jakarta-sans";
+import "@fontsource-variable/google-sans-flex";
 import "@fontsource-variable/geist-mono";
 import "./styles/tokens.css";
 import "./styles/global.css";

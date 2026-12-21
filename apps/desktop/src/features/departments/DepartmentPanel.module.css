@@ -39,6 +39,30 @@
   font-weight: 500;
 }
 
+/* Name, role chip, then the provider's logo; a long name is cut first on a narrow panel. */
+.memberName {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.memberName > * {
+  flex: none;
+}
+
+.memberName > strong {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.app {
+  display: inline-flex;
+}
+
 .faint {
   color: var(--text-3);
 }

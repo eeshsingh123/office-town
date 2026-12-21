@@ -46,7 +46,12 @@ export function causeOf(automation: AutomationRecord): string | undefined {
 }
 
 // The list's run column: a label over a time, "Next run" over "Tomorrow 9:00 AM".
-export function runsOf(automation: AutomationRecord): { label: string; value: string } {
+export function runsOf(automation: AutomationRecord): {
+  label: string;
+  value: string;
+  // What the last look found, under the time, such as "Nothing new".
+  note?: string;
+} {
   const { latestRun: latest, trigger, lastLook } = automation;
   const last = {
     label: "Last run",
@@ -58,8 +63,8 @@ export function runsOf(automation: AutomationRecord): { label: string; value: st
   if (!automation.enabled || automation.paused !== undefined) return last;
   if (trigger.kind === "event") {
     if (lastLook === undefined) return { label: "Last checked", value: "Not yet" };
-    const found = lastLook.found === 0 ? "nothing new" : `${lastLook.found} new`;
-    return { label: "Last checked", value: `${runTime(lastLook.at)}, ${found}` };
+    const note = lastLook.found === 0 ? "Nothing new" : `${lastLook.found} new`;
+    return { label: "Last checked", value: runTime(lastLook.at), note };
   }
   if (trigger.kind === "after") return last;
   return {
@@ -68,8 +73,9 @@ export function runsOf(automation: AutomationRecord): { label: string; value: st
   };
 }
 
-// The one line under it: the cause when it waits on the user, else what happens next.
-export function useStatusLine(automation: AutomationRecord): string {
+// The one line under it: the cause when it waits on the user, else what happens next. A last
+// look's find is a part of its own (D-170).
+export function useStatusLine(automation: AutomationRecord): string | [string, string] {
   const when = useWhenText(automation);
   const { paused, latestRun: latest, trigger, lastLook } = automation;
   if (paused !== undefined) return paused.reason;
@@ -81,8 +87,8 @@ export function useStatusLine(automation: AutomationRecord): string {
   if (latest?.status === "waiting") return latest.reason ?? "Waiting to start";
   if (trigger.kind === "event") {
     if (lastLook === undefined) return "Watching";
-    const found = lastLook.found === 0 ? "nothing new" : `${lastLook.found} new`;
-    return `Checked ${runTime(lastLook.at)}, ${found}`;
+    const found = lastLook.found === 0 ? "Nothing new" : `${lastLook.found} new`;
+    return [`Checked ${runTime(lastLook.at)}`, found];
   }
   if (trigger.kind === "after") return when;
   return automation.nextRunAt === undefined

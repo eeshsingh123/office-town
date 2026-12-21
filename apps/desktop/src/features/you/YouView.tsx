@@ -95,7 +95,6 @@ export function YouView() {
               </h2>
               <label className={form.field} htmlFor="you-name">
                 <span className={form.label}>Name</span>
-                <span className={form.hint}>What agents call you, and how Home greets you.</span>
                 <input
                   id="you-name"
                   className={form.input}
@@ -106,7 +105,6 @@ export function YouView() {
               </label>
               <div className={form.field}>
                 <span className={form.label}>Colour</span>
-                <span className={form.hint}>Only for the app: your picture and your messages.</span>
                 <ColourPicker
                   label="Your colour"
                   value={draft.colour}

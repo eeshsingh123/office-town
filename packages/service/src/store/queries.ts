@@ -46,7 +46,7 @@ const EVENT_SELECT = `
 const UNFINISHED = "status IN ('starting', 'running')";
 
 const AGENT_SELECT = `
-  SELECT a.ref, a.id, a.name, a.colour, a.role, a.purpose, a.team_group AS teamGroup,
+  SELECT a.ref, a.id, a.name, a.display_name AS displayName, a.colour, a.role, a.purpose, a.team_group AS teamGroup,
          d.id AS departmentId, a.autonomy,
          a.guest, p.id AS profileId, a.settings, a.created_at AS createdAt
   FROM agents a
@@ -241,9 +241,9 @@ export const queries = {
 
   insertAgent: `
     INSERT INTO agents
-      (id, name, colour, role, purpose, team_group, department_ref, autonomy, guest, profile_ref,
-       settings, created_at)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      (id, name, display_name, colour, role, purpose, team_group, department_ref, autonomy, guest,
+       profile_ref, settings, created_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   updateAgent: `
     UPDATE agents
     SET role = ?, purpose = ?, team_group = ?, department_ref = ?, autonomy = ?, profile_ref = ?,
@@ -252,12 +252,17 @@ export const queries = {
   membersOf: `${AGENT_SELECT} WHERE a.department_ref = ? ORDER BY a.ref`,
   agentById: `${AGENT_SELECT} WHERE a.id = ?`,
   agentNamed: "SELECT 1 FROM agents WHERE name = ?",
+  // A handle or a display name in use, each through its index (D-170).
+  agentNamedOrShown:
+    "SELECT 1 FROM agents WHERE name = ? UNION ALL SELECT 1 FROM agents WHERE display_name = ? COLLATE NOCASE LIMIT 1",
+  recentColours: "SELECT colour FROM agents ORDER BY ref DESC LIMIT ?",
   // Reads the whole table on purpose: for the core's own checks across every agent.
   allAgents: `${AGENT_SELECT} ORDER BY a.ref`,
   // The standing team: department members and the chief. Each task's own agents are read by id.
   standingAgents: `${AGENT_SELECT} WHERE a.department_ref IS NOT NULL OR a.id = ? ORDER BY a.ref`,
   agentsByIds: `${AGENT_SELECT} WHERE a.id IN (SELECT value FROM json_each(?)) ORDER BY a.ref`,
-  renameAgent: "UPDATE agents SET name = ? WHERE ref = ?",
+  renameAgent:
+    "UPDATE agents SET name = coalesce(?, name), display_name = coalesce(?, display_name) WHERE ref = ?",
   // The chief stands without a task.
   deleteAgentIfUnused: `
     DELETE FROM agents
@@ -526,6 +531,10 @@ export const queries = {
       AND e.payload ->> '$.usage' IS NOT NULL
     GROUP BY 1, 2, 3`,
   pruneKeptUsage: "DELETE FROM kept_usage WHERE at < ?",
+  keepDraftUsage: `
+    INSERT INTO kept_usage
+      (account_id, agent_id, model, at, input_tokens, output_tokens, cached_input_tokens)
+    VALUES (?, ?, ?, ?, ?, ?, ?)`,
   conversationUsage: `
     SELECT coalesce(sum(e.payload ->> '$.usage.inputTokens'), 0) AS inputTokens,
            coalesce(sum(e.payload ->> '$.usage.outputTokens'), 0) AS outputTokens,

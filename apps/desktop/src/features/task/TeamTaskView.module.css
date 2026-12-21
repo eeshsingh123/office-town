@@ -83,19 +83,11 @@
   gap: 12px;
   padding: 12px;
   border-radius: var(--radius-card);
-  background: var(--surface);
-  box-shadow: 0 0 0 1px var(--border);
 }
 
-.lead:hover {
-  background: var(--surface);
-  box-shadow: 0 0 0 1px var(--border-strong);
-}
-
-/* The open chat, lead or worker: the lead's card alone is not a selection. */
+/* The open chat, lead or worker: a soft fill, as the sidebar's current item. */
 .member[aria-current="true"] {
-  background: var(--accent-soft);
-  box-shadow: 0 0 0 1px var(--border-strong);
+  background: var(--surface);
 }
 
 .memberText {
@@ -140,14 +132,6 @@
   letter-spacing: 0.04em;
   color: var(--accent-text);
   text-transform: uppercase;
-}
-
-.number {
-  flex: none;
-  margin-left: auto;
-  font-size: 10.5px;
-  font-weight: 600;
-  color: var(--text-3);
 }
 
 .role {

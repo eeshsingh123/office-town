@@ -120,6 +120,10 @@
   padding: 6px 8px;
 }
 
+.promptGap {
+  flex: 1;
+}
+
 /* Two fields side by side, one under the other when narrow. */
 .fieldPair {
   display: grid;

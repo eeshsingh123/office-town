@@ -58,37 +58,44 @@ export interface FloorPlan {
   start: Point;
 }
 
-export const DESK = { width: 64, height: 34 };
+// A desk is its agent's name plate: name, role and how it is (D-166). A long name or role makes
+// the plate taller than this.
+export const DESK = { width: 136, height: 88 };
+// From the agent's centre down to its plate, which starts just under the face.
+export const AGENT_ABOVE = 26;
 // How near the player must stand to talk to an agent.
 export const REACH = 95;
 // Dragged rooms land on this grid.
 export const GRID = 10;
 
 const MAX_COLUMNS = 3;
-const PITCH = { x: 150, y: 140 };
+const PITCH = { x: 156, y: 170 };
 const MARGIN = 30;
 // The narrowest floor; a wider pane fits more rooms per row.
 const INNER_WIDTH = 780;
 const TOP = MARGIN + 20;
 const GAP = { x: 40, y: 50 };
-// Room for the sign, goal and usage lines above the first desk.
-const DESK_TOP = 160;
-// The chief's office holds its plan's progress line, then the chief's bubble (92 above its desk) below it.
-const CHIEF_DESK_TOP = 140;
-// A department holds its goal line, and each member its work line above its head.
-const DEPARTMENT_DESK_TOP = 170;
+// Room for the sign, goal and usage lines above the first desk; the sign sits inside the room.
+const DESK_TOP = 184;
+// The chief's office holds its plan's progress line, then the chief's bubble (72 above its desk) below it.
+const CHIEF_DESK_TOP = 164;
+// A department holds its sign and goal line, then each member's work line above its head (72).
+const DEPARTMENT_DESK_TOP = 140;
+// Where a department's first pod starts: just under its sign and goal line.
+const DEPARTMENT_POD_TOP = 64;
+// A plate's usual height, the face and the bubble of the desk below it, kept compact (D-166).
 const DEPARTMENT_PITCH_Y = 180;
-const DESK_BOTTOM = 34;
+const DESK_BOTTOM = 28;
 const CORRIDOR = 90;
 // Room for the plan's links between the chief's office and the rooms below.
 const CHIEF_GAP = 70;
 // So a sign never sits on the room above it.
 const ROOM_GAP = 20;
 
-// A pod holds the token count above its heads and its name below its desks.
-const POD = { side: 40, top: 100, bottom: 34, gap: 16 };
-// Pods share a row while they fit four desks across.
-const POD_ROW = 4 * PITCH.x + POD.gap;
+// A pod holds its name and the bubbles above its heads, and room for tall plates below.
+const POD = { side: 24, top: 96, bottom: 20, gap: 16 };
+// Pods share a row while they fit four desks across, so a lead sits beside a group of three.
+const POD_ROW = 4 * PITCH.x + 4 * POD.side + POD.gap;
 const POD_ROOM_SIDE = 20;
 const MIN_ROOM_WIDTH = PITCH.x + 70;
 
@@ -116,7 +123,7 @@ function placeTeams(spec: RoomSpec, groups: readonly TeamGroup[], at: Point): Ro
   }
   const pods: Pod[] = [];
   const seats: Seat[] = [];
-  let y = at.y + DEPARTMENT_DESK_TOP - POD.top;
+  let y = at.y + DEPARTMENT_POD_TOP;
   let widest = 0;
   for (const row of rows) {
     let x = at.x + POD_ROOM_SIDE;
@@ -127,7 +134,7 @@ function placeTeams(spec: RoomSpec, groups: readonly TeamGroup[], at: Point): Ro
           x: x + POD.side + (index % columns) * PITCH.x,
           y: y + POD.top + Math.floor(index / columns) * DEPARTMENT_PITCH_Y,
         };
-        seats.push({ desk, agent: { x: desk.x + DESK.width / 2, y: desk.y - 46 } });
+        seats.push({ desk, agent: { x: desk.x + DESK.width / 2, y: desk.y - AGENT_ABOVE } });
       }
       x += width + POD.gap;
     }
@@ -154,7 +161,7 @@ function placeRoom(spec: RoomSpec, at: Point): Room {
       x: left + (index % columns) * PITCH.x,
       y: at.y + top + Math.floor(index / columns) * pitchY,
     };
-    return { desk, agent: { x: desk.x + DESK.width / 2, y: desk.y - 46 } };
+    return { desk, agent: { x: desk.x + DESK.width / 2, y: desk.y - AGENT_ABOVE } };
   });
   return { ...spec, rect: { ...at, width, height }, seats };
 }

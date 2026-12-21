@@ -7,16 +7,6 @@ export interface StepNames {
   done: string;
 }
 
-// For a draft of one thing, such as the chief or an automation.
-export const SHORT_STEPS: readonly StepNames[] = [
-  {
-    todo: "Understand the request",
-    now: "Understanding the request",
-    done: "Understood the request",
-  },
-  { todo: "Write the draft", now: "Writing the draft", done: "Wrote the draft" },
-];
-
 // Told to the model, so the user sees each step as it is finished.
 export function stepsAsk(steps: readonly StepNames[]): string {
   const list = steps.map((step, index) => `${index + 1}. ${step.todo}.`).join(" ");

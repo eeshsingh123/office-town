@@ -18,11 +18,10 @@ function focusTaskBox(): void {
 }
 
 // Every New task goes through here. `target` is a department's id, or SOLO, CHIEF, PROPOSE.
-// Home and New task already hold the box, so it is filled in place; elsewhere New task opens
-// with it, and what was typed stays.
+// It always opens the New task page, from Home too, so the button does one thing everywhere;
+// Home's box shares the same draft, so what was typed comes along.
 export function startNewTask(target?: string): void {
   if (target !== undefined) writeDraft(TARGET_DRAFT, target);
-  const { name } = useApp.getState().view;
-  if (name !== "home" && name !== "new-task") navigate({ name: "new-task" });
+  if (useApp.getState().view.name !== "new-task") navigate({ name: "new-task" });
   focusTaskBox();
 }

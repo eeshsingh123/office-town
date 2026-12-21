@@ -8,6 +8,7 @@ import type {
 import { ChevronDown, FileText, Globe, Package } from "lucide-react";
 import { useState } from "react";
 import { api } from "../../api/client.ts";
+import { nameOf } from "../../store/agent-names.ts";
 import { useApp } from "../../store/app-store.ts";
 import { forSession, useKept } from "../../store/kept.ts";
 import { ContextMenu } from "../../ui/ActionMenu.tsx";
@@ -16,6 +17,7 @@ import { ConfirmDialog } from "../../ui/ConfirmDialog.tsx";
 import { Count } from "../../ui/Count.tsx";
 import { EmptyState } from "../../ui/EmptyState.tsx";
 import { ago } from "../../ui/format.ts";
+import { Parts } from "../../ui/Parts.tsx";
 import { fileMenu } from "../attachments/file-menu.ts";
 import { fileName, KIND_LABELS, latestDocument, shownPath, viewKindOf } from "./kinds.ts";
 import styles from "./Outputs.module.css";
@@ -149,7 +151,7 @@ export function OutputsPane({
                 <li key={site.url}>
                   <SpottedItem
                     site={site}
-                    agentName={agents[site.agentId]?.name}
+                    agentName={nameOf(agents[site.agentId])}
                     chosen={currentKey === `spotted:${site.url}`}
                     onChoose={() => choose({ kind: "spotted", site })}
                   />
@@ -261,7 +263,7 @@ function ResultItem({
   const kind = viewKindOf(output.target);
   const state = kind === "site" ? (live ? "Running" : "Stopped") : ago(output.updatedAt);
   // The state first, so a narrow list cuts the name, which the avatar also shows.
-  const meta = [KIND_LABELS[kind], state, agent?.name]
+  const meta = [KIND_LABELS[kind], state, nameOf(agent)]
     .filter((part) => part !== undefined)
     .join(", ");
   return (
@@ -276,7 +278,7 @@ function ResultItem({
         <strong>{output.title}</strong>
         <span className={styles.meta}>
           {agent === undefined ? null : (
-            <Avatar name={agent.name} colour={agent.colour} size={18} />
+            <Avatar name={nameOf(agent)} colour={agent.colour} size={18} />
           )}
           <span>{meta}</span>
         </span>
@@ -333,12 +335,12 @@ function Handovers({
                   <FileText size={18} aria-hidden />
                 </span>
                 <span className={styles.itemText}>
-                  <strong>{`${agent?.name ?? "An agent"}'s handover`}</strong>
+                  <strong>{`${nameOf(agent) ?? "An agent"}'s handover`}</strong>
                   <span className={styles.meta}>
                     {agent === undefined ? null : (
-                      <Avatar name={agent.name} colour={agent.colour} size={18} />
+                      <Avatar name={nameOf(agent)} colour={agent.colour} size={18} />
                     )}
-                    <span>{`Markdown, ${ago(file.at)}`}</span>
+                    <Parts parts={["Markdown", ago(file.at)]} />
                   </span>
                 </span>
               </button>

@@ -1,5 +1,6 @@
 import type { AgentRecord } from "@office-town/contract";
 import { Eye, Pin, PinOff, Square, SquareArrowOutUpRight, UserRound } from "lucide-react";
+import { nameOf } from "../../store/agent-names.ts";
 import { agentOf, stateOf } from "../../store/agents.ts";
 import { navigate, useApp } from "../../store/app-store.ts";
 import { isOpen } from "../../store/records.ts";
@@ -17,8 +18,8 @@ function newMemberMenu(record: AgentRecord | undefined): MenuContent | undefined
   return {
     header: (
       <MenuHeader
-        face={<Avatar name={record.name} colour={record.colour} size={22} />}
-        title={record.name}
+        face={<Avatar name={nameOf(record)} colour={record.colour} size={22} />}
+        title={nameOf(record)}
         detail={[record.role, "not started"].filter(Boolean).join(", ")}
       />
     ),

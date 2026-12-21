@@ -7,6 +7,7 @@ import {
   type PlanPiece,
   type SessionEvent,
   type SessionRecord,
+  shownName,
   type TaskRecord,
   type UserRequestEvent,
   userRequestEventSchema,
@@ -180,7 +181,8 @@ export class FeedProjector {
     const session = this.#store.getSession(event.sessionId);
     const task = session === undefined ? undefined : this.#store.getTask(session.taskId);
     if (session === undefined || task === undefined) return;
-    const name = this.#store.getAgent(session.agentId)?.name ?? "An agent";
+    const agent = this.#store.getAgent(session.agentId);
+    const name = agent === undefined ? "An agent" : shownName(agent);
     const want =
       event.type === "retry.requested" ? "stopped after an error" : (wantOf(event) ?? "needs you");
     this.#store.feed.create(

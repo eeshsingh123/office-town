@@ -48,7 +48,7 @@ function blankDraft(harness: string): TemplateDraft {
   return {
     name: "",
     job: "",
-    colour: agentColours[0].value,
+    colour: agentColours[1].value,
     notes: "",
     autonomy: undefined,
     settings: { harness, environment: { kind: "native" } },
@@ -139,7 +139,9 @@ export function TemplateDialog({ template, start, open, onOpenChange }: Template
               </div>
               <div className={form.field}>
                 <span className={form.label}>Colour</span>
-                <span className={form.hint}>Agents made from it start with this colour.</span>
+                <span className={form.hint}>
+                  Agents made from it get this colour, unless their team already uses it.
+                </span>
                 <ColourPicker
                   label="Colour"
                   value={draft.colour}
@@ -154,7 +156,6 @@ export function TemplateDialog({ template, start, open, onOpenChange }: Template
                 notes={draft.notes}
                 onJob={(job) => set({ job })}
                 onNotes={(notes) => set({ notes })}
-                jobHint="One line, shown on its card."
                 notesHint="Agents made from it read these before every task."
                 notesPlaceholder="For example: Write for small business owners"
               />

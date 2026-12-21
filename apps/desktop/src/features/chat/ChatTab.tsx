@@ -1,9 +1,15 @@
-import type { AgentRecord, SessionRecord, TaskRecord } from "@office-town/contract";
+import {
+  type AgentRecord,
+  findNamed,
+  type SessionRecord,
+  type TaskRecord,
+} from "@office-town/contract";
 import { ChevronRight, MessageCircle } from "lucide-react";
 import { Tooltip } from "radix-ui";
 import { type RefObject, useEffect, useId, useMemo, useRef, useState } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { api } from "../../api/client.ts";
+import { nameOf } from "../../store/agent-names.ts";
 import { useApp } from "../../store/app-store.ts";
 import { useTraces } from "../../store/live.ts";
 import { Avatar } from "../../ui/Avatar.tsx";
@@ -149,14 +155,20 @@ function GoalChat({
   const delegations = useApp((state) => state.delegations);
   const ended = task?.state === "ended";
   const chiefName = useApp((state) =>
-    state.chiefId === undefined ? "the chief" : (state.agents[state.chiefId]?.name ?? "the chief"),
+    state.chiefId === undefined
+      ? "the chief"
+      : (nameOf(state.agents[state.chiefId]) ?? "the chief"),
   );
   const { items, waiting } = useMemo(() => {
     const loaded = traces.filter((trace) => trace !== undefined);
-    const ids = new Map(Object.values(agents).map((agent) => [agent.name, agent.id]));
+    const all = Object.values(agents);
     const records = Object.values(delegations).filter((one) => one.taskId === goal.taskId);
     return {
-      items: chatOf(loaded, { idOfName: (name) => ids.get(name), delegations: records, ended }),
+      items: chatOf(loaded, {
+        idOfName: (name) => findNamed(all, name)?.id,
+        delegations: records,
+        ended,
+      }),
       waiting: loaded.length < goal.sessions.length,
     };
   }, [agents, traces, delegations, ended, goal.taskId, goal.sessions.length]);
@@ -194,7 +206,7 @@ function GoalChat({
         </Tooltip.Trigger>
         <Tooltip.Portal>
           <Tooltip.Content className={styles.tip} side="bottom" sideOffset={6}>
-            {speaker.name} started this task in a new chat and doesn't remember earlier messages.
+            {nameOf(speaker)} started this task in a new chat and doesn't remember earlier messages.
           </Tooltip.Content>
         </Tooltip.Portal>
       </Tooltip.Root>
@@ -243,8 +255,8 @@ export function ChatTab({ agentId, named }: { agentId: string; named: boolean })
     <>
       {named ? (
         <div className={styles.who}>
-          <Avatar name={agent.name} colour={agent.colour} size={22} />
-          <strong>{agent.name}</strong>
+          <Avatar name={nameOf(agent)} colour={agent.colour} size={22} />
+          <strong>{nameOf(agent)}</strong>
           {role === undefined ? null : <span className={styles.quiet}>{role}</span>}
         </div>
       ) : null}

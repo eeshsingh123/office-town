@@ -4,8 +4,10 @@ import { type CSSProperties, type ReactNode, useState } from "react";
 import { type AgentState, isBusy } from "../../trace/progress.ts";
 import { type PaneSize, usePaneWidth } from "../../ui/pane.ts";
 import { ResizeHandle } from "../../ui/ResizeHandle.tsx";
+import { chipRole, RoleChip } from "../../ui/RoleChip.tsx";
 import { STATE_LABELS } from "../../ui/StatusIcon.tsx";
 import { ChatTab } from "../chat/ChatTab.tsx";
+import { ProviderLogo } from "../providers/ProviderLogo.tsx";
 import { chooseTab, closePick, type PanelKind, useOffice } from "./office-state.ts";
 import styles from "./SidePanel.module.css";
 
@@ -122,6 +124,25 @@ export function PanelSettings({ label, onClick }: { label: string; onClick: () =
     >
       <Settings size={16} aria-hidden />
     </button>
+  );
+}
+
+// Who someone is, as parts under their name: the role as a chip (unless the name says it), then
+// their department, then the AI app's logo, named on hover (D-170).
+export function PersonPlace(props: {
+  name: string;
+  colour: string;
+  role: string | undefined;
+  place?: string | undefined;
+  harness?: string | undefined;
+}) {
+  const role = chipRole(props.role, props.name);
+  return (
+    <span className={styles.place}>
+      {role === undefined ? null : <RoleChip role={role} colour={props.colour} />}
+      {props.place === undefined ? null : <span>{props.place}</span>}
+      {props.harness === undefined ? null : <ProviderLogo harness={props.harness} size="sm" />}
+    </span>
   );
 }
 

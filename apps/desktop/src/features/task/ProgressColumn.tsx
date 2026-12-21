@@ -2,6 +2,7 @@ import type { DelegationRecord, MilestoneRecord, PlanStep } from "@office-town/c
 import { ListChecks, X } from "lucide-react";
 import { useState } from "react";
 import { api } from "../../api/client.ts";
+import { nameOf } from "../../store/agent-names.ts";
 import { useApp } from "../../store/app-store.ts";
 import { useKept, writeKept } from "../../store/kept.ts";
 import { useMilestones, useParts } from "../../store/milestones.ts";
@@ -130,7 +131,7 @@ function Part({
   const working = part.status === "working";
   const statusOf = (milestone: MilestoneRecord) => shownStatus(milestone, working, !working);
   const statuses = milestones.map(statusOf);
-  const name = worker?.name ?? "A worker";
+  const name = nameOf(worker) ?? "A worker";
   const lastSent = part.sendBacks?.at(-1);
   const seen = () => {
     api.markPartSeen(part.id).catch(() => showToast("That could not be saved."));
@@ -146,7 +147,7 @@ function Part({
         {worker === undefined ? (
           <span />
         ) : (
-          <Avatar name={worker.name} colour={worker.colour} size={24} />
+          <Avatar name={nameOf(worker)} colour={worker.colour} size={24} />
         )}
         <span className={styles.partName}>
           <strong title={partTitle(part)}>{partTitle(part)}</strong>
@@ -272,7 +273,7 @@ export function ProgressColumn({ taskId, soloAgentId }: { taskId: string; soloAg
   const soloPlan = usePlanOf(taskId, soloAgentId);
   if (hidden || kind === "none" || record === undefined) return null;
   const ownerId = record.leadAgentId ?? soloAgentId;
-  const owner = ownerId === undefined ? undefined : agents[ownerId]?.name;
+  const owner = ownerId === undefined ? undefined : nameOf(agents[ownerId]);
   const on = record.milestones === true;
   const finished = record.state === "ended";
   const goal = all.filter((one) => one.delegationId === undefined);

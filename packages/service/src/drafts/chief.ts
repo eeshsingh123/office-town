@@ -3,7 +3,7 @@ import { z } from "zod";
 import { describeChoices } from "../team/briefs.ts";
 import type { TeamContext } from "../team/members.ts";
 import { harnessChoices } from "../team/team-tasks.ts";
-import { SHORT_STEPS, stepsAsk } from "./progress.ts";
+import { type StepNames, stepsAsk } from "./progress.ts";
 import { askForJson } from "./run.ts";
 import { ASKING, asked, requestOf, settingsOf, writtenReplyShape } from "./written.ts";
 
@@ -21,14 +21,22 @@ const writtenChiefSchema = z.object({
     .optional(),
 });
 
-// Names are handles such as "@atlas"; the app adds the "@".
-const handleOf = (name: string) =>
-  name
-    .toLowerCase()
-    .replace(/^@/, "")
-    .replace(/[^a-z0-9-]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 32) || "chief";
+// The name people see, such as "Atlas"; its handle stays "@chief".
+const displayNameOf = (name: string) => name.replace(/^@/, "").trim().slice(0, 40) || "Chief";
+
+const STEPS: readonly StepNames[] = [
+  {
+    todo: "Read your departments",
+    now: "Reading your departments",
+    done: "Read your departments",
+  },
+  { todo: "Pick the model", now: "Picking the model", done: "Picked the model" },
+  {
+    todo: "Write planning rules",
+    now: "Writing planning rules",
+    done: "Wrote planning rules",
+  },
+];
 
 export async function draftChief(
   context: TeamContext,
@@ -46,10 +54,10 @@ export async function draftChief(
       : `\n\nThe current draft; change only what the user asks:\n${JSON.stringify(request.current)}`;
   const prompt = `You help a user of Office Town set up the chief: one AI agent that takes a big goal, splits it into parts, hands each part to one of the user's departments (teams of AI agents), and reports back. The user approves every plan.
 
-Write the chief the user describes. ${stepsAsk(SHORT_STEPS)} The JSON object:
+Write the chief the user describes. ${stepsAsk(STEPS)} The JSON object:
 {"questions":[{"question":"...","options":["..."]}],"suggestions":["..."],"chief":{"name":"...","rules":"...","harness":"...","model":"...","effort":"...","model_from_user":false}}
 
-- name: a short lowercase name of letters, digits and hyphens; "chief" if the user gave none.
+- name: the chief's name as people read it, such as "Atlas"; "Chief" if the user gave none.
 - rules: the planning rules the chief follows, one per line, taken from what the user said: how to split goals, which models to prefer for new departments, when to ask first. "" if the user gave none.
 - Pick harness, model and effort from the list below. Planning needs a strong model; when the user did not name one, pick the strongest offered and set model_from_user to false.
 ${ASKING}
@@ -61,7 +69,7 @@ ${describeChoices(choices)}${draft}
 
 ${requestOf(request.notes, request.applied, request.current !== undefined)}`;
   const follow =
-    request.draftId === undefined ? undefined : { draftId: request.draftId, steps: SHORT_STEPS };
+    request.draftId === undefined ? undefined : { draftId: request.draftId, steps: STEPS };
   const written = await askForJson(
     context,
     request.drafter,
@@ -78,7 +86,7 @@ ${requestOf(request.notes, request.applied, request.current !== undefined)}`;
       ? {}
       : {
           chief: {
-            name: handleOf(chief.name),
+            name: displayNameOf(chief.name),
             rules: chief.rules.trim(),
             ...settingsOf(chief, choices, request.drafter),
           },

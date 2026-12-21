@@ -1,0 +1,13 @@
+/* Facts that belong together, side by side with space between: the first as it is, the rest muted. */
+.parts {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 10px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.parts > span + span {
+  color: var(--text-3);
+}

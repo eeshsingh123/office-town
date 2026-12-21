@@ -1,8 +1,14 @@
-import type { AgentRecord, AgentSettings, Autonomy } from "@office-town/contract";
+import {
+  type AgentRecord,
+  type AgentSettings,
+  type Autonomy,
+  shownName,
+} from "@office-town/contract";
 import { BookmarkPlus } from "lucide-react";
 import { Dialog } from "radix-ui";
 import { useState } from "react";
 import { api } from "../../api/client.ts";
+import { nameOf } from "../../store/agent-names.ts";
 import { navigate, useApp } from "../../store/app-store.ts";
 import { clearDrafts, SETTINGS_SHAPE, shaped, useDraft } from "../../store/drafts.ts";
 import { MoreMenu } from "../../ui/ActionMenu.tsx";
@@ -24,6 +30,7 @@ import styles from "./AgentProfile.module.css";
 
 interface Draft {
   name: string;
+  handle: string;
   colour: AgentRecord["colour"];
   job: string;
   notes: string;
@@ -31,13 +38,21 @@ interface Draft {
   settings: ChipSettings;
 }
 
-const DRAFT_SHAPE = { name: "", colour: "", job: "", notes: "", settings: SETTINGS_SHAPE };
+const DRAFT_SHAPE = {
+  name: "",
+  handle: "",
+  colour: "",
+  job: "",
+  notes: "",
+  settings: SETTINGS_SHAPE,
+};
 
-// The name shows as typed text; the "@" handle is made from it on save.
+// The name is what people read; the handle, typed without its "@", is what leads use.
 function draftOf(agent: AgentRecord): Draft {
   const { instructions = "", autonomy, ...settings } = agent.settings;
   return {
-    name: agent.name.replace(/^@/, ""),
+    name: shownName(agent),
+    handle: agent.name.replace(/^@/, ""),
     colour: agent.colour,
     job: agent.purpose ?? "",
     notes: instructions,
@@ -90,7 +105,7 @@ export function AgentProfile({
   const [error, setError] = useState<string>();
   const [savingTemplate, setSavingTemplate] = useState(false);
   const set = (change: Partial<Draft>) => setDraft({ ...draft, ...change });
-  const who = agent.name;
+  const who = nameOf(agent);
   const id = agent.id;
   const team = department?.name;
   const changed = changesOf(draft) !== changesOf(draftOf(agent));
@@ -99,8 +114,13 @@ export function AgentProfile({
     setSaving(true);
     setError(undefined);
     try {
-      const handle = toHandle(draft.name);
-      if (handle !== agent.name) await api.renameAgent(id, handle);
+      const displayName = draft.name.trim();
+      const handle = toHandle(draft.handle);
+      const rename = {
+        ...(displayName !== "" && displayName !== shownName(agent) ? { displayName } : {}),
+        ...(handle !== agent.name ? { name: handle } : {}),
+      };
+      if (Object.keys(rename).length > 0) await api.renameAgent(id, rename);
       await api.updateAgent(id, {
         colour: draft.colour,
         purpose: draft.job,
@@ -161,9 +181,19 @@ export function AgentProfile({
             maxLength={40}
             onChange={(event) => set({ name: event.target.value })}
           />
+        </label>
+        <label className={form.field} htmlFor={`agent-handle-${id}`}>
+          <span className={form.label}>Handle</span>
           <span className={form.hint}>
-            Teammates give work to <span className={styles.handle}>{toHandle(draft.name)}</span>
+            Leads give work to <span className={styles.handle}>{toHandle(draft.handle)}</span>
           </span>
+          <input
+            id={`agent-handle-${id}`}
+            className={form.input}
+            value={draft.handle}
+            maxLength={32}
+            onChange={(event) => set({ handle: event.target.value })}
+          />
         </label>
         <div className={form.field}>
           <span className={form.label}>Colour</span>
@@ -204,11 +234,9 @@ export function AgentProfile({
           notes={draft.notes}
           onJob={(job) => set({ job })}
           onNotes={(notes) => set({ notes })}
-          jobHint={
-            department === undefined || leads
-              ? "One line to tell your agents apart."
-              : "One line. The lead uses it to hand out work."
-          }
+          {...(department === undefined || leads
+            ? {}
+            : { jobHint: "The lead uses it to hand out work." })}
           notesHint={`Only ${who} reads these, before every task.`}
         />
       </FieldGroup>
@@ -320,7 +348,7 @@ export function AgentProfileDialog({
       <Dialog.Portal>
         <Dialog.Overlay className={dialog.overlay} />
         <Dialog.Content className={`${dialog.content} ${styles.dialog}`}>
-          <Dialog.Title className={dialog.title}>{agent.name}</Dialog.Title>
+          <Dialog.Title className={dialog.title}>{nameOf(agent)}</Dialog.Title>
           <Dialog.Description className={dialog.description}>
             {agent.purpose ?? agent.role ?? "Agent profile"}
           </Dialog.Description>

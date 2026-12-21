@@ -1,5 +1,6 @@
 import { type FormEvent, useId, useState } from "react";
 import { api } from "../../api/client.ts";
+import { nameOf } from "../../store/agent-names.ts";
 import { useApp } from "../../store/app-store.ts";
 import { clearDrafts, useDraft } from "../../store/drafts.ts";
 import { track } from "../../store/live.ts";
@@ -30,7 +31,7 @@ export function ReplyBox({
   const [text, setText] = useDraft(draft, "");
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string>();
-  const name = useApp((state) => state.agents[agentId]?.name ?? "the agent");
+  const name = useApp((state) => nameOf(state.agents[agentId]) ?? "the agent");
   const knownTaskId = useApp((state) =>
     postSession === undefined ? undefined : state.sessions[postSession]?.taskId,
   );

@@ -28,6 +28,7 @@ import {
   type Delivery,
   type DepartmentRecord,
   type DepartmentSettings,
+  draftingAgentId,
   type EnvironmentSpec,
   type LibraryAudience,
   type LibraryItem,
@@ -41,6 +42,7 @@ import {
   type ProfileRecord,
   type ProfileRequest,
   type ProfileUses,
+  type RenameAgentRequest,
   type ReviewerRecord,
   type ReviewerRequest,
   SEND_BACK_LIMIT,
@@ -190,6 +192,7 @@ interface AgentRow {
   ref: number;
   id: string;
   name: string;
+  displayName: string | null;
   colour: AgentRecord["colour"];
   role: string | null;
   purpose: string | null;
@@ -446,6 +449,7 @@ function toAgent(row: AgentRow): AgentRecord {
   return {
     id: row.id,
     name: row.name,
+    ...(row.displayName === null ? {} : { displayName: row.displayName }),
     colour: row.colour,
     ...(row.role === null ? {} : { role: row.role }),
     ...(row.purpose === null ? {} : { purpose: row.purpose }),
@@ -1682,7 +1686,7 @@ class SqliteStore implements Store {
 
   createAgent(agent: NewAgentRecord): AgentRecord {
     const { name, colour, role, purpose, group, departmentId, autonomy, guest, profileId } = agent;
-    const { settings } = agent;
+    const { displayName, settings } = agent;
     const id = randomUUID();
     const profileRef = profileId === undefined ? null : this.#profileRow(profileId).ref;
     const departmentRef = departmentId === undefined ? null : this.#departmentRow(departmentId).ref;
@@ -1691,6 +1695,7 @@ class SqliteStore implements Store {
       this.#statements.insertAgent.run(
         id,
         name,
+        displayName ?? null,
         colour,
         role ?? null,
         purpose ?? null,
@@ -1714,8 +1719,16 @@ class SqliteStore implements Store {
     return row === undefined ? undefined : toAgent(row);
   }
 
-  isNameTaken(name: string): boolean {
-    return one(this.#statements.agentNamed, name) !== undefined;
+  isNameTaken(name: string, displayName?: string): boolean {
+    return displayName === undefined
+      ? one(this.#statements.agentNamed, name) !== undefined
+      : one(this.#statements.agentNamedOrShown, name, displayName) !== undefined;
+  }
+
+  recentColours(limit: number): string[] {
+    return all<{ colour: string }>(this.#statements.recentColours, limit).map(
+      ({ colour }) => colour,
+    );
   }
 
   listAgents(): AgentRecord[] {
@@ -1731,12 +1744,13 @@ class SqliteStore implements Store {
     return all<AgentRow>(this.#statements.agentsByIds, JSON.stringify(ids)).map(toAgent);
   }
 
-  renameAgent(id: string, name: string): AgentRecord {
+  renameAgent(id: string, change: RenameAgentRequest): AgentRecord {
     const row = this.#agentRow(id);
+    const { name, displayName } = change;
     try {
-      this.#statements.renameAgent.run(name, row.ref);
+      this.#statements.renameAgent.run(name ?? null, displayName ?? null, row.ref);
     } catch (error) {
-      if (isUniqueViolation(error)) throw new NameTakenError(name);
+      if (isUniqueViolation(error) && name !== undefined) throw new NameTakenError(name);
       throw error;
     }
     return this.#publishAgent(id);
@@ -1846,6 +1860,22 @@ class SqliteStore implements Store {
   listMembers(departmentId: string): AgentRecord[] {
     const ref = this.#departmentRow(departmentId).ref;
     return all<AgentRow>(this.#statements.membersOf, ref).map(toAgent);
+  }
+
+  keepDraftUsage(entry: { accountId: string; model: string | undefined; usage: TokenUsage }): void {
+    const { inputTokens, outputTokens, cachedInputTokens = 0 } = entry.usage;
+    transaction(this.#db, () => {
+      this.#statements.pruneKeptUsage.run(Date.now() - USAGE_KEPT_MS);
+      this.#statements.keepDraftUsage.run(
+        entry.accountId,
+        draftingAgentId,
+        entry.model ?? null,
+        Date.now(),
+        inputTokens,
+        outputTokens,
+        cachedInputTokens,
+      );
+    });
   }
 
   accountUsageSince(since: string): TaskModelUsage[] {

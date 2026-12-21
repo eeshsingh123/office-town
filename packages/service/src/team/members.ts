@@ -6,7 +6,8 @@ import type {
   Team,
   TeamRole,
 } from "@office-town/contract";
-import { freeIdentity } from "../agents/agents.ts";
+import { shownName } from "@office-town/contract";
+import { freeColour, freeName } from "../agents/agents.ts";
 import { reachableApps } from "../connectors/access.ts";
 import type { HarnessSessionFactory, SessionRegistry } from "../registry/session-registry.ts";
 import { RecordNotFoundError, type Store } from "../store/store.ts";
@@ -105,7 +106,7 @@ export function checkTeam(
 
 function addMember(store: Store, departmentId: string, role: TeamRole): AgentRecord {
   const profile = role.profileId === undefined ? undefined : store.getProfile(role.profileId);
-  const identity = freeIdentity(store);
+  const identity = freeName(store, role.name);
   // A row filled in from a template keeps the template's notes and level beside its own settings.
   const settings =
     role.settings === undefined
@@ -116,8 +117,8 @@ function addMember(store: Store, departmentId: string, role: TeamRole): AgentRec
         };
   if (settings === undefined) throw new TeamError(`The role "${role.role}" has no settings.`);
   return store.createAgent({
-    name: identity.name,
-    colour: profile?.colour ?? identity.colour,
+    ...identity,
+    colour: freeColour(store, departmentId, profile?.colour),
     role: role.role,
     purpose: role.purpose,
     ...(role.group === undefined ? {} : { group: role.group }),
@@ -189,6 +190,9 @@ export function rosterOf(store: Store, department: DepartmentRecord): string {
   return describeWorkers(store, workersOf(store, department));
 }
 
+// "Kai (@kai)": the name people use, and the handle a lead's tools take.
+export const calledAs = (agent: AgentRecord) => `${shownName(agent)} (${agent.name})`;
+
 // With the apps each worker reaches, so the lead hands app work to one that has the app (D-68).
 export function describeWorkers(store: Store, workers: AgentRecord[]): string {
   if (workers.length === 0) return "You have no workers yet.";
@@ -199,7 +203,7 @@ export function describeWorkers(store: Store, workers: AgentRecord[]): string {
       const group = member.group ? `, in ${member.group}` : "";
       const apps = reachableApps(store, member);
       const reaches = apps.length === 0 ? "" : `; apps: ${apps.join(", ")}`;
-      return `- ${member.name}, ${member.role ?? "worker"}${group}${what} (${harness}${model ? `, ${model}` : ""}${reaches})`;
+      return `- ${calledAs(member)}, ${member.role ?? "worker"}${group}${what} (${harness}${model ? `, ${model}` : ""}${reaches})`;
     })
     .join("\n");
 }

@@ -75,10 +75,11 @@ textarea.input.line {
   color: var(--accent-text);
 }
 
-/* One row of eight; the swatches shrink a little in a narrow side panel rather than wrap one alone. */
+/* Two even rows of six in hue order (warm, then cool), so twelve colours still read as one calm
+   set; they shrink a little in a narrow side panel rather than wrap one alone. */
 .swatches {
   display: grid;
-  grid-template-columns: repeat(8, minmax(0, 28px));
+  grid-template-columns: repeat(6, minmax(0, 28px));
   gap: 12px;
 }
 

@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import { api } from "../../api/client.ts";
+import { nameOf } from "../../store/agent-names.ts";
 import { useApp } from "../../store/app-store.ts";
 import { Button } from "../../ui/Button.tsx";
 import { showToast } from "../../ui/Toast.tsx";
@@ -117,9 +118,9 @@ function Delivery({ milestone }: { milestone: MilestoneRecord }) {
   const { delivery, origin, changedBy } = milestone;
   if (delivery === undefined) {
     const by = changedBy === undefined || changedBy === "user" ? undefined : agents[changedBy];
-    return by === undefined ? null : <span>Changed by {by.name}</span>;
+    return by === undefined ? null : <span>Changed by {nameOf(by)}</span>;
   }
-  const name = agents[delivery.agentId]?.name ?? "The agent";
+  const name = nameOf(agents[delivery.agentId]) ?? "The agent";
   if (delivery.state === "telling") {
     return <span className={`${styles.pill} ${styles.pillQuiet}`}>Sending to {name}</span>;
   }
@@ -160,7 +161,7 @@ function Row({
     );
   }
   const checker =
-    milestone.reportedBy === undefined ? undefined : agents[milestone.reportedBy]?.name;
+    milestone.reportedBy === undefined ? undefined : nameOf(agents[milestone.reportedBy]);
   const remove = () => {
     api.removeMilestone(milestone.id).catch(() => {
       showToast("The milestone could not be removed.");

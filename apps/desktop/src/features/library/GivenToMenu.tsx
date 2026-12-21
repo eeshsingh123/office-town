@@ -3,6 +3,7 @@ import { Check, ChevronDown } from "lucide-react";
 import { DropdownMenu } from "radix-ui";
 import { type ReactNode, useState } from "react";
 import { api } from "../../api/client.ts";
+import { nameOf } from "../../store/agent-names.ts";
 import { useApp } from "../../store/app-store.ts";
 import { Avatar } from "../../ui/Avatar.tsx";
 import menu from "../../ui/Menu.module.css";
@@ -124,7 +125,7 @@ export function AudienceMenu({
     const found = members.filter((agent) =>
       words === ""
         ? !searching || (!givenTo.everyone && givenTo.agentIds.includes(agent.id))
-        : agent.name.toLowerCase().includes(words),
+        : `${nameOf(agent)} ${agent.name}`.toLowerCase().includes(words),
     );
     return teamMatches || found.length > 0 ? [{ department, members: found }] : [];
   });
@@ -190,9 +191,9 @@ export function AudienceMenu({
                   { departmentId: department.id, agentId: agent.id },
                   !givenTo.everyone && givenTo.agentIds.includes(agent.id),
                   <>
-                    <Avatar name={agent.name} colour={agent.colour} size={18} />
+                    <Avatar name={nameOf(agent)} colour={agent.colour} size={18} />
                     <span className={menu.itemText}>
-                      {agent.name}
+                      {nameOf(agent)}
                       {agent.role === undefined ? null : (
                         <span className={menu.itemDescription}>{agent.role}</span>
                       )}

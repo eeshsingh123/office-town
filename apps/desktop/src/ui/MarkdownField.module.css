@@ -1,0 +1,8 @@
+.formatted {
+  overflow: auto;
+  cursor: text;
+}
+
+.formatted:hover {
+  border-color: var(--border-strong);
+}

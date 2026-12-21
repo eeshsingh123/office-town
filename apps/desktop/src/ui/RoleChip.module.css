@@ -1,0 +1,21 @@
+/* Same recipe as Avatar, so the chip matches the face beside it: one lightness for every colour,
+   text at about 8:1 in dark and 7:1 in light. */
+.chip {
+  display: inline-block;
+  max-width: 100%;
+  padding: 1px 7px;
+  /* A role is free text and may wrap in a narrow column: a soft corner keeps two lines a tidy tag. */
+  border-radius: var(--radius-small);
+  background: light-dark(
+    oklch(from var(--colour) 0.94 min(c, 0.03) h),
+    oklch(from var(--colour) 0.34 min(c, 0.04) h)
+  );
+  color: light-dark(
+    oklch(from var(--colour) 0.42 min(c, 0.07) h),
+    oklch(from var(--colour) 0.87 min(c, 0.055) h)
+  );
+  font-size: var(--size-small);
+  font-weight: 500;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}

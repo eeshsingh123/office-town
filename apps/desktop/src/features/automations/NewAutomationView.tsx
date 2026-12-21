@@ -39,6 +39,7 @@ import { setUpThrough, signIn } from "../connectors/connectors.ts";
 import { ProviderTags } from "../connectors/ProviderTags.tsx";
 import { DraftBox, type DraftRequest, type DraftResult } from "../drafts/DraftBox.tsx";
 import { fieldChanges } from "../drafts/field-changes.ts";
+import { LongTextField } from "../drafts/LongTextField.tsx";
 import { NoProvider, useNoProvider } from "../new-task/NoProvider.tsx";
 import { OptionsChip } from "../new-task/OptionsChip.tsx";
 import { isReady, useHarnessStatuses } from "../providers/providers.ts";
@@ -574,9 +575,7 @@ function Setup({
                 }
               />
               <div className={styles.startFoot}>
-                <span className={form.hint}>
-                  Say what each run does, who does it and when. You check everything before saving.
-                </span>
+                <span className={form.hint}>Say what each run does, who does it and when.</span>
                 <button type="button" className={styles.link} onClick={() => setDescribing(false)}>
                   Fill it in yourself
                 </button>
@@ -646,35 +645,47 @@ function Setup({
               <label className={form.label} htmlFor="automation-instructions">
                 Instructions
               </label>
-              <div
-                className={`${styles.promptBox} ${attached.dragging ? fileStyles.dropping : ""}`}
-                {...attached.dropHandlers}
-              >
-                <textarea
-                  id="automation-instructions"
-                  className={styles.promptInput}
-                  value={taskForm.prompt}
-                  placeholder="What each run does, written to whoever does it"
-                  onChange={(event) => setTask({ prompt: event.target.value })}
-                  onPaste={attached.onPaste}
-                />
-                <PickedFiles
-                  files={attached}
-                  seesImages={undefined}
-                  className={styles.promptFiles}
-                />
-                <div className={styles.promptBar}>
-                  <AttachButton files={attached} className={fileStyles.attach} />
-                  <OptionsChip
-                    value={startingOptions(defaults, taskForm.options)}
-                    onChange={(key, on) => setTask({ options: { ...taskForm.options, [key]: on } })}
-                  />
-                </div>
-              </div>
-              <span className={form.hint}>
-                Each run is also given today's date, what started it, the last run's result and its
-                notes.
-              </span>
+              <LongTextField
+                kind="task"
+                context="The task an automation starts each run with"
+                id="automation-instructions"
+                label="Instructions"
+                className={styles.promptInput}
+                value={taskForm.prompt}
+                placeholder="What each run does, written to whoever does it"
+                onChange={(prompt) => setTask({ prompt })}
+                onPaste={attached.onPaste}
+                frame={({ text, improve }) => (
+                  <div
+                    className={`${styles.promptBox} ${attached.dragging ? fileStyles.dropping : ""}`}
+                    {...attached.dropHandlers}
+                  >
+                    {text}
+                    <PickedFiles
+                      files={attached}
+                      seesImages={undefined}
+                      className={styles.promptFiles}
+                    />
+                    <div className={styles.promptBar}>
+                      <AttachButton files={attached} className={fileStyles.attach} />
+                      <OptionsChip
+                        value={startingOptions(defaults, taskForm.options)}
+                        onChange={(key, on) =>
+                          setTask({ options: { ...taskForm.options, [key]: on } })
+                        }
+                      />
+                      <span className={styles.promptGap} />
+                      {improve}
+                    </div>
+                  </div>
+                )}
+                under={
+                  <span className={form.hint}>
+                    Each run is also given today's date, what started it, the last run's result and
+                    its notes.
+                  </span>
+                }
+              />
             </div>
           </Section>
 

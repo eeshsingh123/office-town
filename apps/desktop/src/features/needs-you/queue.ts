@@ -5,6 +5,7 @@ import type {
   UserRequestEvent,
   WorkspaceRecord,
 } from "@office-town/contract";
+import { nameOf } from "../../store/agent-names.ts";
 import type { TaskEntry, WaitingRequest } from "../../store/records.ts";
 import { taskName } from "../../ui/format.ts";
 
@@ -188,7 +189,7 @@ export function buildAsks(sources: QueueSources): Ask[] {
         taskId: session?.taskId,
         taskName: task === undefined ? "Unknown task" : taskName(task),
         agentId: agent?.id,
-        agentName: agent?.name ?? "Unknown agent",
+        agentName: nameOf(agent) ?? "Unknown agent",
         agentColour: agent?.colour,
         departmentId,
         departmentName:

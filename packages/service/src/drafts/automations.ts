@@ -10,9 +10,15 @@ import {
 import { z } from "zod";
 import { chiefOf } from "../chief/chief.ts";
 import type { TeamContext } from "../team/members.ts";
-import { SHORT_STEPS, stepsAsk } from "./progress.ts";
+import { type StepNames, stepsAsk } from "./progress.ts";
 import { askForJson } from "./run.ts";
 import { ASKING, asked, requestOf, writtenReplyShape } from "./written.ts";
+
+const STEPS: readonly StepNames[] = [
+  { todo: "Work out who does it", now: "Working out who does it", done: "Worked out who does it" },
+  { todo: "Work out when", now: "Working out when", done: "Worked out when" },
+  { todo: "Write the task", now: "Writing the task", done: "Wrote the task" },
+];
 
 const writtenSchema = z.object({
   ...writtenReplyShape,
@@ -117,7 +123,7 @@ function promptFor(context: TeamContext, request: AutomationDraftRequest): strin
       : `\n\nThe current draft; change only what the user asks:\n${JSON.stringify(request.current)}`;
   return `You help a user of Office Town set up an automation: a task that starts on its own, on a schedule or after another automation finishes. Each run is an ordinary task given to an assistant, a department or the chief.
 
-Write the automation the user describes. ${stepsAsk(SHORT_STEPS)} The JSON object:
+Write the automation the user describes. ${stepsAsk(STEPS)} The JSON object:
 {"questions":[{"question":"...","options":["..."]}],"suggestions":["..."],"automation":{"name":"...","prompt":"...","who":"...","schedule":SCHEDULE,"after":"...","after_outcome":"done","event":EVENT,"decisions":"ask","review":false,"save_result":false}}
 SCHEDULE is one of ${SCHEDULES}
 EVENT is one of ${EVENTS}
@@ -150,7 +156,7 @@ export async function draftAutomation(
     writtenSchema,
     [],
     [],
-    request.draftId === undefined ? undefined : { draftId: request.draftId, steps: SHORT_STEPS },
+    request.draftId === undefined ? undefined : { draftId: request.draftId, steps: STEPS },
   );
   const reply = asked(written);
   const one = written.automation;

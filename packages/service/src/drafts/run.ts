@@ -64,7 +64,7 @@ function refuse(session: Session, event: SessionEvent, allowed: readonly ActionK
   void session.send({ type: "answerPermission", requestId, optionId: option.optionId });
 }
 
-// One short run outside any task: nothing is stored, and the session ends with the reply.
+// One short run outside any task: only its tokens are stored, and the session ends with the reply.
 export function askForJson<T>(
   { store, dataFolder, createSession }: Pick<TeamContext, "store" | "dataFolder" | "createSession">,
   drafter: RoleSettings,
@@ -79,10 +79,11 @@ export function askForJson<T>(
 ): Promise<T> {
   const folder = join(dataFolder, "drafts");
   mkdirSync(folder, { recursive: true });
+  const account = chooseAccount(store, drafter);
   const session = createSession(
     {
       ...drafter,
-      ...chooseAccount(store, drafter),
+      ...account,
       permissionMode: "ask",
       isolated: true,
       workspacePath: folder,
@@ -121,6 +122,10 @@ export function askForJson<T>(
     if (event.type === "message" && event.payload.role === "assistant") reply = event.payload.text;
     if (event.type === "session.ended") fail("The provider stopped before the draft was ready.");
     if (event.type !== "turn.ended") return;
+    const { usage } = event.payload;
+    if (usage !== undefined) {
+      store.keepDraftUsage({ accountId: account.accountId, model: drafter.model, usage });
+    }
     if (event.payload.outcome !== "completed") return fail("The draft could not be written.");
     const read = readJson(reply, schema);
     if ("value" in read) return finish(() => resolve(read.value));

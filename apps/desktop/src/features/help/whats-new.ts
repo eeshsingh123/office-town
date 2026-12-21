@@ -1,4 +1,4 @@
-import { type LucideIcon, TriangleAlert, Users, Wrench } from "lucide-react";
+import { type LucideIcon, Sparkles, TriangleAlert, Users, Wrench } from "lucide-react";
 
 export interface Release {
   // YYYY-MM-DD, newest first.
@@ -9,6 +9,33 @@ export interface Release {
 }
 
 export const RELEASES: Release[] = [
+  {
+    date: "2026-12-21",
+    title: "Real names, more colours and Improve",
+    icon: Sparkles,
+    changes: [
+      "Every new person gets an easy first and last name, such as Maya Patel, never shared with anyone else, and their job shows as the chip beside it. People who shared a first name get a last name once. Rename one from its panel; the handle its lead uses is in its profile",
+      "Twelve person colours instead of eight, and each new person takes the colour least used in their department, so a team rarely repeats one",
+      "Facts sit side by side instead of in one long line: the AI app's logo, the model and the effort apart, and a person's role, department and app apart in the Office",
+      "Apply on a department's People tab works again: it drafts your change and shows it, instead of reloading the app",
+      "Stop on a draft now says the last finished version is kept",
+      "Improve sits inside the box you write in: a describe box, a new task, a person's instructions, team rules or an automation's task. It rewrites your text as clear, structured Markdown, says what it added, and asks about anything only you know",
+      "Pick the model Improve uses from the logo beside its button. It is the same model that drafts departments, chiefs and automations",
+      "Improve's questions stay after Use it, so you can answer them and improve again. A long suggestion shows its start, with Show all",
+      "Drafting and Improve show their steps in one calm list, with the time so far and Stop. A finished suggestion keeps its steps under Improved in",
+      "A person's instructions and an automation's task read formatted until you click them, and so do a describe box and New task when their text is Markdown",
+      "Drafting and Improve count toward your usage, shown as Drafting",
+      "A new font, Google Sans Flex, and long replies with clearer headings, lists and spacing",
+      "In the Office, each desk is a name plate: the person's name, their role in their own colour, and Idle when they have nothing to do. A department's name sits inside its room, and only people who share a role are grouped",
+      "Team lists show each person's name with their role as a soft chip in their colour. Faces and chips use calmer, easier-to-read colours in light and dark mode",
+      "In a task's chat, the step running now shows its time so far, a failed step says Failed, and Working shows the time since the last update",
+      "New task always opens the New task page, even from Home, and Home's task box has Improve too",
+      "The Office floor is more compact: desks sit closer and a lead sits beside a small group, so a whole team fits on screen",
+      "Templates has two matching sections, Agent templates and Reviewers, each with its own button and a small empty box",
+      "Cleaner colours in light and dark mode: neutral warm greys instead of beige, and a charcoal dark mode where cards stand out from the page",
+      "When an account runs out, the Office bar says it in a few words, like Claude Code 100% used, and you walk in front of desks, not behind them",
+    ],
+  },
   {
     date: "2026-12-21",
     title: "A simpler department builder",

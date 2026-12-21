@@ -1,7 +1,6 @@
 import type { ReviewerRecord } from "@office-town/contract";
 import { Copy, Eye, Pencil, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
-import { useApp } from "../../store/app-store.ts";
 import { deleteReviewer, saveReviewer, useReviewers } from "../../store/reviewers.ts";
 import { type MenuContent, MoreMenu } from "../../ui/ActionMenu.tsx";
 import { Button } from "../../ui/Button.tsx";
@@ -9,8 +8,8 @@ import { ConfirmDialog } from "../../ui/ConfirmDialog.tsx";
 import form from "../../ui/Form.module.css";
 import { SearchBox } from "../../ui/SearchBox.tsx";
 import { showToast } from "../../ui/Toast.tsx";
+import { ModelTag } from "./ModelTag.tsx";
 import { useModels } from "./model-line.ts";
-import { modelLine } from "./model-name.ts";
 import { ReviewerDialog } from "./ReviewerDialog.tsx";
 import styles from "./Templates.module.css";
 
@@ -19,7 +18,6 @@ const SEARCH_FROM = 8;
 
 // Saved reviewers sit beside the agent templates, one line each so a long list stays readable.
 export function ReviewersSection() {
-  const harnesses = useApp((state) => state.harnesses);
   const reviewers = useReviewers();
   const all = reviewers ?? [];
   const modelsOf = useModels(all.flatMap((reviewer) => reviewer.settings ?? []));
@@ -117,9 +115,11 @@ export function ReviewersSection() {
                 <strong className={styles.reviewerName}>{reviewer.name}</strong>
                 <span className={styles.reviewerJob}>{reviewer.description}</span>
                 <span className={styles.reviewerModel}>
-                  {reviewer.settings === undefined
-                    ? "Same as the agent"
-                    : modelLine(reviewer.settings, harnesses, modelsOf(reviewer.settings))}
+                  {reviewer.settings === undefined ? (
+                    "Same as the agent"
+                  ) : (
+                    <ModelTag settings={reviewer.settings} models={modelsOf(reviewer.settings)} />
+                  )}
                 </span>
               </button>
               <MoreMenu menu={() => menuOf(reviewer)} label={`More for ${reviewer.name}`} />

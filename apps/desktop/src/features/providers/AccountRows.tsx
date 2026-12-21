@@ -2,6 +2,7 @@ import type { Account, HarnessDescription } from "@office-town/contract";
 import { navigate, useApp } from "../../store/app-store.ts";
 import { MoreMenu } from "../../ui/ActionMenu.tsx";
 import { compactCount, environmentName } from "../../ui/format.ts";
+import { Parts } from "../../ui/Parts.tsx";
 import { Pill } from "../../ui/Pill.tsx";
 import { useNow } from "../../ui/use-now.ts";
 import { type Spend, tokensOf, useAccountMenu, useAccountUsers } from "../usage/accounts.tsx";
@@ -70,10 +71,13 @@ export function AccountRows({
                   </button>
                 )
               ) : (
-                <span className={styles.muted}>
-                  No limits shared
-                  {spend === undefined ? "" : `, ${compactCount(week)} tokens this week`}
-                </span>
+                <Parts
+                  className={styles.muted}
+                  parts={[
+                    "No limits shared",
+                    spend === undefined ? undefined : `${compactCount(week)} tokens this week`,
+                  ]}
+                />
               )}
               <span className={styles.accountMenu}>
                 {content === undefined ? null : (

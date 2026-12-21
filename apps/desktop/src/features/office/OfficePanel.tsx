@@ -1,5 +1,6 @@
 import type { DepartmentRecord } from "@office-town/contract";
 import { User } from "lucide-react";
+import { nameOf } from "../../store/agent-names.ts";
 import { stateOf, useAgent, useWaitingSessions } from "../../store/agents.ts";
 import { useApp, useHarnessName } from "../../store/app-store.ts";
 import { Avatar } from "../../ui/Avatar.tsx";
@@ -19,7 +20,7 @@ import type { FloorAgent } from "./Floor.tsx";
 import { GroupPanel } from "./GroupPanel.tsx";
 import styles from "./Office.module.css";
 import sideStyles from "./SidePanel.module.css";
-import { PanelFrame, PanelHeader, SidePanel } from "./SidePanel.tsx";
+import { PanelFrame, PanelHeader, PersonPlace, SidePanel } from "./SidePanel.tsx";
 
 // Assistants work alone, outside any department, so their room starts a task for one.
 function OpenFloorPanel({ working }: { working: number }) {
@@ -67,19 +68,25 @@ function FreeMemberSide({ agentId }: { agentId: string }) {
   const department = useApp((state) =>
     record?.departmentId === undefined ? undefined : state.departments[record.departmentId],
   );
-  const harness = useHarnessName(record?.settings.harness ?? "");
   if (record === undefined) return null;
   const lead = department?.leadAgentId === record.id;
-  const role = `${lead ? "Lead" : (record.role ?? "Member")}${department === undefined ? "" : ` in ${department.name}`}`;
   return (
     <SidePanel
       kind="agent"
-      label={`${record.name}, selected agent`}
+      label={`${nameOf(record)}, selected agent`}
       header={
         <PanelHeader
-          picture={<Avatar name={record.name} colour={record.colour} size={36} />}
-          title={record.name}
-          subtitle={`${role}, on ${harness}`}
+          picture={<Avatar name={nameOf(record)} colour={record.colour} size={36} />}
+          title={nameOf(record)}
+          subtitle={
+            <PersonPlace
+              name={nameOf(record)}
+              colour={record.colour}
+              role={lead ? "Lead" : record.role}
+              place={department?.name}
+              harness={record.settings.harness}
+            />
+          }
         />
       }
       chatAgentId={undefined}
@@ -120,6 +127,8 @@ function AgentSide({ agentId, onFloor }: { agentId: string; onFloor: FloorAgent 
 interface OfficePanelProps {
   selection: string[];
   chosen: FloorAgent[];
+  // Picked members that have never worked, so have no session yet.
+  fresh: string[];
   room: DepartmentRecord | undefined;
   openFloor: boolean;
   assistants: number;
@@ -134,10 +143,10 @@ export function OfficePanel(props: OfficePanelProps) {
 }
 
 function PanelContent(props: OfficePanelProps) {
-  const { selection, chosen, room, openFloor, assistants } = props;
+  const { selection, chosen, fresh, room, openFloor, assistants } = props;
   const chiefId = useApp((state) => state.chiefId);
   const [single] = selection;
-  if (selection.length > 1) return <GroupPanel members={chosen} />;
+  if (selection.length > 1) return <GroupPanel members={chosen} fresh={fresh} />;
   if (single !== undefined && single === chiefId) {
     return (
       <SidePanel

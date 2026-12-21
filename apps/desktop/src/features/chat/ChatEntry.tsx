@@ -1,6 +1,7 @@
 import type { AgentRecord } from "@office-town/contract";
 import { ChevronRight, CornerDownRight } from "lucide-react";
 import { type ReactNode, useState } from "react";
+import { nameOf } from "../../store/agent-names.ts";
 import { useApp } from "../../store/app-store.ts";
 import { Avatar } from "../../ui/Avatar.tsx";
 import { clockTime } from "../../ui/format.ts";
@@ -31,11 +32,11 @@ function Said({
       {who === undefined ? (
         <span className={styles.noAvatar} aria-hidden />
       ) : (
-        <Avatar name={who.name} colour={who.colour} size={24} />
+        <Avatar name={nameOf(who)} colour={who.colour} size={24} />
       )}
       <div className={styles.saidBody}>
         <div className={styles.meta}>
-          {who === undefined ? null : <strong>{who.name}</strong>}
+          {who === undefined ? null : <strong>{nameOf(who)}</strong>}
           {meta}
         </div>
         {children}
@@ -116,13 +117,13 @@ function DelegationEntry({ thread }: { thread: DelegationThread }) {
     thread.result === undefined && record !== undefined
       ? DELEGATION_STATUS[record.status].state
       : thread.state;
-  const name = worker?.name ?? thread.workerName ?? "a worker";
+  const name = nameOf(worker) ?? thread.workerName ?? "a worker";
   return (
     <Thread
       head={
         <>
           {worker === undefined ? null : (
-            <Avatar name={worker.name} colour={worker.colour} size={18} />
+            <Avatar name={nameOf(worker)} colour={worker.colour} size={18} />
           )}
           Task for {name}
           {thread.result === undefined ? "" : ", with its result"}
@@ -197,7 +198,7 @@ export function ChatEntry({ item, speaker, noted, goalId }: ChatEntryProps) {
           {noted.has(item.text.trim()) && lead !== undefined ? (
             <span className={styles.noted}>
               <CornerDownRight size={12} aria-hidden />
-              Also sent to {lead.name}
+              Also sent to {nameOf(lead)}
             </span>
           ) : null}
         </div>

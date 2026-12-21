@@ -18,7 +18,7 @@ export function toHandle(text: string): string {
   return `@${words}`;
 }
 
-// Names are unique: a lead names its workers by them.
+// Edits the display name; the handle leads use stays, and changes only in the profile.
 export function AgentName({ agentId, name }: { agentId: string; name: string }) {
   const [editing, setEditing] = useState(false);
   const [text, setText] = useState(name);
@@ -26,13 +26,13 @@ export function AgentName({ agentId, name }: { agentId: string; name: string }) 
 
   const save = async (event: FormEvent) => {
     event.preventDefault();
-    const handle = toHandle(text);
-    if (handle === name) {
+    const displayName = text.trim();
+    if (displayName === "" || displayName === name) {
       setEditing(false);
       return;
     }
     try {
-      keepAgent(await api.renameAgent(agentId, handle));
+      keepAgent(await api.renameAgent(agentId, { displayName }));
       setEditing(false);
       setError(undefined);
     } catch (failure) {

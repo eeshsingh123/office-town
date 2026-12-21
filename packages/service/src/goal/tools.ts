@@ -1,4 +1,5 @@
 import type { DelegationRecord, MilestoneRecord } from "@office-town/contract";
+import { findNamed } from "@office-town/contract";
 import { z } from "zod";
 import { progressNudge } from "../feed/progress.ts";
 import { NOT_YET, startWork, teamOf } from "../team/delegate.ts";
@@ -156,7 +157,7 @@ class SendBacks {
         "worker gets only those milestones and your note. A part goes back at most twice; after " +
         "that the user decides. It returns at once; the result reaches you as a message.",
       input: z.object({
-        agent: z.string().min(1).describe("The worker's name, such as @ben-1042."),
+        agent: z.string().min(1).describe("The worker's handle, such as @maya-patel."),
         milestones: z
           .array(z.string().min(1))
           .min(1)
@@ -175,7 +176,7 @@ class SendBacks {
     const { store } = this.#context;
     const team = teamOf(this.#context, caller);
     if (team === undefined) throw new ToolError(NOT_YET);
-    const worker = team.workers.find((member) => member.name === agent);
+    const worker = findNamed(team.workers, agent);
     if (worker === undefined) throw new ToolError(`${agent} is not on your team.`);
     const failing = milestones.map((key) => store.milestoneByKey(caller.taskId, key));
     const part = store

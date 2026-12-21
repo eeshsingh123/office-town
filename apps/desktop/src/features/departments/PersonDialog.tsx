@@ -2,12 +2,14 @@ import type { AgentColour, ProfileRecord } from "@office-town/contract";
 import { BookmarkPlus, Copy, IdCard, SwatchBook, X } from "lucide-react";
 import { Dialog } from "radix-ui";
 import { useId, useState } from "react";
+import { nameOf } from "../../store/agent-names.ts";
 import { useApp } from "../../store/app-store.ts";
 import { MoreMenu } from "../../ui/ActionMenu.tsx";
 import { Avatar } from "../../ui/Avatar.tsx";
 import { Button } from "../../ui/Button.tsx";
 import dialog from "../../ui/Dialog.module.css";
 import form from "../../ui/Form.module.css";
+import { LongTextField } from "../drafts/LongTextField.tsx";
 import { FilesSection } from "../library/FilesSection.tsx";
 import { ModelChip } from "../new-task/ModelChip.tsx";
 import { AgentProfileDialog } from "../office/AgentProfile.tsx";
@@ -136,6 +138,25 @@ export function PersonDialog({
             </header>
 
             <div className={styles.dialogBody}>
+              {edit.agentId === undefined ? (
+                <div className={form.field}>
+                  <label className={form.label} htmlFor={`${id}-name`}>
+                    Name
+                  </label>
+                  <input
+                    id={`${id}-name`}
+                    className={form.input}
+                    value={edit.name ?? ""}
+                    maxLength={40}
+                    placeholder={
+                      isLead
+                        ? "For example: Studio Lead"
+                        : edit.role.trim() || "For example: Copywriter"
+                    }
+                    onChange={(event) => change({ name: event.target.value })}
+                  />
+                </div>
+              ) : null}
               <div className={form.field}>
                 <label className={form.label} htmlFor={`${id}-role`}>
                   Role
@@ -221,12 +242,15 @@ export function PersonDialog({
                     ? "How to split the work and what to check before handing it back. Read before every task."
                     : "How they work and what they hand back. Read before every task."}
                 </p>
-                <textarea
+                <LongTextField
+                  kind="instructions"
+                  context={`Instructions for ${isLead ? "the lead" : `a ${edit.role.trim() || "team member"}`}${edit.purpose.trim() ? `, who ${edit.purpose.trim()}` : ""}`}
                   id={`${id}-instructions`}
+                  label="Instructions"
                   className={`${form.input} ${styles.instructions}`}
                   aria-describedby={`${id}-instructions-hint`}
                   value={edit.instructions}
-                  onChange={(event) => change({ instructions: event.target.value })}
+                  onChange={(instructions) => change({ instructions })}
                 />
               </div>
               {workspaceId === undefined || departmentId === undefined ? null : agent ===
@@ -234,7 +258,7 @@ export function PersonDialog({
                 <FilesSection
                   workspaceId={workspaceId}
                   holder={{ departmentId, agentId: agent.id }}
-                  name={agent.name}
+                  name={nameOf(agent)}
                 />
               )}
             </div>
@@ -278,7 +302,7 @@ export function PersonDialog({
               open
               onOpenChange={close}
               source={{
-                who: agent?.name ?? (edit.role || "this team member"),
+                who: nameOf(agent) ?? (edit.role || "this team member"),
                 name: edit.role,
                 job: edit.purpose,
                 colour,

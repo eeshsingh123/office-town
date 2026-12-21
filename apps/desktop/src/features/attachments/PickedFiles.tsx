@@ -4,6 +4,7 @@ import { DropdownMenu } from "radix-ui";
 import { useRef } from "react";
 import { shell } from "../../shell.ts";
 import menu from "../../ui/Menu.module.css";
+import { Parts } from "../../ui/Parts.tsx";
 import styles from "./Attachments.module.css";
 import { isOffice, sizeText, typeLabel } from "./kinds.ts";
 import type { Attachments, Picked } from "./use-attachments.ts";
@@ -11,26 +12,24 @@ import type { Attachments, Picked } from "./use-attachments.ts";
 function noteOf(
   one: Picked,
   seesImages: boolean | undefined,
-): { text: string; warn: boolean; why?: string } {
-  if (one.error !== undefined) return { text: one.error, warn: true };
-  if (one.attachment === undefined) return { text: "Adding", warn: false };
+): { parts: string[]; warn: boolean; why?: string } {
+  if (one.error !== undefined) return { parts: [one.error], warn: true };
+  if (one.attachment === undefined) return { parts: ["Adding"], warn: false };
   if (one.kind === "folder") {
-    return {
-      text: one.fromLibrary ? "Folder from the Library" : "Folder, read-only",
-      warn: false,
-    };
+    return { parts: ["Folder", one.fromLibrary ? "From the Library" : "Read-only"], warn: false };
   }
   const size = one.bytes === undefined ? "" : sizeText(one.bytes);
   if (one.kind === "image" && seesImages === false) {
     return {
-      text: "Sent as a written description",
+      parts: ["Sent as a written description"],
       warn: true,
       why: "This model can't see images, so another model describes the image in words first",
     };
   }
-  if (isOffice(one.name)) return { text: `${size}, may not be readable`, warn: true };
+  // The warning first, so it keeps the warning's colour; the size follows, muted.
+  if (isOffice(one.name)) return { parts: ["May not be readable", size], warn: true };
   const kind = one.kind === "image" ? "Image" : "File";
-  return { text: `${kind}, ${size}${one.fromLibrary ? ", from the Library" : ""}`, warn: false };
+  return { parts: [kind, size, one.fromLibrary ? "From the Library" : ""], warn: false };
 }
 
 export function PickedFiles({
@@ -54,7 +53,9 @@ export function PickedFiles({
             </span>
             <span className={styles.chipText}>
               <b title={one.name}>{one.name}</b>
-              <span title={note.why}>{note.text}</span>
+              <span title={note.why}>
+                <Parts parts={note.parts} />
+              </span>
             </span>
             <button
               type="button"
