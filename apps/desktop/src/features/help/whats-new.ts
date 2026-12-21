@@ -27,6 +27,7 @@ export const RELEASES: Release[] = [
       "Your messages show bold, lists, code and line breaks the same on a task and in chat",
       "A long message you send folds after about ten lines, with Show more",
       "Scroll up in a task or a chat and Jump to latest shows above the message box to take you back down",
+      "A task's page has the same background as the rest of the app, in light and dark mode",
     ],
   },
   {
