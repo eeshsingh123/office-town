@@ -131,7 +131,7 @@ Decisions that still shape the work, grouped by topic. Code cites them as `D-n`;
 - **D-55, D-59, D-66** One name per thing, plain words, labels and short hints only, no explainer panels. No internal terms in what the user reads (session, harness, turn, core). "Provider" for a harness; models by display name.
 - **D-35, D-48, D-52, D-62** Home is the first screen. The office floor is a view: a room per department. One side panel shape for an agent, a department and the chief.
 - **D-103** One status vocabulary (`TaskStatusIcon`) and one page frame (`PageHeader`, shared widths and gaps).
-- **D-38, D-58, D-80** One composer starts every task. One model picker, ordered by cost to the user. With nothing picked, OpenCode's free model runs.
+- **D-38, D-58, D-80** One composer starts every task. New task always opens the New task page, from Home too; Home's box shares its draft. One model picker, ordered by cost to the user. With nothing picked, OpenCode's free model runs.
 - **D-79** The run card changes the model for the whole department by default.
 - **D-60, D-63, D-85** Tasks are grouped by team; open work stays on top. A task's title comes from a free or cheapest model, never a paid plan.
 - **D-81, D-90** Typed text is a draft that survives a restart and never brings No safety checks back without its warning. App-wide choices live on Settings; a task's own on its run card.

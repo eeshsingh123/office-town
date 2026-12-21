@@ -25,6 +25,9 @@ export const RELEASES: Release[] = [
       "In the Office, each desk is a name plate: the person's name, their role in their own colour, and Idle when they have nothing to do. A department's name sits inside its room, and only people who share a role are grouped",
       "Team lists show each person's name with their role as a soft chip in their colour. Faces and chips use calmer, easier-to-read colours in light and dark mode",
       "In a task's chat, the step running now shows its time so far, a failed step says Failed, and Working shows the time since the last update",
+      "New task always opens the New task page, even from Home, and Home's task box has Improve too",
+      "The Office floor is more compact: desks sit closer and a lead sits beside a small group, so a whole team fits on screen",
+      "Templates has two matching sections, Agent templates and Reviewers, each with its own button and a small empty box",
     ],
   },
   {

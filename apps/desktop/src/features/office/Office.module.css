@@ -387,7 +387,7 @@
 /* Always shown, as narrow as a desk's pitch so neighbours never overlap; the
    whole line shows for the agent pointed at or walked up to. */
 .bubbleWork {
-  max-width: 160px;
+  max-width: 148px;
 }
 
 .seat:has(.agent:hover, .agent:focus-visible) .bubbleWork,

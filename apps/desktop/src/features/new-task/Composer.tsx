@@ -736,7 +736,7 @@ export const Composer = memo(function Composer({ home = false }: ComposerProps) 
             />
           </div>
           <div className={styles.ends}>
-            {home ? null : <ImproveButton improve={improve} />}
+            <ImproveButton improve={improve} />
             <Button
               variant="primary"
               className={styles.start}
@@ -775,7 +775,7 @@ export const Composer = memo(function Composer({ home = false }: ComposerProps) 
           )}
         </div>
       )}
-      {home ? null : <ImprovePanel improve={improve} />}
+      <ImprovePanel improve={improve} />
       {error === undefined ? null : (
         <p className={styles.error} role="alert">
           {error}
