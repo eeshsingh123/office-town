@@ -77,7 +77,7 @@ export function ChiefNow({ chiefId }: { chiefId: string }) {
         )}
       </PanelSection>
       {queue.length === 0 ? null : (
-        <PanelSection title={`Queue · ${queue.length}`}>
+        <PanelSection title={`Queue (${queue.length})`}>
           <ol className={styles.panelQueue}>
             {queue.map((task) => (
               <li key={task.id}>{taskName(task)}</li>

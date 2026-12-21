@@ -59,7 +59,7 @@ function ProviderBlock(props: {
           <ProviderLogo harness={description.harness} />
           <span className={styles.rowText}>
             <span className={styles.rowName}>{description.name}</span>
-            <span className={styles.rowSub}>{sub.filter(Boolean).join(" · ")}</span>
+            <span className={styles.rowSub}>{sub.filter(Boolean).join(", ")}</span>
           </span>
         </button>
         <span className={styles.pblockAction}>

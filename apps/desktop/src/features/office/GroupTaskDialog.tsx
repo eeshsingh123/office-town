@@ -33,7 +33,7 @@ function Pick({ agent, lead, busy, onPick }: PickProps) {
       <Avatar name={agent.name} colour={agent.colour} size={24} />
       <span className={styles.pickText}>
         <strong>{agent.name}</strong>
-        <span>{role === undefined ? harness : `${role} · ${harness}`}</span>
+        <span>{role === undefined ? harness : `${role} on ${harness}`}</span>
       </span>
     </button>
   );

@@ -52,7 +52,7 @@ function Row({ item, shown, now }: { item: Item; shown: Shown; now: number }) {
           <span className={card.rowName}>{item.title}</span>
           <span className={card.rowLine}>
             <Team item={item} />
-            {detail === undefined ? null : ` · ${detail}`}
+            {detail === undefined ? null : `, ${detail}`}
           </span>
         </span>
         {shown === "working" ? (

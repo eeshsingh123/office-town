@@ -122,7 +122,7 @@ export function TutorialCard() {
     >
       <div className={styles.head}>
         <span className={styles.count}>
-          {tutorial.title} · Step {run.step + 1} of {tutorial.steps.length}
+          {tutorial.title}: step {run.step + 1} of {tutorial.steps.length}
         </span>
         <Button variant="ghost" onClick={stopTutorial}>
           Stop tutorial

@@ -222,6 +222,12 @@ function addDepartmentPurpose(db: DatabaseSync): void {
   `);
 }
 
+// A member's section of its department, such as "Engineering"; NULL is ungrouped (D-156).
+function addTeamGroup(db: DatabaseSync): void {
+  const has = db.prepare("SELECT 1 FROM pragma_table_info('agents') WHERE name = 'team_group'");
+  if (has.get() === undefined) db.exec("ALTER TABLE agents ADD COLUMN team_group TEXT");
+}
+
 // A task paused at 95% of an account's usage window (team/usage-pause.ts).
 function addTaskPause(db: DatabaseSync): void {
   const has = db.prepare("SELECT 1 FROM pragma_table_info('tasks') WHERE name = 'paused'");
@@ -1370,4 +1376,5 @@ export const migrations: readonly Migration[] = [
   keepConnectorCalls,
   listFoundItems,
   keepAnswers,
+  addTeamGroup,
 ];

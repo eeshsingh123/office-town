@@ -60,7 +60,7 @@ function bubbleOf(
   if (request !== undefined) {
     text = requestLabel(request);
   } else if (state === "working" && progress?.step !== undefined) {
-    text = `Step ${progress.step.number} of ${progress.stepCount} · ${progress.step.title}`;
+    text = `Step ${progress.step.number} of ${progress.stepCount}: ${progress.step.title}`;
   } else if (state === "working") {
     text = progress?.current?.title ?? "Working";
   } else if (state === "background") {
@@ -75,20 +75,35 @@ interface Team {
   members: AgentRecord[];
 }
 
-// The lead, then one sub-team per role, each in join order.
+// The lead, then one pod per group the department has, else per role; each in join order
+// (D-156). Members in no group sit by role after the groups.
 function teamsOf(department: DepartmentRecord, agents: Record<string, AgentRecord>): Team[] {
   const joined = Object.values(agents)
     .filter((agent) => agent.departmentId === department.id)
     .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
   const lead = joined.filter((agent) => agent.id === department.leadAgentId);
-  const others = byRole(
-    joined.filter((agent) => agent.id !== department.leadAgentId),
-    (agent) => agent.role,
-  );
+  const workers = joined.filter((agent) => agent.id !== department.leadAgentId);
+  const grouped = byGroup(workers);
+  const others = [
+    ...grouped,
+    ...byRole(
+      workers.filter((agent) => !agent.group?.trim()),
+      (agent) => agent.role,
+    ),
+  ];
   return [
     ...(lead.length === 0 ? [] : [{ label: "Lead", members: lead }]),
     ...others.map(({ role, people }) => ({ label: role || "Team", members: people })),
   ];
+}
+
+function byGroup(workers: readonly AgentRecord[]): { role: string; people: AgentRecord[] }[] {
+  const pods = new Map<string, AgentRecord[]>();
+  for (const agent of workers) {
+    const group = agent.group?.trim();
+    if (group) pods.set(group, [...(pods.get(group) ?? []), agent]);
+  }
+  return [...pods].map(([role, people]) => ({ role, people }));
 }
 
 type Known = Pick<
@@ -253,7 +268,7 @@ function layOut(layout: Layout) {
           colour: record.colour,
           position: room?.seats[seat]?.agent ?? plan.start,
           detail: harnessName(record.settings.harness),
-          where: `${record.id === department.leadAgentId ? "Lead" : (record.role ?? "Member")} · ${department.name}`,
+          where: `${record.id === department.leadAgentId ? "Lead" : (record.role ?? "Member")} in ${department.name}`,
         },
       ];
     });
@@ -277,7 +292,7 @@ function layOut(layout: Layout) {
       lines:
         task === undefined
           ? ["No task yet"]
-          : [working ? taskName(task) : `Last task · ${taskName(task)}`],
+          : [working ? taskName(task) : `Last task: ${taskName(task)}`],
       ...(statuses.length === 0 ? {} : { progress: { statuses, label: fraction(statuses) } }),
       ...(apps.length === 0
         ? {}

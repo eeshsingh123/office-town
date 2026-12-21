@@ -8,15 +8,6 @@
   field-sizing: content;
 }
 
-.busy {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 0 8px;
-  font-size: var(--size-meta);
-  color: var(--text-3);
-}
-
 .error {
   color: var(--bad);
 }
@@ -24,8 +15,8 @@
 .questions {
   display: flex;
   flex-direction: column;
-  gap: 20px;
-  padding: 20px 24px;
+  gap: 28px;
+  padding: 24px;
   border: 1px solid var(--border);
   border-radius: var(--radius-card);
   background: var(--surface);
@@ -34,7 +25,35 @@
 .question {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
+}
+
+.questionText {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.option {
+  display: inline-flex;
+  align-items: center;
+  min-height: 38px;
+  padding: 0 16px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-chip);
+  background: var(--surface);
+  color: var(--text-2);
+  cursor: pointer;
+}
+
+.option:hover {
+  background: var(--hover);
+}
+
+.option[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  font-weight: 600;
 }
 
 .options {
@@ -76,4 +95,242 @@
   border-style: solid;
   border-color: var(--accent);
   color: var(--accent-text);
+}
+
+.next {
+  display: flex;
+}
+
+/* Drafting: a short list of steps, the thinking one click away. */
+.progress {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 22px 24px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+
+.progressHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.progressTitle {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: var(--size-title);
+  font-weight: 600;
+}
+
+.spinner {
+  color: var(--accent);
+}
+
+.steps {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.step {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
+}
+
+.stepIcon {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+}
+
+.step[data-state="done"] .stepIcon {
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+
+.step[data-state="now"] .stepIcon {
+  color: var(--accent);
+}
+
+.step[data-state="todo"] {
+  color: var(--text-3);
+}
+
+.step[data-state="todo"] .stepIcon {
+  border: 1.5px solid var(--border-strong);
+}
+
+.stepText {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-width: 0;
+}
+
+.stepTitle {
+  font-weight: 600;
+}
+
+.step[data-state="todo"] .stepTitle {
+  font-weight: 500;
+}
+
+.stepDetail {
+  font-size: var(--size-meta);
+  color: var(--text-3);
+}
+
+.toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent-text);
+  font-size: var(--size-meta);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.thinking {
+  align-self: stretch;
+  max-height: 240px;
+  margin: 10px 0 0;
+  padding: 12px 14px;
+  overflow-y: auto;
+  border-radius: var(--radius-control);
+  background: var(--bg);
+  color: var(--text-2);
+  font-size: var(--size-meta);
+  line-height: 1.6;
+  white-space: pre-wrap;
+}
+
+/* What the last request changed, with Undo and History. */
+.changes {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+
+.changesHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 18px 14px 22px;
+}
+
+.changeList {
+  margin: 0;
+  padding: 8px 0;
+  border-top: 1px solid var(--border);
+  list-style: none;
+}
+
+.changesTitle {
+  margin: 0;
+  font-size: var(--size-title);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.changesActions {
+  display: flex;
+  flex: none;
+  gap: 8px;
+}
+
+.change {
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
+  padding: 12px 22px;
+}
+
+.changeText,
+.changeWhy {
+  margin: 0;
+}
+
+.changeWhy {
+  margin-top: 3px;
+  font-size: var(--size-meta);
+  color: var(--text-3);
+}
+
+.history {
+  width: 440px;
+  max-width: calc(100vw - 32px);
+  padding: 8px;
+}
+
+.historyLabel {
+  padding: 8px 12px 10px;
+  font-size: var(--size-meta);
+  font-weight: 600;
+  color: var(--text-3);
+}
+
+.version {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px;
+  border-radius: var(--radius-control);
+  outline: none;
+  cursor: pointer;
+}
+
+.version[data-highlighted] {
+  background: var(--hover);
+}
+
+.version[data-disabled] {
+  cursor: default;
+}
+
+.versionText {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.versionText strong {
+  font-weight: 600;
+}
+
+.versionText span {
+  font-size: var(--size-meta);
+  color: var(--text-3);
+}
+
+.versionEnd {
+  flex: none;
+  font-size: var(--size-meta);
+  font-weight: 600;
+  color: var(--accent-text);
+}
+
+.version[data-disabled] .versionEnd {
+  font-weight: 500;
+  color: var(--text-3);
 }

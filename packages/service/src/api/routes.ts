@@ -46,6 +46,7 @@ import type { ConnectorHub } from "../connectors/hub.ts";
 import { connectorRoutes } from "../connectors/routes.ts";
 import { draftChief } from "../drafts/chief.ts";
 import { draftDepartments } from "../drafts/departments.ts";
+import { stopDraft } from "../drafts/progress.ts";
 import type { NameTask } from "../drafts/title.ts";
 import { feedRoutes } from "../feed/routes.ts";
 import type { MilestoneEdits } from "../goal/edits.ts";
@@ -551,6 +552,15 @@ export function apiRoutes(
         status: 200,
         json: await draftDepartments(team, departmentDraftRequestSchema.parse(await body())),
       }),
+    },
+    {
+      method: "POST",
+      path: "/drafts/:id/stop",
+      // The draft's own request then fails, and the app keeps its last finished version.
+      reply: ({ param }) => {
+        stopDraft(param("id"));
+        return NO_CONTENT;
+      },
     },
     {
       method: "POST",

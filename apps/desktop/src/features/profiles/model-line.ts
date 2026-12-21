@@ -103,3 +103,11 @@ export function useModels(
   return (settings) =>
     (catalogs[catalogKey(settings)] ?? lastCatalog(settings.harness, settings.environment))?.models;
 }
+
+// A model's display name for any of these people's settings, for lists and change notes.
+export function useModelNames(
+  people: readonly { settings: Settings }[],
+): (settings: Settings) => string {
+  const modelsOf = useModels(people.map((one) => one.settings));
+  return (settings) => modelName(modelsOf(settings), settings.model) ?? "Default model";
+}

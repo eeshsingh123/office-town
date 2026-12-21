@@ -339,7 +339,7 @@ export class FeedProjector {
         ...base,
         kind: "automation",
         by: { kind: "automation", automationId: origin.automationId, name: origin.name },
-        title: headlineOf(result) ?? `${origin.name} · run ${origin.run}`,
+        title: headlineOf(result) ?? `${origin.name}, run ${origin.run}`,
         ...(excerpt === undefined ? {} : { body: excerpt }),
       };
     }

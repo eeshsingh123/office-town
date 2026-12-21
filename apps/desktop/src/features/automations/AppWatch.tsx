@@ -68,7 +68,7 @@ function Found({
   canRun: boolean;
   running: boolean;
 }) {
-  const checked = `Checked ${runTime(trial.at).toLowerCase()} · ${trial.seconds} s`;
+  const checked = `Checked ${runTime(trial.at).toLowerCase()}, took ${trial.seconds} s`;
   if (trial.items.length === 0) {
     return (
       <div className={styles.found}>

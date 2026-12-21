@@ -1,4 +1,4 @@
-import { LayoutGrid, Pin, PinOff, Plus, Settings, Square } from "lucide-react";
+import { LayoutGrid, Pin, PinOff, Plus, Settings, Square, Trash2 } from "lucide-react";
 import { navigate, useApp } from "../../store/app-store.ts";
 import { teamAtWork } from "../../store/records.ts";
 import { confirmed, type MenuAction, type MenuContent, MenuHeader } from "../../ui/ActionMenu.tsx";
@@ -9,6 +9,7 @@ import { startNewTask } from "../new-task/start-new-task.ts";
 import { selectRoom } from "../office/office-state.ts";
 import { pin, pinnedNow, unpin } from "../office/pins.ts";
 import { stopTeamAsk } from "../task/stop-asks.ts";
+import { RemoveDepartmentDialog } from "./RemoveDepartmentDialog.tsx";
 import { peopleLine } from "./team-line.ts";
 
 // Read when the menu opens; Stop team asks first, as on the department's panel.
@@ -59,13 +60,22 @@ export function departmentMenu(departmentId: string): MenuContent | undefined {
       ),
     );
   }
+  // A team at work is stopped first; the core refuses it until then.
+  actions.push({
+    label: "Remove department",
+    icon: Trash2,
+    danger: true,
+    disabled: working,
+    ...(working ? { note: "Stop its task first" } : {}),
+    dialog: (props) => <RemoveDepartmentDialog department={department} {...props} />,
+  });
   const lead = agents[department.leadAgentId];
   return {
     header: (
       <MenuHeader
         face={<Avatar name={department.name} colour={lead?.colour ?? "var(--text-3)"} size={22} />}
         title={department.name}
-        detail={`${peopleLine(members.length)} · ${working ? STATE_LABELS.working : STATE_LABELS.idle}`}
+        detail={`${peopleLine(members.length)}, ${(working ? STATE_LABELS.working : STATE_LABELS.idle).toLowerCase()}`}
       />
     ),
     actions,

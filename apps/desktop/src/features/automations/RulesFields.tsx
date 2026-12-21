@@ -168,7 +168,7 @@ const timingText = (value: AutomationRules) =>
     value.answerWithinHours === null
       ? "Waits for your answer as long as it takes"
       : `Ends a run after ${hours(value.answerWithinHours)} without your answer`,
-  ].join(" · ");
+  ].join(". ");
 
 // The four timing rules as one row whose line says what they are set to; opened, each is one
 // sentence with one choice.

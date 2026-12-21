@@ -46,7 +46,8 @@ const EVENT_SELECT = `
 const UNFINISHED = "status IN ('starting', 'running')";
 
 const AGENT_SELECT = `
-  SELECT a.ref, a.id, a.name, a.colour, a.role, a.purpose, d.id AS departmentId, a.autonomy,
+  SELECT a.ref, a.id, a.name, a.colour, a.role, a.purpose, a.team_group AS teamGroup,
+         d.id AS departmentId, a.autonomy,
          a.guest, p.id AS profileId, a.settings, a.created_at AS createdAt
   FROM agents a
   LEFT JOIN profiles p ON p.ref = a.profile_ref
@@ -240,13 +241,13 @@ export const queries = {
 
   insertAgent: `
     INSERT INTO agents
-      (id, name, colour, role, purpose, department_ref, autonomy, guest, profile_ref, settings,
-       created_at)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      (id, name, colour, role, purpose, team_group, department_ref, autonomy, guest, profile_ref,
+       settings, created_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   updateAgent: `
     UPDATE agents
-    SET role = ?, purpose = ?, department_ref = ?, autonomy = ?, profile_ref = ?, settings = ?,
-        colour = coalesce(?, colour)
+    SET role = ?, purpose = ?, team_group = ?, department_ref = ?, autonomy = ?, profile_ref = ?,
+        settings = ?, colour = coalesce(?, colour)
     WHERE ref = ?`,
   membersOf: `${AGENT_SELECT} WHERE a.department_ref = ? ORDER BY a.ref`,
   agentById: `${AGENT_SELECT} WHERE a.id = ?`,

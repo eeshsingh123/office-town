@@ -145,7 +145,7 @@ export function ProviderUsage(props: ProviderUsageProps) {
             {description.name}
           </h2>
           <span className={styles.sub}>
-            {sub.join(" · ")}
+            {sub.join(", ")}
             {usage === undefined ? null : (
               <a className={styles.link} href={usage} target="_blank" rel="noreferrer">
                 Usage on {new URL(usage).host}
@@ -259,7 +259,7 @@ export function ProviderUsage(props: ProviderUsageProps) {
                       })
                     )}
                     <td>
-                      <AgentsCell users={row.users} label={`${description.name} · ${row.label}`} />
+                      <AgentsCell users={row.users} label={`${description.name}, ${row.label}`} />
                     </td>
                   </tr>
                 );

@@ -19,7 +19,7 @@ function newMemberMenu(record: AgentRecord | undefined): MenuContent | undefined
       <MenuHeader
         face={<Avatar name={record.name} colour={record.colour} size={22} />}
         title={record.name}
-        detail={[record.role, "Not started"].filter(Boolean).join(" · ")}
+        detail={[record.role, "not started"].filter(Boolean).join(", ")}
       />
     ),
     actions: [
@@ -69,7 +69,7 @@ export function agentMenu(agentId: string): MenuContent | undefined {
       <MenuHeader
         face={<Avatar name={name} colour={agent.colour} size={22} />}
         title={name}
-        detail={[agent.record.role, STATE_LABELS[state]].filter(Boolean).join(" · ")}
+        detail={[agent.record.role, STATE_LABELS[state].toLowerCase()].filter(Boolean).join(", ")}
       />
     ),
     actions,

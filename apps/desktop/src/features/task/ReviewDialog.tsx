@@ -52,7 +52,7 @@ function WhatToCheck({ agent }: { agent: Agent }) {
         <ListChecks size={16} aria-hidden />
         <span className={styles.foldText}>
           {items.length === 1 ? "1 check" : `${items.length} checks`}
-          {approved === undefined ? null : <span> · approved in round {approved.round}</span>}
+          {approved === undefined ? null : <span>, approved in round {approved.round}</span>}
         </span>
         {shown && items.length > 1 ? (
           <button

@@ -1,5 +1,6 @@
 import type { ServerResponse } from "node:http";
 import type { Change } from "@office-town/contract";
+import { followDrafts } from "../drafts/progress.ts";
 import type { PublishedEvent, SessionRegistry } from "../registry/session-registry.ts";
 import { RecordNotFoundError, type Store } from "../store/store.ts";
 import type { HarnessStatuses } from "./harness-statuses.ts";
@@ -85,6 +86,10 @@ export async function streamEvents(
     response.on(
       "close",
       statuses.subscribe((change) => listen({ change })),
+    );
+    response.on(
+      "close",
+      followDrafts((change) => listen({ change })),
     );
   }
   response.writeHead(200, { "content-type": "text/event-stream", "cache-control": "no-store" });

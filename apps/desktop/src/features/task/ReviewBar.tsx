@@ -57,7 +57,7 @@ export function ReviewBar({ agent, onReview }: { agent: Agent; onReview: () => v
   return (
     <section className={styles.bar} aria-label="Review">
       <span className={styles.text}>
-        {facts.length === 0 ? null : <span className={styles.facts}>{facts.join(" · ")}</span>}
+        {facts.length === 0 ? null : <span className={styles.facts}>{facts.join(", ")}</span>}
         {error === undefined ? null : <span className={styles.error}>{error}</span>}
       </span>
       <Button variant="secondary" disabled={busy} onClick={onReview}>

@@ -73,7 +73,7 @@ export function ChecklistCard({ event, context }: { event: ChecklistEvent; conte
       <div className={card.head}>
         <ListChecks size={16} aria-hidden />
         Checklist from {checker?.name ?? "the checker"}
-        {checker === undefined ? "" : ` · ${taskName(checker.task)}`}
+        {checker === undefined ? "" : ` in ${taskName(checker.task)}`}
         <span className={card.since}>{minutes === 0 ? "just now" : `waiting ${minutes} min`}</span>
       </div>
       <div className={card.body}>

@@ -193,6 +193,7 @@ interface AgentRow {
   colour: AgentRecord["colour"];
   role: string | null;
   purpose: string | null;
+  teamGroup: string | null;
   departmentId: string | null;
   autonomy: AgentRecord["autonomy"] | null;
   guest: number;
@@ -448,6 +449,7 @@ function toAgent(row: AgentRow): AgentRecord {
     colour: row.colour,
     ...(row.role === null ? {} : { role: row.role }),
     ...(row.purpose === null ? {} : { purpose: row.purpose }),
+    ...(row.teamGroup === null ? {} : { group: row.teamGroup }),
     ...(row.departmentId === null ? {} : { departmentId: row.departmentId }),
     ...(row.autonomy === null ? {} : { autonomy: row.autonomy }),
     ...(row.guest === 1 ? { guest: true as const } : {}),
@@ -1679,8 +1681,8 @@ class SqliteStore implements Store {
   }
 
   createAgent(agent: NewAgentRecord): AgentRecord {
-    const { name, colour, role, purpose, departmentId, autonomy, guest, profileId, settings } =
-      agent;
+    const { name, colour, role, purpose, group, departmentId, autonomy, guest, profileId } = agent;
+    const { settings } = agent;
     const id = randomUUID();
     const profileRef = profileId === undefined ? null : this.#profileRow(profileId).ref;
     const departmentRef = departmentId === undefined ? null : this.#departmentRow(departmentId).ref;
@@ -1692,6 +1694,7 @@ class SqliteStore implements Store {
         colour,
         role ?? null,
         purpose ?? null,
+        group ?? null,
         departmentRef,
         autonomy ?? null,
         guest ? 1 : 0,
@@ -1741,10 +1744,11 @@ class SqliteStore implements Store {
 
   updateAgent(id: string, change: AgentChange): AgentRecord {
     const row = this.#agentRow(id);
-    const { colour, role, purpose, departmentId, autonomy, profileId, settings } = change;
+    const { colour, role, purpose, group, departmentId, autonomy, profileId, settings } = change;
     this.#statements.updateAgent.run(
       role ?? null,
       purpose ?? null,
+      group ?? null,
       departmentId === undefined ? null : this.#departmentRow(departmentId).ref,
       autonomy ?? null,
       profileId === undefined ? null : this.#profileRow(profileId).ref,
@@ -1819,7 +1823,9 @@ class SqliteStore implements Store {
     const members = all<AgentRow>(this.#statements.membersOf, row.ref).map(toAgent);
     transaction(this.#db, () => {
       this.#statements.removeDepartment.run(Date.now(), row.ref);
-      for (const { departmentId: _, ...member } of members) this.updateAgent(member.id, member);
+      for (const { departmentId: _, group: __, ...member } of members) {
+        this.updateAgent(member.id, member);
+      }
     });
     this.#publish({ type: "department.removed", departmentId: id });
   }

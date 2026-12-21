@@ -23,6 +23,8 @@ interface ModelChipProps {
   triggerClassName?: string | undefined;
   // Shown instead of the model until one is picked, such as a reviewer on the agent's model.
   placeholder?: string | undefined;
+  // Off where an effort picker sits beside it, so the effort is not said twice.
+  showEffort?: boolean | undefined;
 }
 
 // The AI apps by name only. Usage has its own page.
@@ -57,6 +59,7 @@ export function ModelChip({
   draft,
   triggerClassName = styles.chip,
   placeholder,
+  showEffort = true,
 }: ModelChipProps) {
   const description = useApp((state) =>
     state.harnesses.find((known) => known.harness === value.harness),
@@ -117,8 +120,8 @@ export function ModelChip({
           <ProviderLogo harness={value.harness} size="sm" />
         ) : null}
         <span className={styles.chipText}>{placeholder ?? name}</span>
-        {thinking === undefined || placeholder !== undefined ? null : (
-          <span className={styles.chipMuted}>· {thinking}</span>
+        {thinking === undefined || placeholder !== undefined || !showEffort ? null : (
+          <span className={styles.chipMuted}>{thinking}</span>
         )}
         <ChevronDown size={13} aria-hidden />
       </Popover.Trigger>

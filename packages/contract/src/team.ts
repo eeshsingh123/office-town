@@ -14,6 +14,8 @@ const teamRoleSchema = z
   .object({
     role: z.string().trim().min(1),
     purpose: z.string().trim(),
+    // Its section of the department; absent means ungrouped (D-156).
+    group: z.string().trim().min(1).optional(),
     agentId: z.string().min(1).optional(),
     profileId: z.string().min(1).optional(),
     settings: roleSettingsSchema.optional(),

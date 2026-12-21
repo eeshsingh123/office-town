@@ -149,7 +149,7 @@ function workLine(agents: Agent[], known: Known): Line | undefined {
     if (trace === undefined) continue;
     const progress = progressOf(trace);
     if (progress.step !== undefined) {
-      const text = `Step ${progress.step.number} of ${progress.stepCount} · ${progress.step.title}`;
+      const text = `Step ${progress.step.number} of ${progress.stepCount}: ${progress.step.title}`;
       return { text, tone: "quiet" };
     }
     if (progress.current !== undefined) return { text: progress.current.title, tone: "quiet" };

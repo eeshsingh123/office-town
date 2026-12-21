@@ -38,7 +38,7 @@ export function MemberRow({
   const doing =
     stageOf(state, trace) ??
     (state === "working" && step !== undefined
-      ? `Step ${step.number} of ${progress?.stepCount} · ${step.title}`
+      ? `Step ${step.number} of ${progress?.stepCount}: ${step.title}`
       : state === "waiting"
         ? "Needs you"
         : stateLabel(state, progress?.subAgents.length ?? 0));
@@ -72,7 +72,7 @@ export function MemberRow({
           <span className={team.ellipsis}>{doing}</span>
         </span>
         <span className={team.model}>
-          {harness} · {model}
+          {model} on {harness}
         </span>
       </span>
     </button>

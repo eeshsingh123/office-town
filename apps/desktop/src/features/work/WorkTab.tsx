@@ -54,10 +54,8 @@ function PieceRow({ piece, plan }: { piece: PlanPiece; plan: PlanPiece[] }) {
           <strong>{piece.title}</strong>
           <span className={styles.meta}>
             {departmentName(piece, departments)}
-            {blocked ? <span className={styles.bad}> · blocked</span> : null}
-            {waitsOn.length === 0
-              ? ""
-              : ` · Waits on: ${waitsOn.map((one) => one.title).join(", ")}`}
+            {blocked ? <span className={styles.bad}>, blocked</span> : null}
+            {waitsOn.length === 0 ? "" : `, waits on ${waitsOn.map((one) => one.title).join(", ")}`}
           </span>
           <span className={styles.brief}>{piece.brief}</span>
           {piece.status === "done" && piece.result !== undefined ? (
@@ -85,8 +83,8 @@ export function ChiefWork({ chiefId }: { chiefId: string }) {
           <p className={styles.meta}>
             Started {clockTime(current.createdAt)}
             {plan.length === 0
-              ? " · no plan approved yet"
-              : ` · ${done} of ${plan.length} parts done`}
+              ? ", no plan approved yet"
+              : `, ${done} of ${plan.length} parts done`}
           </p>
           <ul className={styles.list}>
             {plan.map((piece) => (
@@ -103,7 +101,7 @@ export function ChiefWork({ chiefId }: { chiefId: string }) {
               <li key={task.id} className={styles.queued}>
                 <PieceIcon status="queued" />
                 {taskName(task)}
-                {index === 0 ? <span className={styles.meta}> · starts next</span> : null}
+                {index === 0 ? <span className={styles.meta}>, starts next</span> : null}
               </li>
             ))}
           </ul>
@@ -139,7 +137,7 @@ function PieceOfGoal({ piece, department }: { piece: PlanPiece; department: Depa
     <>
       <p className={styles.meta}>
         Part {index + 1} of {plan.length}
-        {goal === undefined ? "" : ` in ${taskName(goal)}`} · from {chief?.name ?? "the chief"}
+        {goal === undefined ? "" : ` in ${taskName(goal)}`}, from {chief?.name ?? "the chief"}
       </p>
       {direct.map((one) => (
         <p key={one.id} className={styles.result}>
@@ -205,7 +203,7 @@ export function DepartmentWork({ department }: { department: DepartmentRecord })
                   <span className={styles.pieceText}>
                     <strong>{taskTitle(one.brief)}</strong>
                     <span className={styles.meta}>
-                      {worker?.name ?? "A worker"} · {DELEGATION_STATUS[one.status].label}
+                      {worker?.name ?? "A worker"}: {DELEGATION_STATUS[one.status].label}
                       {one.endedAt === undefined ? "" : ` ${clockTime(one.endedAt)}`}
                     </span>
                   </span>
@@ -229,7 +227,7 @@ export function DepartmentWork({ department }: { department: DepartmentRecord })
                     <strong>{one.title}</strong>
                     <span className={styles.meta}>
                       From the chief
-                      {goal === undefined ? "" : ` · ${taskName(goal)}`} · {one.status}
+                      {goal === undefined ? "" : ` for ${taskName(goal)}`}, {one.status}
                     </span>
                   </span>
                 </li>

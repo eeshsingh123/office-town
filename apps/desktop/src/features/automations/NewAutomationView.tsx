@@ -37,7 +37,8 @@ import { useAttachments } from "../attachments/use-attachments.ts";
 import { useChief } from "../chief/use-chief.ts";
 import { setUpThrough, signIn } from "../connectors/connectors.ts";
 import { ProviderTags } from "../connectors/ProviderTags.tsx";
-import { DraftBox } from "../drafts/DraftBox.tsx";
+import { DraftBox, type DraftRequest, type DraftResult } from "../drafts/DraftBox.tsx";
+import { fieldChanges } from "../drafts/field-changes.ts";
 import { NoProvider, useNoProvider } from "../new-task/NoProvider.tsx";
 import { OptionsChip } from "../new-task/OptionsChip.tsx";
 import { isReady, useHarnessStatuses } from "../providers/providers.ts";
@@ -131,6 +132,14 @@ const whoKeyOf = (task: TaskForm) =>
   task.who === "department" ? (task.departmentId ?? "assistant") : task.who;
 
 // Opened from the list, from a link once the list is read, or from an agent's suggestion.
+// What a version of the drafted automation holds.
+interface AutomationVersion {
+  name: string;
+  taskForm: TaskForm;
+  when: WhenForm;
+  rules: AutomationRules;
+}
+
 export function NewAutomationView({
   edit,
   describe,
@@ -317,10 +326,21 @@ function Setup({
           }
         };
 
-  const draft = async (
-    notes: string[],
-    drafter: Parameters<typeof api.draftAutomation>[0]["drafter"],
-  ) => {
+  const shown: AutomationVersion | undefined =
+    taskForm.prompt.trim() === "" ? undefined : { name, taskForm, when, rules };
+  const show = (version: AutomationVersion) => {
+    setName(version.name);
+    setTaskForm(version.taskForm);
+    setWhen(version.when);
+    setRules(version.rules);
+  };
+
+  const draft = async ({
+    notes,
+    applied,
+    drafter,
+    draftId,
+  }: DraftRequest<AutomationVersion>): Promise<DraftResult<AutomationVersion>> => {
     const current: AutomationDraft | undefined =
       taskForm.prompt.trim() === ""
         ? undefined
@@ -333,28 +353,32 @@ function Setup({
           };
     const reply = await api.draftAutomation({
       notes,
+      applied,
       drafter,
+      draftId,
       timeZone: localZone(),
       ...(current === undefined ? {} : { current }),
     });
     const drafted = reply.automation;
-    if (drafted !== undefined) {
-      setName(drafted.name);
-      const who = drafted.who;
-      setTaskForm({
+    if (drafted === undefined) return reply;
+    const who = drafted.who;
+    const value: AutomationVersion = {
+      name: drafted.name,
+      taskForm: {
         ...taskForm,
         prompt: drafted.prompt,
         ...(who === "assistant" || who === "chief"
           ? { who }
           : { who: "department", departmentId: who, departmentWorkspaceId: undefined }),
-      });
-      if (drafted.trigger !== undefined) setWhen(whenOf(drafted.trigger));
-      setRules(automationRulesSchema.parse({ ...rules, ...drafted.rules }));
-      setDescribedAs(notes[0]);
-      setRecipeId(undefined);
-      setDescribing(false);
-    }
-    return reply;
+      },
+      when: drafted.trigger === undefined ? when : whenOf(drafted.trigger),
+      rules: automationRulesSchema.parse({ ...rules, ...drafted.rules }),
+    };
+    show(value);
+    setDescribedAs(notes[0]);
+    setRecipeId(undefined);
+    setDescribing(false);
+    return { ...reply, value };
   };
 
   // One click fills the form; what only the user can give is left for them.
@@ -535,7 +559,19 @@ function Setup({
                 drafted={taskForm.prompt.trim() !== ""}
                 changePlaceholder="Change something, for example: run it at 8:00 instead"
                 {...(describe === undefined ? {} : { initial: describe })}
+                progressTitle="Drafting your automation"
                 run={draft}
+                current={shown}
+                restore={show}
+                compare={(before, after) =>
+                  fieldChanges(before, after, [
+                    ["name", (one) => one.name],
+                    ["task", (one) => one.taskForm.prompt],
+                    ["who does it", (one) => whoKeyOf(one.taskForm)],
+                    ["timing", (one) => JSON.stringify(one.when)],
+                    ["rules", (one) => JSON.stringify(one.rules)],
+                  ])
+                }
               />
               <div className={styles.startFoot}>
                 <span className={form.hint}>

@@ -112,11 +112,11 @@ function Panel({
           )}
           <span>{name}</span>
         </div>
-        {started.length === 0 ? null : <span className={styles.meta}>{started.join(" · ")}</span>}
+        {started.length === 0 ? null : <span className={styles.meta}>{started.join(", ")}</span>}
         <span className={running ? styles.live : styles.meta}>
           {running ? <LoaderCircle size={12} className="spin" aria-hidden /> : null}
           {statusLine(action, now, place.live)}
-          {steps === 0 ? "" : ` · ${steps === 1 ? "1 step" : `${steps} steps`}`}
+          {steps === 0 ? "" : `, ${steps === 1 ? "1 step" : `${steps} steps`}`}
         </span>
       </div>
       <div className={styles.body}>

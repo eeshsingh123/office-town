@@ -572,7 +572,7 @@ function LinkedCard({ automation, line }: { automation: AutomationRecord; line: 
       <span className={styles.name}>
         <b>{automation.name}</b>
         <span className={styles.line}>
-          {line} · {who.name}
+          {line}, run by {who.name}
         </span>
       </span>
       <ChevronRight size={15} className={styles.chevron} aria-hidden />

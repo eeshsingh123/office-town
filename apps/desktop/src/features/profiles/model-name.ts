@@ -72,18 +72,15 @@ export function effortName(effort: string): string {
   return `${effortLabel(effort)} effort`;
 }
 
-// Such as "Sonnet 5.5 · Claude Code · Medium effort".
+// Such as "Sonnet 5.5 on Claude Code, medium effort".
 export function modelLine(
   settings: Settings,
   harnesses: readonly HarnessDescription[],
   models: readonly HarnessModel[] | undefined,
 ): string {
   const app = harnesses.find((known) => known.harness === settings.harness)?.name;
-  return [
-    modelName(models, settings.model) ?? "Default model",
-    app ?? settings.harness,
-    settings.effort === undefined ? undefined : effortName(settings.effort),
-  ]
-    .filter((part) => part !== undefined)
-    .join(" · ");
+  const line = `${modelName(models, settings.model) ?? "Default model"} on ${app ?? settings.harness}`;
+  return settings.effort === undefined
+    ? line
+    : `${line}, ${effortName(settings.effort).toLowerCase()}`;
 }

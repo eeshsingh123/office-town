@@ -126,7 +126,7 @@ export function ProviderView({ harness }: { harness: string }) {
               </div>
               <span className={styles.muted}>
                 Official, by {description.maker}
-                {status?.version ? ` · version ${status.version}` : ""}
+                {status?.version ? `, version ${status.version}` : ""}
               </span>
             </div>
             {status === undefined ? null : !installed ? (

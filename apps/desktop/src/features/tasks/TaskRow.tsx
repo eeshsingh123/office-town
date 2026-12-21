@@ -72,7 +72,10 @@ function Who({ item, team, byTeam }: { item: Item; team: Team; byTeam: boolean }
 function ModelAndEffort({ agent }: { agent: Agent }) {
   const { options } = agent.latest;
   const model = useModelName(options, options.model);
-  const text = options.effort === undefined ? model : `${model} · ${effortLabel(options.effort)}`;
+  const text =
+    options.effort === undefined
+      ? model
+      : `${model}, ${effortLabel(options.effort).toLowerCase()} effort`;
   return <span title={text}>{text}</span>;
 }
 

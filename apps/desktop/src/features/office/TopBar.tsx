@@ -22,7 +22,7 @@ function useFullAccounts(): string[] {
     .filter((account) => (fullest(limits[account.id], now)?.usedFraction ?? 0) >= 1)
     .map((account) => {
       const harness = harnesses.find((known) => known.harness === account.harness)?.name;
-      return `${harness ?? account.harness} · ${labelOf(account)}`;
+      return `${labelOf(account)} on ${harness ?? account.harness}`;
     });
 }
 
@@ -91,7 +91,7 @@ export function TopBar() {
             title="Go to the next waiting agent (N)"
           >
             <span className={styles.waitDot} aria-hidden />
-            {at === -1 ? `${order.length} need you · Next` : `${at + 1} of ${order.length}`}
+            {at === -1 ? `${order.length} need you` : `${at + 1} of ${order.length}`}
           </button>
         )}
         {/* An empty office offers it in its sample room instead. */}

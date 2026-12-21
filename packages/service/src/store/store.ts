@@ -134,6 +134,7 @@ export interface NewAgentRecord {
   colour: AgentColour;
   role?: string;
   purpose?: string;
+  group?: string;
   departmentId?: string;
   autonomy?: Autonomy;
   guest?: true;
@@ -146,6 +147,7 @@ export interface AgentChange {
   colour?: AgentColour;
   role?: string | undefined;
   purpose?: string | undefined;
+  group?: string | undefined;
   departmentId?: string | undefined;
   autonomy?: Autonomy | undefined;
   profileId?: string | undefined;

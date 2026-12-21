@@ -126,7 +126,7 @@ function Delivery({ milestone }: { milestone: MilestoneRecord }) {
   const what = origin === "user" ? "You added this" : "You changed this";
   return (
     <span className={`${styles.pill} ${styles.pillAccent}`}>
-      {what} · {name} got it
+      {what}, {name} got it
     </span>
   );
 }
@@ -181,7 +181,7 @@ function Row({
           )}
           <div className={styles.meta}>
             {status === "met" ? (
-              <span>Met{checker === undefined ? "" : ` · checked by ${checker}`}</span>
+              <span>Met{checker === undefined ? "" : `, checked by ${checker}`}</span>
             ) : null}
             {status === "notMet" ? <span className={styles.metaBad}>Not met</span> : null}
             {status === "unreported" ? <span>Not reported</span> : null}

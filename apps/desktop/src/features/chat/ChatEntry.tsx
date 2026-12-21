@@ -125,7 +125,7 @@ function DelegationEntry({ thread }: { thread: DelegationThread }) {
             <Avatar name={worker.name} colour={worker.colour} size={18} />
           )}
           Task for {name}
-          {thread.result === undefined ? "" : " · Result"}
+          {thread.result === undefined ? "" : ", with its result"}
         </>
       }
       state={state}
@@ -151,7 +151,7 @@ function HandoffEntry({
       : departments[piece.departmentId]?.name;
   return (
     <Thread
-      head={`Hand-off to ${department ?? "a department"}${piece === undefined ? "" : ` · ${piece.title}`}`}
+      head={`Hand-off to ${department ?? "a department"}${piece === undefined ? "" : `: ${piece.title}`}`}
       state={item.state}
       brief={piece?.brief ?? ""}
       result={item.result}
@@ -191,7 +191,7 @@ export function ChatEntry({ item, speaker, noted, goalId }: ChatEntryProps) {
           </MessageMenu>
           <SentFiles uses={item.files} />
           <span className={`${styles.meta} ${styles.mineMeta}`}>
-            <strong>{yourName}</strong> · {clockTime(item.at)}
+            <strong>{yourName}</strong> {clockTime(item.at)}
             <YouAvatar size={18} />
           </span>
           {noted.has(item.text.trim()) && lead !== undefined ? (
@@ -204,7 +204,7 @@ export function ChatEntry({ item, speaker, noted, goalId }: ChatEntryProps) {
       );
     case "agent":
       return (
-        <Said who={speaker} meta={` · ${clockTime(item.at)}`}>
+        <Said who={speaker} meta={` ${clockTime(item.at)}`}>
           <MessageMenu text={item.text}>
             <div className={menu.contents}>
               <Markdown text={item.text} />
@@ -216,7 +216,7 @@ export function ChatEntry({ item, speaker, noted, goalId }: ChatEntryProps) {
       return (
         <Said
           who={from}
-          meta={`${from === undefined ? "" : " · "}${item.brief ? "task" : "message"} · ${clockTime(item.at)}`}
+          meta={`${from === undefined ? "A" : " sent a"} ${item.brief ? "task" : "message"} at ${clockTime(item.at)}`}
         >
           <MessageMenu text={item.text}>
             <div className={menu.contents}>

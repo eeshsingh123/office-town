@@ -1,0 +1,411 @@
+.people {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+/* Several ticked people get one model and effort. */
+.bulk {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px 10px 18px;
+  border: 1px solid var(--accent);
+  border-radius: var(--radius-card);
+  background: var(--accent-soft);
+}
+
+.count {
+  margin-right: auto;
+  white-space: nowrap;
+  font-weight: 600;
+  color: var(--accent-text);
+}
+
+/* A picker drawn as a select box: provider logo, model name, chevron. */
+.select {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 42px;
+  padding: 0 12px 0 14px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+
+/* A long model name stays on one line and is cut short. */
+.select > span {
+  min-width: 0;
+  max-width: none;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.select > svg:last-child {
+  margin-left: auto;
+  color: var(--text-3);
+}
+
+.select:focus-visible,
+.select:focus-within {
+  outline: 0;
+  border-color: var(--accent);
+  box-shadow: var(--ring);
+}
+
+.bulk .select {
+  flex: 0 0 130px;
+  min-height: 38px;
+}
+
+/* The model picker gives up width first, so the bar stays on one line. */
+.bulk .select:first-of-type {
+  flex: 0 1 300px;
+  min-width: 0;
+}
+
+.bulk > button:not(.select) {
+  flex: none;
+}
+
+.selectWrap {
+  position: relative;
+  padding: 0;
+}
+
+.nativeSelect {
+  width: 100%;
+  min-height: inherit;
+  padding: 0 38px 0 14px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  appearance: none;
+  cursor: pointer;
+}
+
+.nativeSelect:focus {
+  outline: 0;
+}
+
+.nativeSelect:disabled {
+  color: var(--text-3);
+  cursor: default;
+}
+
+.chevron {
+  position: absolute;
+  right: 12px;
+  color: var(--text-3);
+  pointer-events: none;
+}
+
+.list {
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+
+.columns,
+.row {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) 230px 110px;
+  gap: 16px;
+  align-items: center;
+  padding: 0 20px;
+}
+
+.columns {
+  height: 42px;
+  border-bottom: 1px solid var(--border);
+  font-size: var(--size-meta);
+  font-weight: 600;
+  color: var(--text-3);
+}
+
+.rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.group {
+  margin: 0;
+  padding: 18px 20px 6px;
+  font-size: var(--size-meta);
+  font-weight: 700;
+  color: var(--text-2);
+}
+
+.row {
+  min-height: 68px;
+  padding-block: 12px;
+}
+
+.row + .row {
+  border-top: 1px solid var(--border);
+}
+
+.row:hover {
+  background: var(--hover);
+}
+
+.row[data-selected="true"] {
+  background: var(--accent-soft);
+}
+
+.row[data-removed="true"]:hover {
+  background: transparent;
+}
+
+.tick {
+  display: grid;
+  place-items: center;
+}
+
+.check {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  border: 1.5px solid var(--border-strong);
+  border-radius: 5px;
+  background: var(--surface);
+  appearance: none;
+  cursor: pointer;
+}
+
+.check:checked,
+.check:indeterminate {
+  border-color: var(--accent);
+  background-color: var(--accent);
+}
+
+/* The mark takes the theme's own colour on the accent, in both themes. */
+.check:checked::before,
+.check:indeterminate::before {
+  content: "";
+  width: 13px;
+  height: 13px;
+  background: var(--on-accent);
+  mask:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+}
+
+.check:indeterminate::before {
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3.2' stroke-linecap='round'%3E%3Cpath d='M6 12h12'/%3E%3C/svg%3E");
+}
+
+.check:focus-visible {
+  outline: 0;
+  box-shadow: var(--ring);
+}
+
+.who {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: none;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.who:disabled {
+  cursor: default;
+}
+
+.who:focus-visible {
+  outline: 0;
+  box-shadow: var(--ring);
+}
+
+.whoText {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.role {
+  font-size: var(--size-agent);
+  font-weight: 600;
+}
+
+.row[data-removed="true"] .role {
+  color: var(--text-3);
+  text-decoration: line-through;
+}
+
+.purpose {
+  overflow: hidden;
+  font-size: var(--size-meta);
+  color: var(--text-3);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.model {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  color: var(--text-2);
+}
+
+.modelText {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.modelName {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.was {
+  font-size: var(--size-small);
+  color: var(--text-3);
+  text-decoration: line-through;
+}
+
+.effort {
+  color: var(--text-2);
+}
+
+/* Editing one person: a dialog over the list, one field per row. */
+.dialog {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  z-index: 21;
+  display: flex;
+  width: min(640px, calc(100vw - 32px));
+  max-height: calc(100vh - 64px);
+  border: 1px solid var(--border-strong);
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: var(--shadow-raised);
+  transform: translate(-50%, -50%);
+}
+
+.dialogForm {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.dialogHead {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 18px 16px 18px 24px;
+  border-bottom: 1px solid var(--border);
+}
+
+.dialogTitle {
+  flex: 1;
+  margin: 0;
+  overflow: hidden;
+  font-size: 18px;
+  font-weight: 700;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.iconButton {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--text-3);
+  cursor: pointer;
+}
+
+.iconButton:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+
+.iconButton:focus-visible {
+  outline: 0;
+  box-shadow: var(--ring);
+}
+
+.dialogBody {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding: 24px;
+  overflow-y: auto;
+}
+
+textarea.does {
+  min-height: 96px;
+}
+
+textarea.instructions {
+  min-height: 200px;
+}
+
+.dialogFoot {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 16px 24px;
+  border-top: 1px solid var(--border);
+}
+
+.spacer {
+  flex: 1;
+}
+
+.removeButton {
+  margin-left: -12px;
+}
+
+@media (max-width: 900px) {
+  .columns,
+  .row {
+    grid-template-columns: 28px minmax(0, 1fr) 170px 80px;
+  }
+}

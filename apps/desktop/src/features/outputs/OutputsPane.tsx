@@ -263,7 +263,7 @@ function ResultItem({
   // The state first, so a narrow list cuts the name, which the avatar also shows.
   const meta = [KIND_LABELS[kind], state, agent?.name]
     .filter((part) => part !== undefined)
-    .join(" · ");
+    .join(", ");
   return (
     <button
       type="button"
@@ -338,7 +338,7 @@ function Handovers({
                     {agent === undefined ? null : (
                       <Avatar name={agent.name} colour={agent.colour} size={18} />
                     )}
-                    <span>{`Markdown · ${ago(file.at)}`}</span>
+                    <span>{`Markdown, ${ago(file.at)}`}</span>
                   </span>
                 </span>
               </button>

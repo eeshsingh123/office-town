@@ -62,7 +62,7 @@ export function SubAgentCard({ action, place }: { action: TraceAction; place: Ca
         <span className={styles.cardPrompt}>{details.prompt.split("\n")[0]}</span>
       )}
       <div className={styles.cardFoot}>
-        <span className={styles.cardMeta}>{meta.join(" · ")}</span>
+        <span className={styles.cardMeta}>{meta.join(", ")}</span>
         {taskId === undefined ? null : (
           <Button
             className={styles.open}

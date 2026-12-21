@@ -1,4 +1,4 @@
-import { type LucideIcon, TriangleAlert, Wrench } from "lucide-react";
+import { type LucideIcon, TriangleAlert, Users, Wrench } from "lucide-react";
 
 export interface Release {
   // YYYY-MM-DD, newest first.
@@ -9,6 +9,20 @@ export interface Release {
 }
 
 export const RELEASES: Release[] = [
+  {
+    date: "2026-12-21",
+    title: "A simpler department builder",
+    icon: Users,
+    changes: [
+      "Describing a team shows each step as it is drafted, with Stop. A team of more than five people stops at an outline of groups and roles first, so you can change it before the full draft",
+      "Each change you describe applies only that change. The box lists what changed and why, and Undo or History takes you back to any version",
+      "A department's page is one column: name, what it does, then its people. Tick people to change their model or effort together, or click one to edit them",
+      "People can be put in groups. Each group sits at its own desks in the Office",
+      "Drafted people use the model you named, or else your default model, so no model is picked for you",
+      "Remove department is now in each department's menu. Deleting its agents and task history also takes it off every Library item and app it was given",
+      "Lines across the app read in plain words instead of dots, such as Lead in Research or Opus 5.5 on Claude Code",
+    ],
+  },
   {
     date: "2026-12-20",
     title: "Codex sub-agents",

@@ -37,7 +37,7 @@ export function RunDetailsButton({ agent, open, onOpenChange }: RunDetailsButton
   return (
     <Popover.Root open={open} onOpenChange={onOpenChange}>
       <Popover.Trigger asChild>
-        <Button variant="ghost" title={`${agent.name} · ${facts.model} · ${facts.duration}`}>
+        <Button variant="ghost" title={`${agent.name} on ${facts.model}, ${facts.duration}`}>
           <Info size={14} aria-hidden />
           Details
         </Button>
@@ -59,7 +59,7 @@ export function RunDetailsButton({ agent, open, onOpenChange }: RunDetailsButton
 // What the shown chat runs on, beside its permissions under the message box; Details has the rest.
 export function ModelLine({ agent, onOpen }: { agent: Agent; onOpen: () => void }) {
   const { model, effort, harness } = useRunFacts(agent);
-  const line = [model, effort, harness].filter(Boolean).join(" · ");
+  const line = [model, effort, harness].filter(Boolean).join(", ");
   return (
     <button type="button" className={styles.modelLine} title={line} onClick={onOpen}>
       <Cpu size={14} aria-hidden />
@@ -212,7 +212,7 @@ function RunDetails({ agent, facts }: { agent: Agent; facts: RunFacts }) {
             <StatusIcon state={state} size={12} />
             {STATE_LABELS[state]}
             {agent.record.role === undefined ? null : (
-              <span className={styles.role}> · {agent.record.role.toLowerCase()}</span>
+              <span className={styles.role}>, {agent.record.role.toLowerCase()}</span>
             )}
           </span>
         </span>
@@ -224,9 +224,9 @@ function RunDetails({ agent, facts }: { agent: Agent; facts: RunFacts }) {
           <span className={styles.text}>
             {facts.harness}
             {accountName === undefined ? null : (
-              <span className={styles.muted}> · {accountName}</span>
+              <span className={styles.muted}>, {accountName}</span>
             )}
-            <span className={styles.muted}> · {facts.machine}</span>
+            <span className={styles.muted}>, on {facts.machine}</span>
           </span>
         </li>
         {workspace === undefined ? null : (
@@ -241,7 +241,7 @@ function RunDetails({ agent, facts }: { agent: Agent; facts: RunFacts }) {
             >
               <span className={styles.text}>
                 {workspace.name}
-                <span className={styles.muted}> · Library</span>
+                <span className={styles.muted}> in the Library</span>
               </span>
             </button>
           </li>
@@ -280,7 +280,7 @@ function RunDetails({ agent, facts }: { agent: Agent; facts: RunFacts }) {
                 {compactCount(tokens.inputTokens - tokens.cachedInputTokens + tokens.outputTokens)}
               </span>
               <span className={styles.statNote}>
-                {compactCount(tokens.inputTokens - tokens.cachedInputTokens)} in ·{" "}
+                {compactCount(tokens.inputTokens - tokens.cachedInputTokens)} in,{" "}
                 {compactCount(tokens.outputTokens)} out
               </span>
             </>

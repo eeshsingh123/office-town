@@ -1,34 +1,33 @@
-import { autonomySchema, type DepartmentRecord, type RoleSettings } from "@office-town/contract";
-import { MessageSquareText } from "lucide-react";
+import { autonomySchema, type DepartmentRecord } from "@office-town/contract";
 import { Tabs } from "radix-ui";
 import { type FormEvent, type ReactNode, useState } from "react";
 import { api } from "../../api/client.ts";
 import { useDepartmentState } from "../../store/agents.ts";
-import { navigate, useApp } from "../../store/app-store.ts";
+import { useApp } from "../../store/app-store.ts";
 import { clearDrafts, ignoreDraft, readDraft, useDraft, useHasDraft } from "../../store/drafts.ts";
 import { Avatar } from "../../ui/Avatar.tsx";
 import { AUTONOMY } from "../../ui/autonomy.ts";
 import { Button } from "../../ui/Button.tsx";
 import { useBypassGate } from "../../ui/BypassDialog.tsx";
-import { ConfirmDialog } from "../../ui/ConfirmDialog.tsx";
 import { Count } from "../../ui/Count.tsx";
 import { Crumbs } from "../../ui/Crumbs.tsx";
 import { DraftNote } from "../../ui/DraftNote.tsx";
 import form from "../../ui/Form.module.css";
-import { LineField } from "../../ui/LineField.tsx";
 import page from "../../ui/Page.module.css";
 import tabs from "../../ui/PageTabs.module.css";
 import { PointsField } from "../../ui/PointsField.tsx";
 import { StatePill } from "../../ui/StatusIcon.tsx";
 import { showToast } from "../../ui/Toast.tsx";
 import { DepartmentApps } from "../connectors/DepartmentApps.tsx";
-import { DraftBox } from "../drafts/DraftBox.tsx";
+import { DraftBox, type DraftRequest, type DraftResult } from "../drafts/DraftBox.tsx";
 import { FilesSection } from "../library/FilesSection.tsx";
+import { useModelNames } from "../profiles/model-line.ts";
 import styles from "./DepartmentSettings.module.css";
 import { DepartmentWorkspaces } from "./DepartmentWorkspaces.tsx";
-import { MemberEditor } from "./MemberEditor.tsx";
+import { RemoveDepartmentDialog } from "./RemoveDepartmentDialog.tsx";
+import { TeamPeople } from "./TeamPeople.tsx";
+import { departmentChanges } from "./team-changes.ts";
 import {
-  blankPerson,
   type DepartmentForm,
   draftOfForm,
   formOfDepartment,
@@ -41,7 +40,7 @@ import {
 
 type Tab = "people" | "settings" | "access" | "files";
 
-// The team editor opens on what was left unsaved, on the member the view names, or a new one.
+// The team editor opens on what was left unsaved, with the member the view names open, or a new one.
 function startingForm(
   department: DepartmentRecord,
   agents: ReturnType<typeof useApp.getState>["agents"],
@@ -52,19 +51,9 @@ function startingForm(
   const roster = rosterOf(saved);
   const loaded =
     teamSince(readDraft(`${draft}.team`), readDraft(`${draft}.roster`), saved) ?? saved;
-  if (member !== "new") {
-    const picked = loaded.members.find((one) => one.agentId === member);
-    return { loaded, roster, selected: picked?.key ?? loaded.lead.key };
-  }
-  // Opening "new" again goes back to the one left blank, not a second one.
-  const blank = loaded.members.find((one) => one.agentId === undefined && one.role.trim() === "");
-  if (blank !== undefined) return { loaded, roster, selected: blank.key };
-  const added = blankPerson(loaded.lead.settings);
-  return {
-    loaded: { ...loaded, members: [...loaded.members, added] },
-    roster,
-    selected: added.key,
-  };
+  if (member === "new") return { loaded, roster, saved, opening: "new" as const };
+  const picked = [loaded.lead, ...loaded.members].find((one) => one.agentId === member);
+  return { loaded, roster, saved, opening: picked?.key };
 }
 
 function SettingRow({
@@ -89,7 +78,6 @@ function SettingRow({
 
 function RemoveDepartment({ department }: { department: DepartmentRecord }) {
   const [open, setOpen] = useState(false);
-  const [withHistory, setWithHistory] = useState(false);
   return (
     <div className={styles.danger}>
       <span className={page.hint}>
@@ -98,47 +86,7 @@ function RemoveDepartment({ department }: { department: DepartmentRecord }) {
       <Button variant="danger" onClick={() => setOpen(true)}>
         Remove department
       </Button>
-      <ConfirmDialog
-        open={open}
-        onOpenChange={setOpen}
-        title={`Remove ${department.name}?`}
-        description="It is removed from the Office, and the chief stops giving it work. This cannot be undone."
-        confirmLabel="Remove"
-        onConfirm={async () => {
-          await api.removeDepartment(department.id, withHistory);
-          navigate({ name: "team" });
-        }}
-      >
-        <fieldset className={styles.fieldset}>
-          <legend className="visually-hidden">Its agents and task history</legend>
-          <label className={form.choice}>
-            <input
-              type="radio"
-              name="history"
-              checked={!withHistory}
-              onChange={() => setWithHistory(false)}
-            />
-            <span className={form.choiceText}>
-              <strong>Keep its agents and task history</strong>
-              <span className={form.hint}>
-                Its tasks stay in Tasks; its agents become assistants.
-              </span>
-            </span>
-          </label>
-          <label className={form.choice}>
-            <input
-              type="radio"
-              name="history"
-              checked={withHistory}
-              onChange={() => setWithHistory(true)}
-            />
-            <span className={form.choiceText}>
-              <strong>Delete its agents and task history</strong>
-              <span className={form.hint}>Files the agents made stay in the workspace.</span>
-            </span>
-          </label>
-        </fieldset>
-      </ConfirmDialog>
+      <RemoveDepartmentDialog department={department} open={open} onOpenChange={setOpen} />
     </div>
   );
 }
@@ -146,15 +94,12 @@ function RemoveDepartment({ department }: { department: DepartmentRecord }) {
 function Editor({
   department,
   member,
-  describing,
   tab,
   onTab,
   onSaved,
 }: {
   department: DepartmentRecord;
   member: string | undefined;
-  // "Describe a change" is open, from the header.
-  describing: boolean;
   tab: Tab;
   onTab: (tab: Tab) => void;
   // Opens the editor afresh on the saved team, so new members show as saved.
@@ -165,7 +110,6 @@ function Editor({
   const [start] = useState(() => startingForm(department, agents, member, draft));
   const [team, setTeam] = useDraft<DepartmentForm>(`${draft}.team`, start.loaded, ignoreDraft);
   const [, setRoster] = useDraft(`${draft}.roster`, start.roster, ignoreDraft);
-  const [selected, setSelected] = useState(start.selected);
   const [branchPerWorker, setBranchPerWorker] = useDraft(
     `${draft}.branchPerWorker`,
     department.branchPerWorker,
@@ -187,20 +131,33 @@ function Editor({
     .map((one) => one.name);
   const missing = missingIn(team, otherNames);
 
-  const redraft = async (notes: string[], drafter: RoleSettings) => {
+  const modelOf = useModelNames([
+    team.lead,
+    ...team.members,
+    start.saved.lead,
+    ...start.saved.members,
+  ]);
+  const redraft = async ({
+    notes,
+    applied,
+    drafter,
+    draftId,
+    previous,
+  }: DraftRequest<DepartmentForm>): Promise<DraftResult<DepartmentForm>> => {
     const reply = await api.draftDepartments({
       notes,
+      applied,
       drafter,
+      draftId,
       departmentId: department.id,
       current: [draftOfForm(team)],
+      ...(previous === undefined ? {} : { previous: [draftOfForm(previous)] }),
     });
     const [redrafted] = reply.departments;
-    if (redrafted !== undefined) {
-      const next = formOfDraft({ ...redrafted, departmentId: department.id }, team);
-      keepTeam(next);
-      setSelected(next.lead.key);
-    }
-    return reply;
+    if (redrafted === undefined) return reply;
+    const next = formOfDraft({ ...redrafted, departmentId: department.id }, team);
+    keepTeam(next);
+    return { ...reply, value: next };
   };
 
   const save = async (event: FormEvent) => {
@@ -232,19 +189,6 @@ function Editor({
   const people = team.members.length + 1;
   return (
     <form className={styles.form} onSubmit={save}>
-      {describing ? (
-        <DraftBox
-          name={`${draft}.box`}
-          label="Describe a change to the team"
-          placeholder=""
-          changePlaceholder="For example: add a second tester on Sonnet"
-          action="Apply"
-          updateLabel="Apply"
-          drafted
-          run={redraft}
-        />
-      ) : null}
-
       <Tabs.Root value={tab} onValueChange={(next) => onTab(next as Tab)}>
         <Tabs.List className={tabs.tabs} aria-label="Department">
           <Tabs.Trigger value="people" className={tabs.tab}>
@@ -263,38 +207,61 @@ function Editor({
         </Tabs.List>
 
         <Tabs.Content value="people" className={tabs.panel}>
-          <MemberEditor
-            team={team}
-            onChange={(next) => change(next)}
-            selected={selected}
-            onSelect={setSelected}
-            defaults={team.lead.settings}
-            departmentId={department.id}
-            workspaceId={department.workspaceId}
-          />
+          <div className={styles.people}>
+            <DraftBox
+              name={`${draft}.box`}
+              label="Describe a change to the team"
+              placeholder=""
+              changePlaceholder="Describe a change, for example: add a second tester"
+              action="Apply"
+              updateLabel="Apply"
+              progressTitle="Changing your team"
+              drafted
+              run={redraft}
+              current={team}
+              restore={keepTeam}
+              startLabel="As saved"
+              compare={(before, after, reasons) =>
+                departmentChanges(before, after, reasons, modelOf)
+              }
+            />
+            <div className={form.field}>
+              <label className={form.label} htmlFor="department-name">
+                Name
+              </label>
+              <input
+                id="department-name"
+                className={form.input}
+                value={team.name}
+                onChange={(event) => change({ name: event.target.value })}
+              />
+            </div>
+            <div className={form.field}>
+              <label className={form.label} htmlFor="department-does">
+                What it does
+              </label>
+              <textarea
+                id="department-does"
+                className={`${form.input} ${styles.does}`}
+                value={team.purpose}
+                placeholder="The chief reads this when it plans"
+                onChange={(event) => change({ purpose: event.target.value })}
+              />
+            </div>
+            <TeamPeople
+              team={team}
+              onChange={(next) => change(next)}
+              defaults={team.lead.settings}
+              saved={start.saved}
+              opening={start.opening}
+              departmentId={department.id}
+              workspaceId={department.workspaceId}
+            />
+          </div>
         </Tabs.Content>
 
         <Tabs.Content value="settings" className={tabs.panel}>
           <div className={styles.settings}>
-            <SettingRow title="About" hint="The chief reads this when it plans.">
-              <label className={form.field}>
-                <span className={form.label}>Name</span>
-                <input
-                  className={form.input}
-                  value={team.name}
-                  onChange={(event) => change({ name: event.target.value })}
-                />
-              </label>
-              <label className={form.field}>
-                <span className={form.label}>What it does</span>
-                <LineField
-                  value={team.purpose}
-                  placeholder="One line"
-                  onChange={(purpose) => change({ purpose })}
-                />
-              </label>
-            </SettingRow>
-
             <SettingRow title="Team rules" hint="Every member follows these, on every task.">
               <PointsField
                 label="Team rules"
@@ -403,7 +370,11 @@ function Editor({
                 {error}
               </p>
             )}
-            {missing === undefined ? null : <span className={form.hint}>{missing}</span>}
+            {missing === undefined ? (
+              <span className={form.hint}>Saved changes apply from the next task.</span>
+            ) : (
+              <span className={form.hint}>{missing}</span>
+            )}
             <DraftNote scope={draft} editing />
           </div>
           <Button type="submit" variant="primary" disabled={missing !== undefined} busy={saving}>
@@ -428,7 +399,6 @@ export function DepartmentSettings({
     department === undefined ? undefined : state.agents[department.leadAgentId]?.colour,
   );
   const state = useDepartmentState(departmentId);
-  const [describing, setDescribing] = useState(false);
   const [tab, setTab] = useState<Tab>("people");
   const [saves, setSaves] = useState(0);
   return (
@@ -455,12 +425,6 @@ export function DepartmentSettings({
               {department?.purpose ? <p className={page.lead}>{department.purpose}</p> : null}
             </div>
           </div>
-          {department === undefined ? null : (
-            <Button aria-pressed={describing} onClick={() => setDescribing(!describing)}>
-              <MessageSquareText size={14} aria-hidden />
-              Describe a change
-            </Button>
-          )}
         </header>
         {department === undefined ? (
           <p className={form.hint}>This department no longer exists.</p>
@@ -469,7 +433,6 @@ export function DepartmentSettings({
             key={`${department.id}/${saves}`}
             department={department}
             member={member === "new" && saves > 0 ? undefined : member}
-            describing={describing}
             tab={tab}
             onTab={setTab}
             onSaved={() => setSaves(saves + 1)}

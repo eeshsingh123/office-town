@@ -19,7 +19,7 @@ export function ServiceLogo({ kind, size = "xs" }: { kind: DestinationKind; size
 // Every connected app is named the same way: its logo and its name, in plain text.
 export function PlaceTag({ place }: { place: DestinationRecord }) {
   return (
-    <span className={styles.tag} title={`${place.name} · ${GUIDES[place.settings.kind].label}`}>
+    <span className={styles.tag} title={`${place.name}, ${GUIDES[place.settings.kind].label}`}>
       <ServiceLogo kind={place.settings.kind} />
       {place.name}
     </span>

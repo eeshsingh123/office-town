@@ -143,7 +143,7 @@ function useTurnLine(place: Place): { quiet?: string; working?: string } {
     (live?.streaming[""] ?? "") === "" &&
     progress.current === undefined;
   if (!between) return {};
-  return { working: minutes === 0 ? "Working" : `Working · last update ${minutes}m ago` };
+  return { working: minutes === 0 ? "Working" : `Working, last update ${minutes}m ago` };
 }
 
 export function Stage({ place }: { place: Place }) {
@@ -342,7 +342,7 @@ function resolutionText(request: TraceRequest): string | undefined {
       if ("answeredBy" in resolution && resolution.answeredBy === "automation_app") {
         return "Allowed by this automation";
       }
-      return `Allowed by you${option ? ` · ${option.label}` : ""}`;
+      return `Allowed by you${option ? `: ${option.label}` : ""}`;
     }
     if (resolution.outcome !== "denied") return "Cancelled";
     return "answeredBy" in resolution && resolution.answeredBy === "app"
@@ -462,7 +462,7 @@ function Brief({ item, sessionId }: { item: TraceMessage; sessionId: string }) {
   if (prompt === undefined) {
     return (
       <>
-        <FromOffice summary={`Task · ${summary}`} text={item.text} />
+        <FromOffice summary={`Task: ${summary}`} text={item.text} />
         <MessageFiles item={item} sessionId={sessionId} />
         {from === undefined ? null : <LeadLink agentId={from} />}
       </>
@@ -473,7 +473,7 @@ function Brief({ item, sessionId }: { item: TraceMessage; sessionId: string }) {
       <UserSaid text={prompt}>
         <MessageFiles item={item} sessionId={sessionId} />
       </UserSaid>
-      <FromOffice summary={`Full brief · ${summary}`} text={item.text} />
+      <FromOffice summary={`Full brief: ${summary}`} text={item.text} />
     </>
   );
 }
@@ -515,11 +515,11 @@ function Result({ item }: { item: TraceMessage }) {
           {how}
           {accepted === 0 ? null : (
             <span className={styles.accepted}>
-              {" "}
-              · {accepted === 1 ? "its milestone met" : `all ${accepted} milestones met`}
+              {", "}
+              {accepted === 1 ? "its milestone met" : `all ${accepted} milestones met`}
             </span>
           )}
-          <span className={styles.meta}> · sent to the lead</span>
+          <span className={styles.meta}>, sent to the lead</span>
         </div>
         {/* The head already says who finished; the text's first line says so for the lead. */}
         <Markdown text={origin.outcome === "done" ? item.text.replace(/^.*\n/, "") : item.text} />
@@ -597,7 +597,7 @@ export const ItemView = memo(function ItemView({ id, place }: { id: string; plac
           <CircleAlert size={14} aria-hidden />
           <span>
             {item.text}
-            {item.detail === undefined ? null : ` · ${item.detail}`}
+            {item.detail === undefined ? null : `: ${item.detail}`}
           </span>
         </div>
       );

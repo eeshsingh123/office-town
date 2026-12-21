@@ -48,7 +48,7 @@ export function FindOnFloor() {
                   id: agent.id,
                   kind: "person" as const,
                   name: agent.name,
-                  line: `${role} · ${department.name}`,
+                  line: `${role} in ${department.name}`,
                   colour: agent.colour,
                 },
               ];

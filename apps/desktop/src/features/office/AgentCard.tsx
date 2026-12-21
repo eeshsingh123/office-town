@@ -67,12 +67,12 @@ function lineOf(
     if (stage !== undefined) return stage;
     const progress = trace === undefined ? undefined : progressOf(trace);
     if (progress?.step !== undefined) {
-      return `Step ${progress.step.number} of ${progress.stepCount} · ${progress.step.title}`;
+      return `Step ${progress.step.number} of ${progress.stepCount}: ${progress.step.title}`;
     }
     return progress?.current?.title ?? title;
   }
   // Its chip says it waits on sub-agents.
-  return state === "idle" || state === "background" ? title : `${STATE_LABELS[state]} · ${title}`;
+  return state === "idle" || state === "background" ? title : `${STATE_LABELS[state]}: ${title}`;
 }
 
 function useAgentStatus(agentId: string): AgentStatus | undefined {
@@ -149,7 +149,7 @@ export function AgentCard({ agentId, where, onUnpin }: AgentCardProps) {
           <Avatar name={agent.name} colour={agent.colour} size={24} />
           <span className={styles.text}>
             <strong>{agent.name}</strong>
-            <span>{where === undefined ? line : `${line} · ${where}`}</span>
+            <span>{where === undefined ? line : `${line}, ${where}`}</span>
           </span>
         </button>
         <MainAction status={status} />

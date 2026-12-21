@@ -119,7 +119,7 @@ function AppAskBody({ event, context }: { event: PermissionEvent; context: React
         ask.suggested !== "department" &&
         !(ask.suggested === "agent" && ask.departmentId === undefined) &&
         ask.suggested === audience
-          ? ` · ${agent?.name ?? "The agent"} suggested this`
+          ? `. ${agent?.name ?? "The agent"} suggested this`
           : null}
       </label>
       {waiting ? <p className={styles.hint}>Waiting for the sign-in in your browser</p> : null}

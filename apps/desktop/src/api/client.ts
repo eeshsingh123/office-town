@@ -414,6 +414,8 @@ export const api = {
     write("POST", "/drafts/chief", request, chiefDraftReplySchema),
   draftDepartments: (request: DepartmentDraftRequest): Promise<DepartmentDraftReply> =>
     write("POST", "/drafts/departments", request, departmentDraftReplySchema),
+  // Its own request then fails; the last finished version stays.
+  stopDraft: (draftId: string): Promise<void> => send("POST", `/drafts/${id(draftId)}/stop`),
   messageAgent: (
     agentId: string,
     text: string,

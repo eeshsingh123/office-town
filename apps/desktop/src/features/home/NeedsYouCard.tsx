@@ -20,7 +20,7 @@ function AskRow({ ask, now }: { ask: Ask; now: number }) {
           {ask.title}
         </span>
         <span className={card.rowLine}>
-          {ask.agentName} · {ask.taskName} · {waitedFor(ask.askedAt, now)}
+          {ask.agentName} in {ask.taskName}, {waitedFor(ask.askedAt, now)}
         </span>
       </span>
       <Button className={styles.rowAction} onClick={() => showAsk(ask.key)}>

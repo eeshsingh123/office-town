@@ -19,7 +19,7 @@ export const TEMPLATE_STEPS: GuideStep[] = [
             <span>Plans the web work</span>
           </span>
         </span>
-        <span className={styles.miniLine}>Haiku 5.5 · Claude Code</span>
+        <span className={styles.miniLine}>Haiku 5.5 on Claude Code</span>
       </span>
     ),
   },

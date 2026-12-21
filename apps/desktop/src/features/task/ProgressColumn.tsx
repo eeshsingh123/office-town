@@ -101,7 +101,7 @@ function PartPill({ part }: { part: DelegationRecord }) {
     if (sent === 0) return <span className={`${styles.pill} ${styles.pillAccent}`}>Working</span>;
     return (
       <span className={`${styles.pill} ${styles.pillWarn}`}>
-        Sent back · {sent} of {part.sendBackLimit ?? 2}
+        Sent back {sent} of {part.sendBackLimit ?? 2}
       </span>
     );
   }

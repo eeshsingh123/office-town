@@ -129,5 +129,5 @@ export function scratchAlias(folder: string, owner: string, startedAt: string): 
   const name = folderName(folder);
   if (!SCRATCH_FOLDER.test(name)) return name;
   const day = dateText(new Date(startedAt), "dayMonth");
-  return `${owner}'s scratch · ${day}, ${clockTime(startedAt)}`;
+  return `${owner}'s scratch from ${day}, ${clockTime(startedAt)}`;
 }

@@ -73,6 +73,10 @@ Decisions that still shape the work, grouped by topic. Code cites them as `D-n`;
 - **D-95** Milestones (opt-in): outcomes the user sees and owns, reported by the agent. They inform and never block; a lead may send a part back at most twice, then the user decides.
 - **D-49** One standing chief. A goal goes to it only when the user chooses. Its plan is one piece per department, and the user approves it and every change. It messages leads, never workers.
 - **D-136** Ready-made teams and recipes: a few hand-picked starting points beside each Describe box, never a gallery. A pick fills the existing steps and never replaces the user's own work. Roles name only power (strong or cheap), mapped to what the user has.
+- **D-156** A department may split its people into groups (an optional name on each). Groups are sections and office pods only: the lead still hands out all work. A draft streams its steps and thinking live, never stored, and Stop keeps the last finished version.
+- **D-157** Describing a change applies only the newest note; earlier notes are background. The drafter sets a model only when the user named one, else the user's default on the drafter's app, and always sets an effort. It asks only what changes the team, the likely answer picked. A team over five people stops at an outline (groups and roles) before the full draft.
+- **D-158** The describe box (departments, chief, automations) keeps versions: Undo, a History menu, and Restore as a new version. They survive a restart and are cleared on Create or Save; hand edits join the current version. Its change list is worked out in the app by comparing versions; the drafter only adds a reason per role.
+- **D-159** Removing a department is in its menu and its Settings. Keep moves its agents to assistants and its tasks stay; Delete removes its agents, tasks and results. Either way it leaves no trace in what was shared: its id, and its deleted agents' ids, leave every Library item and connector, which stay. Files on disk stay.
 
 ## Workspaces, files, outputs
 
@@ -133,6 +137,7 @@ Decisions that still shape the work, grouped by topic. Code cites them as `D-n`;
 - **D-113, D-114** Usage is one card per provider, a row per account; its warning shows only at a limit or when the pace reaches it. People show Working, Needs you or Idle, never "Free", which means a free model.
 - **D-150** Home is a dashboard under the Describe box: a wide column to act on (Needs you, Tasks, Activity) and a narrow one to glance at (Feed, upcoming runs, plan usage); no team list. Activity shows only numbers the core already records, never new estimates.
 - **D-152, D-153** A view redraws only for what it shows. On the floor a walking step moves only the player and a desk redraws only when its agent's details change; streamed text lives apart from the work record, so only views showing it redraw.
+- **D-160** No dot chains ("a · b") in the interface: say it in words ("Lead in Research", "Opus 5.5 on Claude Code", "Step 2 of 4: title"), a comma list, or a count in brackets. A selected row shows by its background and a tick, never a side stripe.
 
 ## Remote
 

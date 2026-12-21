@@ -99,7 +99,7 @@ function Providers({ group, mixed }: { group: AppGroup; mixed: boolean }) {
   const permissionLine = (routes: ConnectorRecord[]) => {
     const permission = permissionOf(routes);
     return mixed && permission !== undefined && permission !== "mixed"
-      ? ` · ${permissionTitle(permission)}`
+      ? `, ${permissionTitle(permission).toLowerCase()}`
       : "";
   };
   return (
@@ -112,7 +112,7 @@ function Providers({ group, mixed }: { group: AppGroup; mixed: boolean }) {
             <span className={styles.sub}>
               {[byProvider.size > 0 ? "Used first" : "", sourceLine(route)]
                 .filter((part) => part !== "")
-                .join(" · ")}
+                .join(", ")}
               {permissionLine([route])}
             </span>
           </span>
@@ -132,7 +132,7 @@ function Providers({ group, mixed }: { group: AppGroup; mixed: boolean }) {
               <span className={styles.connName}>{nameOf(provider)}</span>
               <span className={styles.sub}>
                 {sourceLine(first)}
-                {names.length > 1 ? ` · ${names.join(" and ")}` : ""}
+                {names.length > 1 ? `, ${names.join(" and ")}` : ""}
                 {permissionLine(routes)}
               </span>
             </span>
@@ -208,7 +208,7 @@ function CallRow({ call }: { call: ConnectorCall }) {
           <span className={styles.sub}>
             {[agent?.name ?? "An agent", team?.name, task === undefined ? "" : taskName(task)]
               .filter((part) => part !== undefined && part !== "")
-              .join(" · ")}
+              .join(", ")}
           </span>
         </span>
         <span className={styles.when}>
@@ -412,10 +412,10 @@ export function ConnectorView({ connectorId }: { connectorId: string }) {
     offer || use.activity === undefined || use.activity.total === 0
       ? undefined
       : `${plural(use.activity.total, "call")} ${within(period)}`,
-    offer ? undefined : usedAt === undefined ? "Never used" : `last used ${ago(usedAt)}`,
+    offer ? undefined : usedAt === undefined ? "never used" : `last used ${ago(usedAt)}`,
   ]
     .filter((part) => part !== undefined)
-    .join(" · ");
+    .join(", ");
 
   return (
     <section className={page.page} aria-labelledby="connector-title">

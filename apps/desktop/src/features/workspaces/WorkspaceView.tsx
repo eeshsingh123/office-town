@@ -224,7 +224,7 @@ export function WorkspaceView({
                                   ago(task.createdAt),
                                 ]
                                   .filter(Boolean)
-                                  .join(" · ")}
+                                  .join(", ")}
                               </span>
                             </span>
                             <TaskStatusOf taskId={task.id} task={task} />
@@ -249,7 +249,7 @@ export function WorkspaceView({
                               : workspace.kind === "scratch"
                                 ? "New task folders go here"
                                 : "Main folder"}
-                            {missing.has(folder.path) ? " · not found" : ""}
+                            {missing.has(folder.path) ? ", not found" : ""}
                           </span>
                         </span>
                         <span className={folder.access === "edit" ? styles.pillEdit : styles.pill}>

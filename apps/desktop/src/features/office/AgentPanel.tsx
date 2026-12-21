@@ -52,7 +52,7 @@ export function AgentHeader({ member }: { member: FloorAgent }) {
     ? "Reviewer"
     : department === undefined
       ? (agent.record.role ?? "Agent")
-      : `${department.leadAgentId === agent.id ? "Lead" : (agent.record.role ?? "Member")} · ${department.name}`;
+      : `${department.leadAgentId === agent.id ? "Lead" : (agent.record.role ?? "Member")} in ${department.name}`;
   return (
     <PanelHeader
       picture={<Avatar name={agent.name} colour={agent.colour} size={36} />}
@@ -103,7 +103,7 @@ export function AgentNow({ member }: { member: FloorAgent }) {
         {progress?.step === undefined || !busy ? null : (
           <div>
             <div className={styles.step}>
-              Step {progress.step.number} of {progress.stepCount} · {progress.step.title}
+              Step {progress.step.number} of {progress.stepCount}: {progress.step.title}
             </div>
             <div className={styles.bar}>
               <i style={{ width: `${(progress.stepsDone / progress.stepCount) * 100}%` }} />
@@ -147,7 +147,7 @@ export function AgentNow({ member }: { member: FloorAgent }) {
             facts.model,
             facts.effort,
             facts.permissions.label,
-            `${facts.duration} · ${tokenLine(facts.tokens)}`,
+            `${facts.duration}, ${tokenLine(facts.tokens)}`,
           ]}
         />
       </PanelSection>

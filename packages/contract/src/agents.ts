@@ -48,6 +48,8 @@ export const agentRecordSchema = z.object({
   // What it does in its department, in a few words.
   purpose: z.string().optional(),
   departmentId: z.string().min(1).optional(),
+  // Its section of the department, such as "Engineering"; none means ungrouped (D-156).
+  group: z.string().optional(),
   // The level it works at when it has no department, such as a solo agent's.
   autonomy: autonomySchema.optional(),
   // Not a member of any team, and gone once it answers.

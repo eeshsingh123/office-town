@@ -113,7 +113,7 @@ export function ModelList({ models, value, recent, onChoose }: ModelListProps) {
             onSelect={() => onChoose(undefined)}
           >
             <span className={`${menu.itemText} ${styles.modelName}`}>
-              {defaultName === undefined ? "Default model" : `Default · ${defaultName}`}
+              {defaultName === undefined ? "Default model" : `Default (${defaultName})`}
             </span>
             {pickedId === undefined ? <Check size={14} className={menu.check} /> : null}
           </Command.Item>

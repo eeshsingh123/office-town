@@ -373,7 +373,7 @@ export function AddAccountDialog({ again, harness: preset, onClose }: AddAccount
             <>
               <p className={styles.done} role="status">
                 Signed in{status?.email === undefined ? "" : ` as ${status.email}`}
-                {status?.plan === undefined ? "" : ` · ${planName(status.plan)}`}
+                {status?.plan === undefined ? "" : `, ${planName(status.plan)}`}
               </p>
               {again === undefined && teamChoices.length > 0 ? (
                 <fieldset className={styles.teamPick}>

@@ -14,7 +14,7 @@ export const openOutput = (output: OutputRecord) =>
 function kindLine(output: OutputRecord): string {
   const kind = KIND_LABELS[viewKindOf(output.target)];
   const versions = output.versions.length;
-  return versions > 1 ? `${kind} · Version ${versions}` : `${kind} · ${ago(output.updatedAt)}`;
+  return versions > 1 ? `${kind}, version ${versions}` : `${kind}, ${ago(output.updatedAt)}`;
 }
 
 // In the chat once an agent shows it, and in the side panel as its latest result.

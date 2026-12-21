@@ -95,9 +95,7 @@
 /* The open chat, lead or worker: the lead's card alone is not a selection. */
 .member[aria-current="true"] {
   background: var(--accent-soft);
-  box-shadow:
-    inset 2px 0 0 var(--accent),
-    0 0 0 1px var(--border-strong);
+  box-shadow: 0 0 0 1px var(--border-strong);
 }
 
 .memberText {
