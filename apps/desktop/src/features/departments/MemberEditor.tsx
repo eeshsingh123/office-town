@@ -223,7 +223,7 @@ export function MemberEditor({
   };
 
   const memberName = (one: PersonForm) =>
-    one.agentId === undefined ? undefined : nameOf(agents[one.agentId]);
+    one.agentId === undefined ? one.name?.trim() || undefined : nameOf(agents[one.agentId]);
   const colourOf = (one: PersonForm) => {
     const own = one.agentId === undefined ? undefined : agents[one.agentId]?.colour;
     return own ?? memberColour(team.members.indexOf(one));
@@ -381,6 +381,25 @@ export function MemberEditor({
                 <LockedLead person={person} note={leadLocked} />
               ) : (
                 <>
+                  {person.agentId === undefined ? (
+                    <div className={form.field}>
+                      <label className={form.label} htmlFor={`member-name-${person.key}`}>
+                        Name
+                      </label>
+                      <input
+                        id={`member-name-${person.key}`}
+                        className={form.input}
+                        value={person.name ?? ""}
+                        maxLength={40}
+                        placeholder={
+                          isLead
+                            ? "For example: Studio Lead"
+                            : person.role.trim() || "For example: Copywriter"
+                        }
+                        onChange={(change) => update({ name: change.target.value })}
+                      />
+                    </div>
+                  ) : null}
                   <div className={form.field}>
                     <label className={form.label} htmlFor={`member-role-${person.key}`}>
                       Role

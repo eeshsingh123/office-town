@@ -21,6 +21,14 @@ const MODELS_NAMED = 20;
 
 const roleSchema = z.object({
   role: z.string().min(1).describe("The role, such as Frontend developer."),
+  name: z
+    .string()
+    .min(1)
+    .max(40)
+    .optional()
+    .describe(
+      "What a new worker is called, after its focus, such as Checkout Developer. Unique on the team, no numbers.",
+    ),
   purpose: z.string().min(1).describe("What this worker does, in a few words."),
   harness: z.string().min(1).describe('The harness it runs on, such as "claude" or "opencode".'),
   model: z.string().min(1).optional().describe("A model of that harness; its default if left out."),
@@ -216,6 +224,7 @@ export function proposeTeam(context: TeamContext) {
         }
         const role: TeamRole = {
           role: proposed.role,
+          ...(kept === undefined && proposed.name !== undefined ? { name: proposed.name } : {}),
           purpose: proposed.purpose,
           settings: await checkedSettings(context, proposed, environment),
           ...(kept === undefined ? {} : { agentId: kept.id }),

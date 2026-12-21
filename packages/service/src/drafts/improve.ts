@@ -6,15 +6,16 @@ import { askForJson } from "./run.ts";
 import { asked, writtenReplyShape } from "./written.ts";
 
 // What each kind of text is for and how it is laid out. A new field is one entry here (D-162).
+const MARKDOWN =
+  "Markdown: a short opening line, then ## headings for its parts and short bullets under them, **bold** only for what must not be missed. A text of a few lines stays a short paragraph or list, with no headings.";
 const KINDS: Record<ImproveKind, { what: string; shape: string }> = {
   describe: {
-    what: "a description the user gives a drafter, which writes a team of AI agents, a chief or an automation from it",
-    shape: "Plain sentences, no headings.",
+    what: "a description the user gives a drafter, which sets up a team of AI agents, a chief or an automation from it",
+    shape: MARKDOWN,
   },
   instructions: {
     what: "standing instructions an AI agent reads before every task it is given",
-    shape:
-      "Markdown: short headings and bullets only where they help; a short text stays a paragraph.",
+    shape: MARKDOWN,
   },
   rules: {
     what: "rules AI agents follow on every task, such as a team's rules or a chief's planning rules",
@@ -22,8 +23,7 @@ const KINDS: Record<ImproveKind, { what: string; shape: string }> = {
   },
   task: {
     what: "a task the user gives AI agents to carry out",
-    shape:
-      "Markdown: short headings and bullets only where they help; a short text stays a paragraph.",
+    shape: MARKDOWN,
   },
 };
 
@@ -35,6 +35,7 @@ const STEPS: readonly StepNames[] = [
 
 const writtenSchema = z.object({
   questions: writtenReplyShape.questions,
+  added: z.array(z.string()).default([]),
   text: z.string(),
 });
 
@@ -51,14 +52,15 @@ export async function improveText(
       : `\n\nThe user answered your questions; work the answers in:\n${request.answers.join("\n")}`;
   const prompt = `You help a user of Office Town, an app where teams of AI agents work for them, write clearer text. The text below is ${kind.what}.${about}
 
-Rewrite it so it is clear, complete and easy to follow. ${stepsAsk(STEPS)} The JSON object:
-{"questions":[{"question":"...","options":["..."]}],"text":"..."}
+Rewrite it so a capable reader can act on it without coming back with questions: clear, complete, well structured and to the point. ${stepsAsk(STEPS)} The JSON object:
+{"questions":[{"question":"...","options":["..."]}],"added":["..."],"text":"..."}
 
 - Keep the user's meaning and every fact, name, number and constraint they gave.
-- Never invent requirements, names, numbers, tools or steps the user did not give.
+- Add what a strong version needs and the user left out, such as a role, a step, a limit or how the result is checked. List each addition in added, in a few words ("a bug report format"). [] when you added nothing.
+- Never make up facts only the user knows, such as names, numbers, tools, budgets or deadlines: ask about them in questions.
 - ${kind.shape}
-- Write in the same language as the text, in plain words.
-- Anything unclear that would change the text goes in questions, at most 3, each with up to 4 short options; never guess it. No questions when nothing is unclear.
+- Write in the same language as the text, in plain, direct words. No filler, no restating the obvious.
+- Anything unclear that would change the text goes in questions, at most 3, each with up to 4 short options. No questions when nothing is unclear.
 
 The text:
 """
@@ -69,5 +71,9 @@ ${request.text}
     steps: STEPS,
   });
   const { questions } = asked({ questions: written.questions, suggestions: [] });
-  return { text: written.text.trim(), questions };
+  const added = written.added
+    .map((one) => one.trim())
+    .filter((one) => one !== "")
+    .slice(0, 6);
+  return { text: written.text.trim(), questions, added };
 }

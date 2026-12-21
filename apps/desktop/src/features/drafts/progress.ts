@@ -13,6 +13,10 @@ onChange((change) => {
 export const useDraftProgress = (draftId: string | undefined) =>
   useProgress((all) => (draftId === undefined ? undefined : all[draftId]));
 
+// The newest progress, read once, such as to keep a finished draft's steps.
+export const progressOf = (draftId: string): DraftProgress | undefined =>
+  useProgress.getState()[draftId];
+
 export function forgetProgress(draftId: string): void {
   const { [draftId]: _, ...rest } = useProgress.getState();
   useProgress.setState(rest, true);

@@ -1,9 +1,8 @@
 import { randomInt } from "node:crypto";
 import { type AgentColour, agentColours } from "@office-town/contract";
 
-// Real first names from many places, easy to say and type; none is a common word, a product or a
-// role, so a name never reads as an instruction (D-161).
-export const FIRST_NAMES = [
+// Names M3 gave its agents, kept so an old task's agent is named as before.
+const FIRST_NAMES = [
   "Aisha Alex Amara Anya Arjun Ava Ben Cleo Dara Diego Elena Eli Ella Emma Ezra Farah",
   "Felix Finn Hana Hugo Iman Ines Iris Isaac Jonah Jun Kai Kenji Lana Leila Lena Leo",
   "Lucas Malik Mateo Maya Mei Milo Mina Nadia Naomi Nico Nina Noah Nora Omar Owen Priya",
@@ -38,10 +37,16 @@ export function identityOf(seed: string): Identity {
   return { name: `@${first.toLowerCase()}-${number}`, colour: colourAt(value >>> 8) };
 }
 
-// "@kai", then "@kai-2" once "@kai" is taken.
-export const handleOf = (first: string, count = 1): string =>
-  `@${first.toLowerCase()}${count > 1 ? `-${count}` : ""}`;
+// "Gameplay Developer" is "gameplay-developer", short enough for a number after it.
+export const slugOf = (name: string): string =>
+  name
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .slice(0, 28)
+    .replace(/^-+|-+$/g, "") || "agent";
+
+// "@tester", then "@tester-2" once "@tester" is taken.
+export const handleOf = (slug: string, count = 1): string =>
+  `@${slug}${count > 1 ? `-${count}` : ""}`;
 
 export const randomColour = (): AgentColour => colourAt(randomInt(agentColours.length));
-
-export const pickOne = <T>(items: readonly T[]): T | undefined => items[randomInt(items.length)];

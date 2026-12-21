@@ -11,11 +11,14 @@ export interface Release {
 export const RELEASES: Release[] = [
   {
     date: "2026-12-21",
-    title: "Real names and Improve",
+    title: "Role names and Improve",
     icon: Sparkles,
     changes: [
-      "New agents get real first names, such as Maya or Theo, and others show theirs without the number. Rename one from its panel; the handle its lead uses is in its profile",
-      "Improve rewrites what you wrote in a describe box, a new task, a person's instructions, team rules or an automation's task. You watch the steps, then use the new text or keep yours",
+      "New agents are named after their job, such as Gameplay Developer or Playtester, and others show their names without the number. Rename one from its panel; the handle its lead uses is in its profile",
+      "Improve sits inside the box you write in: a describe box, a new task, a person's instructions, team rules or an automation's task. It rewrites your text as clear, structured Markdown, says what it added, and asks about anything only you know",
+      "Pick the model Improve uses from the logo beside its button. It is the same model that drafts departments, chiefs and automations",
+      "Improve's questions stay after Use it, so you can answer them and improve again. A long suggestion shows its start, with Show all",
+      "Drafting and Improve show their steps in one calm list, with the time so far and Stop. A finished suggestion keeps its steps under Improved in",
       "A person's instructions and an automation's task read formatted until you click them",
       "Drafting and Improve count toward your usage, shown as Drafting",
       "A new font, Google Sans Flex, and long replies with clearer headings, lists and spacing",

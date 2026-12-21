@@ -46,7 +46,7 @@ export function saveChief(store: Store, settings: AgentSettings): AgentRecord {
   if (chief !== undefined) {
     return store.updateAgent(chief.id, { role: chief.role, autonomy: chief.autonomy, settings });
   }
-  const identity = freeIdentity(store);
+  const identity = freeIdentity(store, "Chief");
   const created = store.createAgent({
     name: store.isNameTaken(CHIEF_NAME) ? identity.name : CHIEF_NAME,
     colour: identity.colour,

@@ -42,7 +42,7 @@ const writtenDepartmentsSchema = z.object({
     .default([]),
 });
 
-const PERSON = `{"role":"...","purpose":"...","group":"...","instructions":"...","harness":"...","model":"...","effort":"...","model_from_user":false,"agent_id":"..."}`;
+const PERSON = `{"role":"...","display_name":"...","purpose":"...","group":"...","instructions":"...","harness":"...","model":"...","effort":"...","model_from_user":false,"agent_id":"..."}`;
 
 // A new team is written in these steps; the outline stops after the fourth (D-157).
 const NEW_TEAM_STEPS: readonly StepNames[] = [
@@ -138,6 +138,7 @@ PERSON is ${PERSON}
 - name: a short team name. purpose: one or two lines on what the department does. rules: rules every member follows, one short point per line, only if the user gave some or they plainly follow from the work; else "".
 - group: give members groups when the team has ${OUTLINE_FROM} or more people or the user asks for them: a short plain name, the same for everyone in that section. Else "". The lead has no group.
 - role: a short job title. People who do the same job share the exact same role, without numbers ("Developer" twice, not "Developer 1" and "Developer 2"). purpose: one line on what they do. instructions: 3 to 6 short points addressed to them, one per line: how they work, what to avoid, what to hand back. The lead's instructions say how to split the work and what to check before handing it back.
+- display_name: what a new person is called, 1 to 3 words naming their job or focus, such as "Studio Lead", "Gameplay Developer" or "Playtester". Unique in the department, so two people with the same role get names for their focus ("Gameplay Developer" and "Systems Developer"), never numbers or human first names. "" for a person who already has an agent_id.
 - Models: when the user names a model or a kind of model for someone (such as "Opus" or "free models for routine work"), pick it from the list below and set model_from_user to true. Otherwise leave harness and model as "" and model_from_user false: that person uses the user's default model. Never pick a model the user did not ask for. A person in the current draft keeps its harness, model and effort unless the change is about them; write them back with model_from_user true.
 - effort: always set it, from the efforts the model lists (${defaultLine}): high for the lead and for hard work such as design, planning and review, medium for everyday work, low for simple lookups.
 - reasons: for a person you add, change or remove in this request, one short line on why, only when the request does not already say why. Never write "as you asked". [] when there is nothing to add.${outline}
@@ -207,8 +208,10 @@ function toDraft(
     const settings = teamSettingsOf(one, choices, drafter);
     const before = kept === undefined ? undefined : keptOf(one);
     const unchanged = before !== undefined && one.model_from_user !== true;
+    const name = one.display_name?.trim().slice(0, 40);
     return {
       role: one.role,
+      ...(kept === undefined && name ? { name } : {}),
       purpose: one.purpose.trim(),
       instructions: one.instructions.trim(),
       ...(unchanged ? { settings: before.settings } : settings),

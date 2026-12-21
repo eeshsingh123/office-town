@@ -15,7 +15,7 @@ import { StepRail } from "../../ui/StepRail.tsx";
 import steps from "../../ui/Steps.module.css";
 import { DraftBox, type DraftRequest, type DraftResult } from "../drafts/DraftBox.tsx";
 import { fieldChanges } from "../drafts/field-changes.ts";
-import { Improve } from "../drafts/Improve.tsx";
+import { ImproveButton, ImprovePanel, useImprove } from "../drafts/Improve.tsx";
 import { useModelLine } from "../profiles/model-line.ts";
 import { SettingsChips } from "../profiles/SettingsChips.tsx";
 import styles from "./Chief.module.css";
@@ -80,6 +80,12 @@ export function ChiefSetup() {
   const chiefName = name.trim();
   const validName = displayNameSchema.safeParse(chiefName).success;
   const rules = draft.instructions ?? "";
+  const improve = useImprove({
+    kind: "rules",
+    value: rules,
+    onChange: (instructions) => setDraft({ ...draft, instructions }),
+    context: "The chief's planning rules, for splitting a goal across departments",
+  });
   const last = step === STEPS.length - 1;
   const [describing, setDescribing] = useDraft(`${scope}.describing`, !editing);
   const [drafted, setDrafted] = useDraft(`${scope}.drafted`, false);
@@ -308,13 +314,9 @@ export function ChiefSetup() {
                 placeholder="For example: the Backend department always goes before Frontend."
                 addLabel="Add a rule"
                 onChange={(instructions) => setDraft({ ...draft, instructions })}
+                actions={<ImproveButton improve={improve} />}
               />
-              <Improve
-                kind="rules"
-                value={rules}
-                onChange={(instructions) => setDraft({ ...draft, instructions })}
-                context="The chief's planning rules, for splitting a goal across departments"
-              />
+              <ImprovePanel improve={improve} />
             </section>
           ) : null}
 

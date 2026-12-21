@@ -12,7 +12,7 @@ import styles from "./DraftBox.module.css";
 import { type DraftChange, DraftHistory, type DraftVersion } from "./DraftHistory.tsx";
 import { DraftQuestions, firstAnswers } from "./DraftQuestions.tsx";
 import { DraftSteps } from "./DraftSteps.tsx";
-import { Improve } from "./Improve.tsx";
+import { ImproveButton, ImprovePanel, useImprove } from "./Improve.tsx";
 import { forgetProgress } from "./progress.ts";
 import { useDrafter } from "./use-drafter.ts";
 
@@ -97,6 +97,7 @@ export function DraftBox<T>({
   const [notes, setNotes] = useDraft<string[]>(`${name}.notes`, []);
   const [applied, setApplied] = useDraft(`${name}.applied`, 0);
   const [text, setText] = useDraft(`${name}.text`, initial ?? "");
+  const improve = useImprove({ kind: "describe", value: text, onChange: setText });
   const draftId = useRunning((running) => running[name]);
   const busy = draftId !== undefined;
   const [error, setError] = useState<string>();
@@ -254,13 +255,16 @@ export function DraftBox<T>({
           <div className={composer.chips} title="The model that writes the draft">
             <ModelChip value={drafter} recent={[]} onChange={setDrafter} />
           </div>
-          <Button type="submit" variant="primary" disabled={busy || text.trim() === ""}>
-            {drafted ? <ArrowUp size={15} aria-hidden /> : <Sparkles size={15} aria-hidden />}
-            {drafted ? updateLabel : action}
-          </Button>
+          <div className={composer.ends}>
+            {drafted || busy ? null : <ImproveButton improve={improve} withModel={false} />}
+            <Button type="submit" variant="primary" disabled={busy || text.trim() === ""}>
+              {drafted ? <ArrowUp size={15} aria-hidden /> : <Sparkles size={15} aria-hidden />}
+              {drafted ? updateLabel : action}
+            </Button>
+          </div>
         </div>
       </form>
-      {drafted || busy ? null : <Improve kind="describe" value={text} onChange={setText} />}
+      {drafted || busy ? null : <ImprovePanel improve={improve} />}
 
       {draftId === undefined ? null : (
         <DraftSteps draftId={draftId} title={progressTitle} onStop={stop} />

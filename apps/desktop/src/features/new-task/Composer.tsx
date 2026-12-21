@@ -36,7 +36,7 @@ import { useChief } from "../chief/use-chief.ts";
 import { AppLogo } from "../connectors/AppLogo.tsx";
 import { TagLayer, tagOf, useTaggableApps } from "../connectors/AppTags.tsx";
 import { keptLevel } from "../departments/team-form.ts";
-import { Improve } from "../drafts/Improve.tsx";
+import { ImproveButton, ImprovePanel, useImprove } from "../drafts/Improve.tsx";
 import { useLibrary } from "../library/library.ts";
 import { selectAgent } from "../office/office-state.ts";
 import { useGoneModel, useGoneWords } from "../profiles/GoneModel.tsx";
@@ -143,6 +143,7 @@ export const Composer = memo(function Composer({ home = false }: ComposerProps) 
     handed?.prompt ?? "",
     handed?.prompt === undefined ? undefined : ignoreDraft,
   );
+  const improve = useImprove({ kind: "task", value: prompt, onChange: setPrompt });
   const [workspaceId, setWorkspaceId] = useDraft(
     `${TASK_DRAFT}.workspaceId`,
     remembered.workspaceId,
@@ -710,21 +711,24 @@ export const Composer = memo(function Composer({ home = false }: ComposerProps) 
               sendResult={{ on: sendResult, onChange: setSendResult }}
             />
           </div>
-          <Button
-            variant="primary"
-            className={styles.start}
-            disabled={!ready}
-            busy={starting}
-            onClick={start}
-            title={
-              noProvider
-                ? NO_PROVIDER
-                : "Enter starts, Shift+Enter adds a line. # adds a Library file, / a template."
-            }
-          >
-            Start
-            {starting ? null : <CornerDownLeft size={14} aria-hidden />}
-          </Button>
+          <div className={styles.ends}>
+            {home ? null : <ImproveButton improve={improve} />}
+            <Button
+              variant="primary"
+              className={styles.start}
+              disabled={!ready}
+              busy={starting}
+              onClick={start}
+              title={
+                noProvider
+                  ? NO_PROVIDER
+                  : "Enter starts, Shift+Enter adds a line. # adds a Library file, / a template."
+              }
+            >
+              Start
+              {starting ? null : <CornerDownLeft size={14} aria-hidden />}
+            </Button>
+          </div>
         </div>
       </div>
       {missing === undefined && plan === null ? null : (
@@ -747,7 +751,7 @@ export const Composer = memo(function Composer({ home = false }: ComposerProps) 
           )}
         </div>
       )}
-      {home ? null : <Improve kind="task" value={prompt} onChange={setPrompt} />}
+      {home ? null : <ImprovePanel improve={improve} />}
       {error === undefined ? null : (
         <p className={styles.error} role="alert">
           {error}

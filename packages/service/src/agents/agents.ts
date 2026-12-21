@@ -1,23 +1,29 @@
 import { type AgentRecord, type Autonomy, type NewAgent, shownName } from "@office-town/contract";
 import { RecordNotFoundError, type Store } from "../store/store.ts";
-import { FIRST_NAMES, handleOf, type Identity, pickOne, randomColour } from "./names.ts";
+import { handleOf, type Identity, randomColour, slugOf } from "./names.ts";
 
-// A first name no agent shows yet, so names stay unique until every one is used; then a taken
-// one, with a number on its handle only ("@kai-2"), never on the name people see.
-export function freeIdentity(store: Store): Identity {
+// Named after its role or focus, such as "Gameplay Developer"; a name another agent shows gets a
+// number ("Gameplay Developer 2"), and so does the handle once it is taken (D-164).
+export function freeIdentity(store: Store, wanted: string): Identity {
+  const base = wanted.trim().replace(/\s+/g, " ").slice(0, 36) || "Agent";
   const shown = new Set(store.listAgents().map((agent) => shownName(agent).toLowerCase()));
-  const free = FIRST_NAMES.filter(
-    (first) => !shown.has(first.toLowerCase()) && !store.isNameTaken(handleOf(first)),
-  );
-  const first = pickOne(free.length > 0 ? free : FIRST_NAMES) ?? "Agent";
   let count = 1;
-  while (store.isNameTaken(handleOf(first, count))) count += 1;
-  return { name: handleOf(first, count), displayName: first, colour: randomColour() };
+  while (shown.has((count > 1 ? `${base} ${count}` : base).toLowerCase())) count += 1;
+  const slug = slugOf(base);
+  let at = count;
+  while (store.isNameTaken(handleOf(slug, at))) at += 1;
+  return {
+    name: handleOf(slug, at),
+    displayName: count > 1 ? `${base} ${count}` : base,
+    colour: randomColour(),
+  };
 }
 
 interface AgentPlace {
   // Given instead of the profile's name, such as a team's lead.
   role?: string;
+  // Its display name; absent takes the role, else the profile's name.
+  name?: string;
   // The level it works at while it has no department.
   autonomy: Autonomy;
   guest?: true;
@@ -25,7 +31,8 @@ interface AgentPlace {
 
 // One made from a template gets a copy of it, so a later edit of the template leaves it as it is.
 export function createAgent(store: Store, agent: NewAgent, place: AgentPlace): AgentRecord {
-  const identity = freeIdentity(store);
+  const profile = agent.profileId === undefined ? undefined : store.getProfile(agent.profileId);
+  const identity = freeIdentity(store, place.name ?? place.role ?? profile?.name ?? "Assistant");
   const named = {
     autonomy: place.autonomy,
     ...(place.role === undefined ? {} : { role: place.role }),
@@ -35,7 +42,6 @@ export function createAgent(store: Store, agent: NewAgent, place: AgentPlace): A
   if (agent.profileId === undefined && settings !== undefined) {
     return store.createAgent({ ...identity, ...named, settings });
   }
-  const profile = store.getProfile(agent.profileId ?? "");
   if (profile === undefined) throw new RecordNotFoundError("profile");
   return store.createAgent({
     name: identity.name,

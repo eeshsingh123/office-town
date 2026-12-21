@@ -106,7 +106,7 @@ export function checkTeam(
 
 function addMember(store: Store, departmentId: string, role: TeamRole): AgentRecord {
   const profile = role.profileId === undefined ? undefined : store.getProfile(role.profileId);
-  const identity = freeIdentity(store);
+  const identity = freeIdentity(store, role.name ?? role.role);
   // A row filled in from a template keeps the template's notes and level beside its own settings.
   const settings =
     role.settings === undefined

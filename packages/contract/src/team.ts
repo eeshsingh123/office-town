@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { agentSettingsSchema, newAgentSchema } from "./agents.ts";
+import { agentSettingsSchema, displayNameSchema, newAgentSchema } from "./agents.ts";
 import { attachmentIdsSchema } from "./attachments.ts";
 import { autonomySchema } from "./autonomy.ts";
 import { sendBackSchema } from "./milestones.ts";
@@ -13,6 +13,8 @@ export type RoleSettings = z.infer<typeof roleSettingsSchema>;
 const teamRoleSchema = z
   .object({
     role: z.string().trim().min(1),
+    // A new member's display name; absent takes the role (D-164).
+    name: displayNameSchema.optional(),
     purpose: z.string().trim(),
     // Its section of the department; absent means ungrouped (D-156).
     group: z.string().trim().min(1).optional(),
@@ -32,6 +34,8 @@ export type TeamRole = z.infer<typeof teamRoleSchema>;
 // How the lead is named and briefed; how it is made comes with the department request.
 const leadRoleSchema = z.object({
   role: z.string().trim().min(1),
+  // A new lead's display name; absent is the department's name and "Lead" (D-164).
+  name: displayNameSchema.optional(),
   purpose: z.string().trim(),
   instructions: z.string().optional(),
   settings: roleSettingsSchema.optional(),

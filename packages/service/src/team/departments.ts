@@ -66,7 +66,11 @@ export function createDepartment(
   const { store } = context;
   checkWorkspaces(store, workspaceIds);
   checkTeam(store, undefined, team);
-  const lead = createAgent(store, newLead, { role: "Lead", autonomy });
+  const lead = createAgent(store, newLead, {
+    role: "Lead",
+    name: team.lead?.name ?? `${team.name} Lead`,
+    autonomy,
+  });
   const department = store.createDepartment({
     name: team.name,
     workspaceIds,

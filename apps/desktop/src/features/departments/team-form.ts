@@ -17,6 +17,8 @@ import { defaultLevel } from "../task/task-options.ts";
 export interface PersonForm {
   key: number;
   role: string;
+  // What a new person will be called; empty takes the role (D-164).
+  name?: string;
   purpose: string;
   instructions: string;
   settings: RoleSettings;
@@ -137,9 +139,14 @@ export const keptDepartments = (saved: unknown) =>
     ? (saved as DepartmentForm[]).map((one) => ({ ...one, autonomy: keptLevel(one.autonomy) }))
     : undefined;
 
+// A name only a new person needs; a kept one already has its own.
+const nameOf = (person: Pick<PersonForm, "name" | "agentId">) =>
+  person.agentId === undefined ? person.name?.trim() || undefined : undefined;
+
 const personOfDraft = (person: DraftPerson): PersonForm => ({
   key: nextKey(),
   role: person.role,
+  ...(person.name === undefined ? {} : { name: person.name }),
   purpose: person.purpose,
   instructions: person.instructions,
   settings: person.settings,
@@ -166,6 +173,7 @@ export function formOfDraft(draft: DepartmentDraft, kept?: DepartmentForm): Depa
 
 const draftPersonOf = (person: PersonForm): DraftPerson => ({
   role: person.role.trim() || "Member",
+  ...(nameOf(person) === undefined ? {} : { name: nameOf(person) }),
   purpose: person.purpose.trim(),
   instructions: person.instructions,
   settings: person.settings,
@@ -258,6 +266,7 @@ export function personOfRole(
   return {
     key: nextKey(),
     role: role.role,
+    ...(role.name === undefined ? {} : { name: role.name }),
     purpose: role.purpose,
     instructions: role.instructions ?? agent?.settings.instructions ?? "",
     settings: role.settings ?? (agent === undefined ? defaults : settingsOfAgent(agent)),
@@ -269,6 +278,7 @@ export function personOfRole(
 export const rolesOf = (members: readonly PersonForm[]): TeamRole[] =>
   members.map((member) => ({
     role: member.role.trim(),
+    ...(nameOf(member) === undefined ? {} : { name: nameOf(member) }),
     purpose: member.purpose.trim(),
     instructions: member.instructions,
     settings: member.settings,
@@ -284,6 +294,7 @@ export function teamOf(form: DepartmentForm): Team {
     name: form.name.trim(),
     lead: {
       role: lead.role.trim() || "Lead",
+      ...(nameOf(lead) === undefined ? {} : { name: nameOf(lead) }),
       purpose: lead.purpose.trim(),
       instructions: lead.instructions,
       ...(form.departmentId === undefined ? {} : { settings: lead.settings }),

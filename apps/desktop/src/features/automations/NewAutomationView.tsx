@@ -40,7 +40,7 @@ import { setUpThrough, signIn } from "../connectors/connectors.ts";
 import { ProviderTags } from "../connectors/ProviderTags.tsx";
 import { DraftBox, type DraftRequest, type DraftResult } from "../drafts/DraftBox.tsx";
 import { fieldChanges } from "../drafts/field-changes.ts";
-import { Improve } from "../drafts/Improve.tsx";
+import { ImproveButton, ImprovePanel, useImprove } from "../drafts/Improve.tsx";
 import { NoProvider, useNoProvider } from "../new-task/NoProvider.tsx";
 import { OptionsChip } from "../new-task/OptionsChip.tsx";
 import { isReady, useHarnessStatuses } from "../providers/providers.ts";
@@ -305,6 +305,12 @@ function Setup({
   const trigger = triggerOf(when, githubId);
   const preview = usePreview(existing?.id, task, trigger);
   const setTask = (change: Partial<TaskForm>) => setTaskForm({ ...taskForm, ...change });
+  const improve = useImprove({
+    kind: "task",
+    value: taskForm.prompt,
+    onChange: (prompt) => setTask({ prompt }),
+    context: "The task an automation starts each run with",
+  });
   const setWhenPart = (change: Partial<WhenForm>) => setWhen({ ...when, ...change });
 
   // Check now's answer stands only for the app, the words and who looked.
@@ -670,18 +676,15 @@ function Setup({
                     value={startingOptions(defaults, taskForm.options)}
                     onChange={(key, on) => setTask({ options: { ...taskForm.options, [key]: on } })}
                   />
+                  <span className={styles.promptGap} />
+                  <ImproveButton improve={improve} />
                 </div>
               </div>
               <span className={form.hint}>
                 Each run is also given today's date, what started it, the last run's result and its
                 notes.
               </span>
-              <Improve
-                kind="task"
-                value={taskForm.prompt}
-                onChange={(prompt) => setTask({ prompt })}
-                context="The task an automation starts each run with"
-              />
+              <ImprovePanel improve={improve} />
             </div>
           </Section>
 

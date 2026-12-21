@@ -29,12 +29,14 @@ export function DraftQuestions({
   onAnswers,
   onContinue,
   label = "Questions about your draft",
+  continueLabel = "Continue",
 }: {
   questions: readonly DraftQuestion[];
   answers: Record<number, string>;
   onAnswers: (answers: Record<number, string>) => void;
   onContinue: (answered: string[]) => void;
   label?: string;
+  continueLabel?: string;
 }) {
   const id = useId();
   const answered = answeredOf(questions, answers);
@@ -78,7 +80,7 @@ export function DraftQuestions({
           disabled={answered.length === 0}
           onClick={() => onContinue(answered)}
         >
-          Continue
+          {continueLabel}
         </Button>
       </div>
     </section>

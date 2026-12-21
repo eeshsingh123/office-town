@@ -130,6 +130,13 @@
   color: var(--text-3);
 }
 
+/* Improve beside Start. */
+.ends {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
 .start {
   gap: 8px;
   white-space: nowrap;

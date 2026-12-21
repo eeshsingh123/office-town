@@ -1,10 +1,13 @@
 import { z } from "zod";
+import { displayNameSchema } from "./agents.ts";
 import { automationDraftSchema } from "./automations.ts";
 import { roleSettingsSchema } from "./team.ts";
 
 // A team or a chief written from the user's own words; nothing is saved until the user creates it.
 const draftPersonSchema = z.object({
   role: z.string().trim().min(1),
+  // What a new agent is called, after its focus, such as "Gameplay Developer" (D-164).
+  name: displayNameSchema.optional(),
   purpose: z.string().trim(),
   instructions: z.string(),
   settings: roleSettingsSchema,
@@ -151,5 +154,7 @@ export type ImproveTextRequest = z.infer<typeof improveTextRequestSchema>;
 export const improveTextReplySchema = z.object({
   text: z.string(),
   questions: z.array(draftQuestionSchema),
+  // What it added that the user had not written, in a few words each (D-164).
+  added: z.array(z.string()).default([]),
 });
 export type ImproveTextReply = z.infer<typeof improveTextReplySchema>;

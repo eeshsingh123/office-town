@@ -85,6 +85,13 @@
   color: var(--text);
 }
 
+.foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
 .add {
   display: inline-flex;
   align-self: flex-start;

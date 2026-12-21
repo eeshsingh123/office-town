@@ -1,21 +1,146 @@
-.improve {
+/* Improve and Undo, sitting in a field's own bar or corner (D-165). */
+.buttons {
   display: flex;
-  flex-direction: column;
-  gap: 12px;
+  flex: none;
+  align-items: center;
+  gap: 2px;
 }
 
-.bar {
-  display: flex;
-  gap: 4px;
+.small {
+  height: 30px;
+  padding: 0 10px;
 }
 
+/* Improve and its model read as one control. */
+.split {
+  display: inline-flex;
+  align-items: center;
+  border-radius: var(--radius-control);
+}
+
+.split:hover {
+  background: var(--hover);
+}
+
+.split > :first-child {
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+.model {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 30px;
+  padding: 0 8px 0 6px;
+  border: 0;
+  border-left: 1px solid var(--border);
+  border-radius: 0 var(--radius-control) var(--radius-control) 0;
+  background: none;
+  color: var(--text-3);
+  cursor: pointer;
+}
+
+.model:hover,
+.model[data-state="open"] {
+  background: var(--hover);
+  color: var(--text);
+}
+
+.model:focus-visible {
+  outline: none;
+  box-shadow: var(--ring);
+}
+
+/* A field with no bar: Improve in its bottom corner, with room kept under the text. */
+.field {
+  position: relative;
+}
+
+.field > textarea,
+.field > [role="button"] {
+  padding-bottom: 46px;
+}
+
+.corner {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  border-radius: var(--radius-control);
+  background: var(--surface);
+}
+
+/* The suggestion, under the field. */
 .suggestion {
   display: flex;
   flex-direction: column;
-  gap: 16px;
-  padding: 16px 20px;
+  gap: 12px;
+  padding: 14px 16px 12px;
+  border: 1px solid var(--border);
   border-radius: var(--radius-card);
   background: var(--surface);
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.took {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  color: var(--text-3);
+  font-size: var(--size-meta);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.took:hover:not(:disabled) {
+  color: var(--text);
+}
+
+.took:disabled {
+  cursor: default;
+}
+
+.trace {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.added {
+  margin: 0;
+  color: var(--text-2);
+  font-size: var(--size-meta);
+}
+
+.body {
+  position: relative;
+  max-height: 320px;
+  overflow: hidden;
+}
+
+.body[data-open] {
+  max-height: none;
+}
+
+.fade {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 64px;
+  background: linear-gradient(transparent, var(--surface));
+  pointer-events: none;
 }
 
 .rules {
@@ -28,5 +153,35 @@
 
 .actions {
   display: flex;
+  align-items: center;
   gap: 8px;
+  padding-top: 4px;
+}
+
+.more {
+  margin-left: auto;
+  padding: 4px 6px;
+  border: 0;
+  border-radius: var(--radius-small);
+  background: none;
+  color: var(--accent-text);
+  font-size: var(--size-meta);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.more:hover {
+  background: var(--hover);
+}
+
+.questions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.questionsHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
 }

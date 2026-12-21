@@ -25,6 +25,8 @@ interface ModelChipProps {
   placeholder?: string | undefined;
   // Off where an effort picker sits beside it, so the effort is not said twice.
   showEffort?: boolean | undefined;
+  // Only the provider's logo and the arrow, such as beside Improve; the name shows on hover.
+  compact?: boolean | undefined;
 }
 
 // The AI apps by name only. Usage has its own page.
@@ -60,6 +62,7 @@ export function ModelChip({
   triggerClassName = styles.chip,
   placeholder,
   showEffort = true,
+  compact = false,
 }: ModelChipProps) {
   const description = useApp((state) =>
     state.harnesses.find((known) => known.harness === value.harness),
@@ -115,12 +118,16 @@ export function ModelChip({
   return (
     // Modal, so the list still scrolls inside a dialog, whose scroll lock would cancel the wheel.
     <Popover.Root modal open={open} onOpenChange={changeOpen}>
-      <Popover.Trigger className={triggerClassName} aria-label={`Model: ${placeholder ?? name}`}>
+      <Popover.Trigger
+        className={triggerClassName}
+        aria-label={`Model: ${placeholder ?? name}`}
+        title={compact ? `Model: ${placeholder ?? name}` : undefined}
+      >
         {draft === undefined && placeholder === undefined ? (
           <ProviderLogo harness={value.harness} size="sm" />
         ) : null}
-        <span className={styles.chipText}>{placeholder ?? name}</span>
-        {thinking === undefined || placeholder !== undefined || !showEffort ? null : (
+        {compact ? null : <span className={styles.chipText}>{placeholder ?? name}</span>}
+        {thinking === undefined || placeholder !== undefined || !showEffort || compact ? null : (
           <span className={styles.chipMuted}>{thinking}</span>
         )}
         <ChevronDown size={13} aria-hidden />
