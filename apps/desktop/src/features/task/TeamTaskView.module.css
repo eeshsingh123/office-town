@@ -134,19 +134,6 @@
   text-transform: uppercase;
 }
 
-.role {
-  overflow: hidden;
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--text-2);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.role::first-letter {
-  text-transform: uppercase;
-}
-
 .doing {
   display: flex;
   align-items: center;
@@ -173,11 +160,12 @@
 }
 
 .model {
-  overflow: hidden;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
   font-size: var(--size-small);
   color: var(--text-3);
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .tree {

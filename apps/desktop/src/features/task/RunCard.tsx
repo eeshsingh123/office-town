@@ -10,13 +10,17 @@ import { useWorkspaces } from "../../store/workspaces.ts";
 import { isBusy } from "../../trace/progress.ts";
 import { Avatar } from "../../ui/Avatar.tsx";
 import { Button } from "../../ui/Button.tsx";
-import { clockTime, compactCount } from "../../ui/format.ts";
+import { compactCount, sinceTime } from "../../ui/format.ts";
 import menu from "../../ui/Menu.module.css";
+import { Parts } from "../../ui/Parts.tsx";
+import { chipRole, RoleChip } from "../../ui/RoleChip.tsx";
 import { STATE_LABELS, StatusIcon } from "../../ui/StatusIcon.tsx";
 import { SwitchRow } from "../../ui/Switch.tsx";
 import chip from "../new-task/Composer.module.css";
 import { ModelChip } from "../new-task/ModelChip.tsx";
 import { useGoneModel, useGoneWords } from "../profiles/GoneModel.tsx";
+import { effortLabel } from "../profiles/model-name.ts";
+import { ProviderLogo } from "../providers/ProviderLogo.tsx";
 import { SendResultRow } from "../updates/SendResultRow.tsx";
 import { accountLabel, useIdentities } from "../usage/identity.ts";
 import { sessionAccountId } from "../usage/limits.ts";
@@ -58,12 +62,20 @@ export function RunDetailsButton({ agent, open, onOpenChange }: RunDetailsButton
 
 // What the shown chat runs on, beside its permissions under the message box; Details has the rest.
 export function ModelLine({ agent, onOpen }: { agent: Agent; onOpen: () => void }) {
-  const { model, effort, harness } = useRunFacts(agent);
-  const line = [model, effort, harness].filter(Boolean).join(", ");
+  const { model, harness } = useRunFacts(agent);
+  const { options } = agent.latest;
   return (
-    <button type="button" className={styles.modelLine} title={line} onClick={onOpen}>
-      <Cpu size={14} aria-hidden />
-      <span className={styles.modelLineText}>{line}</span>
+    <button
+      type="button"
+      className={styles.modelLine}
+      title={`${model} on ${harness}`}
+      onClick={onOpen}
+    >
+      <ProviderLogo harness={options.harness} size="sm" />
+      <span className={styles.modelLineText}>{model}</span>
+      {options.effort === undefined ? null : (
+        <span className={styles.muted}>{effortLabel(options.effort)}</span>
+      )}
     </button>
   );
 }
@@ -177,20 +189,21 @@ function RunDetails({ agent, facts }: { agent: Agent; facts: RunFacts }) {
       ? accountLabel(account, identity)
       : undefined;
   const state = stateOf(agent, traces, waiting);
-  const { tokens, folder } = facts;
+  const { folder } = facts;
+  const role = chipRole(agent.record.role, agent.name);
   const workspace = useWorkspaces()?.find((known) => known.id === agent.task.workspaceId);
   return (
     <>
       <div className={styles.who}>
         <Avatar name={agent.name} colour={agent.colour} size={32} />
         <span className={styles.whoText}>
-          <strong>{agent.name}</strong>
+          <span className={styles.nameLine}>
+            <strong>{agent.name}</strong>
+            {role === undefined ? null : <RoleChip role={role} colour={agent.colour} />}
+          </span>
           <span className={styles.state}>
             <StatusIcon state={state} size={12} />
             {STATE_LABELS[state]}
-            {agent.record.role === undefined ? null : (
-              <span className={styles.role}>, {agent.record.role.toLowerCase()}</span>
-            )}
           </span>
         </span>
       </div>
@@ -198,13 +211,10 @@ function RunDetails({ agent, facts }: { agent: Agent; facts: RunFacts }) {
         <ModelRow agent={agent} working={isBusy(state)} />
         <li title="Provider and where it runs">
           <AppWindow size={14} aria-hidden />
-          <span className={styles.text}>
-            {facts.harness}
-            {accountName === undefined ? null : (
-              <span className={styles.muted}>, {accountName}</span>
-            )}
-            <span className={styles.muted}>, on {facts.machine}</span>
-          </span>
+          <Parts
+            parts={[facts.harness, accountName, `on ${facts.machine}`]}
+            className={styles.text}
+          />
         </li>
         {workspace === undefined ? null : (
           <li title="Workspace">
@@ -241,11 +251,22 @@ function RunDetails({ agent, facts }: { agent: Agent; facts: RunFacts }) {
           </li>
         )}
       </ul>
+      <RunStats facts={facts} />
+      <TaskOptionsSection taskId={agent.latest.taskId} />
+    </>
+  );
+}
+
+// How long the task has run and what it used: the task's Details and an agent's panel show it.
+export function RunStats({ facts }: { facts: RunFacts }) {
+  const { tokens } = facts;
+  return (
+    <>
       <div className={styles.stats}>
         <div>
           <span className={styles.statLabel}>Time</span>
           <span className={styles.statValue}>{facts.duration}</span>
-          <span className={styles.statNote}>since {clockTime(facts.startedAt)}</span>
+          <span className={styles.statNote}>since {sinceTime(facts.startedAt)}</span>
         </div>
         <div>
           <span className={styles.statLabel}>Tokens</span>
@@ -269,7 +290,6 @@ function RunDetails({ agent, facts }: { agent: Agent; facts: RunFacts }) {
           Plus {compactCount(tokens.cachedInputTokens)} reused from earlier
         </p>
       )}
-      <TaskOptionsSection taskId={agent.latest.taskId} />
     </>
   );
 }
