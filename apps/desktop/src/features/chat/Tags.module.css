@@ -1,4 +1,4 @@
-/* A tag in a message already sent. */
+/* An app tag in a message already sent. */
 .tag {
   display: inline-flex;
   align-items: center;
@@ -66,4 +66,38 @@
 .atLogo > [role="img"] img {
   width: 11px;
   height: 11px;
+}
+
+/* A person, softly in their own colour: the same recipe as their role chip. */
+.person {
+  padding: 0 6px;
+  border-radius: var(--radius-small);
+  background: light-dark(
+    oklch(from var(--colour) 0.94 min(c, 0.03) h),
+    oklch(from var(--colour) 0.34 min(c, 0.04) h)
+  );
+  color: light-dark(
+    oklch(from var(--colour) 0.42 min(c, 0.07) h),
+    oklch(from var(--colour) 0.87 min(c, 0.055) h)
+  );
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* In the box: colour only, so no width changes and the caret stays put. */
+.personMark {
+  border-radius: 4px;
+  background: light-dark(
+    oklch(from var(--colour) 0.94 min(c, 0.03) h),
+    oklch(from var(--colour) 0.34 min(c, 0.04) h)
+  );
+  box-shadow: 0 0 0 2px
+    light-dark(
+      oklch(from var(--colour) 0.94 min(c, 0.03) h),
+      oklch(from var(--colour) 0.34 min(c, 0.04) h)
+    );
+  color: light-dark(
+    oklch(from var(--colour) 0.42 min(c, 0.07) h),
+    oklch(from var(--colour) 0.87 min(c, 0.055) h)
+  );
 }

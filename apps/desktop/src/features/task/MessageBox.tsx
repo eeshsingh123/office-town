@@ -20,7 +20,7 @@ import fileStyles from "../attachments/Attachments.module.css";
 import { AttachButton, PickedFiles } from "../attachments/PickedFiles.tsx";
 import { useAttachments } from "../attachments/use-attachments.ts";
 import { useSeesImages } from "../attachments/use-sees-images.ts";
-import { TagLayer, useAppPicker, useTaggableApps } from "../connectors/AppTags.tsx";
+import { appTags, TagLayer, usePeopleToTag, useTaggableApps, useTagPicker } from "../chat/Tags.tsx";
 import { useLibrary } from "../library/library.ts";
 import { useLibraryPicker } from "../library/use-library-picker.tsx";
 import { AgentGoneModel, useGoneModel } from "../profiles/GoneModel.tsx";
@@ -60,8 +60,10 @@ export function MessageBox({ agent, className, actions, above }: MessageBoxProps
     field,
     onPick: attached.addFromLibrary,
   });
+  const people = usePeopleToTag(agent.record, agent.taskId);
   const apps = useTaggableApps(agent.record);
-  const appPicker = useAppPicker({ apps, text, setText, field });
+  const tags = [...people, ...appTags(apps)];
+  const tagPicker = useTagPicker({ tags, text, setText, field });
   const canResume = useApp(
     (state) =>
       state.harnesses.find((known) => known.harness === agent.latest.options.harness)?.capabilities
@@ -90,7 +92,7 @@ export function MessageBox({ agent, className, actions, above }: MessageBoxProps
     }
   };
   const onKeyDown = (event: KeyboardEvent) => {
-    if (picker.onKeyDown(event) || appPicker.onKeyDown(event)) return;
+    if (picker.onKeyDown(event) || tagPicker.onKeyDown(event)) return;
     // Enter while an input method composes picks a word; it does not send.
     if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
       void send(event);
@@ -118,14 +120,14 @@ export function MessageBox({ agent, className, actions, above }: MessageBoxProps
       <PickedFiles files={attached} seesImages={seesImages} className={styles.picked} />
       <div className={styles.messageBox}>
         {picker.list}
-        {appPicker.list}
+        {tagPicker.list}
         {open ? (
           <AttachButton files={attached} library={library} className={fileStyles.attach} />
         ) : null}
         <label htmlFor={id} className="visually-hidden">
           {placeholder}
         </label>
-        <TagLayer field={field} text={text} names={apps} />
+        <TagLayer field={field} text={text} tags={tags} />
         <textarea
           id={id}
           ref={field}
@@ -133,15 +135,15 @@ export function MessageBox({ agent, className, actions, above }: MessageBoxProps
           value={text}
           placeholder={placeholder}
           disabled={!open}
-          {...(appPicker.open ? appPicker.comboboxProps : picker.comboboxProps)}
+          {...(tagPicker.open ? tagPicker.comboboxProps : picker.comboboxProps)}
           onChange={(change) => {
             setText(change.target.value);
             picker.onInput(change.target.value, change.target.selectionStart);
-            appPicker.onInput(change.target.value, change.target.selectionStart);
+            tagPicker.onInput(change.target.value, change.target.selectionStart);
           }}
           onBlur={() => {
             picker.close();
-            appPicker.close();
+            tagPicker.close();
           }}
           onKeyDown={onKeyDown}
           onPaste={open ? attached.onPaste : undefined}

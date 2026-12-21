@@ -43,8 +43,8 @@ import { Markdown, StreamedMarkdown } from "../../ui/Markdown.tsx";
 import { Ticking } from "../../ui/Ticking.tsx";
 import { SentFiles, useFileUses } from "../attachments/SentFiles.tsx";
 import { MessageMenu } from "../chat/MessageMenu.tsx";
+import { TaggedText, useKnownPeople, useKnownTags } from "../chat/Tags.tsx";
 import { AppLogo } from "../connectors/AppLogo.tsx";
-import { TaggedText, useAppNames } from "../connectors/AppTags.tsx";
 import { ShownResult } from "../outputs/OutputCards.tsx";
 import { RequestCard, useMinutesSince } from "../requests/RequestCard.tsx";
 import { requestSummary } from "../requests/summary.ts";
@@ -417,14 +417,14 @@ function MessageFiles({ item, sessionId }: { item: TraceMessage; sessionId: stri
 // The user's own words sit on the right in their colour, apart from the agent's.
 function UserSaid({ text, children }: { text: string; children?: ReactNode }) {
   const name = useYourName();
-  const appNames = useAppNames();
+  const tags = useKnownTags();
   return (
     <div className={styles.user}>
       <div className={styles.userSaid}>
         <span className={styles.userName}>{name}</span>
         <MessageMenu text={text}>
           <div className={styles.userBubble}>
-            <TaggedText text={text} names={appNames} />
+            <TaggedText text={text} tags={tags} />
           </div>
         </MessageMenu>
         {children}
@@ -543,6 +543,18 @@ function Result({ item }: { item: TraceMessage }) {
 }
 
 // One line, opened on request.
+// The people it names, such as a lead's @maya-patel, show as they do in the user's own messages.
+function AgentSaid({ text }: { text: string }) {
+  const people = useKnownPeople();
+  return (
+    <MessageMenu text={text}>
+      <div className={styles.text}>
+        <Markdown text={text} renderText={(words) => <TaggedText text={words} tags={people} />} />
+      </div>
+    </MessageMenu>
+  );
+}
+
 function FromOffice({ summary, text }: { summary: string; text: string }) {
   const [open, setOpen] = useState(false);
   return (
@@ -629,13 +641,7 @@ export const ItemView = memo(function ItemView({ id, place }: { id: string; plac
         return <FromOffice summary={CONTINUED_LINE} text={item.text} />;
       }
       if (item.role === "user") return <UserMessage item={item} place={place} />;
-      return (
-        <MessageMenu text={item.text}>
-          <div className={styles.text}>
-            <Markdown text={item.text} />
-          </div>
-        </MessageMenu>
-      );
+      return <AgentSaid text={item.text} />;
   }
 });
 

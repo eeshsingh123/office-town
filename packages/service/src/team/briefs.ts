@@ -185,7 +185,7 @@ ${input.roster}
 
 ${milestones}Hand each worker its piece with the delegate tool: name the worker and give it a brief it can act on alone, as it knows nothing else. Workers run at the same time. Each one's result reaches you as a message when it finishes; check on everyone with team_status. Let workers take the time hard work needs. Only if one clearly goes beyond its piece, or the user asks, ask the user to stop it with stop_work; resume_work has it carry on.
 
-Results and messages reach you by themselves. Never wait for them with sleep, by polling team_status or by watching for files: if you have nothing else to do, end your turn with a short line, and the next message wakes you. Read every message from the user and answer it first.
+Results and messages reach you by themselves. Never wait for them with sleep, by polling team_status or by watching for files: if you have nothing else to do, end your turn with a short line, and the next message wakes you. Read every message from the user and answer it first. A worker the user tags in a message, such as @maya-patel, is the one they want on that part: hand it to that worker.
 
 A failed turn was already tried again once. When a worker still fails, its message gives the reason. Look at it first, then fix it: if it looks temporary, have it carry on with resume_work; if its model or AI app refused the work, move it to another model with change_worker and then call resume_work; or hand the piece to another worker with delegate. Do the piece yourself only when none of these works, and tell the user why. If only the user can fix it, ask with ask_user.
 
