@@ -1,5 +1,6 @@
 import type { CheckTrial, RoleSettings } from "@office-town/contract";
 import { Plus, RefreshCw } from "lucide-react";
+import { nameOf } from "../../store/agent-names.ts";
 import { navigate, useApp } from "../../store/app-store.ts";
 import { Button } from "../../ui/Button.tsx";
 import form from "../../ui/Form.module.css";
@@ -41,13 +42,13 @@ function useChecker(value: TaskForm): { name: string; settings: RoleSettings | u
   const chiefId = useApp((state) => state.chiefId);
   if (value.who === "chief") {
     const chief = chiefId === undefined ? undefined : agents[chiefId];
-    return { name: chief?.name ?? "the chief", settings: chief?.settings };
+    return { name: nameOf(chief) ?? "the chief", settings: chief?.settings };
   }
   if (value.who === "department") {
     const department =
       value.departmentId === undefined ? undefined : departments[value.departmentId];
     const lead = department === undefined ? undefined : agents[department.leadAgentId];
-    return { name: lead?.name ?? "its lead", settings: lead?.settings };
+    return { name: nameOf(lead) ?? "its lead", settings: lead?.settings };
   }
   return { name: "the assistant", settings: settingsOf(value, harnesses) };
 }

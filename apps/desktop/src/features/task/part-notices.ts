@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { nameOf } from "../../store/agent-names.ts";
 import { navigate, useApp } from "../../store/app-store.ts";
 import { showToast } from "../../ui/Toast.tsx";
 
@@ -15,7 +16,7 @@ export function usePartNotices(): void {
           if (part.accepted !== "new" || earlier === undefined || earlier.accepted === "new") {
             continue;
           }
-          const worker = state.agents[part.workerAgentId]?.name ?? "A worker";
+          const worker = nameOf(state.agents[part.workerAgentId]) ?? "A worker";
           const count = Object.values(state.milestones).filter(
             (milestone) => milestone.delegationId === part.id,
           ).length;

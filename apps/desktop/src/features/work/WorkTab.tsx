@@ -2,6 +2,7 @@ import type { DepartmentRecord, PlanPiece } from "@office-town/contract";
 import { CircleCheck, CircleDashed, LoaderCircle, Lock } from "lucide-react";
 import { type ReactNode, useMemo } from "react";
 import { useShallow } from "zustand/react/shallow";
+import { nameOf } from "../../store/agent-names.ts";
 import type { Agent } from "../../store/agents.ts";
 import { navigate, useApp } from "../../store/app-store.ts";
 import { useTraces } from "../../store/live.ts";
@@ -137,7 +138,7 @@ function PieceOfGoal({ piece, department }: { piece: PlanPiece; department: Depa
     <>
       <p className={styles.meta}>
         Part {index + 1} of {plan.length}
-        {goal === undefined ? "" : ` in ${taskName(goal)}`}, from {chief?.name ?? "the chief"}
+        {goal === undefined ? "" : ` in ${taskName(goal)}`}, from {nameOf(chief) ?? "the chief"}
       </p>
       {direct.map((one) => (
         <p key={one.id} className={styles.result}>
@@ -198,12 +199,12 @@ export function DepartmentWork({ department }: { department: DepartmentRecord })
               return (
                 <li key={one.id} className={styles.delegation}>
                   {worker === undefined ? null : (
-                    <Avatar name={worker.name} colour={worker.colour} size={22} />
+                    <Avatar name={nameOf(worker)} colour={worker.colour} size={22} />
                   )}
                   <span className={styles.pieceText}>
                     <strong>{taskTitle(one.brief)}</strong>
                     <span className={styles.meta}>
-                      {worker?.name ?? "A worker"}: {DELEGATION_STATUS[one.status].label}
+                      {nameOf(worker) ?? "A worker"}: {DELEGATION_STATUS[one.status].label}
                       {one.endedAt === undefined ? "" : ` ${clockTime(one.endedAt)}`}
                     </span>
                   </span>

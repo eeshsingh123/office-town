@@ -1,6 +1,7 @@
 import type { AgentRecord, DepartmentRecord, TaskRecord } from "@office-town/contract";
 import { ArrowUpRight } from "lucide-react";
 import { useMemo } from "react";
+import { nameOf } from "../../store/agent-names.ts";
 import { type Agent, stateOf, useWaitingSessions, workOf } from "../../store/agents.ts";
 import { navigate, select, useApp } from "../../store/app-store.ts";
 import { teamAtWork } from "../../store/records.ts";
@@ -79,10 +80,10 @@ function MemberLine({ member, lead }: { member: Member; lead: boolean }) {
             : STATE_LABELS[state]));
   return (
     <button type="button" className={styles.member} onClick={() => select([record.id])}>
-      <Avatar name={record.name} colour={record.colour} size={26} />
+      <Avatar name={nameOf(record)} colour={record.colour} size={26} />
       <span className={styles.memberText}>
         <span>
-          <strong>{record.name}</strong>
+          <strong>{nameOf(record)}</strong>
           <span className={styles.faint}>
             {", "}
             {lead ? "lead" : (record.role?.toLowerCase() ?? "worker")} on {harness}
@@ -103,7 +104,7 @@ function OpenDelegations({ task, members }: { task: TaskRecord; members: Member[
     .filter((one) => one.taskId === task.id && one.status === "working")
     .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
   if (open.length === 0) return null;
-  const names = new Map(members.map(({ record }) => [record.id, record.name]));
+  const names = new Map(members.map(({ record }) => [record.id, nameOf(record)]));
   return (
     <PanelSection title="Handed out">
       <ul className={styles.delegations}>

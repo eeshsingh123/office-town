@@ -2,6 +2,7 @@ import type { SessionRecord } from "@office-town/contract";
 import { Check, CircleDashed, CircleMinus, LoaderCircle, X } from "lucide-react";
 import { Fragment, useMemo, useState } from "react";
 import { useShallow } from "zustand/react/shallow";
+import { nameOf } from "../../store/agent-names.ts";
 import { useApp } from "../../store/app-store.ts";
 import { loadTrace, useTraces } from "../../store/live.ts";
 import { isOpen } from "../../store/records.ts";
@@ -37,7 +38,7 @@ function StepHeading({ trace, stepId }: { trace: Trace; stepId: string }) {
 function SessionEnd({ session, trace }: { session: SessionRecord; trace: Trace }) {
   const stoppedBy = trace.ended?.stoppedBy;
   const lead = useApp((state) =>
-    stoppedBy === undefined ? undefined : (state.agents[stoppedBy.agentId]?.name ?? "its lead"),
+    stoppedBy === undefined ? undefined : (nameOf(state.agents[stoppedBy.agentId]) ?? "its lead"),
   );
   // A finished run says nothing more: the header's status and the message box say it.
   switch (session.status) {

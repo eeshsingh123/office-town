@@ -1,5 +1,6 @@
 import type { ProfileRecord, RoleSettings } from "@office-town/contract";
 import { LayoutTemplate } from "lucide-react";
+import { nameOf } from "../../store/agent-names.ts";
 import { navigate, useApp } from "../../store/app-store.ts";
 import { useTemplates } from "../../store/templates.ts";
 import { defaultWorkspace, useWorkspaces } from "../../store/workspaces.ts";
@@ -52,7 +53,7 @@ function DepartmentFields({ value, set }: { value: TaskForm; set: Set }) {
             return {
               value: each.id,
               label: each.name,
-              description: lead === undefined ? undefined : `Lead ${lead.name}`,
+              description: lead === undefined ? undefined : `Lead ${nameOf(lead)}`,
               icon: <Avatar name={each.name} colour={lead?.colour ?? "var(--text-3)"} size={18} />,
             };
           })}
@@ -209,7 +210,7 @@ export function WhoFields({ value, onChange }: { value: TaskForm; onChange: Set 
             { value: "assistant", title: "An assistant", description: "One agent does it alone." },
             {
               value: "chief",
-              title: chief?.record.name ?? "The chief",
+              title: nameOf(chief?.record) ?? "The chief",
               description: "Picks the departments for each run.",
               disabled: chief === undefined,
             },

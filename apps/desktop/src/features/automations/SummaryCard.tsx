@@ -6,6 +6,7 @@ import type {
 } from "@office-town/contract";
 import { Clock, type LucideIcon, Send, ShieldCheck, Sparkles } from "lucide-react";
 import type { ReactNode } from "react";
+import { nameOf } from "../../store/agent-names.ts";
 import { useApp } from "../../store/app-store.ts";
 import { useAutomations } from "../../store/automations.ts";
 import { useWorkspaces } from "../../store/workspaces.ts";
@@ -100,8 +101,8 @@ function WhoFact({ task }: { task: AutomationTask }) {
     const lead = department === undefined ? undefined : agents[department.leadAgentId];
     const place = workspaceName(task.request.team.workspaceId ?? department?.workspaceId);
     return (
-      <Fact icon={<Avatar name={lead?.name ?? who.name} colour={who.colour} size={18} />}>
-        {lead?.name ?? who.name} leads it
+      <Fact icon={<Avatar name={nameOf(lead) ?? who.name} colour={who.colour} size={18} />}>
+        {nameOf(lead) ?? who.name} leads it
         {place === undefined ? null : (
           <>
             {" "}

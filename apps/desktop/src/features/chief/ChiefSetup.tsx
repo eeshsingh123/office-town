@@ -1,4 +1,4 @@
-import { type AgentSettings, agentNameSchema } from "@office-town/contract";
+import { type AgentSettings, displayNameSchema, shownName } from "@office-town/contract";
 import { ArrowRight, Check } from "lucide-react";
 import { useState } from "react";
 import { api } from "../../api/client.ts";
@@ -15,7 +15,6 @@ import { StepRail } from "../../ui/StepRail.tsx";
 import steps from "../../ui/Steps.module.css";
 import { DraftBox, type DraftRequest, type DraftResult } from "../drafts/DraftBox.tsx";
 import { fieldChanges } from "../drafts/field-changes.ts";
-import { toHandle } from "../office/AgentName.tsx";
 import { useModelLine } from "../profiles/model-line.ts";
 import { SettingsChips } from "../profiles/SettingsChips.tsx";
 import styles from "./Chief.module.css";
@@ -61,7 +60,10 @@ export function ChiefSetup() {
   const scope = `chief.${chief?.id ?? "new"}`;
   const [step, setStep] = useDraft(`${scope}.step`, 0);
   const [reached, setReached] = useDraft(`${scope}.reached`, editing ? STEPS.length - 1 : 0);
-  const [name, setName] = useDraft(`${scope}.name`, chief?.name.replace(/^@/, "") ?? "chief");
+  const [name, setName] = useDraft(
+    `${scope}.name`,
+    chief === undefined ? "Chief" : shownName(chief),
+  );
   const [draft, setDraft] = useDraft<AgentSettings>(
     `${scope}.settings`,
     () =>
@@ -74,8 +76,8 @@ export function ChiefSetup() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string>();
   const summary = useModelLine(draft);
-  const handle = toHandle(name);
-  const validName = agentNameSchema.safeParse(handle).success;
+  const chiefName = name.trim();
+  const validName = displayNameSchema.safeParse(chiefName).success;
   const rules = draft.instructions ?? "";
   const last = step === STEPS.length - 1;
   const [describing, setDescribing] = useDraft(`${scope}.describing`, !editing);
@@ -132,7 +134,8 @@ export function ChiefSetup() {
     const trimmed = instructions?.trim();
     try {
       let saved = await api.saveChief(trimmed ? { ...rest, instructions: trimmed } : rest);
-      if (saved.name !== handle) saved = await api.renameAgent(saved.id, handle);
+      if (shownName(saved) !== chiefName)
+        saved = await api.renameAgent(saved.id, { displayName: chiefName });
       keepAgent(saved);
       clearDrafts(scope);
       useApp.setState({ chiefId: saved.id });
@@ -174,7 +177,7 @@ export function ChiefSetup() {
               </>
             ) : step === 1 ? (
               <>
-                <h2 className={page.title}>Choose a model for {handle}</h2>
+                <h2 className={page.title}>Choose a model for {chiefName}</h2>
                 <p className={page.lead}>
                   The chief only plans, so a small or free model is usually enough.
                 </p>
@@ -183,14 +186,14 @@ export function ChiefSetup() {
               <>
                 <h2 className={page.title}>Planning rules</h2>
                 <p className={page.lead}>
-                  Optional rules {handle} follows when it plans. Departments don't see them.
+                  Optional rules {chiefName} follows when it plans. Departments don't see them.
                 </p>
               </>
             ) : (
               <>
                 <h2 className={page.title}>Departments</h2>
                 <p className={page.lead}>
-                  {handle} gives work to these departments. A plan can also add a new department.
+                  {chiefName} gives work to these departments. A plan can also add a new department.
                 </p>
               </>
             )}
@@ -218,27 +221,25 @@ export function ChiefSetup() {
           ) : null}
 
           {step === 0 && describing ? (
-            <>
-              <DraftBox
-                name={`${scope}.box`}
-                label="Describe your chief"
-                placeholder="For example: Call it Atlas. Use Opus 5.5. Keep plans short, prefer free models for routine work, and never create a new department without asking me."
-                action="Draft chief"
-                drafted={drafted}
-                progressTitle="Drafting your chief"
-                run={describe}
-                current={shown}
-                restore={show}
-                compare={(before, after) =>
-                  fieldChanges(before, after, [
-                    ["name", (one) => one.name],
-                    ["model", (one) => `${one.settings.harness} ${one.settings.model ?? ""}`],
-                    ["effort", (one) => one.settings.effort ?? ""],
-                    ["planning rules", (one) => one.settings.instructions ?? ""],
-                  ])
-                }
-              />
-            </>
+            <DraftBox
+              name={`${scope}.box`}
+              label="Describe your chief"
+              placeholder="For example: Call it Atlas. Use Opus 5.5. Keep plans short, prefer free models for routine work, and never create a new department without asking me."
+              action="Draft chief"
+              drafted={drafted}
+              progressTitle="Drafting your chief"
+              run={describe}
+              current={shown}
+              restore={show}
+              compare={(before, after) =>
+                fieldChanges(before, after, [
+                  ["name", (one) => one.name],
+                  ["model", (one) => `${one.settings.harness} ${one.settings.model ?? ""}`],
+                  ["effort", (one) => one.settings.effort ?? ""],
+                  ["planning rules", (one) => one.settings.instructions ?? ""],
+                ])
+              }
+            />
           ) : null}
 
           {step === 0 && !describing ? (
@@ -252,14 +253,12 @@ export function ChiefSetup() {
                   id="chief-name"
                   className={page.input}
                   value={name}
-                  maxLength={32}
+                  maxLength={40}
                   onChange={(change) => setName(change.target.value)}
                   // biome-ignore lint/a11y/noAutofocus: the step's one field
                   autoFocus
                 />
-                <span className={page.hint}>
-                  {validName ? `Shown as ${handle}.` : "Use letters and numbers."}
-                </span>
+                {validName ? null : <span className={page.hint}>Give your chief a name.</span>}
               </section>
             </>
           ) : null}
@@ -355,9 +354,9 @@ export function ChiefSetup() {
 
         <aside className={page.aside}>
           <div className={`${page.panel} ${styles.preview}`}>
-            <Avatar name={handle} colour={chief?.colour ?? "#4F5D75"} size={64} />
+            <Avatar name={chiefName} colour={chief?.colour ?? "#4F5D75"} size={64} />
             <div className={styles.previewName}>
-              <strong>{validName ? handle : "@…"}</strong>
+              <strong>{validName ? chiefName : "…"}</strong>
               <span className={page.hint}>Your chief</span>
             </div>
             <dl className={styles.previewFacts}>

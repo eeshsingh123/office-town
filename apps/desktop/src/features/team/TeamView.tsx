@@ -1,5 +1,6 @@
 import type { AgentRecord, DepartmentRecord } from "@office-town/contract";
 import { ChevronDown, Crown, Plus, Settings, UserPlus, Users } from "lucide-react";
+import { nameOf } from "../../store/agent-names.ts";
 import { useDepartmentState, useLiveState } from "../../store/agents.ts";
 import { navigate, useApp } from "../../store/app-store.ts";
 import { forSession, useKept, useKeptScroll } from "../../store/kept.ts";
@@ -36,7 +37,7 @@ function Person({
         onClick={() => navigate({ name: "department", departmentId, member: agent.id })}
       >
         <span className={styles.who}>
-          <Avatar name={agent.name} colour={agent.colour} size={24} />
+          <Avatar name={nameOf(agent)} colour={agent.colour} size={24} />
           <span className={styles.role} title={role}>
             {role}
           </span>
@@ -44,7 +45,7 @@ function Person({
             <span className={styles.leadChip}>Lead</span>
           ) : null}
         </span>
-        <span className={styles.handle}>{agent.name}</span>
+        <span className={styles.handle}>{nameOf(agent)}</span>
         <span className={styles.model} title={model}>
           <ProviderLogo harness={agent.settings.harness} size="sm" />
           <span className={styles.modelName}>{model}</span>
@@ -161,11 +162,11 @@ function ChiefRow({ departments }: { departments: number }) {
         className={`${styles.node} ${styles.chief}`}
         onClick={() => navigate({ name: "chief" })}
       >
-        <Avatar name={chief.name} colour={chief.colour} size={32} />
+        <Avatar name={nameOf(chief)} colour={chief.colour} size={32} />
         <span className={styles.text}>
           <strong>Chief</strong>
           <span>
-            {chief.name} plans across {across}, on {model}
+            {nameOf(chief)} plans across {across}, on {model}
           </span>
         </span>
         <StatePill state={working ? "working" : "idle"} />
@@ -195,7 +196,7 @@ export function TeamView() {
       [
         department.name,
         department.purpose ?? "",
-        ...membersOf(department).flatMap((agent) => [agent.name, agent.role ?? ""]),
+        ...membersOf(department).flatMap((agent) => [nameOf(agent), agent.name, agent.role ?? ""]),
       ]
         .join(" ")
         .toLowerCase()

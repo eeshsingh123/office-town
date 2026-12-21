@@ -1,5 +1,6 @@
 import { CornerDownLeft, LoaderCircle, X } from "lucide-react";
 import { useState } from "react";
+import { nameOf } from "../../store/agent-names.ts";
 import { useApp, useHarnessName } from "../../store/app-store.ts";
 import { useTraces } from "../../store/live.ts";
 import { isOpen } from "../../store/records.ts";
@@ -83,7 +84,7 @@ function Panel({
   const running = action.status === "running" && place.live;
   const now = useClock(running);
   const steps = stepCount(trace, action);
-  const name = agent?.name ?? "its agent";
+  const name = nameOf(agent) ?? "its agent";
   const started = [
     details.type,
     details.model === undefined ? undefined : model,
@@ -108,7 +109,7 @@ function Panel({
         <div className={styles.by}>
           <span className={styles.meta}>Started by</span>
           {agent === undefined ? null : (
-            <Avatar name={agent.name} colour={agent.colour} size={18} />
+            <Avatar name={nameOf(agent)} colour={agent.colour} size={18} />
           )}
           <span>{name}</span>
         </div>
@@ -148,7 +149,7 @@ function Panel({
           Sub-agents take no messages. Tell {name} to change its work.
         </span>
         {agent === undefined ? null : (
-          <Button onClick={() => onMessage(agent.id)}>Message {agent.name}</Button>
+          <Button onClick={() => onMessage(agent.id)}>Message {nameOf(agent)}</Button>
         )}
       </div>
     </>

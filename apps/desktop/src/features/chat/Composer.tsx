@@ -2,6 +2,7 @@ import type { AgentRecord } from "@office-town/contract";
 import { ArrowUp, Info } from "lucide-react";
 import { type FormEvent, type KeyboardEvent, useEffect, useId, useRef, useState } from "react";
 import { api } from "../../api/client.ts";
+import { nameOf as agentNameOf } from "../../store/agent-names.ts";
 import { useApp } from "../../store/app-store.ts";
 import { useDraft } from "../../store/drafts.ts";
 import { isOpen } from "../../store/records.ts";
@@ -142,7 +143,7 @@ export function Composer({
         {appPicker.list}
         <AttachButton files={attached} library={library} className={fileStyles.attach} />
         <label htmlFor={id} className="visually-hidden">
-          Message {agent.name}
+          Message {agentNameOf(agent)}
         </label>
         <TagLayer field={field} text={text} names={apps} />
         <textarea
@@ -150,7 +151,7 @@ export function Composer({
           ref={field}
           rows={1}
           value={text}
-          placeholder={`Message ${agent.name}`}
+          placeholder={`Message ${agentNameOf(agent)}`}
           {...(appPicker.open ? appPicker.comboboxProps : picker.comboboxProps)}
           onChange={(change) => {
             setText(change.target.value);
@@ -177,7 +178,7 @@ export function Composer({
       {lead === undefined ? null : (
         <p className={styles.hint}>
           <Info size={12} aria-hidden />
-          {lead.name}, the lead, also sees your message.
+          {agentNameOf(lead)}, the lead, also sees your message.
         </p>
       )}
     </form>

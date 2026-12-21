@@ -1,5 +1,6 @@
 import { GraduationCap, Plus } from "lucide-react";
 import { Fragment } from "react";
+import { nameOf } from "../../store/agent-names.ts";
 import { navigate, useApp } from "../../store/app-store.ts";
 import { Button } from "../../ui/Button.tsx";
 import { Fact, Facts } from "../../ui/Facts.tsx";
@@ -47,7 +48,7 @@ function useWorkers(working: Item[]): Worker[] {
   const departments = useApp((state) => state.departments);
   const chiefId = useApp((state) => state.chiefId);
   const chiefName = useApp((state) =>
-    state.chiefId === undefined ? undefined : state.agents[state.chiefId]?.name,
+    state.chiefId === undefined ? undefined : nameOf(state.agents[state.chiefId]),
   );
   const teams = new Set(working.map((item) => item.team));
   const workers: Worker[] = [];

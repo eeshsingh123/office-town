@@ -125,6 +125,7 @@ import {
   profileRecordSchema,
   profileUsesSchema,
   progressUpdatesSchema,
+  type RenameAgentRequest,
   type ReviewerRecord,
   type ReviewerRequest,
   type RoomPosition,
@@ -570,8 +571,8 @@ export const api = {
       `/agents/${id(agentId)}/sessions${before === undefined ? "" : `?before=${id(before)}`}`,
       sessionPageSchema,
     ),
-  renameAgent: (agentId: string, name: string): Promise<AgentRecord> =>
-    write("PUT", `/agents/${id(agentId)}/name`, { name }, agentRecordSchema),
+  renameAgent: (agentId: string, change: RenameAgentRequest): Promise<AgentRecord> =>
+    write("PUT", `/agents/${id(agentId)}/name`, change, agentRecordSchema),
   updateAgent: (agentId: string, profile: AgentProfileRequest): Promise<AgentRecord> =>
     write("PUT", `/agents/${id(agentId)}`, profile, agentRecordSchema),
   saveYou: (you: UserProfile): Promise<UserProfile> => write("PUT", "/you", you, userProfileSchema),

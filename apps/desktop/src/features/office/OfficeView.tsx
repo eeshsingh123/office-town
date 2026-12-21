@@ -1,5 +1,6 @@
 import type { AgentRecord, DepartmentRecord, FeedPost } from "@office-town/contract";
 import { useEffect, useMemo, useState } from "react";
+import { nameOf } from "../../store/agent-names.ts";
 import { type Agent, stateOf, useAgents } from "../../store/agents.ts";
 import { type AppState, navigate, select, useApp } from "../../store/app-store.ts";
 import { useTraces } from "../../store/live.ts";
@@ -264,7 +265,7 @@ function layOut(layout: Layout) {
       return [
         {
           id: record.id,
-          name: record.name,
+          name: nameOf(record),
           colour: record.colour,
           position: room?.seats[seat]?.agent ?? plan.start,
           detail: harnessName(record.settings.harness),

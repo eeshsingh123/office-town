@@ -1,4 +1,5 @@
 import { type KeyboardEvent, useState } from "react";
+import { nameOf } from "../../store/agent-names.ts";
 import { useApp } from "../../store/app-store.ts";
 import { Avatar } from "../../ui/Avatar.tsx";
 import { SearchBox } from "../../ui/SearchBox.tsx";
@@ -38,7 +39,9 @@ export function FindOnFloor() {
             })),
           ...Object.values(agents)
             .filter((agent) => agent.departmentId !== undefined && agent.guest !== true)
-            .filter((agent) => `${agent.name} ${agent.role ?? ""}`.toLowerCase().includes(needle))
+            .filter((agent) =>
+              `${nameOf(agent)} ${agent.name} ${agent.role ?? ""}`.toLowerCase().includes(needle),
+            )
             .flatMap((agent) => {
               const department = departments[agent.departmentId ?? ""];
               if (department === undefined) return [];
@@ -47,7 +50,7 @@ export function FindOnFloor() {
                 {
                   id: agent.id,
                   kind: "person" as const,
-                  name: agent.name,
+                  name: nameOf(agent),
                   line: `${role} in ${department.name}`,
                   colour: agent.colour,
                 },

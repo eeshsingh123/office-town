@@ -29,6 +29,7 @@ import {
 import { Dialog } from "radix-ui";
 import { type ReactNode, useEffect, useState } from "react";
 import { api } from "../../api/client.ts";
+import { nameOf } from "../../store/agent-names.ts";
 import { useTasksWithAgents } from "../../store/agents.ts";
 import { navigate, useApp, type View } from "../../store/app-store.ts";
 import { useTemplates } from "../../store/templates.ts";
@@ -147,7 +148,7 @@ export function CommandMenu() {
       agent.departmentId === undefined ? undefined : departmentRecords[agent.departmentId];
     return department === undefined || agent.guest === true
       ? []
-      : [{ id: agent.id, name: agent.name, department: department.name }];
+      : [{ id: agent.id, name: nameOf(agent), department: department.name }];
   });
 
   useEffect(() => {
@@ -285,7 +286,7 @@ export function CommandMenu() {
                 {chief === undefined && departments.length === 0 ? null : (
                   <Row
                     icon={Network}
-                    label={chief === undefined ? "Add a chief" : `Chief: ${chief.name}`}
+                    label={chief === undefined ? "Add a chief" : `Chief: ${nameOf(chief)}`}
                     onSelect={() => go({ name: "chief" })}
                   />
                 )}

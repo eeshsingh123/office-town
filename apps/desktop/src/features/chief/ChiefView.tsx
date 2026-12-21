@@ -1,6 +1,7 @@
 import { Settings, Trash2 } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import { api } from "../../api/client.ts";
+import { nameOf } from "../../store/agent-names.ts";
 import { navigate, useApp } from "../../store/app-store.ts";
 import { useDraft } from "../../store/drafts.ts";
 import { track } from "../../store/live.ts";
@@ -109,11 +110,11 @@ function ChiefHome() {
     <section className={page.page} aria-labelledby="chief-title">
       <div className={styles.home}>
         <header className={styles.homeHead}>
-          <Avatar name={record.name} colour={record.colour} size={56} />
+          <Avatar name={nameOf(record)} colour={record.colour} size={56} />
           <div className={styles.homeName}>
             <div className={page.row}>
               <h1 id="chief-title" className={page.title}>
-                {record.name}
+                {nameOf(record)}
               </h1>
               <StatePill state={waiting !== undefined ? "waiting" : busy ? "working" : "idle"} />
             </div>
@@ -125,7 +126,7 @@ function ChiefHome() {
           </Button>
         </header>
 
-        <GoalBox name={record.name} />
+        <GoalBox name={nameOf(record)} />
 
         <div className={styles.homeGrid}>
           <div className={page.main}>
@@ -207,7 +208,7 @@ function ChiefHome() {
         </div>
         {/* Last on the page, away from Settings. */}
         <div>
-          <RemoveChief name={record.name} busy={busy || queue.length > 0} />
+          <RemoveChief name={nameOf(record)} busy={busy || queue.length > 0} />
         </div>
       </div>
     </section>

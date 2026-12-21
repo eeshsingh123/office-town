@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { Dialog } from "radix-ui";
 import { useState } from "react";
+import { nameOf } from "../../store/agent-names.ts";
 import { useLiveState } from "../../store/agents.ts";
 import { useApp } from "../../store/app-store.ts";
 import { MoreMenu } from "../../ui/ActionMenu.tsx";
@@ -221,8 +222,8 @@ export function MemberEditor({
     if (!open) setOpened(undefined);
   };
 
-  const nameOf = (one: PersonForm) =>
-    one.agentId === undefined ? undefined : agents[one.agentId]?.name;
+  const memberName = (one: PersonForm) =>
+    one.agentId === undefined ? undefined : nameOf(agents[one.agentId]);
   const colourOf = (one: PersonForm) => {
     const own = one.agentId === undefined ? undefined : agents[one.agentId]?.colour;
     return own ?? memberColour(team.members.indexOf(one));
@@ -233,7 +234,7 @@ export function MemberEditor({
   const shown = team.members.filter(
     (one) =>
       (role === undefined || baseRole(roleOf(one)) === role) &&
-      `${one.role} ${one.purpose} ${nameOf(one) ?? ""}`.toLowerCase().includes(words),
+      `${one.role} ${one.purpose} ${memberName(one) ?? ""}`.toLowerCase().includes(words),
   );
   const withState = departmentId !== undefined;
   const title = person === undefined ? "" : roleOf(person, isLead);
@@ -293,7 +294,7 @@ export function MemberEditor({
             <ul className={styles.rows}>
               <PersonRow
                 person={team.lead}
-                name={nameOf(team.lead)}
+                name={memberName(team.lead)}
                 colour={(team.lead.agentId && agents[team.lead.agentId]?.colour) || LEAD_COLOUR}
                 lead
                 withState={withState}
@@ -304,7 +305,7 @@ export function MemberEditor({
                 <PersonRow
                   key={member.key}
                   person={member}
-                  name={nameOf(member)}
+                  name={memberName(member)}
                   colour={colourOf(member)}
                   withState={withState}
                   selected={member.key === selected}
@@ -318,7 +319,7 @@ export function MemberEditor({
           ) : null}
           {leaving.length === 0 ? null : (
             <p className={form.hint}>
-              Leaves the team on Save: {leaving.map((one) => one.name).join(", ")}
+              Leaves the team on Save: {leaving.map((one) => nameOf(one)).join(", ")}
             </p>
           )}
         </div>
@@ -326,12 +327,12 @@ export function MemberEditor({
         {person === undefined ? null : (
           <section className={styles.card} aria-label={title}>
             <header className={styles.head}>
-              <Avatar name={agent?.name ?? title} colour={colour} size={40} />
+              <Avatar name={nameOf(agent) ?? title} colour={colour} size={40} />
               <div className={styles.headText}>
                 <strong>{title}</strong>
                 <span>
                   {isLead ? "Leads the team" : "Reports to the lead"}
-                  {agent === undefined ? "" : `, ${agent.name}`}
+                  {agent === undefined ? "" : `, ${nameOf(agent)}`}
                 </span>
               </div>
               <MoreMenu
@@ -354,7 +355,7 @@ export function MemberEditor({
                         setOpened({
                           kind: "save",
                           source: {
-                            who: agent?.name ?? (person.role || "this team member"),
+                            who: nameOf(agent) ?? (person.role || "this team member"),
                             name: person.role,
                             job: person.purpose,
                             colour,
@@ -432,7 +433,7 @@ export function MemberEditor({
                 <FilesSection
                   workspaceId={workspaceId}
                   holder={{ departmentId, agentId: agent.id }}
-                  name={agent.name}
+                  name={nameOf(agent)}
                 />
               )}
             </div>

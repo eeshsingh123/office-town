@@ -2,6 +2,7 @@ import type { AgentColour, ProfileRecord } from "@office-town/contract";
 import { BookmarkPlus, Copy, IdCard, SwatchBook, X } from "lucide-react";
 import { Dialog } from "radix-ui";
 import { useId, useState } from "react";
+import { nameOf } from "../../store/agent-names.ts";
 import { useApp } from "../../store/app-store.ts";
 import { MoreMenu } from "../../ui/ActionMenu.tsx";
 import { Avatar } from "../../ui/Avatar.tsx";
@@ -234,7 +235,7 @@ export function PersonDialog({
                 <FilesSection
                   workspaceId={workspaceId}
                   holder={{ departmentId, agentId: agent.id }}
-                  name={agent.name}
+                  name={nameOf(agent)}
                 />
               )}
             </div>
@@ -278,7 +279,7 @@ export function PersonDialog({
               open
               onOpenChange={close}
               source={{
-                who: agent?.name ?? (edit.role || "this team member"),
+                who: nameOf(agent) ?? (edit.role || "this team member"),
                 name: edit.role,
                 job: edit.purpose,
                 colour,

@@ -1,5 +1,6 @@
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { useEffect } from "react";
+import { nameOf } from "../../store/agent-names.ts";
 import { type AppState, goBack, goForward, useApp, type Visit } from "../../store/app-store.ts";
 import { taskName } from "../../ui/format.ts";
 import { backKeys, forwardKeys, isBackOrForward } from "../../ui/system.ts";
@@ -35,7 +36,7 @@ function visitLabel({ view, selection }: Visit, state: AppState): string {
           ? `${selection.length} agents`
           : only === undefined
             ? undefined
-            : state.agents[only]?.name;
+            : nameOf(state.agents[only]);
       return ["Office", room, agent].filter(Boolean).join(", ");
     }
     case "task": {

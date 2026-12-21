@@ -2,6 +2,7 @@ import type { AgentRecord } from "@office-town/contract";
 import { Dialog } from "radix-ui";
 import { type FormEvent, useState } from "react";
 import { api } from "../../api/client.ts";
+import { nameOf } from "../../store/agent-names.ts";
 import type { Agent } from "../../store/agents.ts";
 import { navigate, useApp, useHarnessName } from "../../store/app-store.ts";
 import { useDraft } from "../../store/drafts.ts";
@@ -39,9 +40,9 @@ function Pick({ record, lead, busy, onPick }: PickProps) {
       disabled={busy}
       onClick={onPick}
     >
-      <Avatar name={record.name} colour={record.colour} size={24} />
+      <Avatar name={nameOf(record)} colour={record.colour} size={24} />
       <span className={styles.pickText}>
-        <strong>{record.name}</strong>
+        <strong>{nameOf(record)}</strong>
         <span>{role === undefined ? harness : `${role} on ${harness}`}</span>
       </span>
     </button>

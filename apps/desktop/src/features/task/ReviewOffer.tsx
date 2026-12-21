@@ -1,6 +1,7 @@
 import type { CheckRecord, CheckResult } from "@office-town/contract";
 import { CircleCheck, CircleMinus, CircleX, ListChecks } from "lucide-react";
 import { api } from "../../api/client.ts";
+import { nameOf } from "../../store/agent-names.ts";
 import { type Agent, stateOf, useWaitingSessions } from "../../store/agents.ts";
 import { useApp } from "../../store/app-store.ts";
 import { OPEN_CHECK, useChecks } from "../../store/checks.ts";
@@ -194,7 +195,7 @@ export function ReviewOffer({ agent, members, onReview, onShow }: ReviewOfferPro
   const latest = all.at(-1);
 
   if (latest !== undefined && OPEN_CHECK.has(latest.status)) {
-    const name = agents[latest.checkerAgentId]?.name ?? "The checker";
+    const name = nameOf(agents[latest.checkerAgentId]) ?? "The checker";
     const asked = Object.values(waitingRequests).find(
       ({ event }) =>
         event.sessionId === latest.checkerSessionId && event.type === "checklist.requested",

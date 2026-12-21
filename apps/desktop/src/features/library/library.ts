@@ -6,6 +6,7 @@ import type {
 } from "@office-town/contract";
 import { useMemo } from "react";
 import { api } from "../../api/client.ts";
+import { nameOf } from "../../store/agent-names.ts";
 import { useApp } from "../../store/app-store.ts";
 
 export const EVERYONE: LibraryAudience = { everyone: true, departmentIds: [], agentIds: [] };
@@ -57,7 +58,7 @@ export function audienceNames(
   if (everyone) return "Everyone";
   const names = [
     ...departmentIds.flatMap((id) => departments[id]?.name ?? []),
-    ...agentIds.flatMap((id) => agents[id]?.name ?? []),
+    ...agentIds.flatMap((id) => nameOf(agents[id]) ?? []),
   ];
   return names.length === 0 ? "No one" : names.join(", ");
 }

@@ -1,5 +1,6 @@
 import type { DepartmentRecord } from "@office-town/contract";
 import { User } from "lucide-react";
+import { nameOf } from "../../store/agent-names.ts";
 import { stateOf, useAgent, useWaitingSessions } from "../../store/agents.ts";
 import { useApp, useHarnessName } from "../../store/app-store.ts";
 import { Avatar } from "../../ui/Avatar.tsx";
@@ -74,11 +75,11 @@ function FreeMemberSide({ agentId }: { agentId: string }) {
   return (
     <SidePanel
       kind="agent"
-      label={`${record.name}, selected agent`}
+      label={`${nameOf(record)}, selected agent`}
       header={
         <PanelHeader
-          picture={<Avatar name={record.name} colour={record.colour} size={36} />}
-          title={record.name}
+          picture={<Avatar name={nameOf(record)} colour={record.colour} size={36} />}
+          title={nameOf(record)}
           subtitle={`${role}, on ${harness}`}
         />
       }

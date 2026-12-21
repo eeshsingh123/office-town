@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { api } from "../../api/client.ts";
+import { nameOf } from "../../store/agent-names.ts";
 import { navigate, useApp } from "../../store/app-store.ts";
 import { forSession, useKept, useKeptScroll } from "../../store/kept.ts";
 import { MoreMenu } from "../../ui/ActionMenu.tsx";
@@ -113,7 +114,7 @@ function useNameOf() {
   const departments = useApp((state) => state.departments);
   const agents = useApp((state) => state.agents);
   return (kind: "department" | "agent", id: string) =>
-    kind === "department" ? departments[id]?.name : agents[id]?.name;
+    kind === "department" ? departments[id]?.name : nameOf(agents[id]);
 }
 
 function AppRow({ group }: { group: AppGroup }) {

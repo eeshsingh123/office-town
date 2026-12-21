@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { api } from "../../api/client.ts";
+import { nameOf } from "../../store/agent-names.ts";
 import { navigate, useApp } from "../../store/app-store.ts";
 import { writeDraft } from "../../store/drafts.ts";
 import { knowAgents, useTraces } from "../../store/live.ts";
@@ -78,7 +79,7 @@ export function useAuthor(post: FeedPost): Author {
       face: (size) => tile(<Sparkles size={size / 2} />, size < 30),
     };
   }
-  const name = agent?.name ?? "An agent";
+  const name = nameOf(agent) ?? "An agent";
   const role =
     department?.leadAgentId === agent?.id ? "Lead" : (agent?.role ?? (isChief ? "" : "Member"));
   const line = isChief

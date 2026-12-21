@@ -1,4 +1,5 @@
 import { ArrowUpRight } from "lucide-react";
+import { nameOf } from "../../store/agent-names.ts";
 import { navigate, useApp } from "../../store/app-store.ts";
 import { Avatar } from "../../ui/Avatar.tsx";
 import { Button } from "../../ui/Button.tsx";
@@ -32,8 +33,8 @@ export function ChiefHeader({ chiefId }: { chiefId: string }) {
   const working = current !== undefined && current.state !== "ended";
   return (
     <PanelHeader
-      picture={<Avatar name={chief.name} colour={chief.colour} size={36} />}
-      title={chief.name}
+      picture={<Avatar name={nameOf(chief)} colour={chief.colour} size={36} />}
+      title={nameOf(chief)}
       subtitle="Chief"
       status={
         waiting !== undefined ? (

@@ -17,6 +17,7 @@ import {
   useState,
 } from "react";
 import { api } from "../../api/client.ts";
+import { nameOf } from "../../store/agent-names.ts";
 import { navigate, useApp, type View } from "../../store/app-store.ts";
 import { clearDrafts, fits, ignoreDraft, useDraft } from "../../store/drafts.ts";
 import { track } from "../../store/live.ts";
@@ -405,7 +406,7 @@ export const Composer = memo(function Composer({ home = false }: ComposerProps) 
       : [
           {
             id: CHIEF,
-            name: chief.record.name,
+            name: nameOf(chief.record),
             note: "Plans across departments for you to approve",
           },
         ]),
@@ -504,7 +505,7 @@ export const Composer = memo(function Composer({ home = false }: ComposerProps) 
     target === SOLO
       ? "Assistant"
       : target === CHIEF
-        ? (chief?.record.name ?? "Chief")
+        ? (nameOf(chief?.record) ?? "Chief")
         : proposing
           ? "New department"
           : (department?.name ?? "");
@@ -513,7 +514,7 @@ export const Composer = memo(function Composer({ home = false }: ComposerProps) 
     plan =
       chief === undefined ? null : chief.busy && chief.current !== undefined ? (
         <>
-          <b>{chief.record.name}</b> is busy with "{taskName(chief.current)}". This goal starts
+          <b>{nameOf(chief.record)}</b> is busy with "{taskName(chief.current)}". This goal starts
           after it.
         </>
       ) : (

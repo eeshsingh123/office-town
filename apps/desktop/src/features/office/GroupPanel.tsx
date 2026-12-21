@@ -2,6 +2,7 @@ import type { AgentRecord } from "@office-town/contract";
 import { ArrowUp, Pin, PinOff, Users } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import { api } from "../../api/client.ts";
+import { nameOf } from "../../store/agent-names.ts";
 import { select, useApp } from "../../store/app-store.ts";
 import { useDraft } from "../../store/drafts.ts";
 import { isOpen } from "../../store/records.ts";
@@ -49,9 +50,9 @@ function Summary({ members, fresh }: { members: FloorAgent[]; fresh: number }) {
 function FreshRow({ record }: { record: AgentRecord }) {
   return (
     <div className={styles.freshRow}>
-      <Avatar name={record.name} colour={record.colour} size={28} />
+      <Avatar name={nameOf(record)} colour={record.colour} size={28} />
       <span className={styles.freshText}>
-        <strong>{record.name}</strong>
+        <strong>{nameOf(record)}</strong>
         <span>
           {record.role === undefined ? "Not started yet" : `${record.role}, not started yet`}
         </span>

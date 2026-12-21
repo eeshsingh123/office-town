@@ -1,6 +1,7 @@
 import type { AutomationRecord, AutomationTask } from "@office-town/contract";
 import { Copy, Pencil, Play, Power, Trash2 } from "lucide-react";
 import { api } from "../../api/client.ts";
+import { nameOf } from "../../store/agent-names.ts";
 import { navigate, useApp } from "../../store/app-store.ts";
 import { keepAutomation, useAutomations } from "../../store/automations.ts";
 import { useTemplates } from "../../store/templates.ts";
@@ -19,7 +20,7 @@ export function useWho(task: AutomationTask): { name: string; colour: string } {
   const templates = useTemplates();
   if (task.kind === "chief") {
     const chief = chiefId === undefined ? undefined : agents[chiefId];
-    return { name: chief?.name ?? "The chief", colour: chief?.colour ?? "var(--text-3)" };
+    return { name: nameOf(chief) ?? "The chief", colour: chief?.colour ?? "var(--text-3)" };
   }
   if (task.kind === "assistant") {
     const { agent } = task.request;

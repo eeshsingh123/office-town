@@ -2,6 +2,7 @@ import type { AutomationRecord, AutomationSuggestion } from "@office-town/contra
 import { CalendarClock, CheckCheck, type LucideIcon, Plus } from "lucide-react";
 import { type CSSProperties, type MouseEvent, useState } from "react";
 import { api } from "../../api/client.ts";
+import { nameOf } from "../../store/agent-names.ts";
 import { navigate, useApp } from "../../store/app-store.ts";
 import { useAutomationSuggestions, useAutomations } from "../../store/automations.ts";
 import { ContextMenu, MoreMenu } from "../../ui/ActionMenu.tsx";
@@ -227,9 +228,13 @@ function SuggestionCard({
   return (
     <article className={styles.suggestion} aria-label={automation.name}>
       <div className={styles.suggestionWho}>
-        <Avatar name={agent?.name ?? "Agent"} colour={agent?.colour ?? "var(--text-3)"} size={26} />
+        <Avatar
+          name={nameOf(agent) ?? "Agent"}
+          colour={agent?.colour ?? "var(--text-3)"}
+          size={26}
+        />
         <span className={styles.name}>
-          <b>{agent?.name ?? "An agent"}</b>
+          <b>{nameOf(agent) ?? "An agent"}</b>
           <span className={styles.line}>{agent?.role ?? team ?? "Agent"}</span>
         </span>
       </div>

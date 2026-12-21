@@ -2,6 +2,7 @@ import type { UserRequestEvent } from "@office-town/contract";
 import { TriangleAlert } from "lucide-react";
 import type { ReactNode } from "react";
 import { api } from "../../api/client.ts";
+import { nameOf } from "../../store/agent-names.ts";
 import { type AppState, useApp } from "../../store/app-store.ts";
 import { requestKey } from "../../trace/trace.ts";
 import { Button } from "../../ui/Button.tsx";
@@ -22,7 +23,7 @@ function stoppedLeadTitle(state: AppState, sessionId: string): string {
     task?.departmentId === undefined ? undefined : state.departments[task.departmentId];
   if (department !== undefined) return `${department.name}'s lead stopped after an error.`;
   const lead = session === undefined ? undefined : state.agents[session.agentId];
-  return `${lead?.name ?? "The lead"} stopped after an error.`;
+  return `${nameOf(lead) ?? "The lead"} stopped after an error.`;
 }
 
 // A lead that failed again after its one automatic retry (D-120).

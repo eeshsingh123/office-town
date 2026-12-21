@@ -14,13 +14,16 @@ import {
   liveStateOf,
 } from "../trace/progress.ts";
 import type { Trace } from "../trace/trace.ts";
+import { nameOf } from "./agent-names.ts";
 import { type AppState, useApp } from "./app-store.ts";
 
 // Resuming continues the same agent in a new session of the task.
 export interface Agent {
   id: string;
   record: AgentRecord;
+  // What people read, such as "Kai"; `handle` ("@kai") is what leads and tools use.
   name: string;
+  handle: string;
   colour: string;
   taskId: string;
   task: TaskRecord;
@@ -41,8 +44,10 @@ export function workOf(known: Known, agentId: string, taskId: string): Agent | u
   });
   const latest = sessions.at(-1);
   if (latest === undefined) return undefined;
-  const { name, colour } = record;
-  return { id: agentId, record, name, colour, taskId, task: entry.task, sessions, latest };
+  const { colour } = record;
+  const name = nameOf(record);
+  const handle = record.name;
+  return { id: agentId, record, name, handle, colour, taskId, task: entry.task, sessions, latest };
 }
 
 // The task an agent worked on most recently.

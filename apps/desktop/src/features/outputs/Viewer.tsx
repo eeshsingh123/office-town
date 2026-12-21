@@ -32,6 +32,7 @@ import {
 import { type MouseEvent, type ReactNode, useEffect, useRef, useState } from "react";
 import { api, fileAddress } from "../../api/client.ts";
 import { type Area, shell } from "../../shell.ts";
+import { nameOf } from "../../store/agent-names.ts";
 import { useApp } from "../../store/app-store.ts";
 import { useDraft } from "../../store/drafts.ts";
 import { forSession, readKept, useKept, writeKept } from "../../store/kept.ts";
@@ -202,7 +203,7 @@ export function Viewer({
 
   const title =
     handover !== undefined
-      ? `${agent?.name ?? "An agent"}'s handover`
+      ? `${nameOf(agent) ?? "An agent"}'s handover`
       : (output?.title ??
         (target.kind === "site" ? new URL(target.url).host : fileName(target.path)));
   // Where the file is on disk now, for the shell to open. A handover file is the app's own.
@@ -292,9 +293,9 @@ export function Viewer({
           </h2>
           <p className={styles.byLine}>
             {agent === undefined ? null : (
-              <Avatar name={agent.name} colour={agent.colour} size={20} />
+              <Avatar name={nameOf(agent)} colour={agent.colour} size={20} />
             )}
-            <span>{agent === undefined ? when : `${agent.name} ${when}`}</span>
+            <span>{agent === undefined ? when : `${nameOf(agent)} ${when}`}</span>
             {where === undefined ? null : (
               <span className={styles.path} title={where}>
                 {where}
@@ -374,7 +375,7 @@ export function Viewer({
         ) : stoppedSite && target.kind === "site" ? (
           <StoppedSite
             output={output}
-            agentName={agent?.name ?? "The agent"}
+            agentName={nameOf(agent) ?? "The agent"}
             tokens={contextTokens[agentIdOf(shown)]}
             freshOnly={freshOnly.includes(agentIdOf(shown))}
             onRestarted={onRestarted}
@@ -434,7 +435,7 @@ export function Viewer({
         <AskBox
           taskId={taskId}
           agentId={agent.id}
-          agentName={agent.name}
+          agentName={nameOf(agent)}
           about={`"${title}" (${where}${versions.length > 1 ? `, version ${version}` : ""})`}
           spots={spots}
           markable={markable && !stoppedSite}
@@ -487,7 +488,7 @@ function HandoverActions({
           givenTo: { everyone: false, departmentIds: [], agentIds: [agent.id] },
         }),
       )
-      .then(() => showToast(`Saved to the Library for ${agent.name}`))
+      .then(() => showToast(`Saved to the Library for ${nameOf(agent)}`))
       .catch((error: unknown) =>
         showToast(error instanceof Error ? error.message : "It could not be saved."),
       );
