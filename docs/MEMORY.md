@@ -5,7 +5,7 @@ Last updated: 2026-12-21
 ## State
 
 - Merged: M1 to M12, M15 to M19 and the polish rounds since. Released 0.1.0 to 0.1.2 (latest 2026-12-20); `main` is on 0.1.3 betas. Website live at https://eeshsingh123.github.io/office-town/, no custom domain yet.
-- Open: PR #156, the 2026-12-21 feedback round (real names, colours, Improve, name plates). Once merged, delete its local brief `docs/briefs/feedback-2026-12-21.md`. Then the docs audit PR.
+- Merged 2026-12-21: PR #156 (real names, colours, Improve, name plates, docs audit). Open: `feat/people-tags` (@ tagging of people in lead and chief message boxes; the run card's model change is for one agent only).
 - Next: M20 and M21 (MODULES.md). M13 and M14 wait until real users ask.
 - The showcase office (four demos) stays on disk for the video; its kit is in `docs/briefs/release/m17-pr2/`.
 
@@ -19,7 +19,6 @@ Last updated: 2026-12-21
 
 ## Open questions for the owner
 
-- Whether Whole department stays the run card's default (D-79).
 - SignPath Foundation for signing once there are real users (D-116).
 
 ## How to run
