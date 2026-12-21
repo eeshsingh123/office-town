@@ -15,6 +15,7 @@ import {
   departmentSettingsSchema,
   displaySchema,
   environmentSpecSchema,
+  improveTextRequestSchema,
   linkFolderRequestSchema,
   newDepartmentRequestSchema,
   onboardingSchema,
@@ -46,6 +47,7 @@ import type { ConnectorHub } from "../connectors/hub.ts";
 import { connectorRoutes } from "../connectors/routes.ts";
 import { draftChief } from "../drafts/chief.ts";
 import { draftDepartments } from "../drafts/departments.ts";
+import { improveText } from "../drafts/improve.ts";
 import { stopDraft } from "../drafts/progress.ts";
 import type { NameTask } from "../drafts/title.ts";
 import { feedRoutes } from "../feed/routes.ts";
@@ -551,6 +553,14 @@ export function apiRoutes(
       reply: async ({ body }) => ({
         status: 200,
         json: await draftDepartments(team, departmentDraftRequestSchema.parse(await body())),
+      }),
+    },
+    {
+      method: "POST",
+      path: "/drafts/improve",
+      reply: async ({ body }) => ({
+        status: 200,
+        json: await improveText(team, improveTextRequestSchema.parse(await body())),
       }),
     },
     {
