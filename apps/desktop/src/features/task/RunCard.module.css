@@ -136,13 +136,6 @@
   margin-left: auto;
 }
 
-.applyScope {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 6px;
-}
-
 .modelError {
   color: var(--bad);
   font-size: var(--size-small);

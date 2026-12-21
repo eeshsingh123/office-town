@@ -15,7 +15,7 @@ import menu from "../../ui/Menu.module.css";
 import { STATE_LABELS, StatusIcon } from "../../ui/StatusIcon.tsx";
 import { SwitchRow } from "../../ui/Switch.tsx";
 import chip from "../new-task/Composer.module.css";
-import { ModelChip, Segments } from "../new-task/ModelChip.tsx";
+import { ModelChip } from "../new-task/ModelChip.tsx";
 import { useGoneModel, useGoneWords } from "../profiles/GoneModel.tsx";
 import { SendResultRow } from "../updates/SendResultRow.tsx";
 import { accountLabel, useIdentities } from "../usage/identity.ts";
@@ -68,23 +68,14 @@ export function ModelLine({ agent, onOpen }: { agent: Agent; onOpen: () => void 
   );
 }
 
-// Saved on the agent, or on everyone in its department; a session at work takes it at its next
-// start. The picks wait for Apply, as each change closes agents between their turns.
+// Saved on this agent only; a department's people change together on its People tab. A session
+// at work takes it at its next start. The picks wait for Apply, as a change closes the agent
+// between its turns.
 function ModelRow({ agent, working }: { agent: Agent; working: boolean }) {
   const { record, latest } = agent;
-  const { departmentId } = record;
   const [draft, setDraft] = useState<RoleSettings>();
-  const [wholeDepartment, setWholeDepartment] = useState(true);
   const [error, setError] = useState<string>();
   const save = (next: RoleSettings) => {
-    if (departmentId !== undefined && wholeDepartment) {
-      const { harness, model, effort } = next;
-      return api.moveDepartment(departmentId, {
-        harness,
-        ...(model === undefined ? {} : { model }),
-        ...(effort === undefined ? {} : { effort }),
-      });
-    }
     const { model: _, effort: __, accountId: ___, ...kept } = record.settings;
     return api.updateAgent(record.id, {
       colour: record.colour,
@@ -119,20 +110,6 @@ function ModelRow({ agent, working }: { agent: Agent; working: boolean }) {
             onDiscard: () => setDraft(undefined),
             footer: (close) => (
               <div className={`${chip.menuRow} ${chip.menuFoot} ${styles.applyRow}`}>
-                {departmentId === undefined ? null : (
-                  <div className={styles.applyScope}>
-                    <span className={chip.rowLabel}>Change it for</span>
-                    <Segments
-                      label="Change it for"
-                      value={wholeDepartment ? "all" : "one"}
-                      options={[
-                        { value: "all", label: "Whole department" },
-                        { value: "one", label: `Just ${agent.name}` },
-                      ]}
-                      onChange={(next) => setWholeDepartment(next === "all")}
-                    />
-                  </div>
-                )}
                 <Button
                   variant="primary"
                   disabled={draft === undefined}
