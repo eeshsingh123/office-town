@@ -77,6 +77,7 @@ Decisions that still shape the work, grouped by topic. Code cites them as `D-n`;
 - **D-157** Describing a change applies only the newest note; earlier notes are background. The drafter sets a model only when the user named one, else the user's default on the drafter's app, and always sets an effort. It asks only what changes the team, the likely answer picked. A team over five people stops at an outline (groups and roles) before the full draft.
 - **D-158** The describe box (departments, chief, automations) keeps versions: Undo, a History menu, and Restore as a new version. They survive a restart and are cleared on Create or Save; hand edits join the current version. Its change list is worked out in the app by comparing versions; the drafter only adds a reason per role.
 - **D-159** Removing a department is in its menu and its Settings. Keep moves its agents to assistants and its tasks stay; Delete removes its agents, tasks and results. Either way it leaves no trace in what was shared: its id, and its deleted agents' ids, leave every Library item and connector, which stay. Files on disk stay.
+- **D-161** An agent has a handle and a display name. Leads, tools and briefs use the handle (`@maya`), which never changes on its own; people see the display name, which need not be unique and is read from the handle on older agents, so nothing is rewritten. New agents get a first name nobody shows yet; a clash numbers only the handle. A lead's lookup takes the handle, else a display name only one worker has.
 
 ## Workspaces, files, outputs
 
@@ -92,6 +93,7 @@ Decisions that still shape the work, grouped by topic. Code cites them as `D-n`;
 
 - **D-61** An account is one login on one harness, in its own folder handed to the CLI. Automatic picks the signed-in account with the most room. Amber from 70%, red from 90%.
 - **D-94** A handover only when the user asks, or, with Efficient on, at a tool end past a size, before the CLI's own compaction. The new session gets the brief, the handover and the records word for word.
+- **D-163** Drafts and Improve run outside any task; their tokens are kept under a fixed id and shown as Drafting, so Usage and Activity count every token spent.
 - **D-73** Finished work is checked outside the team, as an offer, never automatically: a fresh checker in a sandbox reports pass, fail or not run on a list the user approved. The user is the round limit. Why: tester and developer loop without end.
 
 ## Connectors
@@ -138,6 +140,7 @@ Decisions that still shape the work, grouped by topic. Code cites them as `D-n`;
 - **D-150** Home is a dashboard under the Describe box: a wide column to act on (Needs you, Tasks, Activity) and a narrow one to glance at (Feed, upcoming runs, plan usage); no team list. Activity shows only numbers the core already records, never new estimates.
 - **D-152, D-153** A view redraws only for what it shows. On the floor a walking step moves only the player and a desk redraws only when its agent's details change; streamed text lives apart from the work record, so only views showing it redraw.
 - **D-160** No dot chains ("a · b") in the interface: say it in words ("Lead in Research", "Opus 5.5 on Claude Code", "Step 2 of 4: title"), a comma list, or a count in brackets. A selected row shows by its background and a tick, never a side stripe.
+- **D-162** Improve rewrites a field's text as a suggestion the user takes (Use it, then Undo once) or leaves; the field never changes on its own. A registry of kinds in the core says what each text is for, so a new field is one entry. Long stored text reads formatted until clicked.
 
 ## Remote
 

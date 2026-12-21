@@ -1,4 +1,4 @@
-import { type LucideIcon, TriangleAlert, Users, Wrench } from "lucide-react";
+import { type LucideIcon, Sparkles, TriangleAlert, Users, Wrench } from "lucide-react";
 
 export interface Release {
   // YYYY-MM-DD, newest first.
@@ -9,6 +9,18 @@ export interface Release {
 }
 
 export const RELEASES: Release[] = [
+  {
+    date: "2026-12-21",
+    title: "Real names and Improve",
+    icon: Sparkles,
+    changes: [
+      "New agents get real first names, such as Maya or Theo, and others show theirs without the number. Rename one from its panel; the handle its lead uses is in its profile",
+      "Improve rewrites what you wrote in a describe box, a new task, a person's instructions, team rules or an automation's task. You watch the steps, then use the new text or keep yours",
+      "A person's instructions and an automation's task read formatted until you click them",
+      "Drafting and Improve count toward your usage, shown as Drafting",
+      "A new font, Google Sans Flex, and long replies with clearer headings, lists and spacing",
+    ],
+  },
   {
     date: "2026-12-21",
     title: "A simpler department builder",

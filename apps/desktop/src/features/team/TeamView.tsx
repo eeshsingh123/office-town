@@ -45,7 +45,7 @@ function Person({
             <span className={styles.leadChip}>Lead</span>
           ) : null}
         </span>
-        <span className={styles.handle}>{nameOf(agent)}</span>
+        <span className={styles.name}>{nameOf(agent)}</span>
         <span className={styles.model} title={model}>
           <ProviderLogo harness={agent.settings.harness} size="sm" />
           <span className={styles.modelName}>{model}</span>

@@ -71,7 +71,7 @@ export const accountLimitsSchema = z.object({
 });
 export type AccountLimits = z.infer<typeof accountLimitsSchema>;
 
-// The agent id on usage from drafts made outside any task, such as a department's draft.
+// The agent id on usage from drafts made outside any task, such as a department's draft (D-163).
 export const draftingAgentId = "drafts";
 
 // Tokens one agent spent on one account since a time, for "Where it went".

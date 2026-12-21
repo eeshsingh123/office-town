@@ -6,7 +6,7 @@ type Records = Record<string, AgentRecord>;
 const labels = new WeakMap<Records, Map<string, string>>();
 
 // Standing agents (department members and the chief) that show the same name are told apart by
-// role, else by department: "Kai, Researcher". Never by a number.
+// role, else by department: "Kai, Researcher". Never by a number (D-161).
 function labelsOf(agents: Records, departments: Record<string, DepartmentRecord>) {
   const known = labels.get(agents);
   if (known !== undefined) return known;
