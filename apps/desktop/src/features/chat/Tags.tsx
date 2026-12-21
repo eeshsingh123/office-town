@@ -12,6 +12,7 @@ import {
 } from "react";
 import { useApp } from "../../store/app-store.ts";
 import { Avatar } from "../../ui/Avatar.tsx";
+import { useActiveOptionInView } from "../../ui/active-option.ts";
 import { AppLogo } from "../connectors/AppLogo.tsx";
 import { type AppHolder, usableBy } from "../connectors/connectors.ts";
 import pickerStyles from "../library/Library.module.css";
@@ -362,6 +363,7 @@ export function useTagPicker({ tags, text, setText, field }: TagPickerOptions) {
   };
 
   const open = listed.length > 0;
+  useActiveOptionInView(open ? `${listId}-${active}` : undefined);
   const option = (tag: Tag, index: number) => (
     <button
       key={keyOf(tag)}

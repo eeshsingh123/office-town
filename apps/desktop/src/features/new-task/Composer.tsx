@@ -23,6 +23,7 @@ import { clearDrafts, fits, ignoreDraft, useDraft } from "../../store/drafts.ts"
 import { track } from "../../store/live.ts";
 import { useTemplates } from "../../store/templates.ts";
 import { defaultWorkspace, useWorkspaces } from "../../store/workspaces.ts";
+import { useActiveOptionInView } from "../../ui/active-option.ts";
 import { AUTONOMY } from "../../ui/autonomy.ts";
 import { Button } from "../../ui/Button.tsx";
 import { useBypassGate } from "../../ui/BypassDialog.tsx";
@@ -439,6 +440,9 @@ export const Composer = memo(function Composer({ home = false }: ComposerProps) 
   const listed: Option[] = mention === undefined ? [] : matching(mention);
   const active = Math.min(highlight, listed.length - 1);
   const listId = useId();
+  useActiveOptionInView(
+    mention === undefined || listed.length === 0 ? undefined : `${listId}-${active}`,
+  );
   const noTemplates = mention?.kind === "/" && (templates ?? []).length === 0;
 
   const pickMention = (option: Option) => {

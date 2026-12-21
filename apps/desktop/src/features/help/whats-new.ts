@@ -14,9 +14,9 @@ export const RELEASES: Release[] = [
     title: "Tag people in messages",
     icon: AtSign,
     changes: [
-      "Type @ in a lead's message box to pick someone from their team. The lead hands that part of the work to the person you tagged",
+      "Type @ in a lead's message box to pick someone from their team. The lead hands that part of the work to the person you tagged, and names agents write show in that person's colour",
       "In the chief's message box, @ lists everyone in your departments",
-      "Names an agent writes, such as a lead naming its worker, show in that person's colour",
+      "Fixed: the arrow keys now scroll the @, # and / lists to the highlighted item",
       "A person's panel in the Office lists app, model, effort and permissions one per row, with time and tokens as in a task's Details. Long times read in days, such as 15d 6h",
       "Changing the model in a task's Details now changes only that person. To change several people at once, tick them on the department's People tab",
     ],

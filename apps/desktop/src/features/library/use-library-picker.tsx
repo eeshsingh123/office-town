@@ -1,5 +1,6 @@
 import type { LibraryItem } from "@office-town/contract";
 import { type KeyboardEvent, type RefObject, useId, useState } from "react";
+import { useActiveOptionInView } from "../../ui/active-option.ts";
 import { sizeText, typeLabel } from "../attachments/kinds.ts";
 import { type Mention, mentionAt, withoutMention } from "../new-task/targets.ts";
 import styles from "./Library.module.css";
@@ -53,6 +54,7 @@ export function useLibraryPicker({ items, text, setText, field, onPick }: Picker
   };
 
   const open = listed.length > 0;
+  useActiveOptionInView(open ? `${listId}-${active}` : undefined);
   return {
     onInput,
     onKeyDown,
