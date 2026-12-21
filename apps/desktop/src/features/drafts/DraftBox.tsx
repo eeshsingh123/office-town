@@ -1,6 +1,6 @@
 import type { DraftQuestion, DraftReason, RoleSettings } from "@office-town/contract";
 import { ArrowRight, ArrowUp, Plus, Sparkles } from "lucide-react";
-import { type FormEvent, type KeyboardEvent, useEffect, useId, useRef, useState } from "react";
+import { type KeyboardEvent, useEffect, useId, useRef, useState } from "react";
 import { create } from "zustand";
 import { api } from "../../api/client.ts";
 import { useDraft } from "../../store/drafts.ts";
@@ -60,7 +60,8 @@ interface DraftBoxProps<T> {
   // The version before any request, such as the department as saved.
   startLabel?: string;
   // A step the draft waits on, such as Continue once the outline is checked.
-  next?: { label: string; note: string } | undefined;
+  // `history` names its version for the user; the note is written for the model.
+  next?: { label: string; note: string; history: string } | undefined;
 }
 
 type Asked = "describe" | "change" | "answers" | "next";
@@ -100,6 +101,8 @@ export function DraftBox<T>({
   const draftId = useRunning((running) => running[name]);
   const busy = draftId !== undefined;
   const [error, setError] = useState<string>();
+  // After Stop: the core's own words, "Stopped. The last finished version is kept."
+  const [stoppedNote, setStoppedNote] = useState<string>();
   const [questions, setQuestions] = useDraft<DraftQuestion[]>(`${name}.questions`, []);
   const [answers, setAnswers] = useDraft<Record<number, string>>(`${name}.answers`, {});
   const [suggestions, setSuggestions] = useDraft<string[]>(`${name}.suggestions`, []);
@@ -136,6 +139,7 @@ export function DraftBox<T>({
     useRunning.setState({ [name]: id });
     stopped.current = false;
     setError(undefined);
+    setStoppedNote(undefined);
     const before = current;
     const { list, index } = withEdits();
     try {
@@ -162,7 +166,9 @@ export function DraftBox<T>({
               ? "First draft"
               : asked === "answers"
                 ? "Your answers to the questions"
-                : labelOf(fresh[0] ?? ""),
+                : asked === "next" && next !== undefined
+                  ? next.history
+                  : labelOf(fresh[0] ?? ""),
           at: new Date().toISOString(),
           value: answer.value,
           changes,
@@ -172,7 +178,9 @@ export function DraftBox<T>({
         setApplied(all.length);
       }
     } catch (failure) {
-      if (!stopped.current) setError(failure instanceof Error ? failure.message : String(failure));
+      const message = failure instanceof Error ? failure.message : String(failure);
+      if (stopped.current) setStoppedNote(message);
+      else setError(message);
     }
     forgetProgress(id);
     useRunning.setState({ [name]: undefined });
@@ -222,10 +230,9 @@ export function DraftBox<T>({
     void send([initial], "describe");
   }, []);
 
-  const submit = (event?: FormEvent) => {
-    event?.preventDefault();
-    // The box can sit inside a page's own form, which must not save on a request.
-    event?.stopPropagation();
+  // Not a form: the box sits inside pages' own forms, and a form inside a form made the page's
+  // submit reload the app. Enter and the button send instead.
+  const submit = () => {
     void send([text], drafted ? "change" : "describe");
   };
   const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
@@ -252,7 +259,7 @@ export function DraftBox<T>({
         onChange={setText}
         onKeyDown={onKeyDown}
         frame={({ text: box, improve }) => (
-          <form className={composer.composer} onSubmit={submit}>
+          <div className={composer.composer}>
             <label className="visually-hidden" htmlFor={textId}>
               {label}
             </label>
@@ -263,18 +270,29 @@ export function DraftBox<T>({
               </div>
               <div className={composer.ends}>
                 {improve}
-                <Button type="submit" variant="primary" disabled={busy || text.trim() === ""}>
+                <Button
+                  type="button"
+                  variant="primary"
+                  disabled={busy || text.trim() === ""}
+                  onClick={submit}
+                >
                   {drafted ? <ArrowUp size={15} aria-hidden /> : <Sparkles size={15} aria-hidden />}
                   {drafted ? updateLabel : action}
                 </Button>
               </div>
             </div>
-          </form>
+          </div>
         )}
       />
 
       {draftId === undefined ? null : (
         <DraftSteps draftId={draftId} title={progressTitle} onStop={stop} />
+      )}
+
+      {stoppedNote === undefined || busy ? null : (
+        <p className={form.hint} role="status">
+          {stoppedNote}
+        </p>
       )}
 
       {error === undefined ? null : (

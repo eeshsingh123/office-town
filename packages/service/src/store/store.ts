@@ -420,7 +420,10 @@ export interface Store {
   listPendingRequests(): PendingRequestList;
   createAgent(agent: NewAgentRecord): AgentRecord;
   getAgent(id: string): AgentRecord | undefined;
-  isNameTaken(name: string): boolean;
+  // The handle, or the display name in any case, belongs to an agent.
+  isNameTaken(name: string, displayName?: string): boolean;
+  // The colours of the newest agents.
+  recentColours(limit: number): string[];
   listAgents(): AgentRecord[];
   listStandingAgents(): AgentRecord[];
   getAgents(ids: readonly string[]): AgentRecord[];

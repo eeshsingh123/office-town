@@ -8,6 +8,7 @@ import type {
 } from "@office-town/contract";
 import { findNamed } from "@office-town/contract";
 import { z } from "zod";
+import { freeName } from "../agents/agents.ts";
 import { LEAD_CHECKS, leadMilestones } from "../goal/briefs.ts";
 import { briefMilestones } from "../goal/record.ts";
 import { AnswerError, type CoreRequestHandler } from "../registry/session-registry.ts";
@@ -21,14 +22,6 @@ const MODELS_NAMED = 20;
 
 const roleSchema = z.object({
   role: z.string().min(1).describe("The role, such as Frontend developer."),
-  name: z
-    .string()
-    .min(1)
-    .max(40)
-    .optional()
-    .describe(
-      "What a new worker is called, after its focus, such as Checkout Developer. Unique on the team, no numbers.",
-    ),
   purpose: z.string().min(1).describe("What this worker does, in a few words."),
   harness: z.string().min(1).describe('The harness it runs on, such as "claude" or "opencode".'),
   model: z.string().min(1).optional().describe("A model of that harness; its default if left out."),
@@ -36,7 +29,7 @@ const roleSchema = z.object({
   keep: z
     .string()
     .optional()
-    .describe("To keep a worker the team already has, its handle, such as @ben."),
+    .describe("To keep a worker the team already has, its handle, such as @maya-patel."),
 });
 
 const inputSchema = z.object({
@@ -217,14 +210,18 @@ export function proposeTeam(context: TeamContext) {
       if (environment === undefined) throw new RecordNotFoundError("session");
       const members = department === undefined ? [] : store.listMembers(department.id);
       const team: Team = { name, roles: [] };
+      // Named now, so the user approves the people they will see (D-170).
+      const used = new Set<string>();
       for (const proposed of roles) {
         const kept = proposed.keep === undefined ? undefined : findNamed(members, proposed.keep);
         if (proposed.keep !== undefined && kept === undefined) {
           throw new ToolError(`${proposed.keep} is not on your team.`);
         }
+        const named = kept === undefined ? freeName(store, undefined, used).displayName : undefined;
+        if (named !== undefined) used.add(named.toLowerCase());
         const role: TeamRole = {
           role: proposed.role,
-          ...(kept === undefined && proposed.name !== undefined ? { name: proposed.name } : {}),
+          ...(named === undefined ? {} : { name: named }),
           purpose: proposed.purpose,
           settings: await checkedSettings(context, proposed, environment),
           ...(kept === undefined ? {} : { agentId: kept.id }),

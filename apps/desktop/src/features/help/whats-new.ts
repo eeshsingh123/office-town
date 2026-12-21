@@ -11,10 +11,14 @@ export interface Release {
 export const RELEASES: Release[] = [
   {
     date: "2026-12-21",
-    title: "Role names and Improve",
+    title: "Real names, more colours and Improve",
     icon: Sparkles,
     changes: [
-      "New agents are named after their job, such as Gameplay Developer or Playtester, and others show their names without the number. Rename one from its panel; the handle its lead uses is in its profile",
+      "Every new person gets an easy first and last name, such as Maya Patel, never shared with anyone else, and their job shows as the chip beside it. People who shared a first name get a last name once. Rename one from its panel; the handle its lead uses is in its profile",
+      "Twelve person colours instead of eight, and each new person takes the colour least used in their department, so a team rarely repeats one",
+      "Facts sit side by side instead of in one long line: the AI app's logo, the model and the effort apart, and a person's role, department and app apart in the Office",
+      "Apply on a department's People tab works again: it drafts your change and shows it, instead of reloading the app",
+      "Stop on a draft now says the last finished version is kept",
       "Improve sits inside the box you write in: a describe box, a new task, a person's instructions, team rules or an automation's task. It rewrites your text as clear, structured Markdown, says what it added, and asks about anything only you know",
       "Pick the model Improve uses from the logo beside its button. It is the same model that drafts departments, chiefs and automations",
       "Improve's questions stay after Use it, so you can answer them and improve again. A long suggestion shows its start, with Show all",

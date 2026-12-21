@@ -1,13 +1,13 @@
 import type { ProfileRecord } from "@office-town/contract";
 import { useState } from "react";
-import { navigate, useApp } from "../../store/app-store.ts";
+import { navigate } from "../../store/app-store.ts";
 import { useTemplates } from "../../store/templates.ts";
 import { Avatar } from "../../ui/Avatar.tsx";
 import form from "../../ui/Form.module.css";
 import page from "../../ui/Page.module.css";
 import { SearchBox } from "../../ui/SearchBox.tsx";
+import { ModelTag } from "./ModelTag.tsx";
 import { useModels } from "./model-line.ts";
-import { modelLine } from "./model-name.ts";
 import styles from "./Templates.module.css";
 
 interface TemplatePickerProps {
@@ -23,7 +23,6 @@ export function TemplatePicker({
   onPick,
   title = "Start from a template",
 }: TemplatePickerProps) {
-  const harnesses = useApp((state) => state.harnesses);
   const templates = useTemplates() ?? [];
   const modelsOf = useModels(templates.map((template) => template.settings));
   const picked = templates.find((template) => template.id === chosen);
@@ -75,7 +74,7 @@ export function TemplatePicker({
                 </span>
                 <span className={styles.job}>{template.role}</span>
                 <span className={styles.overview}>
-                  {modelLine(template.settings, harnesses, modelsOf(template.settings))}
+                  <ModelTag settings={template.settings} models={modelsOf(template.settings)} />
                 </span>
               </button>
             ))}

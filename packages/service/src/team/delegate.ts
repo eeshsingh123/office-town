@@ -177,7 +177,7 @@ export function delegate(context: TeamContext) {
       "can send it updates this way. To pass on files the user gave you, list them in files; " +
       "the worker gets them read-only.",
     input: z.object({
-      agent: z.string().min(1).describe("The worker's handle, such as @ben."),
+      agent: z.string().min(1).describe("The worker's handle, such as @maya-patel."),
       brief: z.string().min(1).describe("What to do, what to hand back, and any constraints."),
       files: z
         .array(z.string().min(1))

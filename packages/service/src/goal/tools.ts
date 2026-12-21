@@ -157,7 +157,7 @@ class SendBacks {
         "worker gets only those milestones and your note. A part goes back at most twice; after " +
         "that the user decides. It returns at once; the result reaches you as a message.",
       input: z.object({
-        agent: z.string().min(1).describe("The worker's handle, such as @ben."),
+        agent: z.string().min(1).describe("The worker's handle, such as @maya-patel."),
         milestones: z
           .array(z.string().min(1))
           .min(1)

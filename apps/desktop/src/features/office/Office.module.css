@@ -1105,6 +1105,14 @@
   min-width: 0;
 }
 
+.freshName {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  min-width: 0;
+}
+
 .freshDetail {
   color: var(--text-2);
   font-size: var(--size-meta);

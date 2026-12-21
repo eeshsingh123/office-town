@@ -5,6 +5,7 @@ import { navigate, useApp } from "../../store/app-store.ts";
 import { Button } from "../../ui/Button.tsx";
 import form from "../../ui/Form.module.css";
 import { Notice } from "../../ui/Notice.tsx";
+import { Parts } from "../../ui/Parts.tsx";
 import { Segments } from "../../ui/Segments.tsx";
 import { AppLogo } from "../connectors/AppLogo.tsx";
 import type { AppHolder } from "../connectors/connectors.ts";
@@ -69,13 +70,18 @@ function Found({
   canRun: boolean;
   running: boolean;
 }) {
-  const checked = `Checked ${runTime(trial.at).toLowerCase()}, took ${trial.seconds} s`;
+  const checked = (
+    <Parts
+      parts={[`Checked ${runTime(trial.at).toLowerCase()}`, `Took ${trial.seconds} s`]}
+      className={form.hint}
+    />
+  );
   if (trial.items.length === 0) {
     return (
       <div className={styles.found}>
         <div className={styles.foundHead}>
           <span>Nothing matches yet</span>
-          <span className={form.hint}>{checked}</span>
+          {checked}
         </div>
       </div>
     );
@@ -88,7 +94,7 @@ function Found({
           {appKey === undefined ? null : <AppLogo app={appKey} size="sm" />}
           Found {countText(appKey, trial.items.length)}
         </span>
-        <span className={form.hint}>{checked}</span>
+        {checked}
       </div>
       <ul className={styles.foundList}>
         {trial.items.map((item) => (

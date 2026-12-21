@@ -68,7 +68,7 @@ export function createDepartment(
   checkTeam(store, undefined, team);
   const lead = createAgent(store, newLead, {
     role: "Lead",
-    name: team.lead?.name ?? `${team.name} Lead`,
+    ...(team.lead?.name === undefined ? {} : { name: team.lead.name }),
     autonomy,
   });
   const department = store.createDepartment({

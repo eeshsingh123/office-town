@@ -38,7 +38,14 @@ async function teamAtWork(goal = "Build a bakery site") {
   const named = (role: string) => agents.find((agent) => agent.role === role)?.name ?? "";
   const tester = agents.find((agent) => agent.role === "Tester");
   const testerShown = tester === undefined ? "" : shownName(tester);
-  return { department, task, writer: named("Writer"), tester: named("Tester"), testerShown };
+  return {
+    department,
+    task,
+    agents,
+    writer: named("Writer"),
+    tester: named("Tester"),
+    testerShown,
+  };
 }
 
 const lastSent = (index: number) => core.sessions[index]?.sent.at(-1);
@@ -55,11 +62,14 @@ afterEach(async () => {
 
 describe("delegation", () => {
   it("starts workers on their pieces at once and hands each result to the lead, resuming it if it was left idle, and once per piece when a sub-agent outlives the worker's turn", async () => {
-    const { writer, tester, testerShown } = await teamAtWork();
+    const { agents, writer, tester, testerShown } = await teamAtWork();
     const lead = core.sessions[0];
     const leadAgentId = core.store.getSession(lead?.id ?? "")?.agentId;
-    // New agents get a first name, and a handle with no number while that name is free.
-    expect(writer).toMatch(/^@[a-z]+$/);
+    // New people get a first and last name, its slug as their handle, and colours apart (D-170).
+    expect(writer).toMatch(/^@[a-z]+-[a-z]+$/);
+    expect(testerShown).toMatch(/^[A-Z][a-z]+ [A-Z][a-z]+$/);
+    expect(new Set(agents.map((agent) => shownName(agent))).size).toBe(agents.length);
+    expect(new Set(agents.map((agent) => agent.colour)).size).toBe(agents.length);
 
     expect(
       (await core.callTool(lead, "delegate", { agent: writer, brief: "Write the menu" })).text,

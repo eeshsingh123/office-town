@@ -20,7 +20,7 @@ import type { FloorAgent } from "./Floor.tsx";
 import { GroupPanel } from "./GroupPanel.tsx";
 import styles from "./Office.module.css";
 import sideStyles from "./SidePanel.module.css";
-import { PanelFrame, PanelHeader, SidePanel } from "./SidePanel.tsx";
+import { PanelFrame, PanelHeader, PersonPlace, SidePanel } from "./SidePanel.tsx";
 
 // Assistants work alone, outside any department, so their room starts a task for one.
 function OpenFloorPanel({ working }: { working: number }) {
@@ -68,10 +68,8 @@ function FreeMemberSide({ agentId }: { agentId: string }) {
   const department = useApp((state) =>
     record?.departmentId === undefined ? undefined : state.departments[record.departmentId],
   );
-  const harness = useHarnessName(record?.settings.harness ?? "");
   if (record === undefined) return null;
   const lead = department?.leadAgentId === record.id;
-  const role = `${lead ? "Lead" : (record.role ?? "Member")}${department === undefined ? "" : ` in ${department.name}`}`;
   return (
     <SidePanel
       kind="agent"
@@ -80,7 +78,15 @@ function FreeMemberSide({ agentId }: { agentId: string }) {
         <PanelHeader
           picture={<Avatar name={nameOf(record)} colour={record.colour} size={36} />}
           title={nameOf(record)}
-          subtitle={`${role}, on ${harness}`}
+          subtitle={
+            <PersonPlace
+              name={nameOf(record)}
+              colour={record.colour}
+              role={lead ? "Lead" : record.role}
+              place={department?.name}
+              harness={record.settings.harness}
+            />
+          }
         />
       }
       chatAgentId={undefined}

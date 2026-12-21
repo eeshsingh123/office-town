@@ -37,7 +37,29 @@ export function identityOf(seed: string): Identity {
   return { name: `@${first.toLowerCase()}-${number}`, colour: colourAt(value >>> 8) };
 }
 
-// "Gameplay Developer" is "gameplay-developer", short enough for a number after it.
+// New people get a common first and last name that is easy to read (D-170).
+const GIVEN = [
+  "Maya Sam Ben Leo Nina Emma Noah Ava Lucas Sofia Owen Nora Theo Ella Adam Julia",
+  "Daniel Sara David Laura Omar Priya Arjun Ravi Mei Jun Kai Hana Amy Tom Kate Lisa",
+  "Paul Eva Alex Mia Ryan Zoe Luis Elena Diego Rosa Marco Clara Hugo Felix Vera Nadia",
+  "Aisha Ali Leila Tara Nico Rita Ivan Erik Ida Peter Lena Henry Anna Jonah Isaac Chloe",
+]
+  .join(" ")
+  .split(" ");
+
+// Family names from many places; none is a word, a product or a job.
+const FAMILY = [
+  "Patel Shah Mehta Rao Iyer Sharma Khan Haddad Chen Wang Liu Zhang Lin Huang Tanaka Sato",
+  "Kato Mori Kim Choi Nguyen Tran Lee Santos Silva Costa Pereira Alves Ramos Vargas Garcia Lopez",
+  "Torres Diaz Ortiz Romero Navarro Medina Ruiz Herrera Rossi Russo Ricci Bianchi Moreau Girard Dubois Weber",
+  "Becker Keller Wagner Novak Kowalski Petrov Jensen Larsen Nilsen Murphy Kelly Walsh Bennett Harris Mensah Diallo",
+]
+  .join(" ")
+  .split(" ");
+
+const pick = (names: readonly string[]): string => names[randomInt(names.length)] ?? "Sam";
+
+// "Maya Patel" is "maya-patel".
 export const slugOf = (name: string): string =>
   name
     .toLowerCase()
@@ -49,4 +71,51 @@ export const slugOf = (name: string): string =>
 export const handleOf = (slug: string, count = 1): string =>
   `@${slug}${count > 1 ? `-${count}` : ""}`;
 
-export const randomColour = (): AgentColour => colourAt(randomInt(agentColours.length));
+export interface PersonName {
+  name: string;
+  displayName: string;
+}
+
+const TRIES = 12;
+const INITIALS = "ABCDEFGHJKLMNPRSTW";
+
+// A random free name; past a few taken ones, a middle initial ("Maya K. Patel") keeps it human.
+export function freshName(isFree: (named: PersonName) => boolean): PersonName {
+  const of = (first: string, last: string, initial?: string): PersonName => ({
+    name: handleOf(slugOf([first, initial, last].filter(Boolean).join(" "))),
+    displayName: [first, initial === undefined ? undefined : `${initial}.`, last]
+      .filter(Boolean)
+      .join(" "),
+  });
+  for (let attempt = 0; attempt < TRIES; attempt += 1) {
+    const named = of(pick(GIVEN), pick(FAMILY));
+    if (isFree(named)) return named;
+  }
+  const first = pick(GIVEN);
+  const last = pick(FAMILY);
+  for (const initial of INITIALS) {
+    const named = of(first, last, initial);
+    if (isFree(named)) return named;
+  }
+  // Only reached with thousands of people: a number then.
+  return {
+    name: handleOf(slugOf(`${first} ${last}`), 2 + randomInt(9_000)),
+    displayName: `${first} ${last}`,
+  };
+}
+
+// A last name for an older person whose first name another shows (D-170).
+export const familyName = (): string => pick(FAMILY);
+
+// The colour fewest of `used` have, the preferred one when it ties, else one at random among ties.
+export function leastUsedColour(used: readonly string[], preferred?: AgentColour): AgentColour {
+  const counts = new Map<AgentColour, number>(agentColours.map(({ value }) => [value, 0]));
+  for (const colour of used) {
+    const known = counts.get(colour as AgentColour);
+    if (known !== undefined) counts.set(colour as AgentColour, known + 1);
+  }
+  const fewest = Math.min(...counts.values());
+  const free = [...counts].filter(([, count]) => count === fewest).map(([colour]) => colour);
+  if (preferred !== undefined && free.includes(preferred)) return preferred;
+  return free[randomInt(free.length)] ?? agentColours[0].value;
+}

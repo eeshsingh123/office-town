@@ -37,6 +37,7 @@ import { Notice } from "../../ui/Notice.tsx";
 import page from "../../ui/Page.module.css";
 import { PageHeader } from "../../ui/PageHeader.tsx";
 import tabs from "../../ui/PageTabs.module.css";
+import { Parts } from "../../ui/Parts.tsx";
 import { Pill } from "../../ui/Pill.tsx";
 import { SearchBox } from "../../ui/SearchBox.tsx";
 import { showToast } from "../../ui/Toast.tsx";
@@ -659,7 +660,7 @@ function Lead({ automation }: { automation: AutomationRecord }) {
   return (
     <span className={styles.lead}>
       <AutomationPill automation={automation} />
-      {line}
+      {typeof line === "string" ? line : <Parts parts={line} />}
     </span>
   );
 }

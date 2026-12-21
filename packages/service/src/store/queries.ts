@@ -252,6 +252,10 @@ export const queries = {
   membersOf: `${AGENT_SELECT} WHERE a.department_ref = ? ORDER BY a.ref`,
   agentById: `${AGENT_SELECT} WHERE a.id = ?`,
   agentNamed: "SELECT 1 FROM agents WHERE name = ?",
+  // A handle or a display name in use, each through its index (D-170).
+  agentNamedOrShown:
+    "SELECT 1 FROM agents WHERE name = ? UNION ALL SELECT 1 FROM agents WHERE display_name = ? COLLATE NOCASE LIMIT 1",
+  recentColours: "SELECT colour FROM agents ORDER BY ref DESC LIMIT ?",
   // Reads the whole table on purpose: for the core's own checks across every agent.
   allAgents: `${AGENT_SELECT} ORDER BY a.ref`,
   // The standing team: department members and the chief. Each task's own agents are read by id.

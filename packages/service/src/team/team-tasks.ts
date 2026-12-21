@@ -268,7 +268,6 @@ export async function startTeamTask(
   const folders = foldersForTask(store, team.workspaceId);
   const lead = createAgent(store, team.lead, {
     role: "Lead",
-    name: "Team Lead",
     autonomy: team.autonomy,
   });
   const options = sessionOptionsFor(store, lead, withUpstream(folders));

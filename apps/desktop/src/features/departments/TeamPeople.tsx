@@ -6,7 +6,7 @@ import { useApp } from "../../store/app-store.ts";
 import { Avatar } from "../../ui/Avatar.tsx";
 import { Button } from "../../ui/Button.tsx";
 import { Pill } from "../../ui/Pill.tsx";
-import { RoleChip } from "../../ui/RoleChip.tsx";
+import { chipRole, RoleChip } from "../../ui/RoleChip.tsx";
 import { ModelChip } from "../new-task/ModelChip.tsx";
 import { useModels } from "../profiles/model-line.ts";
 import { effortLabel, findModel, modelName } from "../profiles/model-name.ts";
@@ -164,16 +164,13 @@ export function TeamPeople({
     const name =
       (kept === undefined ? undefined : agentName(kept)) ?? (person.name?.trim() || role);
     const colour = colourOf(person, index);
-    // The role stands out softly; a name that already says it is not repeated, so a lead
-    // named after its role reads just "Lead".
-    const sameAsName = role.toLowerCase() === name.toLowerCase();
+    // The role stands out softly; a name that already says it is not repeated (D-170).
+    const own = chipRole(role, name);
     const chip = lead
-      ? role === "Lead" || sameAsName
-        ? "Lead"
-        : `Lead, ${role}`
-      : sameAsName
-        ? undefined
-        : role;
+      ? own === undefined || own === "Lead"
+        ? chipRole("Lead", name)
+        : `Lead, ${own}`
+      : own;
     const on = ticked.includes(person.key);
     const free = findModel(modelsOf(person.settings) ?? [], person.settings.model ?? "")?.access;
     const was = mark?.kind === "changed" ? mark.was : undefined;

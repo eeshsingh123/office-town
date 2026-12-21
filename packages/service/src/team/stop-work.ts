@@ -61,7 +61,7 @@ export function stopWork(context: TeamContext, activity: SessionActivity) {
       agents: z
         .array(z.string().min(1))
         .min(1)
-        .describe("The workers to stop, by handle, such as @ben."),
+        .describe("The workers to stop, by handle, such as @maya-patel."),
       reason: z
         .string()
         .trim()
@@ -121,7 +121,7 @@ export function resumeWork(context: TeamContext) {
       "Have a stopped or failed worker carry on with its last piece, from where it left off, " +
       "with its conversation kept. For new or changed work, use delegate instead.",
     input: z.object({
-      agent: z.string().min(1).describe("The worker's handle, such as @ben."),
+      agent: z.string().min(1).describe("The worker's handle, such as @maya-patel."),
     }),
     offeredTo: isLead(context),
     async call({ agent }, caller: Caller) {

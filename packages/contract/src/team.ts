@@ -13,7 +13,7 @@ export type RoleSettings = z.infer<typeof roleSettingsSchema>;
 const teamRoleSchema = z
   .object({
     role: z.string().trim().min(1),
-    // A new member's display name; absent takes the role (D-164).
+    // A new member's name, typed by the user or picked by the core; absent picks one (D-170).
     name: displayNameSchema.optional(),
     purpose: z.string().trim(),
     // Its section of the department; absent means ungrouped (D-156).
@@ -34,7 +34,7 @@ export type TeamRole = z.infer<typeof teamRoleSchema>;
 // How the lead is named and briefed; how it is made comes with the department request.
 const leadRoleSchema = z.object({
   role: z.string().trim().min(1),
-  // A new lead's display name; absent is the department's name and "Lead" (D-164).
+  // A new lead's name, as for a member (D-170).
   name: displayNameSchema.optional(),
   purpose: z.string().trim(),
   instructions: z.string().optional(),

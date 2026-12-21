@@ -17,6 +17,7 @@ import { ConfirmDialog } from "../../ui/ConfirmDialog.tsx";
 import { Count } from "../../ui/Count.tsx";
 import { EmptyState } from "../../ui/EmptyState.tsx";
 import { ago } from "../../ui/format.ts";
+import { Parts } from "../../ui/Parts.tsx";
 import { fileMenu } from "../attachments/file-menu.ts";
 import { fileName, KIND_LABELS, latestDocument, shownPath, viewKindOf } from "./kinds.ts";
 import styles from "./Outputs.module.css";
@@ -339,7 +340,7 @@ function Handovers({
                     {agent === undefined ? null : (
                       <Avatar name={nameOf(agent)} colour={agent.colour} size={18} />
                     )}
-                    <span>{`Markdown, ${ago(file.at)}`}</span>
+                    <Parts parts={["Markdown", ago(file.at)]} />
                   </span>
                 </span>
               </button>

@@ -24,7 +24,8 @@ import { StateTag } from "../../ui/StatusIcon.tsx";
 import { FilesSection } from "../library/FilesSection.tsx";
 import { AgentProfileDialog } from "../office/AgentProfile.tsx";
 import { JobFields, ModelField } from "../profiles/AgentFields.tsx";
-import { useModelLine, useModelName } from "../profiles/model-line.ts";
+import { ModelTag } from "../profiles/ModelTag.tsx";
+import { useModelName } from "../profiles/model-line.ts";
 import { SaveTemplateDialog, type TemplateSource } from "../profiles/SaveTemplateDialog.tsx";
 import { TemplatePicker } from "../profiles/TemplatePicker.tsx";
 import { ProviderLogo } from "../providers/ProviderLogo.tsx";
@@ -83,11 +84,10 @@ interface MemberEditorProps {
 }
 
 function LockedLead({ person, note }: { person: PersonForm; note: string }) {
-  const model = useModelLine(person.settings);
   return (
     <div className={form.field}>
       <span className={form.label}>Model</span>
-      <span>{model}</span>
+      <ModelTag settings={person.settings} />
       <p className={form.hint}>{note}</p>
     </div>
   );

@@ -2,8 +2,13 @@ import { randomUUID } from "node:crypto";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import type { DatabaseSync } from "node:sqlite";
-import { EXCHANGE_LINES, type SessionEvent, type UserRequestEvent } from "@office-town/contract";
-import { identityOf } from "../agents/names.ts";
+import {
+  EXCHANGE_LINES,
+  type SessionEvent,
+  shownName,
+  type UserRequestEvent,
+} from "@office-town/contract";
+import { familyName, freshName, identityOf, slugOf } from "../agents/names.ts";
 import { ANSWERED_TABLE, INSERT_ANSWERED, insertAnswered } from "./answered-store.ts";
 
 // A merged entry is never edited; every index serves a named query.
@@ -222,13 +227,59 @@ function addDepartmentPurpose(db: DatabaseSync): void {
   `);
 }
 
-// A member's section of its department, such as "Engineering"; NULL is ungrouped (D-156).
+// Standing people (members and the chief) who show the same name, such as two "Eli"s, each get a
+// last name: only the display name changes, never the handle (D-170).
+function nameClashingPeople(db: DatabaseSync): void {
+  db.exec(
+    "CREATE INDEX IF NOT EXISTS agents_by_display_name ON agents (display_name COLLATE NOCASE)",
+  );
+  const standing = db
+    .prepare(`
+      SELECT ref, name, display_name AS displayName FROM agents
+      WHERE department_ref IS NOT NULL
+        OR id = (SELECT json_extract(value, '$') FROM settings WHERE key = 'chiefAgentId')
+      ORDER BY ref`)
+    .all() as { ref: number; name: string; displayName: string | null }[];
+  const byName = new Map<string, typeof standing>();
+  for (const row of standing) {
+    const key = shownName({
+      name: row.name,
+      displayName: row.displayName ?? undefined,
+    }).toLowerCase();
+    byName.set(key, [...(byName.get(key) ?? []), row]);
+  }
+  const shown = db.prepare("SELECT 1 FROM agents WHERE display_name = ? COLLATE NOCASE");
+  const handle = db.prepare("SELECT 1 FROM agents WHERE name = ?");
+  const rename = db.prepare("UPDATE agents SET display_name = ? WHERE ref = ?");
+  const isFree = (displayName: string) =>
+    shown.get(displayName) === undefined && handle.get(`@${slugOf(displayName)}`) === undefined;
+  for (const same of byName.values()) {
+    if (same.length < 2) continue;
+    for (const row of same) {
+      const first = shownName({ name: row.name, displayName: row.displayName ?? undefined });
+      let named: string | undefined;
+      // A first name keeps it and gains a last name; anything else gets a new full name.
+      for (
+        let attempt = 0;
+        !first.includes(" ") && attempt < 12 && named === undefined;
+        attempt += 1
+      ) {
+        const tried = `${first} ${familyName()}`;
+        if (isFree(tried)) named = tried;
+      }
+      named ??= freshName(({ displayName }) => isFree(displayName)).displayName;
+      rename.run(named, row.ref);
+    }
+  }
+}
+
 // Unset on older agents: their display name is read from the handle (shownName).
 function addDisplayName(db: DatabaseSync): void {
   const has = db.prepare("SELECT 1 FROM pragma_table_info('agents') WHERE name = 'display_name'");
   if (has.get() === undefined) db.exec("ALTER TABLE agents ADD COLUMN display_name TEXT");
 }
 
+// A member's section of its department, such as "Engineering"; NULL is ungrouped (D-156).
 function addTeamGroup(db: DatabaseSync): void {
   const has = db.prepare("SELECT 1 FROM pragma_table_info('agents') WHERE name = 'team_group'");
   if (has.get() === undefined) db.exec("ALTER TABLE agents ADD COLUMN team_group TEXT");
@@ -1384,4 +1435,5 @@ export const migrations: readonly Migration[] = [
   keepAnswers,
   addTeamGroup,
   addDisplayName,
+  nameClashingPeople,
 ];

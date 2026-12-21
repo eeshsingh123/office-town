@@ -4,15 +4,21 @@ import { autonomySchema } from "./autonomy.ts";
 import { environmentSpecSchema, harnessSettingSchema } from "./options.ts";
 
 // Each keeps white text readable on top of it, in both themes.
+// In hue order. Twelve, not more: faces and chips draw each at one lightness and low chroma
+// (D-166), where closer hues stop looking different. Each keeps text at 6.3:1 or more (D-170).
 export const agentColours = [
+  { value: "#A24F4E", label: "Red" },
   { value: "#B5602B", label: "Clay" },
-  { value: "#2F7565", label: "Green" },
-  { value: "#6553AE", label: "Violet" },
-  { value: "#3A6EA5", label: "Blue" },
-  { value: "#A2456E", label: "Rose" },
-  { value: "#5E7A2F", label: "Olive" },
   { value: "#8A5A2B", label: "Brown" },
+  { value: "#866700", label: "Gold" },
+  { value: "#5E7A2F", label: "Olive" },
+  { value: "#2F7565", label: "Green" },
+  { value: "#007B93", label: "Teal" },
+  { value: "#3A6EA5", label: "Blue" },
   { value: "#4F5D75", label: "Slate" },
+  { value: "#6553AE", label: "Violet" },
+  { value: "#895591", label: "Plum" },
+  { value: "#A2456E", label: "Rose" },
 ] as const;
 
 const agentColourSchema = z.enum(agentColours.map((colour) => colour.value));

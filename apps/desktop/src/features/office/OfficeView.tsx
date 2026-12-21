@@ -268,8 +268,8 @@ function layOut(layout: Layout) {
           name: nameOf(record),
           colour: record.colour,
           position: room?.seats[seat]?.agent ?? plan.start,
-          detail: harnessName(record.settings.harness),
-          where: `${record.id === department.leadAgentId ? "Lead" : (record.role ?? "Member")} in ${department.name}`,
+          detail: [harnessName(record.settings.harness)],
+          where: department.name,
           ...(record.id === department.leadAgentId
             ? { role: "Lead" }
             : record.role === undefined

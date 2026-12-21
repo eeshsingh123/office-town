@@ -47,6 +47,19 @@
   text-overflow: ellipsis;
 }
 
+/* The name, then where it sits, muted and apart from the step below. */
+.nameLine {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.text .where {
+  flex: none;
+  max-width: 50%;
+  color: var(--text-3);
+}
+
 .answer {
   border-color: var(--attention);
   background: var(--attention);

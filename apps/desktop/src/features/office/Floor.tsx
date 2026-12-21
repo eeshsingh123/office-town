@@ -20,7 +20,7 @@ import type { AgentState } from "../../trace/progress.ts";
 import { ContextMenu, type MenuAction, type MenuContent } from "../../ui/ActionMenu.tsx";
 import { Button } from "../../ui/Button.tsx";
 import { compactCount } from "../../ui/format.ts";
-import { RoleChip } from "../../ui/RoleChip.tsx";
+import { chipRole, RoleChip } from "../../ui/RoleChip.tsx";
 import { STATE_LABELS } from "../../ui/StatusIcon.tsx";
 import { departmentMenu } from "../departments/department-menu.tsx";
 import { modelName } from "../profiles/model-name.ts";
@@ -80,8 +80,9 @@ export interface FreeMember {
   name: string;
   colour: string;
   position: Point;
-  detail: string;
-  // "Writer, Marketing".
+  // Its AI app, one fact per line.
+  detail: string[];
+  // Its department; the plate already shows its role.
   where?: string;
   // Its role in the department, shown as a chip on its plate.
   role?: string;
@@ -110,7 +111,8 @@ interface Seated {
   part?: ShownStatus[];
   // The session whose request the floor opens when it pans to this agent.
   sessionId?: string;
-  detail: string;
+  // Its model and AI app, one per line, on hover (D-170).
+  detail: string[];
   where?: string;
   role?: string;
   asleep?: boolean;
@@ -283,12 +285,12 @@ function roomMenuOf(rooms: readonly Room[], seated: Seated[], onSelect: (ids: st
   };
 }
 
-// "Haiku 5.5 on Claude Code": a model by its display name (D-66).
-function detailOf(harness: string, options: SessionOptions): string {
-  if (options.model === undefined) return harness;
+// "Haiku 5.5", then "Claude Code": a model by its display name (D-66), each on its own line.
+function detailOf(harness: string, options: SessionOptions): string[] {
+  if (options.model === undefined) return [harness];
   const models = lastCatalog(options.harness, options.environment)?.models;
   const name = modelName(models, options.model);
-  return name === undefined ? harness : `${name} on ${harness}`;
+  return name === undefined ? [harness] : [name, harness];
 }
 
 function seatedOf(
@@ -315,7 +317,8 @@ function seatedOf(
       group,
       free: asleep,
     } = one;
-    const where = [role, group].filter((line) => line !== undefined && line !== "").join(", ");
+    // The plate shows the role, so hover adds only where it sits.
+    const where = group;
     return {
       id: agent.id,
       name: agent.name,
@@ -339,7 +342,7 @@ function seatedOf(
   if (chief === undefined || office === undefined || seated.some(({ id }) => id === chief.id)) {
     return seated;
   }
-  return [...seated, { ...chief, position: office.agent, detail: "Chief" }];
+  return [...seated, { ...chief, position: office.agent, detail: ["Chief"] }];
 }
 
 // An agent's details from the last draw while they are equal in value, so its desk skips the
@@ -900,11 +903,7 @@ const Seat = memo(function Seat(props: SeatProps) {
   // A free member, or one whose turn ended well, is idle; a stopped or failed one says so.
   const idle = asleep === true || state === "idle" || state === "done";
   const ended = idle ? "Idle" : finished ? STATE_LABELS[state] : undefined;
-  // "Member" says nothing, and a name taken from the role would repeat it.
-  const shownRole =
-    role === undefined || role === "Member" || role.toLowerCase() === name.toLowerCase()
-      ? undefined
-      : role;
+  const shownRole = chipRole(role, name);
   return (
     <div className={styles.seat}>
       {/* A post shows over a sleeping agent too: a team's members sleep once it finishes. */}
@@ -941,7 +940,7 @@ const Seat = memo(function Seat(props: SeatProps) {
                 gap: AGENT_ABOVE - 18,
               }}
               aria-pressed={selected}
-              aria-label={`${name}, ${detail}, ${(state === undefined ? STATE_LABELS.idle : STATE_LABELS[state]).toLowerCase()}`}
+              aria-label={`${name}, ${detail.join(", ")}, ${(state === undefined ? STATE_LABELS.idle : STATE_LABELS[state]).toLowerCase()}`}
               onClick={(event) =>
                 actions.pick(id, event.shiftKey || event.ctrlKey || event.metaKey)
               }
@@ -996,8 +995,12 @@ const Seat = memo(function Seat(props: SeatProps) {
           {/* Below, as the work bubble shows above the agent at the same moment. */}
           <Tooltip.Content className={styles.tooltip} side="bottom" sideOffset={6}>
             {where === undefined ? null : <strong>{where}</strong>}
-            {where === undefined ? null : <br />}
-            {detail}
+            {detail.map((line, index) => (
+              <span key={line}>
+                {index === 0 && where === undefined ? null : <br />}
+                {line}
+              </span>
+            ))}
           </Tooltip.Content>
         </Tooltip.Portal>
       </Tooltip.Root>

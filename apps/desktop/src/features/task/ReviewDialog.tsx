@@ -1,7 +1,7 @@
 import type { ReviewerRecord, RoleSettings } from "@office-town/contract";
 import { ChevronRight, ListChecks, Plus } from "lucide-react";
 import { Dialog } from "radix-ui";
-import { type FormEvent, useMemo, useState } from "react";
+import { type FormEvent, type ReactNode, useMemo, useState } from "react";
 import { api } from "../../api/client.ts";
 import { type Agent, agentsInTask } from "../../store/agents.ts";
 import { navigate, useApp } from "../../store/app-store.ts";
@@ -11,8 +11,8 @@ import { track } from "../../store/live.ts";
 import { closeReview, saveReviewer, useReviewers, useReviewing } from "../../store/reviewers.ts";
 import { Button } from "../../ui/Button.tsx";
 import dialog from "../../ui/Dialog.module.css";
+import { ModelTag } from "../profiles/ModelTag.tsx";
 import { useModels } from "../profiles/model-line.ts";
-import { modelLine } from "../profiles/model-name.ts";
 import { ReviewerDialog } from "../profiles/ReviewerDialog.tsx";
 import { SettingsChips } from "../profiles/SettingsChips.tsx";
 import styles from "./ReviewDialog.module.css";
@@ -102,7 +102,6 @@ function WhatToCheck({ agent }: { agent: Agent }) {
 
 // Three parts: the reviewer and the buttons stay put while the checklist scrolls (D-73).
 export function ReviewDialog({ agent, open, onOpenChange, onStarted }: ReviewDialogProps) {
-  const harnesses = useApp((state) => state.harnesses);
   const reviewers = useReviewers() ?? [];
   const [ask, setAsk] = useDraft(`review.${agent.id}`, "");
   const [chosenId, setChosenId] = useState(SAME);
@@ -117,7 +116,9 @@ export function ReviewDialog({ agent, open, onOpenChange, onStarted }: ReviewDia
   const [changed, setChanged] = useState<Record<string, RoleSettings>>({});
   const settingsOf = (reviewer: ReviewerRecord) => changed[reviewer.id] ?? reviewer.settings ?? own;
   const modelsOf = useModels([own, ...reviewers.map(settingsOf)]);
-  const lineOf = (settings: RoleSettings) => modelLine(settings, harnesses, modelsOf(settings));
+  const lineOf = (settings: RoleSettings) => (
+    <ModelTag settings={settings} models={modelsOf(settings)} />
+  );
 
   const reviewerSettings = async (reviewer: ReviewerRecord): Promise<RoleSettings> => {
     const settings = settingsOf(reviewer);
@@ -154,7 +155,7 @@ export function ReviewDialog({ agent, open, onOpenChange, onStarted }: ReviewDia
     }
   };
 
-  const pick = (id: string, name: string, line: string) => (
+  const pick = (id: string, name: string, line: ReactNode) => (
     <button
       key={id}
       type="button"

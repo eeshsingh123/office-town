@@ -16,7 +16,7 @@ import steps from "../../ui/Steps.module.css";
 import { DraftBox, type DraftRequest, type DraftResult } from "../drafts/DraftBox.tsx";
 import { fieldChanges } from "../drafts/field-changes.ts";
 import { ImproveButton, ImprovePanel, useImprove } from "../drafts/Improve.tsx";
-import { useModelLine } from "../profiles/model-line.ts";
+import { ModelTag } from "../profiles/ModelTag.tsx";
 import { SettingsChips } from "../profiles/SettingsChips.tsx";
 import styles from "./Chief.module.css";
 import { DepartmentList } from "./DepartmentList.tsx";
@@ -76,7 +76,6 @@ export function ChiefSetup() {
   );
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string>();
-  const summary = useModelLine(draft);
   const chiefName = name.trim();
   const validName = displayNameSchema.safeParse(chiefName).success;
   const rules = draft.instructions ?? "";
@@ -370,7 +369,9 @@ export function ChiefSetup() {
             </div>
             <dl className={styles.previewFacts}>
               <dt>Model</dt>
-              <dd>{summary}</dd>
+              <dd>
+                <ModelTag settings={draft} />
+              </dd>
               <dt>Planning rules</dt>
               <dd>
                 {rules.trim() === ""

@@ -3,6 +3,7 @@ import { navigate, useApp } from "../../store/app-store.ts";
 import type { ShownInput } from "../../trace/team-tools.ts";
 import { Button } from "../../ui/Button.tsx";
 import { ago } from "../../ui/format.ts";
+import { Parts } from "../../ui/Parts.tsx";
 import { KIND_LABELS, viewKindOf } from "./kinds.ts";
 import styles from "./Outputs.module.css";
 import { Picture, pictureSource } from "./Picture.tsx";
@@ -11,10 +12,17 @@ import { usePagePicture } from "./use-page-picture.ts";
 export const openOutput = (output: OutputRecord) =>
   navigate({ name: "task", taskId: output.taskId, tab: "outputs", output: output.id });
 
-function kindLine(output: OutputRecord): string {
-  const kind = KIND_LABELS[viewKindOf(output.target)];
+// Its kind, then its version or age, each apart (D-170).
+function KindLine({ output }: { output: OutputRecord }) {
   const versions = output.versions.length;
-  return versions > 1 ? `${kind}, version ${versions}` : `${kind}, ${ago(output.updatedAt)}`;
+  return (
+    <Parts
+      parts={[
+        KIND_LABELS[viewKindOf(output.target)],
+        versions > 1 ? `Version ${versions}` : ago(output.updatedAt),
+      ]}
+    />
+  );
 }
 
 // In the chat once an agent shows it, and in the side panel as its latest result.
@@ -34,7 +42,7 @@ export function ResultCard({
       <div className={styles.cardBody}>
         <div className={styles.cardText}>
           <strong>{output.title}</strong>
-          <span>{kindLine(output)}</span>
+          <KindLine output={output} />
         </div>
         <Button variant={primary ? "primary" : "secondary"} onClick={() => openOutput(output)}>
           Open
@@ -84,7 +92,7 @@ export function ResultRows({ outputs }: { outputs: readonly OutputRecord[] }) {
             <Picture output={output} />
             <span className={styles.cardText}>
               <strong>{output.title}</strong>
-              <span>{kindLine(output)}</span>
+              <KindLine output={output} />
             </span>
           </button>
         </li>

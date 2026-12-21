@@ -4,12 +4,13 @@ import { type FormEvent, useState } from "react";
 import { api } from "../../api/client.ts";
 import { nameOf } from "../../store/agent-names.ts";
 import type { Agent } from "../../store/agents.ts";
-import { navigate, useApp, useHarnessName } from "../../store/app-store.ts";
+import { navigate, useApp } from "../../store/app-store.ts";
 import { useDraft } from "../../store/drafts.ts";
 import { track } from "../../store/live.ts";
 import { Avatar } from "../../ui/Avatar.tsx";
 import { Button } from "../../ui/Button.tsx";
 import dialog from "../../ui/Dialog.module.css";
+import { ModelTag } from "../profiles/ModelTag.tsx";
 import { WorkspacePicker } from "../workspaces/WorkspacePicker.tsx";
 import { isBusy } from "./AgentCard.tsx";
 import styles from "./GroupTaskDialog.module.css";
@@ -30,7 +31,6 @@ interface PickProps {
 }
 
 function Pick({ record, lead, busy, onPick }: PickProps) {
-  const harness = useHarnessName(record.settings.harness);
   const role = busy ? "Busy" : lead ? "Lead" : undefined;
   return (
     <button
@@ -43,7 +43,10 @@ function Pick({ record, lead, busy, onPick }: PickProps) {
       <Avatar name={nameOf(record)} colour={record.colour} size={24} />
       <span className={styles.pickText}>
         <strong>{nameOf(record)}</strong>
-        <span>{role === undefined ? harness : `${role} on ${harness}`}</span>
+        <span className={styles.pickMeta}>
+          <ModelTag settings={record.settings} />
+          {role === undefined ? null : <span className={styles.pickRole}>{role}</span>}
+        </span>
       </span>
     </button>
   );

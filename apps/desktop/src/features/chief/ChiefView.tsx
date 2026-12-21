@@ -11,7 +11,7 @@ import { ConfirmDialog } from "../../ui/ConfirmDialog.tsx";
 import { taskName } from "../../ui/format.ts";
 import page from "../../ui/Page.module.css";
 import { StatePill } from "../../ui/StatusIcon.tsx";
-import { useModelLine } from "../profiles/model-line.ts";
+import { ModelTag } from "../profiles/ModelTag.tsx";
 import { RequestCard } from "../requests/RequestCard.tsx";
 import { TaskStatusOf, TaskStatusTag } from "../tasks/TaskStatusIcon.tsx";
 import styles from "./Chief.module.css";
@@ -94,7 +94,6 @@ function RemoveChief({ name, busy }: { name: string; busy: boolean }) {
 
 function ChiefHome() {
   const chief = useChief();
-  const summary = useModelLine(chief?.record.settings);
   const waiting = useApp((state) =>
     Object.values(state.waiting).find(
       ({ event }) => state.sessions[event.sessionId]?.agentId === chief?.record.id,
@@ -202,7 +201,9 @@ function ChiefHome() {
                   ))}
                 </ul>
               )}
-              <span className={page.hint}>{summary}</span>
+              {chief === undefined ? null : (
+                <ModelTag settings={chief.record.settings} className={page.hint} />
+              )}
             </section>
           </aside>
         </div>

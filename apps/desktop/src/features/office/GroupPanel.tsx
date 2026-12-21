@@ -10,6 +10,7 @@ import type { AgentState } from "../../trace/progress.ts";
 import { Avatar } from "../../ui/Avatar.tsx";
 import { Button } from "../../ui/Button.tsx";
 import { ConfirmButton } from "../../ui/ConfirmDialog.tsx";
+import { chipRole, RoleChip } from "../../ui/RoleChip.tsx";
 import { stopPickedAsk } from "../task/stop-asks.ts";
 import { AgentCard, STATE_ORDER, toReview } from "./AgentCard.tsx";
 import type { FloorAgent } from "./Floor.tsx";
@@ -48,14 +49,16 @@ function Summary({ members, fresh }: { members: FloorAgent[]; fresh: number }) {
 
 // A member with no task yet: no card, as a card follows a session.
 function FreshRow({ record }: { record: AgentRecord }) {
+  const role = chipRole(record.role, nameOf(record));
   return (
     <div className={styles.freshRow}>
       <Avatar name={nameOf(record)} colour={record.colour} size={28} />
       <span className={styles.freshText}>
-        <strong>{nameOf(record)}</strong>
-        <span className={styles.freshDetail}>
-          {record.role === undefined ? "Not started yet" : `${record.role}, not started yet`}
+        <span className={styles.freshName}>
+          <strong>{nameOf(record)}</strong>
+          {role === undefined ? null : <RoleChip role={role} colour={record.colour} />}
         </span>
+        <span className={styles.freshDetail}>Not started yet</span>
       </span>
     </div>
   );

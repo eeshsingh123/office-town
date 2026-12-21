@@ -76,7 +76,7 @@ export function MenuHeader({
 }: {
   face: ReactNode;
   title: string;
-  detail: string;
+  detail: ReactNode;
 }) {
   return (
     <div className={styles.header}>

@@ -2,6 +2,7 @@ import type { TaskRecord } from "@office-town/contract";
 import { CalendarClock } from "lucide-react";
 import { navigate } from "../../store/app-store.ts";
 import { useAutomation } from "../../store/automations.ts";
+import { Parts } from "../../ui/Parts.tsx";
 import styles from "./Automations.module.css";
 
 // Who started a task, as its own chip beside the status: "Weekly posts plan, run 15", or "Invoices,
@@ -12,7 +13,15 @@ export function OriginChip({ task }: { task: TaskRecord }) {
     task.origin?.kind === "automation" || task.origin?.kind === "check" ? task.origin : undefined;
   const automation = useAutomation(origin?.automationId ?? "");
   if (origin === undefined) return null;
-  const text = `${automation?.name ?? origin.name}, ${origin.kind === "check" ? "check" : `run ${origin.run}`}`;
+  // The automation's name, then which run, apart (D-170).
+  const text = (
+    <Parts
+      parts={[
+        automation?.name ?? origin.name,
+        origin.kind === "check" ? "Check" : `Run ${origin.run}`,
+      ]}
+    />
+  );
   if (automation === undefined) {
     return (
       <span className={styles.chip} title="Started by an automation that was deleted">

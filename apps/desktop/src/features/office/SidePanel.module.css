@@ -90,11 +90,25 @@
   text-overflow: ellipsis;
 }
 
-.headerText span {
+.headerText > span {
   overflow: hidden;
   font-size: var(--size-meta);
   color: var(--text-3);
   white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* A role chip, a department and a logo, side by side under a name. */
+.place {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  vertical-align: middle;
+}
+
+.place > span:not(:first-child) {
+  overflow: hidden;
   text-overflow: ellipsis;
 }
 

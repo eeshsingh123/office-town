@@ -58,6 +58,14 @@ button.chief:hover {
   color: var(--text-3);
 }
 
+/* Words, then a model as its own part. */
+.line {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
 .text strong,
 .text span {
   overflow: hidden;

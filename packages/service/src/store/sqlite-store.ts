@@ -1719,8 +1719,16 @@ class SqliteStore implements Store {
     return row === undefined ? undefined : toAgent(row);
   }
 
-  isNameTaken(name: string): boolean {
-    return one(this.#statements.agentNamed, name) !== undefined;
+  isNameTaken(name: string, displayName?: string): boolean {
+    return displayName === undefined
+      ? one(this.#statements.agentNamed, name) !== undefined
+      : one(this.#statements.agentNamedOrShown, name, displayName) !== undefined;
+  }
+
+  recentColours(limit: number): string[] {
+    return all<{ colour: string }>(this.#statements.recentColours, limit).map(
+      ({ colour }) => colour,
+    );
   }
 
   listAgents(): AgentRecord[] {

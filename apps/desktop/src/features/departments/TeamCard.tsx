@@ -1,7 +1,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import { Avatar } from "../../ui/Avatar.tsx";
 import { Count } from "../../ui/Count.tsx";
-import { useModelLine } from "../profiles/model-line.ts";
+import { ModelTag } from "../profiles/ModelTag.tsx";
 import styles from "./TeamCard.module.css";
 import {
   byRole,
@@ -25,7 +25,6 @@ function Person({
   lead: boolean;
   className?: string;
 }) {
-  const model = useModelLine(person.settings);
   const role = person.role.trim() || (lead ? "Lead" : "New member");
   return (
     <li className={`${lead ? styles.lead : styles.member} ${className}`}>
@@ -35,7 +34,7 @@ function Person({
         {person.purpose.trim() === "" ? null : <span>{person.purpose}</span>}
       </span>
       <span className={`${styles.model} ${person.modelGuessed ? styles.guessed : ""}`}>
-        {model}
+        <ModelTag settings={person.settings} />
       </span>
     </li>
   );

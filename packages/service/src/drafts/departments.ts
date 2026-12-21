@@ -8,7 +8,8 @@ import type {
   RoleSettings,
 } from "@office-town/contract";
 import { z } from "zod";
-import { RecordNotFoundError } from "../store/store.ts";
+import { freeName } from "../agents/agents.ts";
+import { RecordNotFoundError, type Store } from "../store/store.ts";
 import { describeChoices, type HarnessChoices } from "../team/briefs.ts";
 import type { TeamContext } from "../team/members.ts";
 import { harnessChoices } from "../team/team-tasks.ts";
@@ -42,7 +43,7 @@ const writtenDepartmentsSchema = z.object({
     .default([]),
 });
 
-const PERSON = `{"role":"...","display_name":"...","purpose":"...","group":"...","instructions":"...","harness":"...","model":"...","effort":"...","model_from_user":false,"agent_id":"..."}`;
+const PERSON = `{"role":"...","purpose":"...","group":"...","instructions":"...","harness":"...","model":"...","effort":"...","model_from_user":false,"agent_id":"..."}`;
 
 // A new team is written in these steps; the outline stops after the fourth (D-157).
 const NEW_TEAM_STEPS: readonly StepNames[] = [
@@ -138,7 +139,6 @@ PERSON is ${PERSON}
 - name: a short team name. purpose: one or two lines on what the department does. rules: rules every member follows, one short point per line, only if the user gave some or they plainly follow from the work; else "".
 - group: give members groups when the team has ${OUTLINE_FROM} or more people or the user asks for them: a short plain name, the same for everyone in that section. Else "". The lead has no group.
 - role: a short job title. People who do the same job share the exact same role, without numbers ("Developer" twice, not "Developer 1" and "Developer 2"). purpose: one line on what they do. instructions: 3 to 6 short points addressed to them, one per line: how they work, what to avoid, what to hand back. The lead's instructions say how to split the work and what to check before handing it back.
-- display_name: what a new person is called, 1 to 3 words naming their job or focus, such as "Studio Lead", "Gameplay Developer" or "Playtester". Unique in the department, so two people with the same role get names for their focus ("Gameplay Developer" and "Systems Developer"), never numbers or human first names. "" for a person who already has an agent_id.
 - Models: when the user names a model or a kind of model for someone (such as "Opus" or "free models for routine work"), pick it from the list below and set model_from_user to true. Otherwise leave harness and model as "" and model_from_user false: that person uses the user's default model. Never pick a model the user did not ask for. A person in the current draft keeps its harness, model and effort unless the change is about them; write them back with model_from_user true.
 - effort: always set it, from the efforts the model lists (${defaultLine}): high for the lead and for hard work such as design, planning and review, medium for everyday work, low for simple lookups.
 - reasons: for a person you add, change or remove in this request, one short line on why, only when the request does not already say why. Never write "as you asked". [] when there is nothing to add.${outline}
@@ -192,26 +192,51 @@ function teamSettingsOf(
   };
 }
 
+type Namer = (role: string) => string;
+
+// New people are named here, so the changes card shows who joins. A redraft keeps the name a
+// role had, so refining the words never renames anyone (D-170).
+function namerFor(store: Store, current: DepartmentDraft[] | undefined): Namer {
+  const earlier = new Map<string, string[]>();
+  for (const draft of current ?? []) {
+    for (const person of [draft.lead, ...draft.members]) {
+      if (person.agentId !== undefined || person.name === undefined) continue;
+      const key = person.role.trim().toLowerCase();
+      earlier.set(key, [...(earlier.get(key) ?? []), person.name]);
+    }
+  }
+  const used = new Set<string>();
+  return (role) => {
+    const again = earlier
+      .get(role.trim().toLowerCase())
+      ?.find((name) => !used.has(name.toLowerCase()));
+    const name = again ?? freeName(store, undefined, used).displayName;
+    used.add(name.toLowerCase());
+    return name;
+  };
+}
+
 function toDraft(
   written: z.infer<typeof writtenDepartmentsSchema>["departments"][number],
   base: DepartmentDraft | undefined,
   members: AgentRecord[],
   choices: HarnessChoices[],
   drafter: RoleSettings,
+  nameOf: Namer,
 ): DepartmentDraft {
   // A kept member keeps what the drafter left alone, so a change elsewhere never resets it.
   const keptOf = (one: WrittenPerson) =>
     base?.members.find((each) => each.agentId === one.agent_id);
-  const person = (one: WrittenPerson, keepable: boolean): DraftPerson => {
+  // An existing department keeps its lead, so only a new one names it.
+  const person = (one: WrittenPerson, keepable: boolean, named = true): DraftPerson => {
     const kept = keepable ? members.find((member) => member.id === one.agent_id) : undefined;
     const group = one.group?.trim();
     const settings = teamSettingsOf(one, choices, drafter);
     const before = kept === undefined ? undefined : keptOf(one);
     const unchanged = before !== undefined && one.model_from_user !== true;
-    const name = one.display_name?.trim().slice(0, 40);
     return {
       role: one.role,
-      ...(kept === undefined && name ? { name } : {}),
+      ...(kept === undefined && named ? { name: nameOf(one.role) } : {}),
       purpose: one.purpose.trim(),
       instructions: one.instructions.trim(),
       ...(unchanged ? { settings: before.settings } : settings),
@@ -224,7 +249,7 @@ function toDraft(
     name: written.name,
     purpose: written.purpose.trim(),
     rules: written.rules.trim(),
-    lead: person(written.lead, false),
+    lead: person(written.lead, false, base?.departmentId === undefined),
     members: written.members.map((member) => person(member, true)),
   };
 }
@@ -261,8 +286,9 @@ export async function draftDepartments(
       : context.store
           .listMembers(department.id)
           .filter((member) => member.id !== department.leadAgentId);
+  const nameOf = namerFor(context.store, current);
   const departments = written.departments.map((each, index) =>
-    toDraft(each, index === 0 ? changing : undefined, members, choices, request.drafter),
+    toDraft(each, index === 0 ? changing : undefined, members, choices, request.drafter, nameOf),
   );
   const people = departments.reduce((sum, one) => sum + one.members.length + 1, 0);
   const reasons = written.reasons.flatMap(({ role, reason }) =>

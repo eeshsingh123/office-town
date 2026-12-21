@@ -1,4 +1,5 @@
 import {
+  type AgentColour,
   type AgentRecord,
   type Autonomy,
   agentColours,
@@ -17,7 +18,7 @@ import { defaultLevel } from "../task/task-options.ts";
 export interface PersonForm {
   key: number;
   role: string;
-  // What a new person will be called; empty takes the role (D-164).
+  // What a new person will be called; empty lets the core pick a name (D-170).
   name?: string;
   purpose: string;
   instructions: string;
@@ -57,9 +58,13 @@ export const nextKey = () => {
   return lastKey;
 };
 
-export const LEAD_COLOUR = agentColours[3]?.value ?? "#3A6EA5";
+export const LEAD_COLOUR: AgentColour = "#3A6EA5";
+// A draft's rows step five hues at a time past the lead's blue, so no two of the first eleven
+// share a colour and neighbours look far apart. Saving picks the department's least used (D-170).
+const LEAD_AT = agentColours.findIndex(({ value }) => value === LEAD_COLOUR);
 export const memberColour = (index: number) =>
-  agentColours[(index + 4) % agentColours.length]?.value ?? LEAD_COLOUR;
+  agentColours[(LEAD_AT + 5 * ((index % (agentColours.length - 1)) + 1)) % agentColours.length]
+    ?.value ?? LEAD_COLOUR;
 
 export function settingsOf(department: DepartmentRecord): DepartmentSettings {
   const {

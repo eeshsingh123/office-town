@@ -43,12 +43,25 @@
   min-width: 0;
 }
 
-.pickText span {
+.pickText > span {
   overflow: hidden;
   color: var(--text-2);
   font-size: var(--size-meta);
   white-space: nowrap;
   text-overflow: ellipsis;
+}
+
+/* The model, then the part this person takes in the task, each apart. */
+.pickMeta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.pickRole {
+  flex: none;
+  color: var(--text);
+  font-weight: 600;
 }
 
 .goal {

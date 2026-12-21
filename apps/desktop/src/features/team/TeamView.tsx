@@ -12,7 +12,8 @@ import { PageHeader } from "../../ui/PageHeader.tsx";
 import { SearchBox } from "../../ui/SearchBox.tsx";
 import { StatePill, StateTag } from "../../ui/StatusIcon.tsx";
 import { selectRoom } from "../office/office-state.ts";
-import { useModelLine, useModelName } from "../profiles/model-line.ts";
+import { ModelTag } from "../profiles/ModelTag.tsx";
+import { useModelName } from "../profiles/model-line.ts";
 import { ProviderLogo } from "../providers/ProviderLogo.tsx";
 import styles from "./Team.module.css";
 import { useTeamFolds } from "./team-folds.ts";
@@ -70,13 +71,9 @@ function DepartmentCard({
   const state = useDepartmentState(department.id);
   const lead = members.find((agent) => agent.id === department.leadAgentId);
   const rest = members.filter((agent) => agent.id !== department.leadAgentId);
-  const leadModel = useModelName(lead?.settings, lead?.settings.model);
   const people = members.length === 1 ? "1 person" : `${members.length} people`;
-  const summary = folded
-    ? lead === undefined
-      ? people
-      : `${people}, ${lead.role ?? "Lead"} on ${leadModel}`
-    : (department.purpose ?? people);
+  // Folded: the count, then the lead's model as its own part (D-170).
+  const summary = folded ? people : (department.purpose ?? people);
   return (
     <article className={styles.department}>
       <header className={styles.departmentHead}>
@@ -98,7 +95,10 @@ function DepartmentCard({
           <Avatar name={department.name} colour={lead?.colour ?? "#4F5D75"} size={32} />
           <span className={styles.text}>
             <strong>{department.name}</strong>
-            <span title={summary}>{summary}</span>
+            <span className={styles.line}>
+              <span title={summary}>{summary}</span>
+              {folded && lead !== undefined ? <ModelTag settings={lead.settings} /> : null}
+            </span>
           </span>
         </button>
         <StatePill state={state} />
@@ -152,7 +152,6 @@ function ChiefRow({ departments }: { departments: number }) {
       ({ task }) => task.leadAgentId === state.chiefId && task.state === "working",
     ),
   );
-  const model = useModelLine(chief?.settings);
   if (chief === undefined) return null;
   const across = departments === 1 ? "1 department" : `${departments} departments`;
   return (
@@ -165,8 +164,11 @@ function ChiefRow({ departments }: { departments: number }) {
         <Avatar name={nameOf(chief)} colour={chief.colour} size={32} />
         <span className={styles.text}>
           <strong>Chief</strong>
-          <span>
-            {nameOf(chief)} plans across {across}, on {model}
+          <span className={styles.line}>
+            <span>
+              {nameOf(chief)} plans across {across}
+            </span>
+            <ModelTag settings={chief.settings} />
           </span>
         </span>
         <StatePill state={working ? "working" : "idle"} />

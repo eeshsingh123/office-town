@@ -6,8 +6,7 @@ import { ContextMenu, MoreMenu } from "../../ui/ActionMenu.tsx";
 import { Avatar } from "../../ui/Avatar.tsx";
 import { Button } from "../../ui/Button.tsx";
 import { ago } from "../../ui/format.ts";
-import { useModelName } from "../profiles/model-line.ts";
-import { effortLabel } from "../profiles/model-name.ts";
+import { ModelTag } from "../profiles/ModelTag.tsx";
 import { TaskStatusIcon } from "./TaskStatusIcon.tsx";
 import styles from "./TasksView.module.css";
 import type { Item } from "./task-list.ts";
@@ -70,13 +69,7 @@ function Who({ item, team, byTeam }: { item: Item; team: Team; byTeam: boolean }
 }
 
 function ModelAndEffort({ agent }: { agent: Agent }) {
-  const { options } = agent.latest;
-  const model = useModelName(options, options.model);
-  const text =
-    options.effort === undefined
-      ? model
-      : `${model}, ${effortLabel(options.effort).toLowerCase()} effort`;
-  return <span title={text}>{text}</span>;
+  return <ModelTag settings={agent.latest.options} />;
 }
 
 // Absent, the title takes its column.

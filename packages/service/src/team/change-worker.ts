@@ -95,7 +95,7 @@ export function changeWorker(context: TeamContext) {
       "model keeps refusing the work. Then have it carry on with resume_work. If the user must " +
       "approve it, it returns at once and their answer reaches you later as a message.",
     input: z.object({
-      agent: z.string().min(1).describe("The worker's handle, such as @ben."),
+      agent: z.string().min(1).describe("The worker's handle, such as @maya-patel."),
       model: z.string().min(1).describe("A model of that worker's AI app."),
       effort: z.string().min(1).optional().describe("An effort value of that model."),
       reason: z.string().trim().min(1).describe("Why, in a sentence, for the user."),

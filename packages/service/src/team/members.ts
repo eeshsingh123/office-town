@@ -7,7 +7,7 @@ import type {
   TeamRole,
 } from "@office-town/contract";
 import { shownName } from "@office-town/contract";
-import { freeIdentity } from "../agents/agents.ts";
+import { freeColour, freeName } from "../agents/agents.ts";
 import { reachableApps } from "../connectors/access.ts";
 import type { HarnessSessionFactory, SessionRegistry } from "../registry/session-registry.ts";
 import { RecordNotFoundError, type Store } from "../store/store.ts";
@@ -106,7 +106,7 @@ export function checkTeam(
 
 function addMember(store: Store, departmentId: string, role: TeamRole): AgentRecord {
   const profile = role.profileId === undefined ? undefined : store.getProfile(role.profileId);
-  const identity = freeIdentity(store, role.name ?? role.role);
+  const identity = freeName(store, role.name);
   // A row filled in from a template keeps the template's notes and level beside its own settings.
   const settings =
     role.settings === undefined
@@ -117,9 +117,8 @@ function addMember(store: Store, departmentId: string, role: TeamRole): AgentRec
         };
   if (settings === undefined) throw new TeamError(`The role "${role.role}" has no settings.`);
   return store.createAgent({
-    name: identity.name,
-    ...(identity.displayName === undefined ? {} : { displayName: identity.displayName }),
-    colour: profile?.colour ?? identity.colour,
+    ...identity,
+    colour: freeColour(store, departmentId, profile?.colour),
     role: role.role,
     purpose: role.purpose,
     ...(role.group === undefined ? {} : { group: role.group }),

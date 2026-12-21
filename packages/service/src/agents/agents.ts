@@ -1,28 +1,43 @@
-import { type AgentRecord, type Autonomy, type NewAgent, shownName } from "@office-town/contract";
+import type { AgentColour, AgentRecord, Autonomy, NewAgent } from "@office-town/contract";
 import { RecordNotFoundError, type Store } from "../store/store.ts";
-import { handleOf, type Identity, randomColour, slugOf } from "./names.ts";
+import { freshName, handleOf, leastUsedColour, type PersonName, slugOf } from "./names.ts";
 
-// Named after its role or focus, such as "Gameplay Developer"; a name another agent shows gets a
-// number ("Gameplay Developer 2"), and so does the handle once it is taken (D-164).
-export function freeIdentity(store: Store, wanted: string): Identity {
-  const base = wanted.trim().replace(/\s+/g, " ").slice(0, 36) || "Agent";
-  const shown = new Set(store.listAgents().map((agent) => shownName(agent).toLowerCase()));
-  let count = 1;
-  while (shown.has((count > 1 ? `${base} ${count}` : base).toLowerCase())) count += 1;
-  const slug = slugOf(base);
-  let at = count;
-  while (store.isNameTaken(handleOf(slug, at))) at += 1;
-  return {
-    name: handleOf(slug, at),
-    displayName: count > 1 ? `${base} ${count}` : base,
-    colour: randomColour(),
-  };
+// How many of the newest agents a new solo agent's colour is kept apart from.
+const RECENT = 12;
+
+// A name the user typed is kept, its handle numbered once taken. Else a free first and last name,
+// whose handle is its slug, so one indexed lookup tells it is free (D-170).
+export function freeName(store: Store, given?: string, skip?: ReadonlySet<string>): PersonName {
+  const typed = given?.trim().replace(/\s+/g, " ").slice(0, 40);
+  if (typed) {
+    const slug = slugOf(typed);
+    let at = 1;
+    while (store.isNameTaken(handleOf(slug, at))) at += 1;
+    return { name: handleOf(slug, at), displayName: typed };
+  }
+  return freshName(
+    ({ name, displayName }) =>
+      !skip?.has(displayName.toLowerCase()) && !store.isNameTaken(name, displayName),
+  );
+}
+
+// The colour fewest of its department have, else fewest of the newest agents (D-170).
+export function freeColour(
+  store: Store,
+  departmentId?: string,
+  preferred?: AgentColour,
+): AgentColour {
+  const used =
+    departmentId === undefined
+      ? store.recentColours(RECENT)
+      : store.listMembers(departmentId).map((member) => member.colour);
+  return leastUsedColour(used, preferred);
 }
 
 interface AgentPlace {
   // Given instead of the profile's name, such as a team's lead.
   role?: string;
-  // Its display name; absent takes the role, else the profile's name.
+  // A name the user typed; absent picks a free one.
   name?: string;
   // The level it works at while it has no department.
   autonomy: Autonomy;
@@ -32,7 +47,7 @@ interface AgentPlace {
 // One made from a template gets a copy of it, so a later edit of the template leaves it as it is.
 export function createAgent(store: Store, agent: NewAgent, place: AgentPlace): AgentRecord {
   const profile = agent.profileId === undefined ? undefined : store.getProfile(agent.profileId);
-  const identity = freeIdentity(store, place.name ?? place.role ?? profile?.name ?? "Assistant");
+  const identity = freeName(store, place.name);
   const named = {
     autonomy: place.autonomy,
     ...(place.role === undefined ? {} : { role: place.role }),
@@ -40,13 +55,12 @@ export function createAgent(store: Store, agent: NewAgent, place: AgentPlace): A
   };
   const settings = "settings" in agent ? agent.settings : undefined;
   if (agent.profileId === undefined && settings !== undefined) {
-    return store.createAgent({ ...identity, ...named, settings });
+    return store.createAgent({ ...identity, colour: freeColour(store), ...named, settings });
   }
   if (profile === undefined) throw new RecordNotFoundError("profile");
   return store.createAgent({
-    name: identity.name,
-    ...(identity.displayName === undefined ? {} : { displayName: identity.displayName }),
-    colour: profile.colour,
+    ...identity,
+    colour: freeColour(store, undefined, profile.colour),
     role: profile.name,
     ...(profile.role === "" ? {} : { purpose: profile.role }),
     ...named,

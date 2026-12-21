@@ -12,7 +12,7 @@ import {
   PanelSettings,
   StateChip,
 } from "../office/SidePanel.tsx";
-import { useModelLine } from "../profiles/model-line.ts";
+import { ModelTag } from "../profiles/ModelTag.tsx";
 import { RequestCard } from "../requests/RequestCard.tsx";
 import { useChiefGoals } from "../work/use-chief-goals.ts";
 import styles from "./Chief.module.css";
@@ -55,7 +55,6 @@ export function ChiefHeader({ chiefId }: { chiefId: string }) {
 
 export function ChiefNow({ chiefId }: { chiefId: string }) {
   const chief = useApp((state) => state.agents[chiefId]);
-  const summary = useModelLine(chief?.settings);
   const { current, queue } = useChiefGoals(chiefId);
   const waiting = useChiefWaiting(chiefId);
   if (chief === undefined) return null;
@@ -87,7 +86,9 @@ export function ChiefNow({ chiefId }: { chiefId: string }) {
         </PanelSection>
       )}
       <PanelSection title="Runs on">
-        <Facts facts={[summary]} />
+        <Facts
+          facts={[chief === undefined ? null : <ModelTag key="model" settings={chief.settings} />]}
+        />
       </PanelSection>
     </>
   );

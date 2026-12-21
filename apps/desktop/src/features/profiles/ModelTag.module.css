@@ -1,0 +1,22 @@
+/* The model as parts, never a sentence: the AI app's logo, the model, then its effort, muted. */
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+  color: var(--text-2);
+  vertical-align: middle;
+}
+
+.name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.effort {
+  flex: none;
+  color: var(--text-3);
+  font-weight: 400;
+}

@@ -5,7 +5,6 @@ import type { HarnessChoices } from "../team/briefs.ts";
 // What the model writes; the core turns it into a draft the app can trust.
 export const writtenPersonSchema = z.object({
   role: z.string().trim().min(1),
-  display_name: z.string().optional(),
   purpose: z.string().default(""),
   instructions: z.string().default(""),
   harness: z.string().optional(),

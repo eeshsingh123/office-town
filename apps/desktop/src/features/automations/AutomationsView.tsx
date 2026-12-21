@@ -178,6 +178,7 @@ function Node({ branch, depth }: { branch: Branch; depth: number }) {
           <span className={styles.runsCell}>
             <span className={styles.runsLabel}>{runs.label}</span>
             <span className={styles.runsValue}>{runs.value}</span>
+            {runs.note === undefined ? null : <span className={styles.runsLabel}>{runs.note}</span>}
           </span>
           <Switch
             label={`${automation.name} on`}

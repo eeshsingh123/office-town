@@ -17,6 +17,7 @@ import page from "../../ui/Page.module.css";
 import { PageHeader } from "../../ui/PageHeader.tsx";
 import { SearchBox } from "../../ui/SearchBox.tsx";
 import { showToast } from "../../ui/Toast.tsx";
+import { ModelTag } from "./ModelTag.tsx";
 import { useModels } from "./model-line.ts";
 import { modelLine, modelName } from "./model-name.ts";
 import { ReviewersSection } from "./ReviewersSection.tsx";
@@ -284,7 +285,10 @@ export function TemplatesView() {
                           </span>
                         </span>
                         <span className={styles.overview}>
-                          {modelLine(template.settings, harnesses, modelsOf(template.settings))}
+                          <ModelTag
+                            settings={template.settings}
+                            models={modelsOf(template.settings)}
+                          />
                         </span>
                       </button>
                       <div className={styles.cardFoot}>
