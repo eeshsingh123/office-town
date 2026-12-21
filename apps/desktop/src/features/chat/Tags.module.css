@@ -73,13 +73,10 @@
   padding: 0 6px;
   border-radius: var(--radius-small);
   background: light-dark(
-    oklch(from var(--colour) 0.94 min(c, 0.03) h),
-    oklch(from var(--colour) 0.34 min(c, 0.04) h)
+    color-mix(in oklab, var(--colour) 14%, var(--surface)),
+    color-mix(in oklab, var(--colour) 30%, var(--surface))
   );
-  color: light-dark(
-    oklch(from var(--colour) 0.42 min(c, 0.07) h),
-    oklch(from var(--colour) 0.87 min(c, 0.055) h)
-  );
+  color: light-dark(oklch(from var(--colour) 0.42 c h), oklch(from var(--colour) 0.87 c h));
   font-weight: 600;
   white-space: nowrap;
 }
@@ -88,16 +85,13 @@
 .personMark {
   border-radius: 4px;
   background: light-dark(
-    oklch(from var(--colour) 0.94 min(c, 0.03) h),
-    oklch(from var(--colour) 0.34 min(c, 0.04) h)
+    color-mix(in oklab, var(--colour) 14%, var(--surface)),
+    color-mix(in oklab, var(--colour) 30%, var(--surface))
   );
   box-shadow: 0 0 0 2px
     light-dark(
-      oklch(from var(--colour) 0.94 min(c, 0.03) h),
-      oklch(from var(--colour) 0.34 min(c, 0.04) h)
+      color-mix(in oklab, var(--colour) 14%, var(--surface)),
+      color-mix(in oklab, var(--colour) 30%, var(--surface))
     );
-  color: light-dark(
-    oklch(from var(--colour) 0.42 min(c, 0.07) h),
-    oklch(from var(--colour) 0.87 min(c, 0.055) h)
-  );
+  color: light-dark(oklch(from var(--colour) 0.42 c h), oklch(from var(--colour) 0.87 c h));
 }

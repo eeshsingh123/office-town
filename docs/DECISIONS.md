@@ -51,7 +51,7 @@ The 50 decisions that shape the work, at most 50 (owner). Code cites them as `D-
 - **D-49** One standing chief. A goal goes to it only when the user chooses; its plan is one piece per department, approved by the user with every change. It messages leads, never workers.
 - **D-136** Ready-made teams: a few hand-picked starting points beside each Describe box, never a gallery. A pick fills the existing steps and never replaces the user's work.
 - **D-156, D-157, D-158, D-159** A department is drafted from a description: the newest note applies, the drafter asks only what changes the team, the draft streams live and is never stored, and versions can be undone or restored. Groups are sections only; the lead hands out all work. Removing a department leaves no trace in shared items and never touches files.
-- **D-161, D-164, D-166, D-170** Every person has a handle (`@maya-patel`, never changes) and a display name: a plain, unique first and last name the core picks, never the model, so the user approves what they will see. The role is a chip, shown only when the name does not say it. Person colours share one lightness per theme.
+- **D-161, D-164, D-166, D-170** Every person has a handle (`@maya-patel`, never changes) and a display name: a plain, unique first and last name the core picks, never the model, so the user approves what they will see. The role is a chip, shown only when the name does not say it. A person's colour is one of twelve presets or any hex the user picks; faces show it exactly, chips and names in chat tint it.
 
 ## Workspaces, files, outputs
 

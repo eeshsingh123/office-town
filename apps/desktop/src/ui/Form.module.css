@@ -79,7 +79,8 @@ textarea.input.line {
    set; they shrink a little in a narrow side panel rather than wrap one alone. */
 .swatches {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 28px));
+  /* Twelve colours and the custom one, in two rows. */
+  grid-template-columns: repeat(7, minmax(0, 28px));
   gap: 12px;
 }
 
@@ -100,6 +101,99 @@ textarea.input.line {
   border-radius: 50%;
   color: #fff;
   cursor: pointer;
+}
+
+/* Any other colour: a quiet outline until one is picked, then that colour. */
+.customSwatch {
+  border: 1px dashed var(--border-strong);
+  background: transparent;
+  color: var(--text-3);
+}
+
+.customSwatch[aria-checked="true"] {
+  border: 0;
+}
+
+/* The picker for any colour: shade, hue, then the hex code. */
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 208px;
+  padding: 4px;
+}
+
+.area,
+.hue {
+  position: relative;
+  border-radius: var(--radius-small);
+  cursor: crosshair;
+  touch-action: none;
+}
+
+.area {
+  height: 132px;
+  background-image:
+    linear-gradient(to top, #000, transparent), linear-gradient(to right, #fff, transparent);
+}
+
+.hue {
+  height: 10px;
+  border-radius: 999px;
+  background: linear-gradient(to right, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00);
+  cursor: ew-resize;
+}
+
+.thumb {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 25%);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.hue .thumb {
+  top: 50%;
+}
+
+.hexField {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+}
+
+.hexField:focus-within {
+  border-color: var(--accent);
+  box-shadow: var(--ring);
+}
+
+.hexDot {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 12%);
+}
+
+.hexInput {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: var(--size-meta);
+  text-transform: uppercase;
 }
 
 .swatch[aria-checked="true"] {

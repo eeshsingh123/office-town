@@ -15,12 +15,15 @@ export function useStreamedLength(sessionId: string | undefined): string {
   });
 }
 
-// One scroller can show many chats, so each keeps its own place under `chat`.
+// One scroller can show many chats, so each keeps its own place under `chat`. `away` says the
+// reader has scrolled up from the end, and `toEnd` takes them back there.
 export function useFollow(chat: string, content: unknown) {
   const [element, setElement] = useState<HTMLDivElement | null>(null);
+  const [away, setAway] = useState(false);
   useLayoutEffect(() => {
     const place = places.get(chat);
     if (element !== null && place !== undefined) element.scrollTop = place;
+    setAway(place !== undefined);
   }, [element, chat]);
   // biome-ignore lint/correctness/useExhaustiveDependencies: runs again whenever the content grows
   useLayoutEffect(() => {
@@ -40,6 +43,13 @@ export function useFollow(chat: string, content: unknown) {
     const left = element.scrollHeight - element.scrollTop - element.clientHeight;
     if (left < FOLLOW_SLACK) places.delete(chat);
     else places.set(chat, element.scrollTop);
+    setAway(left >= FOLLOW_SLACK);
   };
-  return { ref: setElement, onScroll };
+  const toEnd = () => {
+    places.delete(chat);
+    setAway(false);
+    // At once, not smoothly: the scrolls of a glide would count as reading away again.
+    if (element !== null) element.scrollTop = element.scrollHeight;
+  };
+  return { ref: setElement, onScroll, away, toEnd };
 }

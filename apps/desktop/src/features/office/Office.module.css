@@ -459,9 +459,12 @@
   align-items: center;
   gap: 6px;
   padding: 5px 10px;
+  /* Light on the light floor, as on the dark one. */
+  border: 1px solid light-dark(var(--border-strong), transparent);
   border-radius: 9px;
-  background: var(--text);
-  color: var(--bg);
+  background: light-dark(var(--surface), var(--text));
+  color: light-dark(var(--text), var(--bg));
+  box-shadow: var(--shadow-raised);
   font-size: var(--size-meta);
   white-space: nowrap;
   transform: translateX(-50%);
@@ -469,8 +472,8 @@
 }
 
 .hint kbd {
-  border-color: color-mix(in srgb, var(--bg) 45%, transparent);
-  color: var(--bg);
+  border-color: light-dark(var(--border-strong), color-mix(in srgb, var(--bg) 45%, transparent));
+  color: inherit;
 }
 
 .lasso {

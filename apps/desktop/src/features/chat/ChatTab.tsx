@@ -17,6 +17,7 @@ import { Button } from "../../ui/Button.tsx";
 import { EmptyState } from "../../ui/EmptyState.tsx";
 import { clockTime, dateText, taskName } from "../../ui/format.ts";
 import { useFollow } from "../task/follow.ts";
+import { JumpToLatest } from "../task/JumpToLatest.tsx";
 import { TaskStatusOf } from "../tasks/TaskStatusIcon.tsx";
 import styles from "./Chat.module.css";
 import { ChatEntry } from "./ChatEntry.tsx";
@@ -292,6 +293,7 @@ export function ChatTab({ agentId, named }: { agentId: string; named: boolean })
             />
           );
         })}
+        <JumpToLatest follow={follow} />
       </div>
       <Composer
         agent={agent}

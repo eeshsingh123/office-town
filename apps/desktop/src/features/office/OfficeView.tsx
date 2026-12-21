@@ -190,7 +190,14 @@ function layOut(layout: Layout) {
         label,
         desks: people.length,
       }));
-      return { id: one.id, kind: "department", desks, ...(groups.length > 1 ? { groups } : {}) };
+      // The lead's pod comes first when the department has a lead (teamsOf).
+      const lead = teams.get(one.id)?.[0]?.members[0]?.id === one.leadAgentId;
+      return {
+        id: one.id,
+        kind: "department",
+        desks,
+        ...(groups.length > 1 ? { groups, lead } : {}),
+      };
     }),
     // Only an empty office shows what is coming; after that the top bar offers New department.
     ...(departments.length > 0 ? [] : [{ id: SAMPLE_ROOM, kind: "sample", desks: 1 } as const]),

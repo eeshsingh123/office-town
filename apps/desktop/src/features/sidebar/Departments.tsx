@@ -1,6 +1,6 @@
 import { LoaderCircle, Network, Plus, Users } from "lucide-react";
 import { DropdownMenu } from "radix-ui";
-import { memo, useMemo, useState } from "react";
+import { type CSSProperties, memo, useMemo, useState } from "react";
 import { navigate, useApp } from "../../store/app-store.ts";
 import { ContextMenu } from "../../ui/ActionMenu.tsx";
 import { Avatar } from "../../ui/Avatar.tsx";
@@ -78,7 +78,11 @@ function ChiefEntry() {
       aria-current={current ? "page" : undefined}
       onClick={() => navigate({ name: "chief" })}
     >
-      <span className={styles.chiefIcon} style={{ background: chief.colour }} aria-hidden>
+      <span
+        className={styles.chiefIcon}
+        style={{ "--colour": chief.colour } as CSSProperties}
+        aria-hidden
+      >
         <Network size={11} />
       </span>
       <span className={styles.text}>Chief</span>

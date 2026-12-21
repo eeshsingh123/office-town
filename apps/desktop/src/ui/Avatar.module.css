@@ -1,17 +1,15 @@
-/* The agent's colour at one set lightness in each theme (OKLCH), so every colour reads equally
-   calm, never muddy, and the letter keeps about 7:1 contrast. min() keeps grey colours grey. */
+/* The person's colour exactly as picked, so the face matches its swatch. The letter turns black
+   on a light colour and stays white on the rest (OKLCH lightness above 0.7).
+   The letter's line is trimmed to the capital's height, so the circle centres the letter itself
+   rather than the line of text around it. */
 .avatar {
   display: inline-grid;
   flex: none;
   place-items: center;
   border-radius: 50%;
-  background: light-dark(
-    oklch(from var(--colour) 0.91 min(c, 0.045) h),
-    oklch(from var(--colour) 0.38 min(c, 0.055) h)
-  );
-  color: light-dark(
-    oklch(from var(--colour) 0.42 min(c, 0.08) h),
-    oklch(from var(--colour) 0.9 min(c, 0.05) h)
-  );
+  background: var(--colour);
+  color: oklch(from var(--colour) clamp(0, (0.7 - l) * 1000, 1) 0 0);
   font-weight: 700;
+  line-height: 1;
+  text-box: trim-both cap alphabetic;
 }

@@ -1,7 +1,8 @@
+/* No gap: each row's top border is the divider, so a gap would leave more room under a row
+   than over it and sit the avatars 1px high. */
 .memberList {
   display: flex;
   flex-direction: column;
-  gap: 2px;
   margin: 0 -8px;
 }
 

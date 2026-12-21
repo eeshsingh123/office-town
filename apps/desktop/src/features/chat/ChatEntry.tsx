@@ -5,7 +5,6 @@ import { nameOf } from "../../store/agent-names.ts";
 import { useApp } from "../../store/app-store.ts";
 import { Avatar } from "../../ui/Avatar.tsx";
 import { clockTime } from "../../ui/format.ts";
-import { Markdown } from "../../ui/Markdown.tsx";
 import menu from "../../ui/Menu.module.css";
 import { SentFiles } from "../attachments/SentFiles.tsx";
 import { ShownResult } from "../outputs/OutputCards.tsx";
@@ -16,7 +15,8 @@ import { useYourName, YouAvatar } from "../you/YouAvatar.tsx";
 import styles from "./Chat.module.css";
 import type { ChatItem, DelegationThread, ThreadState } from "./chat-items.ts";
 import { MessageMenu } from "./MessageMenu.tsx";
-import { TaggedText, useKnownPeople, useKnownTags } from "./Tags.tsx";
+import { SentText } from "./SentText.tsx";
+import { PeopleMarkdown } from "./Tags.tsx";
 
 function Said({
   who,
@@ -51,7 +51,7 @@ function Brief({ text }: { text: string }) {
   return (
     <div>
       <div className={open ? undefined : styles.clamped}>
-        <Markdown text={text} />
+        <PeopleMarkdown text={text} />
       </div>
       <button type="button" className={styles.more} onClick={() => setOpen(!open)}>
         {open ? "Show less" : "Show all"}
@@ -89,7 +89,7 @@ function Thread({
           {brief === "" ? null : (
             <div>
               <div className={styles.label}>What to do</div>
-              <Markdown text={brief} />
+              <PeopleMarkdown text={brief} />
             </div>
           )}
           <div>
@@ -97,7 +97,7 @@ function Thread({
             {result === undefined ? (
               <span className={styles.quiet}>Not yet.</span>
             ) : (
-              <Markdown text={result} />
+              <PeopleMarkdown text={result} />
             )}
           </div>
         </div>
@@ -177,19 +177,13 @@ export function ChatEntry({ item, speaker, noted, goalId }: ChatEntryProps) {
     return department === undefined ? undefined : state.agents[department.leadAgentId];
   });
   const yourName = useYourName();
-  const tags = useKnownTags();
-  const people = useKnownPeople();
-  const withPeople = (text: string) => <TaggedText text={text} tags={people} />;
   switch (item.kind) {
     case "user":
       return (
         <div className={styles.mine}>
           <MessageMenu text={item.text}>
             <div className={styles.bubble}>
-              <Markdown
-                text={item.text}
-                renderText={(text) => <TaggedText text={text} tags={tags} />}
-              />
+              <SentText text={item.text} />
             </div>
           </MessageMenu>
           <SentFiles uses={item.files} />
@@ -210,7 +204,7 @@ export function ChatEntry({ item, speaker, noted, goalId }: ChatEntryProps) {
         <Said who={speaker} meta={` ${clockTime(item.at)}`}>
           <MessageMenu text={item.text}>
             <div className={menu.contents}>
-              <Markdown text={item.text} renderText={withPeople} />
+              <PeopleMarkdown text={item.text} />
             </div>
           </MessageMenu>
         </Said>
@@ -223,11 +217,7 @@ export function ChatEntry({ item, speaker, noted, goalId }: ChatEntryProps) {
         >
           <MessageMenu text={item.text}>
             <div className={menu.contents}>
-              {item.brief ? (
-                <Brief text={item.text} />
-              ) : (
-                <Markdown text={item.text} renderText={withPeople} />
-              )}
+              {item.brief ? <Brief text={item.text} /> : <PeopleMarkdown text={item.text} />}
             </div>
           </MessageMenu>
           <SentFiles uses={item.files} />

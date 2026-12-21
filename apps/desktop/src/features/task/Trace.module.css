@@ -29,13 +29,9 @@
 
 .userBubble {
   padding: 9px 13px;
-  border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
+  border: 1px solid var(--bubble-border);
   border-radius: 12px 4px 12px 12px;
-  background: var(--accent-soft);
-  font-size: var(--size-agent);
-  line-height: 1.6;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
+  background: var(--bubble);
 }
 
 .userNote {

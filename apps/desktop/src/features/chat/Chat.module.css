@@ -165,9 +165,9 @@
 .bubble {
   max-width: 88%;
   padding: 8px 12px;
-  border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
+  border: 1px solid var(--bubble-border);
   border-radius: 12px 4px 12px 12px;
-  background: var(--accent-soft);
+  background: var(--bubble);
 }
 
 .mineMeta {

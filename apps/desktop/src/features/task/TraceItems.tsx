@@ -43,7 +43,8 @@ import { Markdown, StreamedMarkdown } from "../../ui/Markdown.tsx";
 import { Ticking } from "../../ui/Ticking.tsx";
 import { SentFiles, useFileUses } from "../attachments/SentFiles.tsx";
 import { MessageMenu } from "../chat/MessageMenu.tsx";
-import { TaggedText, useKnownPeople, useKnownTags } from "../chat/Tags.tsx";
+import { SentText } from "../chat/SentText.tsx";
+import { PeopleMarkdown } from "../chat/Tags.tsx";
 import { AppLogo } from "../connectors/AppLogo.tsx";
 import { ShownResult } from "../outputs/OutputCards.tsx";
 import { RequestCard, useMinutesSince } from "../requests/RequestCard.tsx";
@@ -414,17 +415,16 @@ function MessageFiles({ item, sessionId }: { item: TraceMessage; sessionId: stri
   return <SentFiles uses={useFileUses(sessionId, item.id)} />;
 }
 
-// The user's own words sit on the right in their colour, apart from the agent's.
+// The user's own words sit on the right in their own box, apart from the agent's.
 function UserSaid({ text, children }: { text: string; children?: ReactNode }) {
   const name = useYourName();
-  const tags = useKnownTags();
   return (
     <div className={styles.user}>
       <div className={styles.userSaid}>
         <span className={styles.userName}>{name}</span>
         <MessageMenu text={text}>
           <div className={styles.userBubble}>
-            <TaggedText text={text} tags={tags} />
+            <SentText text={text} />
           </div>
         </MessageMenu>
         {children}
@@ -536,7 +536,9 @@ function Result({ item }: { item: TraceMessage }) {
           <span className={styles.meta}>, sent to the lead</span>
         </div>
         {/* The head already says who finished; the text's first line says so for the lead. */}
-        <Markdown text={origin.outcome === "done" ? item.text.replace(/^.*\n/, "") : item.text} />
+        <PeopleMarkdown
+          text={origin.outcome === "done" ? item.text.replace(/^.*\n/, "") : item.text}
+        />
       </div>
     </div>
   );
@@ -545,11 +547,10 @@ function Result({ item }: { item: TraceMessage }) {
 // One line, opened on request.
 // The people it names, such as a lead's @maya-patel, show as they do in the user's own messages.
 function AgentSaid({ text }: { text: string }) {
-  const people = useKnownPeople();
   return (
     <MessageMenu text={text}>
       <div className={styles.text}>
-        <Markdown text={text} renderText={(words) => <TaggedText text={words} tags={people} />} />
+        <PeopleMarkdown text={text} />
       </div>
     </MessageMenu>
   );

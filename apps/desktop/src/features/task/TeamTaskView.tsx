@@ -14,6 +14,7 @@ import { TaskTabs, useTaskTab } from "../outputs/TaskTabs.tsx";
 import { DeliveryLine } from "../updates/Delivery.tsx";
 import { useFollow, useStreamedLength } from "./follow.ts";
 import { GoalParts } from "./GoalParts.tsx";
+import { JumpToLatest } from "./JumpToLatest.tsx";
 import { MemberRow } from "./MemberRow.tsx";
 import { MessageBox } from "./MessageBox.tsx";
 import { MemberLinks } from "./members.ts";
@@ -238,6 +239,7 @@ export function TeamTaskView({ taskId }: { taskId: string }) {
                     </>
                   ) : null}
                 </div>
+                <JumpToLatest follow={follow} />
               </div>
               <div className={styles.foot}>
                 <MessageBox
