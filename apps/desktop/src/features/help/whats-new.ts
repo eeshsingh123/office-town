@@ -26,6 +26,7 @@ export const RELEASES: Release[] = [
       "Pick any colour for a person, a template or yourself: the last swatch opens a picker with a shade area, a hue bar and a hex box. Faces show the exact colour picked",
       "The Talk to pop-up on the Office floor is light in light mode",
       "Fixed: names agents write show in colour in bold text, headings, tables, briefs and results, and after a bracket",
+      "Fixed: letters sit in the middle of every face, and faces in the middle of each row of a department's member list in the Office",
     ],
   },
   {
