@@ -10,8 +10,10 @@
   --surface: light-dark(#fefdfc, #252422);
   --side: light-dark(#f2f0ee, #141313);
   --hover: light-dark(#eceae6, #2f2e2c);
-  /* The user's own sent message: one quiet warm step off the page, so it never reads as a button. */
-  --bubble: light-dark(#eeece8, #2c2b29);
+  /* The user's own sent message: a quiet warm step off the page, so it never reads as a button.
+     In dark mode it is lighter than both --bg and --surface, since a task sits on one and chat on
+     the other; a darker box would vanish on --bg. */
+  --bubble: light-dark(#eeece8, #363432);
   --bubble-border: transparent;
   --border: light-dark(#e2e0dc, #363533);
   --border-strong: light-dark(#cbc8c4, #4b4945);
