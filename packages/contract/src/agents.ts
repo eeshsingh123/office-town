@@ -18,13 +18,34 @@ export const agentColours = [
 const agentColourSchema = z.enum(agentColours.map((colour) => colour.value));
 export type AgentColour = z.infer<typeof agentColourSchema>;
 
-// A handle such as "@kai-0427": unique, and what a lead names a worker by.
+// A handle such as "@kai": unique, never changes on its own, and what a lead names a worker by.
 export const agentNameSchema = z
   .string()
   .regex(
     /^@[a-z0-9][a-z0-9-]{0,31}$/,
     'Must start with "@" and contain only lowercase letters, digits and hyphens',
   );
+
+// What people see, such as "Kai" or "Ben Smith"; two agents may share one.
+export const displayNameSchema = z.string().trim().min(1).max(40);
+
+type Named = { name: string; displayName?: string | undefined };
+
+// The display name, or one read from the handle: "@kai-0427" is "Kai", "@ben-smith" "Ben Smith".
+export function shownName(agent: Named): string {
+  if (agent.displayName !== undefined) return agent.displayName;
+  const words = agent.name.replace(/^@/, "").replace(/-\d+$/, "").split("-").filter(Boolean);
+  return words.map((word) => word.charAt(0).toUpperCase() + word.slice(1)).join(" ") || agent.name;
+}
+
+// The agent a lead or the user named: by handle first, else by a display name only one agent has.
+export function findNamed<T extends Named>(agents: readonly T[], said: string): T | undefined {
+  const exact = agents.find((agent) => agent.name === said);
+  if (exact !== undefined) return exact;
+  const wanted = said.trim().toLowerCase();
+  const named = agents.filter((agent) => shownName(agent).toLowerCase() === wanted);
+  return named.length === 1 ? named[0] : undefined;
+}
 
 export const agentSettingsSchema = z.object({
   harness: z.string().min(1),
@@ -43,6 +64,8 @@ export type AgentSettings = z.infer<typeof agentSettingsSchema>;
 export const agentRecordSchema = z.object({
   id: z.string().min(1),
   name: agentNameSchema,
+  // Unset on agents made before display names: `shownName` reads one from the handle.
+  displayName: displayNameSchema.optional(),
   colour: agentColourSchema,
   role: z.string().optional(),
   // What it does in its department, in a few words.
@@ -67,7 +90,13 @@ export const agentMessageRequestSchema = z.object({
   attachments: attachmentIdsSchema.optional(),
 });
 
-export const renameAgentRequestSchema = z.object({ name: agentNameSchema });
+// The display name changes in place; the handle only when the user asks for it.
+export const renameAgentRequestSchema = z
+  .object({ displayName: displayNameSchema.optional(), name: agentNameSchema.optional() })
+  .refine((change) => change.displayName !== undefined || change.name !== undefined, {
+    message: "Give a display name or a handle",
+  });
+export type RenameAgentRequest = z.infer<typeof renameAgentRequestSchema>;
 
 export const profileRequestSchema = z.object({
   name: z.string().trim().min(1),
