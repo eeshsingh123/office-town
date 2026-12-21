@@ -8,8 +8,7 @@ import { type AgentState, isBusy } from "../../trace/progress.ts";
 import { Count } from "../../ui/Count.tsx";
 import { type PaneSize, usePaneWidth } from "../../ui/pane.ts";
 import { ResizeHandle } from "../../ui/ResizeHandle.tsx";
-import { byRole, roleNumber } from "../departments/team-form.ts";
-import { peopleLine } from "../departments/team-line.ts";
+import { byRole } from "../departments/team-form.ts";
 import { OutputsPane } from "../outputs/OutputsPane.tsx";
 import { TaskTabs, useTaskTab } from "../outputs/TaskTabs.tsx";
 import { DeliveryLine } from "../updates/Delivery.tsx";
@@ -35,15 +34,14 @@ import team from "./TeamTaskView.module.css";
 
 const MEMBERS_SIZE: PaneSize = { initial: 300, min: 240, max: 520 };
 
+// Only what someone acts on: a finished or free group says nothing.
 const SUMMARY: [string, readonly AgentState[]][] = [
   ["need you", ["waiting"]],
   ["at work", ["starting", "working", "background"]],
-  ["free", ["idle", "done"]],
   ["failed", ["failed"]],
-  ["stopped", ["stopped", "interrupted"]],
 ];
 
-// "1 at work, 2 free", with what needs the user first.
+// "1 needs you, 2 at work", with what needs the user first.
 function summaryOf(states: readonly AgentState[]): string {
   return SUMMARY.flatMap(([word, kinds]) => {
     const count = states.filter((state) => kinds.includes(state)).length;
@@ -77,15 +75,6 @@ export function TeamTaskView({ taskId }: { taskId: string }) {
   const task = tasks[taskId]?.task;
   const members = useMemo(
     () => agentsInTask({ agents, tasks, sessions }, taskId),
-    [agents, tasks, sessions, taskId],
-  );
-  // A chief's goal counts the people on its parts too.
-  const partPeople = useMemo(
-    () =>
-      Object.values(tasks)
-        .filter((entry) => entry.task.parentTaskId === taskId)
-        .flatMap((entry) => agentsInTask({ agents, tasks, sessions }, entry.task.id))
-        .filter((agent) => agent.record.guest !== true).length,
     [agents, tasks, sessions, taskId],
   );
   const lead = members.find((member) => member.id === task?.leadAgentId) ?? members[0];
@@ -160,10 +149,7 @@ export function TeamTaskView({ taskId }: { taskId: string }) {
             <nav className={team.members} aria-label="Who works on this">
               <div className={team.heading}>
                 <span className={team.label}>Who works on this</span>
-                <span className={team.headCount}>
-                  {peopleLine(members.length - visitors.length + partPeople)}
-                  {working === 0 ? "" : `, ${working} at work`}
-                </span>
+                {working === 0 ? null : <span className={team.headCount}>{working} at work</span>}
               </div>
               <Member
                 taskId={taskId}
@@ -198,9 +184,6 @@ export function TeamTaskView({ taskId }: { taskId: string }) {
                               agent={worker}
                               state={state}
                               chosen={shown.id === worker.id}
-                              number={
-                                people.length > 1 ? roleNumber(worker.record.role ?? "") : undefined
-                              }
                               onChoose={() => setChosenId(worker.id)}
                             />
                           </div>

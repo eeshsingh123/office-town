@@ -398,11 +398,7 @@ export function MemberEditor({
                     notes={person.instructions}
                     onJob={(purpose) => update({ purpose })}
                     onNotes={(instructions) => update({ instructions })}
-                    jobHint={
-                      isLead
-                        ? "One line, shown on cards."
-                        : "One line, shown on cards. The lead uses it to hand out work."
-                    }
+                    {...(isLead ? {} : { jobHint: "The lead uses it to hand out work." })}
                     notesHint={
                       isLead
                         ? "How to split the work, and what to check before handing it back. Read before every task."

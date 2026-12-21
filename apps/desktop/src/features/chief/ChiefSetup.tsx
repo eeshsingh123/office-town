@@ -238,11 +238,6 @@ export function ChiefSetup() {
                   ])
                 }
               />
-              {drafted ? (
-                <span className={page.hint}>
-                  Drafted as {handle}. Check each step, or finish setup from the last one.
-                </span>
-              ) : null}
             </>
           ) : null}
 

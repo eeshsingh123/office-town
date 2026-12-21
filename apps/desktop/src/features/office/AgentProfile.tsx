@@ -204,11 +204,9 @@ export function AgentProfile({
           notes={draft.notes}
           onJob={(job) => set({ job })}
           onNotes={(notes) => set({ notes })}
-          jobHint={
-            department === undefined || leads
-              ? "One line to tell your agents apart."
-              : "One line. The lead uses it to hand out work."
-          }
+          {...(department === undefined || leads
+            ? {}
+            : { jobHint: "The lead uses it to hand out work." })}
           notesHint={`Only ${who} reads these, before every task.`}
         />
       </FieldGroup>

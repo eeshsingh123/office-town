@@ -244,11 +244,11 @@ export function TemplatesView() {
           />
         ) : (
           <div className={styles.results}>
-            <p className={form.hint}>
-              {shown.length === all.length
-                ? `${all.length} template${all.length === 1 ? "" : "s"}`
-                : `${shown.length} of ${all.length} templates`}
-            </p>
+            {shown.length === all.length ? null : (
+              <p className={form.hint}>
+                {shown.length} of {all.length} templates
+              </p>
+            )}
             {shown.length === 0 ? (
               <NoMatch title="No templates match" />
             ) : shownLayout === "cards" ? (

@@ -11,7 +11,6 @@ export function MemberRow({
   state,
   chosen,
   lead = false,
-  number,
   visiting = false,
   compact = false,
   branches = false,
@@ -21,7 +20,6 @@ export function MemberRow({
   state: AgentState;
   chosen: boolean;
   lead?: boolean;
-  number?: number | undefined;
   visiting?: boolean;
   // A department lead inside a chief's tree: marked as lead, sized as a worker.
   compact?: boolean;
@@ -62,7 +60,6 @@ export function MemberRow({
         <span className={team.nameLine}>
           <strong>{agent.name}</strong>
           {lead ? <span className={team.leadChip}>Lead</span> : null}
-          {number === undefined ? null : <span className={team.number}>No. {number}</span>}
         </span>
         {((lead && !compact) || visiting) && role !== undefined && role.toLowerCase() !== "lead" ? (
           <span className={team.role}>{role}</span>

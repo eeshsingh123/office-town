@@ -262,7 +262,7 @@ function Editor({
 
         <Tabs.Content value="settings" className={tabs.panel}>
           <div className={styles.settings}>
-            <SettingRow title="Team rules" hint="Every member follows these, on every task.">
+            <SettingRow title="Team rules">
               <PointsField
                 label="Team rules"
                 value={team.rules}

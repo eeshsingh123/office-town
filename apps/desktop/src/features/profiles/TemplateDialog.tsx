@@ -154,7 +154,6 @@ export function TemplateDialog({ template, start, open, onOpenChange }: Template
                 notes={draft.notes}
                 onJob={(job) => set({ job })}
                 onNotes={(notes) => set({ notes })}
-                jobHint="One line, shown on its card."
                 notesHint="Agents made from it read these before every task."
                 notesPlaceholder="For example: Write for small business owners"
               />

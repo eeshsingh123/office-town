@@ -73,12 +73,6 @@ export function settingsOf(department: DepartmentRecord): DepartmentSettings {
 // "Developer 2" works in the same role as "Developer"; older drafts numbered people that way.
 export const baseRole = (role: string) => role.trim().replace(/\s*#?\d+$/, "") || role.trim();
 
-// Which one of its role a numbered person is ("Developer 2" is 2).
-export function roleNumber(role: string): number | undefined {
-  const digits = /\s*#?(\d+)$/.exec(role.trim())?.[1];
-  return digits === undefined ? undefined : Number(digits);
-}
-
 // People sharing a role, in the order each role first appears.
 export function byRole<T>(
   people: readonly T[],

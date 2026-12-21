@@ -574,9 +574,7 @@ function Setup({
                 }
               />
               <div className={styles.startFoot}>
-                <span className={form.hint}>
-                  Say what each run does, who does it and when. You check everything before saving.
-                </span>
+                <span className={form.hint}>Say what each run does, who does it and when.</span>
                 <button type="button" className={styles.link} onClick={() => setDescribing(false)}>
                   Fill it in yourself
                 </button>

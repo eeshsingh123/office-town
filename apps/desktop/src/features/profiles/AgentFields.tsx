@@ -34,7 +34,7 @@ export function JobFields({
   notes,
   onJob,
   onNotes,
-  jobHint = "One line to tell your agents apart.",
+  jobHint,
   notesHint,
   notesPlaceholder = "For example: Work only on your own branch",
 }: JobFieldsProps) {
@@ -42,7 +42,7 @@ export function JobFields({
     <>
       <label className={form.field} htmlFor={`${id}-job`}>
         <span className={form.label}>What it does</span>
-        <span className={form.hint}>{jobHint}</span>
+        {jobHint === undefined ? null : <span className={form.hint}>{jobHint}</span>}
         <LineField
           id={`${id}-job`}
           value={job}
