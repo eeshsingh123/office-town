@@ -23,6 +23,7 @@ import {
 } from "../office/SidePanel.tsx";
 import { ResultRows } from "../outputs/OutputCards.tsx";
 import { useResults } from "../outputs/use-task-outputs.ts";
+import { ProviderLogo } from "../providers/ProviderLogo.tsx";
 import { tokenLine } from "../task/run-facts.ts";
 import { StopTeamButton } from "../task/StopButton.tsx";
 import styles from "./DepartmentPanel.module.css";
@@ -89,7 +90,10 @@ function MemberLine({ member, lead }: { member: Member; lead: boolean }) {
         <span className={styles.memberName}>
           <strong>{nameOf(record)}</strong>
           {role === undefined ? null : <RoleChip role={role} colour={record.colour} />}
-          <span className={styles.app}>on {harness}</span>
+          {/* The provider as its logo, named on hover and to screen readers. */}
+          <span className={styles.app} title={harness}>
+            <ProviderLogo harness={record.settings.harness} size="sm" />
+          </span>
         </span>
         <span className={`${styles.doing} ${state === "waiting" ? styles.waiting : ""}`}>
           {state === undefined ? null : <StatusIcon state={state} size={12} />}

@@ -39,7 +39,7 @@
   font-weight: 500;
 }
 
-/* Name, role chip, then the quieter app, which is cut first on a narrow panel. */
+/* Name, role chip, then the provider's logo; a long name is cut first on a narrow panel. */
 .memberName {
   display: flex;
   align-items: center;
@@ -48,15 +48,19 @@
   white-space: nowrap;
 }
 
-.memberName > :not(.app) {
+.memberName > * {
   flex: none;
 }
 
-.app {
+.memberName > strong {
+  flex: 0 1 auto;
   min-width: 0;
   overflow: hidden;
-  color: var(--text-3);
   text-overflow: ellipsis;
+}
+
+.app {
+  display: inline-flex;
 }
 
 .faint {
