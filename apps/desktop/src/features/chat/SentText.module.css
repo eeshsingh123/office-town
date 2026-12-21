@@ -1,0 +1,28 @@
+/* Enter in the message box makes a new line, so a single line break shows as one. */
+.text p {
+  white-space: pre-line;
+}
+
+/* About ten lines, at the message's 1.6 line height. */
+.folded {
+  max-height: 16em;
+  overflow: hidden;
+}
+
+.faded {
+  mask-image: linear-gradient(to bottom, black 75%, transparent);
+}
+
+.more {
+  margin-top: 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent-text);
+  font-size: var(--size-meta);
+  cursor: pointer;
+}
+
+.more:hover {
+  text-decoration: underline;
+}

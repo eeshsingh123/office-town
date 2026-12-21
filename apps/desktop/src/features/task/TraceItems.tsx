@@ -43,7 +43,8 @@ import { Markdown, StreamedMarkdown } from "../../ui/Markdown.tsx";
 import { Ticking } from "../../ui/Ticking.tsx";
 import { SentFiles, useFileUses } from "../attachments/SentFiles.tsx";
 import { MessageMenu } from "../chat/MessageMenu.tsx";
-import { PeopleMarkdown, TaggedText, useKnownTags } from "../chat/Tags.tsx";
+import { SentText } from "../chat/SentText.tsx";
+import { PeopleMarkdown } from "../chat/Tags.tsx";
 import { AppLogo } from "../connectors/AppLogo.tsx";
 import { ShownResult } from "../outputs/OutputCards.tsx";
 import { RequestCard, useMinutesSince } from "../requests/RequestCard.tsx";
@@ -414,17 +415,16 @@ function MessageFiles({ item, sessionId }: { item: TraceMessage; sessionId: stri
   return <SentFiles uses={useFileUses(sessionId, item.id)} />;
 }
 
-// The user's own words sit on the right in their colour, apart from the agent's.
+// The user's own words sit on the right in their own box, apart from the agent's.
 function UserSaid({ text, children }: { text: string; children?: ReactNode }) {
   const name = useYourName();
-  const tags = useKnownTags();
   return (
     <div className={styles.user}>
       <div className={styles.userSaid}>
         <span className={styles.userName}>{name}</span>
         <MessageMenu text={text}>
           <div className={styles.userBubble}>
-            <TaggedText text={text} tags={tags} />
+            <SentText text={text} />
           </div>
         </MessageMenu>
         {children}

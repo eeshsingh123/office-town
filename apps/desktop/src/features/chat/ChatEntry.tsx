@@ -5,7 +5,6 @@ import { nameOf } from "../../store/agent-names.ts";
 import { useApp } from "../../store/app-store.ts";
 import { Avatar } from "../../ui/Avatar.tsx";
 import { clockTime } from "../../ui/format.ts";
-import { Markdown } from "../../ui/Markdown.tsx";
 import menu from "../../ui/Menu.module.css";
 import { SentFiles } from "../attachments/SentFiles.tsx";
 import { ShownResult } from "../outputs/OutputCards.tsx";
@@ -16,7 +15,8 @@ import { useYourName, YouAvatar } from "../you/YouAvatar.tsx";
 import styles from "./Chat.module.css";
 import type { ChatItem, DelegationThread, ThreadState } from "./chat-items.ts";
 import { MessageMenu } from "./MessageMenu.tsx";
-import { PeopleMarkdown, TaggedText, useKnownTags } from "./Tags.tsx";
+import { SentText } from "./SentText.tsx";
+import { PeopleMarkdown } from "./Tags.tsx";
 
 function Said({
   who,
@@ -177,17 +177,13 @@ export function ChatEntry({ item, speaker, noted, goalId }: ChatEntryProps) {
     return department === undefined ? undefined : state.agents[department.leadAgentId];
   });
   const yourName = useYourName();
-  const tags = useKnownTags();
   switch (item.kind) {
     case "user":
       return (
         <div className={styles.mine}>
           <MessageMenu text={item.text}>
             <div className={styles.bubble}>
-              <Markdown
-                text={item.text}
-                renderText={(text) => <TaggedText text={text} tags={tags} />}
-              />
+              <SentText text={item.text} />
             </div>
           </MessageMenu>
           <SentFiles uses={item.files} />

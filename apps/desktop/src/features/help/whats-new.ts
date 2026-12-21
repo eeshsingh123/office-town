@@ -2,6 +2,7 @@ import {
   AtSign,
   LayoutGrid,
   type LucideIcon,
+  MessageCircle,
   Sparkles,
   TriangleAlert,
   Users,
@@ -19,12 +20,23 @@ export interface Release {
 export const RELEASES: Release[] = [
   {
     date: "2026-12-21",
+    title: "Calmer chat",
+    icon: MessageCircle,
+    changes: [
+      "Messages you send sit in a soft warm grey box instead of blue, on a task, in chat and in the Office side panel",
+      "Your messages show bold, lists, code and line breaks the same on a task and in chat",
+      "A long message you send folds after about ten lines, with Show more",
+      "Scroll up in a task or a chat and Jump to latest shows above the message box to take you back down",
+    ],
+  },
+  {
+    date: "2026-12-21",
     title: "Office layout and any colour",
     icon: LayoutGrid,
     changes: [
       "The Office reads as an org chart: departments in even, centred rows under the chief, and each lead alone at the top of their room with the team below. Arrange rooms at the top of the Office puts rooms you dragged back in place",
       "Pick any colour for a person, a template or yourself: the last swatch opens a picker with a shade area, a hue bar and a hex box. Faces show the exact colour picked",
-      "Messages you send on a task and in chat sit in a soft warm grey box instead of blue, and the Talk to pop-up on the Office floor is light in light mode",
+      "The Talk to pop-up on the Office floor is light in light mode",
       "Fixed: names agents write show in colour in bold text, headings, tables, briefs and results, and after a bracket",
       "Fixed: letters sit in the middle of every face, and faces in the middle of each row of a department's member list in the Office",
     ],

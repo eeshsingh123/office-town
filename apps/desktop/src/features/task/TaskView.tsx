@@ -10,6 +10,7 @@ import { OutputsPane } from "../outputs/OutputsPane.tsx";
 import { TaskTabs, useTaskTab } from "../outputs/TaskTabs.tsx";
 import { DeliveryLine } from "../updates/Delivery.tsx";
 import { useFollow, useStreamedLength } from "./follow.ts";
+import { JumpToLatest } from "./JumpToLatest.tsx";
 import { MessageBox } from "./MessageBox.tsx";
 import { PermissionChip } from "./PermissionChip.tsx";
 import { ProgressButton } from "./ProgressColumn.tsx";
@@ -123,6 +124,7 @@ function SoloTaskView({ taskId }: { taskId: string }) {
                 <DeliveryLine delivery={agent.task.delivery} inChat />
                 <ReviewOffer agent={agent} members={[agent]} onReview={review} />
               </div>
+              <JumpToLatest follow={follow} />
             </div>
             <div className={styles.foot}>
               <MessageBox

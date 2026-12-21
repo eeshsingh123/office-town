@@ -1,0 +1,32 @@
+/* Sticks to the foot of the visible chat with no height of its own, so nothing moves under it. */
+.row {
+  position: sticky;
+  bottom: 12px;
+  display: flex;
+  justify-content: center;
+  height: 0;
+  pointer-events: none;
+}
+
+.jump {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  box-shadow: var(--shadow-raised);
+  color: var(--text-2);
+  font: inherit;
+  font-size: var(--size-meta);
+  transform: translateY(-100%);
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+.jump:hover {
+  color: var(--text);
+  background: var(--hover);
+}
