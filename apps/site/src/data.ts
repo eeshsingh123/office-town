@@ -33,7 +33,7 @@ export const PROVIDERS: { id: ProviderId; by: string; url: string; free?: true }
 
 // The Office floor in the first screen: the Sunrise Bakery run as the app drew it.
 export interface FloorAgent {
-  handle: string;
+  name: string;
   role: string;
   dept: string;
   colour: string;
@@ -47,10 +47,10 @@ export interface FloorAgent {
 
 export const AGENTS: Record<string, FloorAgent> = {
   chief: {
-    handle: "chief",
+    name: "Chief",
     role: "Chief",
     dept: "Chief",
-    colour: "#4b6488",
+    colour: "#3a6ea5",
     provider: "claude",
     model: "Sonnet 5.5",
     effort: "High",
@@ -59,10 +59,10 @@ export const AGENTS: Record<string, FloorAgent> = {
     done: ["Planned 3 parts", "You approved the plan"],
   },
   r1: {
-    handle: "ivo-4022",
+    name: "Maya Patel",
     role: "Lead",
     dept: "Research",
-    colour: "#5f8159",
+    colour: "#2f7565",
     provider: "claude",
     model: "Sonnet 5.5",
     effort: "High",
@@ -70,10 +70,10 @@ export const AGENTS: Record<string, FloorAgent> = {
     done: ["Read the three research notes", "Wrote research-findings.md"],
   },
   r2: {
-    handle: "ezra-5343",
+    name: "Daniel Brooks",
     role: "Market researcher",
     dept: "Research",
-    colour: "#a8664e",
+    colour: "#007b93",
     provider: "opencode",
     model: "DeepSeek V4.1 Flash",
     effort: "High",
@@ -81,10 +81,10 @@ export const AGENTS: Record<string, FloorAgent> = {
     done: ["Found 6 sources on delivery", "Wrote the order-size notes"],
   },
   r3: {
-    handle: "jem-4885",
+    name: "Priya Shah",
     role: "Competitor scout",
     dept: "Research",
-    colour: "#4b6488",
+    colour: "#a2456e",
     provider: "opencode",
     model: "DeepSeek V4.1 Flash Free",
     effort: "Low",
@@ -92,58 +92,58 @@ export const AGENTS: Record<string, FloorAgent> = {
     done: ["Listed 5 bakeries nearby", "Noted their delivery fees"],
   },
   f1: {
-    handle: "rae-5536",
+    name: "Owen Carter",
     role: "Lead",
     dept: "Finance",
-    colour: "#76649c",
+    colour: "#6553ae",
     provider: "claude",
     model: "Haiku 5.5",
     effort: "Medium",
-    steps: ["Step 2 of 3 · Options", "Step 3 of 3 · Checks"],
+    steps: ["Step 2 of 3: Options", "Step 3 of 3: Checks"],
     done: ["Read research-findings.md", "Split the work with the analyst"],
   },
   f2: {
-    handle: "sol-3242",
+    name: "Sofia Reyes",
     role: "Analyst",
     dept: "Finance",
-    colour: "#5f8159",
+    colour: "#866700",
     provider: "opencode",
     model: "GLM-5.3-Flash",
     effort: "High",
-    steps: ["Step 2 of 4 · $4 fee", "Step 3 of 4 · Break-even", "Step 4 of 4 · Totals"],
+    steps: ["Step 2 of 4: $4 fee", "Step 3 of 4: Break-even", "Step 4 of 4: Totals"],
     done: ["Read research-findings.md", "Built the cost table"],
   },
   m1: {
-    handle: "wes-3448",
+    name: "Grace Kim",
     role: "Lead",
     dept: "Marketing",
-    colour: "#a8664e",
+    colour: "#b5602b",
     provider: "claude",
     model: "Sonnet 5.5",
     effort: "Medium",
-    steps: ["Step 1 of 3 · Split work", "Step 2 of 3 · Briefs"],
+    steps: ["Step 1 of 3: Split work", "Step 2 of 3: Briefs"],
     done: ["Read the Finance options"],
   },
   m2: {
-    handle: "yuri-4148",
+    name: "Leo Turner",
     role: "Copywriter",
     dept: "Marketing",
-    colour: "#4b6488",
+    colour: "#3a6ea5",
     provider: "opencode",
     model: "MiniMax M3.1 Flash",
     effort: "Medium",
-    steps: ["Launch email", "Step 2 of 4 · Posts"],
+    steps: ["Launch email", "Step 2 of 4: Posts"],
     done: ["Read brand-guide.pdf"],
   },
   m3: {
-    handle: "opal-2686",
+    name: "Ava Collins",
     role: "Designer",
     dept: "Marketing",
-    colour: "#76649c",
+    colour: "#895591",
     provider: "opencode",
     model: "MiMo-V2.6-Flash",
     effort: "None",
-    steps: ["Post cards", "Step 2 of 3 · Page"],
+    steps: ["Post cards", "Step 2 of 3: Page"],
     done: ["Read brand-guide.pdf"],
   },
 };
@@ -445,9 +445,9 @@ export const APPS: [file: string, name: string][] = [
 ];
 
 export const TEMPLATES: { name: string; model: string; provider: ProviderId; colour: string }[] = [
-  { name: "Copywriter", model: "MiniMax M3.1 Flash", provider: "opencode", colour: "#a8664e" },
-  { name: "Fact checker", model: "Sonnet 5.5", provider: "claude", colour: "#5f8159" },
-  { name: "Page builder", model: "Codex default model", provider: "codex", colour: "#76649c" },
+  { name: "Copywriter", model: "MiniMax M3.1 Flash", provider: "opencode", colour: "#b5602b" },
+  { name: "Fact checker", model: "Sonnet 5.5", provider: "claude", colour: "#2f7565" },
+  { name: "Page builder", model: "Codex default model", provider: "codex", colour: "#6553ae" },
 ];
 
 export const FAQ: [question: string, answer: string][] = [

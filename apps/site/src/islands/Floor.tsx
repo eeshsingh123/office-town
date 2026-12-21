@@ -11,8 +11,8 @@ import { Logo, Use } from "../parts/icons.tsx";
 
 // A working copy of the app's Office floor during the Sunrise Bakery run. Research is done,
 // Finance is working and Marketing waits; a few steps later Finance finishes and Marketing starts.
-// Clicking anyone opens their side panel, as the app does. Nothing here runs a model. In the hero
-// it waits, paused, under the steps that lead up to it.
+// Clicking anyone opens their side panel, as the app does. Nothing here runs a model. It waits,
+// paused, under the hero steps that lead up to it.
 
 type State = "d" | "w" | "q";
 const LINK: Record<State | "f", string> = { d: "lk-d", w: "lk-w", q: "lk-q", f: "lk-f" };
@@ -45,7 +45,14 @@ const TICK = (
   </svg>
 );
 
-export function Floor({ paused = false }: { paused?: boolean }) {
+export function Floor({
+  paused = false,
+  onWork,
+}: {
+  paused?: boolean;
+  // Told which rooms are at work, whenever that changes.
+  onWork?: (rooms: RoomKey[]) => void;
+}) {
   // tick turns the speech bubbles; after four of them Finance is done and Marketing starts.
   const [{ phase, tick }, setClock] = useState({ phase: 0, tick: 0 });
   const [picked, setPicked] = useState<string | null>(null);
@@ -81,6 +88,10 @@ export function Floor({ paused = false }: { paused?: boolean }) {
       clearInterval(timer);
     };
   }, [paused]);
+
+  useEffect(() => {
+    onWork?.(ROOMS.map((room) => room.key).filter((key) => stateOf(key, phase) === "w"));
+  }, [phase, onWork]);
 
   // The plan links between rooms follow the rooms wherever they wrap.
   const drawLinks = useCallback(() => {
@@ -156,11 +167,13 @@ export function Floor({ paused = false }: { paused?: boolean }) {
     setPicked((now) => (now === id ? null : id));
   };
 
+  // A desk as the app draws it (D-166): the face with its status, then a plate with the name,
+  // the role in the person's colour, and Idle when there is nothing to do.
   const pod = (id: string) => {
     const a = AGENTS[id];
     if (!a) return null;
     const w = working(id);
-    const bubble = !a.chief && w ? a.steps[tick % a.steps.length] : undefined;
+    const bubble = w ? (a.steps[tick % a.steps.length] ?? "Working") : undefined;
     return (
       <button
         key={id}
@@ -168,26 +181,35 @@ export function Floor({ paused = false }: { paused?: boolean }) {
         className={`pod${w ? " w" : ""}${a.chief ? " sq" : ""}`}
         data-id={id}
         aria-pressed={picked === id}
-        aria-label={`@${a.handle}, ${a.role}, ${w ? "working" : "idle"}`}
+        aria-label={`${a.name}, ${a.role}, ${w ? "working" : "idle"}`}
         onClick={() => pick(id)}
       >
-        {w ? null : (
-          <span className="zz" aria-hidden="true">
-            <span>z</span>
-            <span>z</span>
+        {bubble ? (
+          <span className="bub" key={bubble}>
+            {bubble}
           </span>
-        )}
-        {bubble ? <span className="bub">{bubble}</span> : null}
+        ) : null}
         <span className="av2" style={{ "--c": a.colour } as CSSProperties}>
-          {a.handle[0]?.toUpperCase()}
+          {a.name[0]}
           <i className="bd" />
         </span>
-        <span className="hd">
-          @{a.handle}
-          {w ? null : <span className="idl"> · idle</span>}
+        <span className="plate">
+          <b>{a.name}</b>
+          {a.chief ? null : (
+            <span className="rchip" style={{ "--c": a.colour } as CSSProperties}>
+              {a.role}
+            </span>
+          )}
+          {w ? null : (
+            <span className="pst">
+              Idle
+              <span className="zz" aria-hidden="true">
+                <span>z</span>
+                <span>z</span>
+              </span>
+            </span>
+          )}
         </span>
-        <span className="dsk" />
-        {a.chief ? null : <span className="role">{a.role}</span>}
       </button>
     );
   };
@@ -237,7 +259,12 @@ export function Floor({ paused = false }: { paused?: boolean }) {
       <div className="canvas" ref={canvas}>
         <svg className="links" aria-hidden="true">
           {links.map((link) => (
-            <path key={link.d} className={link.cls} d={link.d} />
+            <path
+              key={link.cls + link.d}
+              className={link.cls}
+              d={link.d}
+              pathLength={link.cls === LINK.w ? 1 : undefined}
+            />
           ))}
         </svg>
         <div className="legend" aria-hidden="true">
@@ -287,16 +314,19 @@ export function Floor({ paused = false }: { paused?: boolean }) {
                   ) : null}
                 </div>
                 <p className="sub">
-                  {s === "w" ? room.task : s === "d" ? `Last task · ${room.task}` : "No task yet"}
+                  {s === "w" ? room.task : s === "d" ? `Last task: ${room.task}` : "No task yet"}
                 </p>
-                <div className="pods">{room.agents.map(pod)}</div>
+                {/* The lead sits above the people it splits the work among. */}
+                <div className="seats">
+                  <div className="pods">{pod(room.agents[0])}</div>
+                  <div className="pods" style={{ "--n": room.agents.length - 1 } as CSSProperties}>
+                    {room.agents.slice(1).map(pod)}
+                  </div>
+                </div>
               </div>
             );
           })}
         </div>
-        <span className="you" aria-hidden="true">
-          You
-        </span>
         {picked ? (
           <Panel id={picked} phase={phase} tick={tick} working={working(picked)} onClose={close} />
         ) : null}
@@ -327,22 +357,22 @@ function Panel({
   const task = room ? room.task : "Sunrise Bakery goes online";
   const doneRooms = ROOMS.filter((r) => stateOf(r.key, phase) === "d").length;
   const now = a.chief
-    ? `Watching · ${doneRooms} of 3 departments done`
+    ? `${doneRooms} of 3 departments done`
     : working
       ? a.steps[tick % a.steps.length]
       : "Done";
   const finished = !working && room !== undefined && stateOf(room.key, phase) === "d";
   const done = finished ? [...a.done, "Finished its part"] : a.done;
   return (
-    <section className="apanel" aria-label={`@${a.handle}'s side panel`}>
+    <section className="apanel" aria-label={`${a.name}'s side panel`}>
       <div className="ap-h">
         <span
           className={`av2${a.chief ? " sqr" : ""}`}
           style={{ "--c": a.colour } as CSSProperties}
         >
-          {a.handle[0]?.toUpperCase()}
+          {a.name[0]}
         </span>
-        <b>@{a.handle}</b>
+        <b>{a.name}</b>
         {working ? <span className="tag">Working</span> : <span className="tag mute">Idle</span>}
         <button
           ref={closeButton}
@@ -355,7 +385,7 @@ function Panel({
         </button>
         <small>
           {a.role}
-          {a.chief ? "" : ` · ${a.dept}`}
+          {a.chief ? "" : `, ${a.dept}`}
         </small>
       </div>
       <div className="ap-tabs" aria-hidden="true">
@@ -380,14 +410,17 @@ function Panel({
           </span>
         ))}
         <h4>Runs on</h4>
-        <span className="ap-chips">
-          <span>
+        <dl className="ap-runs">
+          <dt>App</dt>
+          <dd>
             <Logo id={a.provider} />
             {PROVIDER_NAME[a.provider]}
-          </span>
-          <span>{a.model}</span>
-          <span>{a.effort}</span>
-        </span>
+          </dd>
+          <dt>Model</dt>
+          <dd>{a.model}</dd>
+          <dt>Effort</dt>
+          <dd>{a.effort}</dd>
+        </dl>
       </div>
     </section>
   );

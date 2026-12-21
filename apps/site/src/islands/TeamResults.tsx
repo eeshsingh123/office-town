@@ -55,7 +55,7 @@ const profit = (p: Inputs, fee: number, vol: number) => {
 };
 const money = (x: number) => `${x < 0 ? "−" : ""}$${Math.abs(x).toFixed(0)}`;
 
-function BreakEven() {
+export function BreakEven() {
   const [p, setP] = useState<Inputs>({ aov: 40, del: 11, vol: 10, feeB: 4 });
   const options = [
     { id: "A", name: "Free delivery", fee: 0, colour: "var(--t-fin)" },
@@ -101,7 +101,7 @@ function BreakEven() {
             <div key={o.id} className="be-o" style={{ "--c": o.colour } as CSSProperties}>
               <span className="be-oh">
                 <i />
-                Option {o.id} · {o.name}
+                Option {o.id}: {o.name}
               </span>
               <b className={week >= 0 ? "pos" : "neg"}>{money(week)}</b>
               <small>a week at {p.vol} orders</small>

@@ -133,7 +133,7 @@ function downloads() {
         if (key === os && main instanceof HTMLAnchorElement) main.href = url;
         const meta = $(`[data-meta=${key}]`);
         const size = `${Math.round(asset.size / 1024 / 1024)} MB`;
-        if (meta) meta.textContent = [version, date, size].filter(Boolean).join(" · ");
+        if (meta) meta.textContent = [version, date, size].filter(Boolean).join(", ");
       }
       const notes = $<HTMLAnchorElement>("[data-notes]");
       if (notes && version && release.html_url) {

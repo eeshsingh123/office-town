@@ -75,7 +75,7 @@ export function Chip({
   model: string;
 }) {
   // Sized to its text, at the chip's 9px type.
-  const w = Math.round(34 + (text.length + 3 + model.length) * 4.5);
+  const w = Math.round(34 + (text.length + 1 + model.length) * 4.6);
   const x = left ?? (right ?? 0) - w;
   return (
     <>
@@ -89,7 +89,7 @@ export function Chip({
         height="10"
       />
       <text className="tc" x={x + 22} y={y + 13.5}>
-        {text} · <tspan>{model}</tspan>
+        {text} <tspan>{model}</tspan>
       </text>
     </>
   );
@@ -126,9 +126,9 @@ function Assistant() {
         </text>
       </g>
       <rect className="nd" x="8" y="88" width="304" height="194" rx="12" />
-      <Avatar x={30} y={112} r={10} letter="A" colour="#a8664e" />
+      <Avatar x={30} y={112} r={10} letter="J" colour="#b5602b" />
       <text className="t1" x="47" y="110">
-        Ava
+        Julia Weber
       </text>
       <text className="t2" x="47" y="123">
         Assistant
@@ -208,14 +208,14 @@ function Worker({
     <g transform={`translate(${x} 172)`}>
       <rect className="nd" width="88" height="98" rx="10" />
       <Avatar x={16} y={18} r={9} letter={name[0] ?? ""} colour={colour} />
-      <text className="t1" x="30" y="17" style={{ fontSize: "10.5px" }}>
+      <text className="t1" x="29" y="17" style={{ fontSize: "9.4px" }}>
         {name}
       </text>
       <text className="t2" x="30" y="28" style={{ fontSize: "9px" }}>
         {job}
       </text>
-      <Spin x={76} y={17} on={spin} />
-      <Tick x={76} y={17} on={done} />
+      <Spin x={77} y={47} on={spin} r={4} />
+      <Tick x={77} y={47} on={done} />
       <text className="t2" x="10" y="50" style={{ fontSize: "9.5px" }} data-tx={status}>
         {status.split("|").at(-1)}
       </text>
@@ -263,9 +263,9 @@ function Department() {
         Marketing
       </text>
       <rect className="nd" x="20" y="108" width="280" height="44" rx="10" />
-      <Avatar x={40} y={130} r={10} letter="N" colour="#76649c" />
+      <Avatar x={40} y={130} r={10} letter="Z" colour="#6553ae" />
       <text className="t1" x="57" y="126">
-        Nia{" "}
+        Zoe Chen{" "}
         <tspan className="t2" style={{ fontWeight: 400 }}>
           Lead
         </tspan>
@@ -274,9 +274,9 @@ function Department() {
         className="t2"
         x="57"
         y="140"
-        data-tx="Splitting the work|Waiting · 0 of 3 back|1 of 3 back|Checking the work|Done · sent to you"
+        data-tx="Splitting the work|Waiting, 0 of 3 back|1 of 3 back|Checking the work|Done, sent to you"
       >
-        Done · sent to you
+        Done, sent to you
       </text>
       <Chip right={292} y={120} logo="claude" text="Claude Code" model="Opus 5.5" />
       <path className="fl" data-fl="1" d="M160 152v10H64v10" />
@@ -287,9 +287,9 @@ function Department() {
       <path className="fl bk" data-fl="2" d="M256 172v-10h-96v-10" />
       <Worker
         x={20}
-        name="Kai"
+        name="Adam Lin"
         job="Writer"
-        colour="#4b6488"
+        colour="#3a6ea5"
         logo="claude"
         provider="Claude Code"
         model="Haiku 5.5"
@@ -299,9 +299,9 @@ function Department() {
       />
       <Worker
         x={116}
-        name="Wren"
+        name="Kate Rao"
         job="Builder"
-        colour="#5f8159"
+        colour="#2f7565"
         logo="codex"
         mono
         provider="Codex"
@@ -312,9 +312,9 @@ function Department() {
       />
       <Worker
         x={212}
-        name="Otis"
+        name="Luis Diaz"
         job="Researcher"
-        colour="#a8664e"
+        colour="#b5602b"
         logo="opencode"
         mono
         provider="OpenCode"
@@ -367,22 +367,22 @@ function Dept({
         {name}
       </text>
       <Avatar x={20} y={30} r={9} letter={lead[0][0] ?? ""} colour={lead[1]} />
-      <text className="t1" x="34" y="29" style={{ fontSize: "10.5px" }}>
+      <text className="t1" x="33" y="29" style={{ fontSize: "9.8px" }}>
         {lead[0]}
       </text>
       <text className="t2" x="34" y="40" style={{ fontSize: "9px" }}>
         Lead
       </text>
-      {logo(lead[2], 76, 24)}
+      {logo(lead[2], 80, 24)}
       {people.map(([who, colour, provider], i) => {
         const cy = 58 + i * 22;
         return (
           <g key={who}>
             <Avatar x={20} y={cy} r={7.5} letter={who[0] ?? ""} colour={colour} />
-            <text className="t3" x="33" y={cy + 3.5} style={{ fontSize: "10px" }}>
+            <text className="t3" x="32" y={cy + 3.5} style={{ fontSize: "9.8px" }}>
               {who}
             </text>
-            {logo(provider, 76, cy - 5)}
+            {logo(provider, 80, cy - 5)}
           </g>
         );
       })}
@@ -424,7 +424,7 @@ function Chief() {
           Needs you
         </text>
         <text className="t1" x="178" y="47" style={{ fontSize: "10.5px" }}>
-          Ada's plan
+          The chief's plan
         </text>
         <g data-on="1">
           <rect className="nyb" x="266" y="36" width="44" height="16" rx="8" />
@@ -444,18 +444,15 @@ function Chief() {
       <path className="fl am" data-on="1" d="M160 88V60" />
       <path className="fl bk" data-fl="5" d="M190 88V60" />
       <rect className="nd" x="8" y="88" width="304" height="44" rx="10" />
-      <Avatar x={30} y={110} r={10} letter="A" colour="#4b6488" square />
+      <Avatar x={30} y={110} r={10} letter="C" colour="#3a6ea5" square />
       <text className="t1" x="47" y="106">
-        Ada{" "}
-        <tspan className="t2" style={{ fontWeight: 400 }}>
-          Chief
-        </tspan>
+        Chief
       </text>
       <text
         className="t2"
         x="47"
         y="121"
-        data-tx="Planning the parts|Proposes a plan|Sharing it out · 3 parts|1 of 3 departments done|2 of 3 departments done|3 of 3 departments done"
+        data-tx="Planning the parts|Proposes a plan|Sharing out 3 parts|1 of 3 departments done|2 of 3 departments done|3 of 3 departments done"
       >
         3 of 3 departments done
       </text>
@@ -468,10 +465,10 @@ function Chief() {
         name="Research"
         tint="res"
         tagWidth={66}
-        lead={["Milo", "#5f8159", "opencode"]}
+        lead={["Ben Rao", "#2f7565", "opencode"]}
         people={[
-          ["Fay", "#a8664e", "claude"],
-          ["Gus", "#76649c", "opencode"],
+          ["Amy Lin", "#b5602b", "claude"],
+          ["Tom Khan", "#6553ae", "opencode"],
         ]}
         status="No task yet|No task yet|Working|Done|Done|Done"
         spin="2"
@@ -482,10 +479,10 @@ function Chief() {
         name="Finance"
         tint="fin"
         tagWidth={60}
-        lead={["Cleo", "#a8664e", "codex"]}
+        lead={["Eva Kim", "#b5602b", "codex"]}
         people={[
-          ["Hana", "#4b6488", "opencode"],
-          ["Ivo", "#5f8159", "claude"],
+          ["Luis Diaz", "#3a6ea5", "opencode"],
+          ["Anna Lee", "#2f7565", "claude"],
         ]}
         status="No task yet|No task yet|Working|Working|Done|Done"
         spin="2 3"
@@ -496,10 +493,10 @@ function Chief() {
         name="Marketing"
         tint="mkt"
         tagWidth={72}
-        lead={["Nia", "#76649c", "claude"]}
+        lead={["Zoe Chen", "#6553ae", "claude"]}
         people={[
-          ["Kai", "#4b6488", "claude"],
-          ["Wren", "#5f8159", "codex"],
+          ["Adam Lin", "#3a6ea5", "claude"],
+          ["Kate Rao", "#2f7565", "codex"],
         ]}
         status="No task yet|No task yet|Working|Working|Working|Done"
         spin="2 3 4"

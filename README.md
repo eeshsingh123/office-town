@@ -5,24 +5,26 @@
 
   <a href="LICENSE"><img src="https://img.shields.io/github/license/eeshsingh123/office-town?color=4b6488" alt="License: MIT"></a>
   <a href="https://github.com/eeshsingh123/office-town/releases/latest"><img src="https://img.shields.io/github/v/release/eeshsingh123/office-town?color=b07a45&label=release" alt="Latest release"></a>
-  <img src="https://img.shields.io/badge/platform-Windows%20%C2%B7%20macOS%20%C2%B7%20Linux-5c564e" alt="Windows, macOS and Linux">
+  <img src="https://img.shields.io/badge/platform-Windows%2C%20macOS%2C%20Linux-5c564e" alt="Windows, macOS and Linux">
 
   <p><strong>Early access, expect frequent updates and improvements.</strong></p>
   <p>
-    <a href="#install">Download</a> ·
-    <a href="https://github.com/eeshsingh123/office-town/releases">What's new</a> ·
+    <a href="#install">Download</a> &nbsp;&nbsp;
+    <a href="https://eeshsingh123.github.io/office-town/">Website</a> &nbsp;&nbsp;
+    <a href="https://github.com/eeshsingh123/office-town/releases">What's new</a> &nbsp;&nbsp;
     <a href="https://github.com/eeshsingh123/office-town/discussions">Discussions</a>
   </p>
 </div>
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/media/office-dark.png">
-  <img src="docs/media/office-light.png" alt="Office Town's office floor: a chief above six departments, each with a lead and workers, every agent marked as working or idle">
+  <img src="docs/media/office-light.png" alt="Office Town's office floor during a bakery launch: the chief on top, Research and Finance finished below it, and Marketing at work">
 </picture>
 
 ## What it is
 
 - **A team for any task.** You say what you want done. A chief plans it and hands the parts to departments, each with a lead and a few workers.
+- **Describe a team, get a department.** Say what the team should do. The app drafts its people, instructions and models, and you change anything before it joins the office.
 - **Mix providers in one team.** A lead on Claude Code can hand work to workers on OpenCode or Codex. You pick the model for each job, free ones included.
 - **You always know what's going on.** Every agent shows what it's working on, which step it's on, and what it's waiting for.
 - **You make the calls that matter.** Plans, new departments and risky steps wait for your yes in Needs you.
@@ -78,9 +80,9 @@ You decide how big your team is. Use one assistant, a department, or a whole com
     <td width="50%" valign="top">
       <picture>
         <source media="(prefers-color-scheme: dark)" srcset="docs/media/look-plan-dark.png">
-        <img src="docs/media/look-plan-light.png" width="100%" alt="Needs you with a chief's three-part plan waiting for approval">
+        <img src="docs/media/look-plan-light.png" width="100%" alt="A chief's plan in Needs you: each part names its department and what it waits on, with Approve, Send back and Decline below">
       </picture>
-      A chief's plan waits in Needs you until you approve it.
+      A chief's plan waits in Needs you. Change any part, then approve it or send it back.
     </td>
   </tr>
   <tr>

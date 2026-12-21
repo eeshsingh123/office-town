@@ -6,7 +6,7 @@ Last updated: 2026-12-22
 
 - Merged: M1 to M12, M15 to M19 and the polish rounds since. Released 0.1.0 to 0.1.3 (latest 2026-12-22); `main` is on 0.1.4 betas. Website live at https://eeshsingh123.github.io/office-town/, no custom domain yet.
 - 0.1.3 shipped the department builder, real names and colours, Improve, @ tags and the Office as an org chart (PRs #155 to #158).
-- Website and README refresh in progress: the site's speed fixes first, then a redesign mockup; README pictures and the site still show the old floor and `@name-1234` handles.
+- Website redesign and README refresh are in a PR from `feat/site-v5`; merging deploys the site. Then the owner uploads `apps/site/public/og.png` as the social preview.
 - Next: M20 and M21 (MODULES.md). M13 and M14 wait until real users ask.
 - The showcase office (four demos) stays on disk for the video; its kit is in `docs/briefs/release/m17-pr2/`.
 
