@@ -1086,3 +1086,23 @@
   cursor: grabbing;
   user-select: none;
 }
+
+.freshRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+
+.freshText {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.freshText span {
+  color: var(--text-2);
+  font-size: var(--size-meta);
+}

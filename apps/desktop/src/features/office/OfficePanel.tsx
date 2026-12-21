@@ -120,6 +120,8 @@ function AgentSide({ agentId, onFloor }: { agentId: string; onFloor: FloorAgent 
 interface OfficePanelProps {
   selection: string[];
   chosen: FloorAgent[];
+  // Picked members that have never worked, so have no session yet.
+  fresh: string[];
   room: DepartmentRecord | undefined;
   openFloor: boolean;
   assistants: number;
@@ -134,10 +136,10 @@ export function OfficePanel(props: OfficePanelProps) {
 }
 
 function PanelContent(props: OfficePanelProps) {
-  const { selection, chosen, room, openFloor, assistants } = props;
+  const { selection, chosen, fresh, room, openFloor, assistants } = props;
   const chiefId = useApp((state) => state.chiefId);
   const [single] = selection;
-  if (selection.length > 1) return <GroupPanel members={chosen} />;
+  if (selection.length > 1) return <GroupPanel members={chosen} fresh={fresh} />;
   if (single !== undefined && single === chiefId) {
     return (
       <SidePanel

@@ -409,6 +409,7 @@ export function OfficeView() {
   }, [room]);
 
   const chosen = floorAgents.filter(({ agent }) => selection.includes(agent.id));
+  const fresh = freeMembers.flatMap((one) => (selection.includes(one.id) ? one.id : []));
   const openRoom = room === undefined ? undefined : departmentRecords[room];
   const openFloor = room === OPEN;
   const onSelect = (agentIds: string[]) => {
@@ -463,6 +464,7 @@ export function OfficeView() {
           <OfficePanel
             selection={selection}
             chosen={chosen}
+            fresh={fresh}
             room={openRoom}
             openFloor={openFloor}
             assistants={assistants}

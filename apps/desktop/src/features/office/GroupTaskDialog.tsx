@@ -1,3 +1,4 @@
+import type { AgentRecord } from "@office-town/contract";
 import { Dialog } from "radix-ui";
 import { type FormEvent, useState } from "react";
 import { api } from "../../api/client.ts";
@@ -12,15 +13,23 @@ import { WorkspacePicker } from "../workspaces/WorkspacePicker.tsx";
 import { isBusy } from "./AgentCard.tsx";
 import styles from "./GroupTaskDialog.module.css";
 
+// A member that has never worked has no `agent`, and is free.
+export interface Pickable {
+  record: AgentRecord;
+  agent?: Agent;
+}
+
+const busyOf = (one: Pickable) => one.agent !== undefined && isBusy(one.agent);
+
 interface PickProps {
-  agent: Agent;
+  record: AgentRecord;
   lead: boolean;
   busy: boolean;
   onPick: () => void;
 }
 
-function Pick({ agent, lead, busy, onPick }: PickProps) {
-  const harness = useHarnessName(agent.record.settings.harness);
+function Pick({ record, lead, busy, onPick }: PickProps) {
+  const harness = useHarnessName(record.settings.harness);
   const role = busy ? "Busy" : lead ? "Lead" : undefined;
   return (
     <button
@@ -30,9 +39,9 @@ function Pick({ agent, lead, busy, onPick }: PickProps) {
       disabled={busy}
       onClick={onPick}
     >
-      <Avatar name={agent.name} colour={agent.colour} size={24} />
+      <Avatar name={record.name} colour={record.colour} size={24} />
       <span className={styles.pickText}>
-        <strong>{agent.name}</strong>
+        <strong>{record.name}</strong>
         <span>{role === undefined ? harness : `${role} on ${harness}`}</span>
       </span>
     </button>
@@ -41,22 +50,22 @@ function Pick({ agent, lead, busy, onPick }: PickProps) {
 
 interface GroupTaskDialogProps {
   // The chief and reviewers are left out by the caller.
-  members: Agent[];
+  members: Pickable[];
   onOpenChange: (open: boolean) => void;
 }
 
 // One task for agents picked on the floor: one leads, the free others work under it (D-63).
 export function GroupTaskDialog({ members, onOpenChange }: GroupTaskDialogProps) {
   const departments = useApp((state) => state.departments);
-  const free = members.filter((agent) => !isBusy(agent));
+  const free = members.filter((one) => !busyOf(one)).map(({ record }) => record);
   const [leadId, setLeadId] = useState(free[0]?.id);
-  const lead = free.find((agent) => agent.id === leadId);
-  const workers = free.filter((agent) => agent.id !== leadId);
+  const lead = members.find(({ record }) => record.id === leadId);
+  const workers = free.filter(({ id }) => id !== leadId);
   // Where the lead works already: its department's workspace, or its last task's.
-  const leadWorkspace = (agent: Agent | undefined) =>
-    (agent?.record.departmentId === undefined
+  const leadWorkspace = (one: Pickable | undefined) =>
+    (one?.record.departmentId === undefined
       ? undefined
-      : departments[agent.record.departmentId]?.workspaceId) ?? agent?.task.workspaceId;
+      : departments[one.record.departmentId]?.workspaceId) ?? one?.agent?.task.workspaceId;
   const [workspaceId, setWorkspaceId] = useState(() => leadWorkspace(lead));
   const [goal, setGoal] = useDraft("group-task", "");
   const [starting, setStarting] = useState(false);
@@ -64,9 +73,9 @@ export function GroupTaskDialog({ members, onOpenChange }: GroupTaskDialogProps)
   const ready =
     lead !== undefined && workers.length > 0 && workspaceId !== undefined && goal.trim() !== "";
 
-  const pickLead = (agent: Agent) => {
-    setLeadId(agent.id);
-    setWorkspaceId((current) => leadWorkspace(agent) ?? current);
+  const pickLead = (one: Pickable) => {
+    setLeadId(one.record.id);
+    setWorkspaceId((current) => leadWorkspace(one) ?? current);
   };
   const start = async (event: FormEvent) => {
     event.preventDefault();
@@ -77,8 +86,8 @@ export function GroupTaskDialog({ members, onOpenChange }: GroupTaskDialogProps)
       const session = await api.startTeamTask({
         goal: goal.trim(),
         team: {
-          leadAgentId: lead.id,
-          workerAgentIds: workers.map((agent) => agent.id),
+          leadAgentId: lead.record.id,
+          workerAgentIds: workers.map(({ id }) => id),
           workspaceId,
         },
       });
@@ -103,13 +112,13 @@ export function GroupTaskDialog({ members, onOpenChange }: GroupTaskDialogProps)
               Pick who leads. The lead plans and hands parts to the others.
             </Dialog.Description>
             <div className={styles.picks}>
-              {members.map((agent) => (
+              {members.map((one) => (
                 <Pick
-                  key={agent.id}
-                  agent={agent}
-                  lead={agent.id === leadId}
-                  busy={isBusy(agent)}
-                  onPick={() => pickLead(agent)}
+                  key={one.record.id}
+                  record={one.record}
+                  lead={one.record.id === leadId}
+                  busy={busyOf(one)}
+                  onPick={() => pickLead(one)}
                 />
               ))}
             </div>

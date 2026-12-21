@@ -1,3 +1,4 @@
+import type { AgentRecord } from "@office-town/contract";
 import { ArrowUp, Pin, PinOff, Users } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import { api } from "../../api/client.ts";
@@ -5,12 +6,13 @@ import { select, useApp } from "../../store/app-store.ts";
 import { useDraft } from "../../store/drafts.ts";
 import { isOpen } from "../../store/records.ts";
 import type { AgentState } from "../../trace/progress.ts";
+import { Avatar } from "../../ui/Avatar.tsx";
 import { Button } from "../../ui/Button.tsx";
 import { ConfirmButton } from "../../ui/ConfirmDialog.tsx";
 import { stopPickedAsk } from "../task/stop-asks.ts";
 import { AgentCard, STATE_ORDER, toReview } from "./AgentCard.tsx";
 import type { FloorAgent } from "./Floor.tsx";
-import { GroupTaskDialog } from "./GroupTaskDialog.tsx";
+import { GroupTaskDialog, type Pickable } from "./GroupTaskDialog.tsx";
 import styles from "./Office.module.css";
 import { pin, unpin, usePinned } from "./pins.ts";
 
@@ -24,11 +26,14 @@ const SUMMARY: { label: string; states: AgentState[]; tone: string }[] = [
   { label: "free", states: ["idle", "done"], tone: "chipQuiet" },
 ];
 
-function Summary({ members }: { members: FloorAgent[] }) {
+// Members that have never worked count as free.
+function Summary({ members, fresh }: { members: FloorAgent[]; fresh: number }) {
   return (
     <div className={styles.summary}>
       {SUMMARY.map(({ label, states, tone }) => {
-        const count = members.filter((member) => states.includes(member.state)).length;
+        const count =
+          members.filter((member) => states.includes(member.state)).length +
+          (label === "free" ? fresh : 0);
         if (count === 0) return null;
         return (
           <span key={label} className={`${styles.summaryChip} ${tone ? styles[tone] : ""}`}>
@@ -40,22 +45,42 @@ function Summary({ members }: { members: FloorAgent[] }) {
   );
 }
 
-// No "approve all": each ask is read and answered on its own.
-export function GroupPanel({ members }: { members: FloorAgent[] }) {
+// A member with no task yet: no card, as a card follows a session.
+function FreshRow({ record }: { record: AgentRecord }) {
+  return (
+    <div className={styles.freshRow}>
+      <Avatar name={record.name} colour={record.colour} size={28} />
+      <span className={styles.freshText}>
+        <strong>{record.name}</strong>
+        <span>
+          {record.role === undefined ? "Not started yet" : `${record.role}, not started yet`}
+        </span>
+      </span>
+    </div>
+  );
+}
+
+// No "approve all": each ask is read and answered on its own. `fresh` holds picked members that
+// have never worked: they can join a group task, but have no chat to message yet.
+export function GroupPanel({ members, fresh }: { members: FloorAgent[]; fresh: string[] }) {
   const [text, setText] = useDraft("message-all", "");
   const [error, setError] = useState<string>();
   const [giving, setGiving] = useState(false);
   const chiefId = useApp((state) => state.chiefId);
   const pinned = usePinned();
-  const ids = members.map(({ agent }) => agent.id);
+  const records = useApp((state) => state.agents);
+  const freshRecords = fresh.flatMap((id) => records[id] ?? []);
+  const total = members.length + freshRecords.length;
+  const ids = [...members.map(({ agent }) => agent.id), ...freshRecords.map(({ id }) => id)];
   const allPinned = ids.every((id) => pinned.includes(id));
   const atWork = members.filter(
     ({ agent, state }) => isOpen(agent.latest) && AT_WORK.includes(state),
   );
   // The chief and reviewers stay out of a group task.
-  const pickable = members.filter(
-    ({ agent }) => agent.id !== chiefId && agent.record.guest !== true,
-  );
+  const pickable: Pickable[] = [
+    ...members.map(({ agent }) => ({ record: agent.record, agent })),
+    ...freshRecords.map((record) => ({ record })),
+  ].filter(({ record }) => record.id !== chiefId && record.guest !== true);
   const sorted = members.toSorted(
     (a, b) =>
       STATE_ORDER.indexOf(a.state) - STATE_ORDER.indexOf(b.state) ||
@@ -86,48 +111,53 @@ export function GroupPanel({ members }: { members: FloorAgent[] }) {
     );
 
   return (
-    <aside className={styles.panel} aria-label={`${members.length} selected agents`}>
+    <aside className={styles.panel} aria-label={`${total} selected agents`}>
       <div className={styles.groupHeader}>
         <div className={styles.groupTitle}>
-          <strong>{members.length} agents</strong>
+          <strong>{total} agents</strong>
           <Button variant="ghost" onClick={() => select([])}>
             Clear
           </Button>
         </div>
-        <Summary members={members} />
+        <Summary members={members} fresh={freshRecords.length} />
       </div>
       <div className={styles.groupCards}>
         {sorted.map(({ agent, group }) => (
           <AgentCard key={agent.id} agentId={agent.id} where={group || undefined} />
         ))}
+        {freshRecords.map((record) => (
+          <FreshRow key={record.id} record={record} />
+        ))}
       </div>
       <div className={styles.groupFooter}>
-        <form className={styles.messageAll} onSubmit={messageAll}>
-          <label htmlFor="message-all" className="visually-hidden">
-            Message every selected agent
-          </label>
-          <textarea
-            id="message-all"
-            rows={1}
-            value={text}
-            placeholder={`Message all ${members.length}`}
-            onChange={(event) => setText(event.target.value)}
-            onKeyDown={(event) => {
-              if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
-                void messageAll(event);
-              }
-            }}
-          />
-          <Button
-            type="submit"
-            variant="primary"
-            icon
-            aria-label="Message all"
-            disabled={text.trim() === ""}
-          >
-            <ArrowUp size={16} aria-hidden />
-          </Button>
-        </form>
+        {members.length === 0 ? null : (
+          <form className={styles.messageAll} onSubmit={messageAll}>
+            <label htmlFor="message-all" className="visually-hidden">
+              Message every selected agent
+            </label>
+            <textarea
+              id="message-all"
+              rows={1}
+              value={text}
+              placeholder={`Message ${members.length === total ? "all " : ""}${members.length}`}
+              onChange={(event) => setText(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
+                  void messageAll(event);
+                }
+              }}
+            />
+            <Button
+              type="submit"
+              variant="primary"
+              icon
+              aria-label="Message all"
+              disabled={text.trim() === ""}
+            >
+              <ArrowUp size={16} aria-hidden />
+            </Button>
+          </form>
+        )}
         <div className={styles.panelActions}>
           {pickable.length >= 2 ? (
             <Button onClick={() => setGiving(true)}>
@@ -151,9 +181,7 @@ export function GroupPanel({ members }: { members: FloorAgent[] }) {
           </p>
         )}
       </div>
-      {giving ? (
-        <GroupTaskDialog members={pickable.map(({ agent }) => agent)} onOpenChange={setGiving} />
-      ) : null}
+      {giving ? <GroupTaskDialog members={pickable} onOpenChange={setGiving} /> : null}
     </aside>
   );
 }
