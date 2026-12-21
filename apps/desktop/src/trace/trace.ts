@@ -141,7 +141,7 @@ export function emptyTrace(sessionId: string): Trace {
 }
 
 // What the core streams and never stores, kept apart from the trace so a fragment redraws only
-// the views that show the text (D-153).
+// the views that show the text.
 export interface LiveText {
   // By action id ("" for the agent itself).
   streaming: Record<string, string>;

@@ -346,7 +346,7 @@ function seatedOf(
 }
 
 // An agent's details from the last draw while they are equal in value, so its desk skips the
-// redraw that new objects for the same details would cause (D-152).
+// redraw that new objects for the same details would cause.
 function useKeptSeats(seated: Seated[]): Seated[] {
   const kept = useRef(new Map<string, Seated>());
   const next = seated.map((one) => {
@@ -894,7 +894,7 @@ interface SeatProps extends Seated {
 }
 
 // One agent at its desk. Memoised, so a floor redraw, such as the player stepping into a room,
-// skips every agent whose own details did not change (D-152).
+// skips every agent whose own details did not change.
 const Seat = memo(function Seat(props: SeatProps) {
   const { id, name, colour, state, position, bubble, posted, detail, where, part, asleep } = props;
   const { role, selected, near, focused, chief, actions } = props;

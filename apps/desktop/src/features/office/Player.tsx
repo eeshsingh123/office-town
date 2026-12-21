@@ -8,7 +8,7 @@ import styles from "./Office.module.css";
 import { useOffice } from "./office-state.ts";
 
 // Until the user walks, the player stands at the plan's start. Only these two follow each step, so
-// walking redraws them and not the whole floor (D-152).
+// walking redraws them and not the whole floor.
 const usePlayer = (start: Point) => useOffice((state) => state.player) ?? start;
 
 // Once the profile has a name, the player wears the user's face and name.
