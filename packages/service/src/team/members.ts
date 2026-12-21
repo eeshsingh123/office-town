@@ -6,6 +6,7 @@ import type {
   Team,
   TeamRole,
 } from "@office-town/contract";
+import { shownName } from "@office-town/contract";
 import { freeIdentity } from "../agents/agents.ts";
 import { reachableApps } from "../connectors/access.ts";
 import type { HarnessSessionFactory, SessionRegistry } from "../registry/session-registry.ts";
@@ -117,6 +118,7 @@ function addMember(store: Store, departmentId: string, role: TeamRole): AgentRec
   if (settings === undefined) throw new TeamError(`The role "${role.role}" has no settings.`);
   return store.createAgent({
     name: identity.name,
+    ...(identity.displayName === undefined ? {} : { displayName: identity.displayName }),
     colour: profile?.colour ?? identity.colour,
     role: role.role,
     purpose: role.purpose,
@@ -189,6 +191,9 @@ export function rosterOf(store: Store, department: DepartmentRecord): string {
   return describeWorkers(store, workersOf(store, department));
 }
 
+// "Kai (@kai)": the name people use, and the handle a lead's tools take.
+export const calledAs = (agent: AgentRecord) => `${shownName(agent)} (${agent.name})`;
+
 // With the apps each worker reaches, so the lead hands app work to one that has the app (D-68).
 export function describeWorkers(store: Store, workers: AgentRecord[]): string {
   if (workers.length === 0) return "You have no workers yet.";
@@ -199,7 +204,7 @@ export function describeWorkers(store: Store, workers: AgentRecord[]): string {
       const group = member.group ? `, in ${member.group}` : "";
       const apps = reachableApps(store, member);
       const reaches = apps.length === 0 ? "" : `; apps: ${apps.join(", ")}`;
-      return `- ${member.name}, ${member.role ?? "worker"}${group}${what} (${harness}${model ? `, ${model}` : ""}${reaches})`;
+      return `- ${calledAs(member)}, ${member.role ?? "worker"}${group}${what} (${harness}${model ? `, ${model}` : ""}${reaches})`;
     })
     .join("\n");
 }

@@ -223,6 +223,12 @@ function addDepartmentPurpose(db: DatabaseSync): void {
 }
 
 // A member's section of its department, such as "Engineering"; NULL is ungrouped (D-156).
+// Unset on older agents: their display name is read from the handle (shownName).
+function addDisplayName(db: DatabaseSync): void {
+  const has = db.prepare("SELECT 1 FROM pragma_table_info('agents') WHERE name = 'display_name'");
+  if (has.get() === undefined) db.exec("ALTER TABLE agents ADD COLUMN display_name TEXT");
+}
+
 function addTeamGroup(db: DatabaseSync): void {
   const has = db.prepare("SELECT 1 FROM pragma_table_info('agents') WHERE name = 'team_group'");
   if (has.get() === undefined) db.exec("ALTER TABLE agents ADD COLUMN team_group TEXT");
@@ -1377,4 +1383,5 @@ export const migrations: readonly Migration[] = [
   listFoundItems,
   keepAnswers,
   addTeamGroup,
+  addDisplayName,
 ];

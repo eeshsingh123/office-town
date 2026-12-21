@@ -1,16 +1,18 @@
-import type { AgentRecord, Autonomy, NewAgent } from "@office-town/contract";
+import { type AgentRecord, type Autonomy, type NewAgent, shownName } from "@office-town/contract";
 import { RecordNotFoundError, type Store } from "../store/store.ts";
-import { type Identity, randomIdentity } from "./names.ts";
+import { FIRST_NAMES, handleOf, type Identity, pickOne, randomColour } from "./names.ts";
 
-// With 64 names and 10,000 numbers a free handle is found at once; this only ends a stuck loop.
-const NAME_ATTEMPTS = 100;
-
+// A first name no agent shows yet, so names stay unique until every one is used; then a taken
+// one, with a number on its handle only ("@kai-2"), never on the name people see.
 export function freeIdentity(store: Store): Identity {
-  for (let attempt = 0; attempt < NAME_ATTEMPTS; attempt += 1) {
-    const identity = randomIdentity();
-    if (!store.isNameTaken(identity.name)) return identity;
-  }
-  throw new Error("Could not find a free name for a new agent.");
+  const shown = new Set(store.listAgents().map((agent) => shownName(agent).toLowerCase()));
+  const free = FIRST_NAMES.filter(
+    (first) => !shown.has(first.toLowerCase()) && !store.isNameTaken(handleOf(first)),
+  );
+  const first = pickOne(free.length > 0 ? free : FIRST_NAMES) ?? "Agent";
+  let count = 1;
+  while (store.isNameTaken(handleOf(first, count))) count += 1;
+  return { name: handleOf(first, count), displayName: first, colour: randomColour() };
 }
 
 interface AgentPlace {
@@ -37,6 +39,7 @@ export function createAgent(store: Store, agent: NewAgent, place: AgentPlace): A
   if (profile === undefined) throw new RecordNotFoundError("profile");
   return store.createAgent({
     name: identity.name,
+    ...(identity.displayName === undefined ? {} : { displayName: identity.displayName }),
     colour: profile.colour,
     role: profile.name,
     ...(profile.role === "" ? {} : { purpose: profile.role }),

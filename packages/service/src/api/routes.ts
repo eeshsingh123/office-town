@@ -516,8 +516,8 @@ export function apiRoutes(
       method: "PUT",
       path: "/agents/:id/name",
       reply: async ({ param, body }) => {
-        const { name } = renameAgentRequestSchema.parse(await body());
-        return { status: 200, json: store.renameAgent(param("id"), name) };
+        const change = renameAgentRequestSchema.parse(await body());
+        return { status: 200, json: store.renameAgent(param("id"), change) };
       },
     },
     {

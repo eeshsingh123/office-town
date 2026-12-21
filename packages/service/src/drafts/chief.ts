@@ -21,14 +21,8 @@ const writtenChiefSchema = z.object({
     .optional(),
 });
 
-// Names are handles such as "@atlas"; the app adds the "@".
-const handleOf = (name: string) =>
-  name
-    .toLowerCase()
-    .replace(/^@/, "")
-    .replace(/[^a-z0-9-]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 32) || "chief";
+// The name people see, such as "Atlas"; its handle stays "@chief".
+const displayNameOf = (name: string) => name.replace(/^@/, "").trim().slice(0, 40) || "Chief";
 
 export async function draftChief(
   context: TeamContext,
@@ -49,7 +43,7 @@ export async function draftChief(
 Write the chief the user describes. ${stepsAsk(SHORT_STEPS)} The JSON object:
 {"questions":[{"question":"...","options":["..."]}],"suggestions":["..."],"chief":{"name":"...","rules":"...","harness":"...","model":"...","effort":"...","model_from_user":false}}
 
-- name: a short lowercase name of letters, digits and hyphens; "chief" if the user gave none.
+- name: the chief's name as people read it, such as "Atlas"; "Chief" if the user gave none.
 - rules: the planning rules the chief follows, one per line, taken from what the user said: how to split goals, which models to prefer for new departments, when to ask first. "" if the user gave none.
 - Pick harness, model and effort from the list below. Planning needs a strong model; when the user did not name one, pick the strongest offered and set model_from_user to false.
 ${ASKING}
@@ -78,7 +72,7 @@ ${requestOf(request.notes, request.applied, request.current !== undefined)}`;
       ? {}
       : {
           chief: {
-            name: handleOf(chief.name),
+            name: displayNameOf(chief.name),
             rules: chief.rules.trim(),
             ...settingsOf(chief, choices, request.drafter),
           },

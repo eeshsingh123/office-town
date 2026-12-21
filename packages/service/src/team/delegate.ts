@@ -2,6 +2,7 @@ import {
   type AgentRecord,
   type Attachment,
   type DepartmentRecord,
+  findNamed,
   queuedDelegation,
   type SessionRecord,
 } from "@office-town/contract";
@@ -176,7 +177,7 @@ export function delegate(context: TeamContext) {
       "can send it updates this way. To pass on files the user gave you, list them in files; " +
       "the worker gets them read-only.",
     input: z.object({
-      agent: z.string().min(1).describe("The worker's name, such as @ben-1042."),
+      agent: z.string().min(1).describe("The worker's handle, such as @ben."),
       brief: z.string().min(1).describe("What to do, what to hand back, and any constraints."),
       files: z
         .array(z.string().min(1))
@@ -209,7 +210,7 @@ export function delegate(context: TeamContext) {
       if (on && milestones.length === 0 && goalMilestones(store, caller.taskId).length > 0) {
         throw new ToolError("Milestones are on: give the part at least one milestone.");
       }
-      const worker = team.workers.find((member) => member.name === agent);
+      const worker = findNamed(team.workers, agent);
       if (worker === undefined) {
         const names = team.workers.map((member) => member.name).join(", ") || "none yet";
         throw new ToolError(`${agent} is not on your team. Your workers: ${names}.`);

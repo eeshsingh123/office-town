@@ -12,6 +12,7 @@ import {
   kindOf,
   providerOf,
   type SessionRecord,
+  shownName,
 } from "@office-town/contract";
 import { hasVendorApps } from "@office-town/harness";
 import { z } from "zod";
@@ -212,7 +213,7 @@ export class AppRequests {
         type: "permission.requested",
         payload: {
           requestId,
-          title: `${agent.name} wants to use ${name}. ${reason}`,
+          title: `${shownName(agent)} wants to use ${name}. ${reason}`,
           input,
           kind: "other",
           tool: { server: entry?.setup.slug ?? key, name: "request" },
@@ -330,7 +331,7 @@ export class AppRequests {
         type: "permission.requested",
         payload: {
           requestId,
-          title: `${agent.name} wants to use ${name}, which no one on the team can reach. ${reason}`,
+          title: `${shownName(agent)} wants to use ${name}, which no one on the team can reach. ${reason}`,
           input: { app: name, reason },
           kind: "other",
           tool: { server: appKeyOf(name), name: "request" },

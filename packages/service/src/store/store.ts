@@ -34,6 +34,7 @@ import type {
   ProfileRecord,
   ProfileRequest,
   ProfileUses,
+  RenameAgentRequest,
   ReviewerRecord,
   ReviewerRequest,
   SendBack,
@@ -131,6 +132,7 @@ export interface NewConnectorCall {
 
 export interface NewAgentRecord {
   name: string;
+  displayName?: string;
   colour: AgentColour;
   role?: string;
   purpose?: string;
@@ -422,7 +424,8 @@ export interface Store {
   listAgents(): AgentRecord[];
   listStandingAgents(): AgentRecord[];
   getAgents(ids: readonly string[]): AgentRecord[];
-  renameAgent(id: string, name: string): AgentRecord;
+  // Changes the display name, the handle, or both.
+  renameAgent(id: string, change: RenameAgentRequest): AgentRecord;
   updateAgent(id: string, change: AgentChange): AgentRecord;
   createDepartment(department: NewDepartment): DepartmentRecord;
   getDepartment(id: string): DepartmentRecord | undefined;

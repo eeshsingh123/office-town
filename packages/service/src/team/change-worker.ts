@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import type { AgentRecord, DepartmentModelRequest } from "@office-town/contract";
+import { findNamed } from "@office-town/contract";
 import { z } from "zod";
 import { levelOf } from "../autonomy/policy.ts";
 import { RecordNotFoundError } from "../store/store.ts";
@@ -94,7 +95,7 @@ export function changeWorker(context: TeamContext) {
       "model keeps refusing the work. Then have it carry on with resume_work. If the user must " +
       "approve it, it returns at once and their answer reaches you later as a message.",
     input: z.object({
-      agent: z.string().min(1).describe("The worker's name, such as @ben-1042."),
+      agent: z.string().min(1).describe("The worker's handle, such as @ben."),
       model: z.string().min(1).describe("A model of that worker's AI app."),
       effort: z.string().min(1).optional().describe("An effort value of that model."),
       reason: z.string().trim().min(1).describe("Why, in a sentence, for the user."),
@@ -103,7 +104,7 @@ export function changeWorker(context: TeamContext) {
     async call({ agent, model, effort, reason }, caller: Caller) {
       const team = teamOf(context, caller);
       if (team === undefined) throw new ToolError(NOT_YET);
-      const worker = team.workers.find((member) => member.name === agent);
+      const worker = findNamed(team.workers, agent);
       if (worker === undefined) throw new ToolError(`${agent} is not on your team.`);
       const { harness, environment } = worker.settings;
       await checkedSettings(context, { harness, model, effort }, environment);

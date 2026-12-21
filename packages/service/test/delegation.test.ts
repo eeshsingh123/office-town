@@ -2,7 +2,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { type AgentRecord, defaultAccountId } from "@office-town/contract";
+import { type AgentRecord, defaultAccountId, shownName } from "@office-town/contract";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { type Core, eventually, playTurn, settle, startCore } from "./support/team-core.ts";
 
@@ -36,7 +36,9 @@ async function teamAtWork(goal = "Build a bakery site") {
   ).json;
   const agents = (await core.call("GET", "/agents")).json as AgentRecord[];
   const named = (role: string) => agents.find((agent) => agent.role === role)?.name ?? "";
-  return { department, task, writer: named("Writer"), tester: named("Tester") };
+  const tester = agents.find((agent) => agent.role === "Tester");
+  const testerShown = tester === undefined ? "" : shownName(tester);
+  return { department, task, writer: named("Writer"), tester: named("Tester"), testerShown };
 }
 
 const lastSent = (index: number) => core.sessions[index]?.sent.at(-1);
@@ -53,14 +55,17 @@ afterEach(async () => {
 
 describe("delegation", () => {
   it("starts workers on their pieces at once and hands each result to the lead, resuming it if it was left idle, and once per piece when a sub-agent outlives the worker's turn", async () => {
-    const { writer, tester } = await teamAtWork();
+    const { writer, tester, testerShown } = await teamAtWork();
     const lead = core.sessions[0];
     const leadAgentId = core.store.getSession(lead?.id ?? "")?.agentId;
+    // New agents get a first name, and a handle with no number while that name is free.
+    expect(writer).toMatch(/^@[a-z]+$/);
 
     expect(
       (await core.callTool(lead, "delegate", { agent: writer, brief: "Write the menu" })).text,
     ).toContain(`Delegated to ${writer}`);
-    await core.callTool(lead, "delegate", { agent: tester, brief: "Test the page" });
+    // A lead may name a worker by its display name when no other worker has it.
+    await core.callTool(lead, "delegate", { agent: testerShown, brief: "Test the page" });
     expect(core.sessions).toHaveLength(3);
     expect(lastSent(1)).toMatchObject({
       text: expect.stringContaining("Write the menu"),

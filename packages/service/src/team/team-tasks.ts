@@ -7,6 +7,7 @@ import type {
   TaskOrigin,
   TaskRecord,
 } from "@office-town/contract";
+import { shownName } from "@office-town/contract";
 import { listHarnesses } from "@office-town/harness";
 import { createAgent } from "../agents/agents.ts";
 import { instructionsFor } from "../agents/briefs.ts";
@@ -321,7 +322,10 @@ async function startGroupTask(
   const ids = [lead.id, ...workers.map((worker) => worker.id)];
   const busy = [...busyAgents(store, ids), ...ids.filter((id) => isClaimed(id))];
   if (busy.length > 0) {
-    const names = [...new Set(busy)].map((id) => store.getAgent(id)?.name ?? id);
+    const names = [...new Set(busy)].map((id) => {
+      const agent = store.getAgent(id);
+      return agent === undefined ? id : shownName(agent);
+    });
     throw new TeamError(`Busy on another task: ${names.join(", ")}.`);
   }
   const release = hold(ids, undefined);

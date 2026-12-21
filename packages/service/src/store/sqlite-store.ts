@@ -42,6 +42,7 @@ import {
   type ProfileRecord,
   type ProfileRequest,
   type ProfileUses,
+  type RenameAgentRequest,
   type ReviewerRecord,
   type ReviewerRequest,
   SEND_BACK_LIMIT,
@@ -191,6 +192,7 @@ interface AgentRow {
   ref: number;
   id: string;
   name: string;
+  displayName: string | null;
   colour: AgentRecord["colour"];
   role: string | null;
   purpose: string | null;
@@ -447,6 +449,7 @@ function toAgent(row: AgentRow): AgentRecord {
   return {
     id: row.id,
     name: row.name,
+    ...(row.displayName === null ? {} : { displayName: row.displayName }),
     colour: row.colour,
     ...(row.role === null ? {} : { role: row.role }),
     ...(row.purpose === null ? {} : { purpose: row.purpose }),
@@ -1683,7 +1686,7 @@ class SqliteStore implements Store {
 
   createAgent(agent: NewAgentRecord): AgentRecord {
     const { name, colour, role, purpose, group, departmentId, autonomy, guest, profileId } = agent;
-    const { settings } = agent;
+    const { displayName, settings } = agent;
     const id = randomUUID();
     const profileRef = profileId === undefined ? null : this.#profileRow(profileId).ref;
     const departmentRef = departmentId === undefined ? null : this.#departmentRow(departmentId).ref;
@@ -1692,6 +1695,7 @@ class SqliteStore implements Store {
       this.#statements.insertAgent.run(
         id,
         name,
+        displayName ?? null,
         colour,
         role ?? null,
         purpose ?? null,
@@ -1732,12 +1736,13 @@ class SqliteStore implements Store {
     return all<AgentRow>(this.#statements.agentsByIds, JSON.stringify(ids)).map(toAgent);
   }
 
-  renameAgent(id: string, name: string): AgentRecord {
+  renameAgent(id: string, change: RenameAgentRequest): AgentRecord {
     const row = this.#agentRow(id);
+    const { name, displayName } = change;
     try {
-      this.#statements.renameAgent.run(name, row.ref);
+      this.#statements.renameAgent.run(name ?? null, displayName ?? null, row.ref);
     } catch (error) {
-      if (isUniqueViolation(error)) throw new NameTakenError(name);
+      if (isUniqueViolation(error) && name !== undefined) throw new NameTakenError(name);
       throw error;
     }
     return this.#publishAgent(id);

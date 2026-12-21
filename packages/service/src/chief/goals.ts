@@ -12,7 +12,7 @@ import { sessionOptionsFor } from "../agents/options.ts";
 import { RecordNotFoundError, type Store } from "../store/store.ts";
 import { workspacePaths } from "../task-folders.ts";
 import { startFirstAgent } from "../task-start.ts";
-import type { TeamContext } from "../team/members.ts";
+import { calledAs, type TeamContext } from "../team/members.ts";
 import { harnessChoices, isClaimed, stopTeam } from "../team/team-tasks.ts";
 import { chiefBrief, type DepartmentView } from "./briefs.ts";
 import { chiefFolder, chiefOf, NoChiefError } from "./chief.ts";
@@ -21,7 +21,7 @@ function memberLine(department: DepartmentRecord, member: AgentRecord): string {
   const { harness, model } = member.settings;
   const role = member.id === department.leadAgentId ? "lead" : (member.role ?? "worker");
   const what = member.purpose ? `: ${member.purpose}` : "";
-  return `${member.name}, ${role}${what} (${harness}${model ? `, ${model}` : ""})`;
+  return `${calledAs(member)}, ${role}${what} (${harness}${model ? `, ${model}` : ""})`;
 }
 
 function departmentViews(store: Store): DepartmentView[] {
