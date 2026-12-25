@@ -409,24 +409,14 @@
   visibility: hidden;
 }
 
-.find {
-  height: 30px;
-  margin: 2px 0 4px;
-  padding: 0 10px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-control);
-  background: var(--surface);
-  font-size: var(--size-meta);
-}
-
-.find:focus {
-  outline: 0;
-  border-color: var(--accent);
-  box-shadow: var(--ring);
-}
-
+/* Lined up with the names above it. */
 .all {
-  padding: 5px 10px;
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  height: 30px;
+  padding: 0 10px 0 37px;
   border: 0;
   background: none;
   color: var(--text-3);
