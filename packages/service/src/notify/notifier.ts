@@ -12,6 +12,7 @@ import {
 import { accountTitle } from "../accounts/accounts.ts";
 import { isChiefTask } from "../chief/chief.ts";
 import type { SessionRegistry } from "../registry/session-registry.ts";
+import { guarded } from "../safely.ts";
 import type { SendOwner } from "../store/destinations-store.ts";
 import type { Store } from "../store/store.ts";
 import { resultOf, statusOf, topSession } from "../team/task-state.ts";
@@ -134,6 +135,8 @@ interface Window {
 interface Seen {
   ended: boolean;
   paused: boolean;
+  // Why its paused work could not resume.
+  problem: string | undefined;
   // Send result was on, so a finish or failure after this is sent; one before it never is.
   sends: boolean;
   finished: boolean;
@@ -195,7 +198,10 @@ export class Notifier {
       return;
     }
     this.#tell(kind, taskId, title, body, places);
-    const timer = setTimeout(() => this.#closeWindow(kind), WINDOW_MS);
+    const timer = setTimeout(
+      guarded("Could not send a notice.", () => this.#closeWindow(kind)),
+      WINDOW_MS,
+    );
     timer.unref();
     this.#windows.set(kind, { extra: 0, timer });
   }
@@ -322,9 +328,12 @@ export class Notifier {
     const want = wantOf(event);
     if (want === undefined || !("requestId" in event.payload)) return;
     const { requestId } = event.payload;
+    const tell = guarded("Could not tell the user that an agent asks.", () => {
+      this.#askStillWaits(event, requestId, want);
+    });
     const timer = setTimeout(() => {
       this.#asks.delete(timer);
-      this.#askStillWaits(event, requestId, want);
+      tell();
     }, ASK_SETTLES_MS);
     timer.unref();
     this.#asks.add(timer);
@@ -360,6 +369,7 @@ export class Notifier {
     const now: Seen = {
       ended: task.state === "ended",
       paused: task.paused !== undefined,
+      problem: task.paused?.problem,
       sends,
       finished: status !== undefined && OVER.has(status),
       failed: status === "failed",
@@ -369,6 +379,9 @@ export class Notifier {
     if (before.sends && now.finished && !before.finished) this.#resultOut(task);
     if (before.sends && now.failed && !before.failed) this.#failedOut(task);
     if (now.paused && !before.paused) this.#paused(task);
+    if (now.problem !== undefined && before.problem === undefined) {
+      this.notify("usage-paused", task.id, "Paused work could not resume", now.problem);
+    }
     if (!now.ended || before.ended || task.parentTaskId !== undefined) return;
     // An automation's check speaks through its automation, not as a task of its own.
     if (task.origin?.kind === "check") return;

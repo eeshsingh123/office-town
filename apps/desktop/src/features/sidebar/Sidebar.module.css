@@ -28,7 +28,7 @@
   white-space: nowrap;
 }
 
-/* Three zones: the top and the footer stay put, only the departments and tasks between scroll. */
+/* Three zones: the top and the footer stay put, the pages and departments between scroll. */
 .top,
 .middle,
 .footer {
@@ -45,8 +45,11 @@
 }
 
 .middle {
+  /* Holds its hidden labels, which would otherwise scroll the whole window. */
+  position: relative;
   flex: 1;
   min-height: 0;
+  padding-top: 2px;
   overflow: hidden auto;
   padding-bottom: 8px;
 }
@@ -55,13 +58,6 @@
   display: flex;
   flex-direction: column;
   gap: 2px;
-}
-
-.groupLabel {
-  padding: 10px 10px 2px;
-  font-size: var(--size-small);
-  font-weight: 500;
-  color: var(--text-3);
 }
 
 .text {
@@ -140,12 +136,13 @@
 .newTask kbd {
   margin-left: auto;
   border-color: transparent;
-  background: rgb(255 255 255 / 16%);
+  background: light-dark(rgb(0 0 0 / 14%), rgb(255 255 255 / 28%));
   color: inherit;
 }
 
 .nav {
   display: flex;
+  flex: none;
   align-items: center;
   gap: 10px;
   width: 100%;
@@ -179,11 +176,8 @@
   box-shadow: 0 0 0 1px var(--border);
 }
 
-.chief {
-  margin-top: 14px;
-}
-
-.chiefIcon {
+/* Square, so a department never reads as one person. */
+.mark {
   display: grid;
   flex: none;
   place-items: center;
@@ -193,6 +187,8 @@
   /* No lighter than the twelve colours, so the white mark reads on a colour picked freely. */
   background: oklch(from var(--colour) min(l, 0.6) c h);
   color: #fff;
+  font-size: 10px;
+  font-weight: 700;
 }
 
 .label {
@@ -201,6 +197,30 @@
   font-size: var(--size-small);
   font-weight: 500;
   color: var(--text-3);
+}
+
+.fold {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 24px;
+  border: 0;
+  border-radius: var(--radius-small);
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+
+.fold:hover {
+  color: var(--text);
+}
+
+.fold > svg {
+  transition: transform var(--motion);
+}
+
+.folded {
+  transform: rotate(-90deg);
 }
 
 .labelRow {
@@ -391,24 +411,14 @@
   visibility: hidden;
 }
 
-.find {
-  height: 30px;
-  margin: 2px 0 4px;
-  padding: 0 10px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-control);
-  background: var(--surface);
-  font-size: var(--size-meta);
-}
-
-.find:focus {
-  outline: 0;
-  border-color: var(--accent);
-  box-shadow: var(--ring);
-}
-
+/* Lined up with the names above it. */
 .all {
-  padding: 5px 10px;
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  height: 30px;
+  padding: 0 10px 0 37px;
   border: 0;
   background: none;
   color: var(--text-3);
@@ -443,11 +453,8 @@
   padding-inline: 8px;
 }
 
-.rail .groupLabel {
-  height: 12px;
-  padding: 0;
-  overflow: hidden;
-  color: transparent;
+.rail .group + .group {
+  margin-top: 12px;
 }
 
 .rail .text,

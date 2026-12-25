@@ -1,6 +1,4 @@
-import type { UserRequestEvent } from "@office-town/contract";
-import { Check, CheckCheck, ChevronDown, Clock } from "lucide-react";
-import { Tabs } from "radix-ui";
+import { CheckCheck, ChevronDown } from "lucide-react";
 import { useMemo, useState } from "react";
 import { api } from "../../api/client.ts";
 import { useLevel, useSessionAgent } from "../../store/agents.ts";
@@ -13,26 +11,23 @@ import {
   useKeptScroll,
   writeKept,
 } from "../../store/kept.ts";
-import { Avatar } from "../../ui/Avatar.tsx";
 import { AUTONOMY } from "../../ui/autonomy.ts";
 import { Button } from "../../ui/Button.tsx";
 import { ChoiceMenu } from "../../ui/ChoiceMenu.tsx";
 import { ClearFilters } from "../../ui/ClearFilters.tsx";
-import { Count } from "../../ui/Count.tsx";
 import { EmptyState, NoMatch } from "../../ui/EmptyState.tsx";
-import { Fact, Facts } from "../../ui/Facts.tsx";
+import { FilterBar } from "../../ui/FilterBar.tsx";
 import page from "../../ui/Page.module.css";
 import { PageHeader } from "../../ui/PageHeader.tsx";
-import tabs from "../../ui/PageTabs.module.css";
 import { SearchBox } from "../../ui/SearchBox.tsx";
 import { TabRow } from "../../ui/TabRow.tsx";
 import { useNow } from "../../ui/use-now.ts";
 import { GoneModelRuns, useGoneModelRuns } from "../automations/GoneModelRuns.tsx";
 import { RequestCard } from "../requests/RequestCard.tsx";
-import { RequestContext } from "../requests/RequestContext.tsx";
 import { LimitStops } from "../usage/LimitStops.tsx";
 import { UsagePauses } from "../usage/UsagePauses.tsx";
 import { AnsweredList } from "./AnsweredList.tsx";
+import { AskActions, AskWords } from "./AskLine.tsx";
 import { type BulkAnswer, BulkConfirm } from "./BulkConfirm.tsx";
 import styles from "./NeedsYouView.module.css";
 import {
@@ -42,18 +37,15 @@ import {
   type Group,
   type GroupBy,
   groupAsks,
-  isDecision,
-  KIND_LABEL,
   NO_FILTERS,
   ofType,
   type TypeFilter,
   typeCounts,
-  waitedFor,
 } from "./queue.ts";
 import { useAsks } from "./use-asks.ts";
 
 const PAGE = 25;
-// Fewer requests than this show only the tabs and search.
+// Fewer requests than this need no search or filters.
 const FILTERS_FROM = 6;
 const GROUP_PAGE = 10;
 const HOUR = 3_600_000;
@@ -66,11 +58,14 @@ const GROUP_BY: { value: GroupBy; label: string }[] = [
   { value: "type", label: "Type" },
 ];
 
-const TYPES: { value: TypeFilter; label: string }[] = [
-  { value: "all", label: "All" },
+// What waits, by kind, then what was answered before (D-148), in one row of tabs.
+type Shown = TypeFilter | "answered";
+const TABS: { value: Shown; label: string }[] = [
+  { value: "all", label: "Waiting" },
   { value: "decisions", label: "Plans and teams" },
   { value: "question", label: "Questions" },
   { value: "approval", label: "Approvals" },
+  { value: "answered", label: "Answered" },
 ];
 
 // A tab with nothing in it and no other filter on is good news, not a failed search.
@@ -96,7 +91,6 @@ const SHOWN = forSession<Record<string, number>>("needs-you.shown", {});
 const GROUPS_SHOWN = forSession("needs-you.groups-shown", GROUP_PAGE);
 const OPEN_KEY = forSession<string | undefined>("needs-you.open", undefined);
 const PICKED = forSession("needs-you.picked", NONE);
-// Past answers are a second list, read from the core a page at a time (D-148).
 const VIEW = forSession<"waiting" | "answered">("needs-you.view", "waiting");
 
 // One request opened in the waiting list, as from Home, with nothing filtering it out.
@@ -111,26 +105,34 @@ export function showAsk(key: string): void {
 
 const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
 
-// Under Manual, a link to where the level is set; nothing that restates the card.
-function LevelNote({ event }: { event: UserRequestEvent }) {
-  const agent = useSessionAgent(event.sessionId);
+// Beside an opened request: its task, and where to set what its agent may do.
+function AskLinks({ ask }: { ask: Ask }) {
+  const agent = useSessionAgent(ask.event.sessionId);
   const level = useLevel(agent?.record);
-  const departmentId = agent?.record.departmentId;
-  if (event.type !== "permission.requested") return null;
-  if (level !== "supervised") {
-    return <p className={styles.levelNote}>It wants to change a read-only folder.</p>;
-  }
-  if (departmentId === undefined) return null;
+  const { departmentId, taskId } = ask;
   return (
-    <p className={styles.levelNote}>
-      <button
-        type="button"
-        className={styles.link}
-        onClick={() => navigate({ name: "department", departmentId })}
-      >
-        Permissions: {AUTONOMY[level].label}
-      </button>
-    </p>
+    <div className={styles.links}>
+      {taskId === undefined ? null : (
+        <button
+          type="button"
+          className={styles.link}
+          onClick={() => navigate({ name: "task", taskId })}
+        >
+          Open the task
+        </button>
+      )}
+      {ask.kind !== "approval" ? null : level !== "supervised" ? (
+        <span>It wants to change a read-only folder.</span>
+      ) : departmentId === undefined ? null : (
+        <button
+          type="button"
+          className={styles.link}
+          onClick={() => navigate({ name: "department", departmentId })}
+        >
+          Permissions: {AUTONOMY[level].label}
+        </button>
+      )}
+    </div>
   );
 }
 
@@ -138,55 +140,37 @@ interface AskRowProps {
   ask: Ask;
   now: number;
   open: boolean;
-  selected: boolean;
+  // Its task is not in the group's heading.
+  showTask: boolean;
+  // Undefined where there is nothing to pick together with it.
+  selected: boolean | undefined;
   onToggle: () => void;
   onSelect: (selected: boolean) => void;
 }
 
-function AskRow({ ask, now, open, selected, onToggle, onSelect }: AskRowProps) {
-  const old = now - ask.askedAt > HOUR;
+function AskRow({ ask, now, open, showTask, selected, onToggle, onSelect }: AskRowProps) {
   return (
     <li className={styles.row} data-open={open}>
       <div className={styles.line}>
-        {ask.kind === "approval" ? (
+        {selected === undefined ? null : ask.kind === "approval" ? (
           <input
             type="checkbox"
             className={styles.check}
             checked={selected}
-            aria-label={`Select: ${ask.title}`}
+            aria-label={`Select: ${ask.title} ${ask.detail ?? ""}`}
             onChange={(change) => onSelect(change.target.checked)}
           />
         ) : (
           <span className={styles.check} aria-hidden />
         )}
         <button type="button" className={styles.summary} aria-expanded={open} onClick={onToggle}>
-          <span className={styles.kind} data-kind={ask.kind}>
-            {KIND_LABEL[ask.kind]}
-          </span>
-          <span className={styles.what}>
-            <span className={styles.title}>{ask.title}</span>
-            {ask.detail === undefined ? null : <span className={styles.detail}>{ask.detail}</span>}
-          </span>
-          <span className={styles.who}>
-            <Avatar name={ask.agentName} colour={ask.agentColour ?? "#8f897f"} size={20} />
-            <span className={styles.whoName}>{ask.agentName}</span>
-          </span>
-          <span className={styles.age} data-old={old}>
-            {waitedFor(ask.askedAt, now)}
-          </span>
+          <AskWords ask={ask} now={now} showTask={showTask} />
         </button>
+        {open ? null : <AskActions ask={ask} onOpen={onToggle} />}
       </div>
       {open ? (
         <div className={styles.open} data-queue>
-          <RequestCard
-            event={ask.event}
-            context={
-              <>
-                <RequestContext sessionId={ask.event.sessionId} />
-                <LevelNote event={ask.event} />
-              </>
-            }
-          />
+          <RequestCard event={ask.event} context={<AskLinks ask={ask} />} />
         </div>
       ) : null}
     </li>
@@ -200,7 +184,8 @@ interface GroupSectionProps {
   folded: boolean;
   shown: number;
   openKey: string | undefined;
-  selected: ReadonlySet<string>;
+  // Undefined with fewer than two approvals on the page, when picking several makes no sense.
+  selected: ReadonlySet<string> | undefined;
   onFold: () => void;
   onMore: () => void;
   onOpen: (key: string) => void;
@@ -231,15 +216,7 @@ function GroupSection(props: GroupSectionProps) {
           <span className={styles.groupTitle}>{group.name}</span>
           <span className={styles.groupMeta}>{group.meta}</span>
         </div>
-        <span className={styles.waiting}>
-          <Facts>
-            <Fact count={group.asks.length}>
-              {group.asks.length === 1 ? "request" : "requests"}
-            </Fact>
-            <Fact>Oldest {waitedFor(group.oldestAt, now)}</Fact>
-          </Facts>
-        </span>
-        {approvals === 0 ? null : (
+        {approvals < 2 ? null : (
           <div className={styles.groupActions}>
             <Button
               variant="ghost"
@@ -262,7 +239,8 @@ function GroupSection(props: GroupSectionProps) {
                 ask={ask}
                 now={now}
                 open={openKey === ask.key}
-                selected={selected.has(ask.key)}
+                showTask={by !== "task"}
+                selected={selected?.has(ask.key)}
                 onToggle={() => props.onOpen(ask.key)}
                 onSelect={(next) => props.onSelect(ask.key, next)}
               />
@@ -325,18 +303,26 @@ export function NeedsYouView() {
   const workspaceOptions = options((ask) => [ask.workspaceId, ask.workspaceName]);
   const harnessOptions = options((ask) => [ask.harness, ask.harness]);
 
-  const decisions = asks.filter((ask) => isDecision(ask.kind)).length;
-  const taskCount = new Set(asks.map((ask) => ask.taskId)).size;
-  const oldest = asks.reduce((least, ask) => Math.min(least, ask.askedAt), now);
   // Automations waiting for a model are not requests, but they wait for the user all the same.
   const held = useGoneModelRuns().length;
   const waiting = asks.length + held;
-  const heldFact =
-    held === 0 ? null : (
-      <Fact count={held} urgent>
-        {held === 1 ? "automation needs" : "automations need"} another model
-      </Fact>
-    );
+  const showing: Shown = view === "answered" ? "answered" : filters.type;
+  const shownTabs = TABS.filter(
+    ({ value }) =>
+      value === "all" || value === "answered" || value === showing || counts[value] > 0,
+  ).map((tab) =>
+    tab.value === "answered"
+      ? tab
+      : {
+          ...tab,
+          count: tab.value === "all" ? counts.all + held : counts[tab.value],
+          urgent: true,
+        },
+  );
+  const showTab = (next: Shown) => {
+    setView(next === "answered" ? "answered" : "waiting");
+    if (next !== "answered") update({ type: next });
+  };
 
   const update = (change: Partial<Filters>) => {
     setFilters({ ...filters, ...change });
@@ -373,49 +359,13 @@ export function NeedsYouView() {
       aria-labelledby="needs-you-title"
     >
       <div className={styles.column}>
-        <PageHeader
-          id="needs-you-title"
-          title="Needs you"
-          lead={
-            waiting === 0 ? (
-              "No requests are waiting for you."
-            ) : asks.length === 0 ? (
-              <Facts>{heldFact}</Facts>
-            ) : (
-              <Facts>
-                <Fact count={asks.length} urgent>
-                  {asks.length === 1 ? "request" : "requests"} across
-                  <Count value={taskCount} />
-                  {taskCount === 1 ? "task" : "tasks"}
-                </Fact>
-                {decisions === 0 ? null : (
-                  <Fact count={decisions}>
-                    {decisions === 1 ? "plan or team" : "plans or teams"} to approve
-                  </Fact>
-                )}
-                {heldFact}
-                <Fact>Oldest waiting {waitedFor(oldest, now)}</Fact>
-              </Facts>
-            )
-          }
-        />
+        <PageHeader id="needs-you-title" title="Needs you" />
 
-        <Tabs.Root
-          value={view}
-          onValueChange={(next) => setView(next === "answered" ? "answered" : "waiting")}
-        >
-          <Tabs.List className={tabs.tabs} aria-label="Requests">
-            <Tabs.Trigger value="waiting" className={tabs.tab}>
-              <Clock size={16} aria-hidden />
-              Waiting
-              {waiting === 0 ? null : <Count value={waiting} tone="urgent" />}
-            </Tabs.Trigger>
-            <Tabs.Trigger value="answered" className={tabs.tab}>
-              <Check size={16} className={styles.answeredIcon} aria-hidden />
-              Answered
-            </Tabs.Trigger>
-          </Tabs.List>
-          <Tabs.Content value={view} className={tabs.panel}>
+        <div className={styles.body}>
+          <div className={styles.tabsRow}>
+            <TabRow label="Show" tabs={shownTabs} value={showing} onChange={showTab} />
+          </div>
+          <div className={styles.panel}>
             <UsagePauses title="Paused near a plan limit" />
             <LimitStops title="Stopped at a plan limit" />
             <GoneModelRuns />
@@ -437,22 +387,50 @@ export function NeedsYouView() {
               <AnsweredList waitingCount={asks.length} />
             ) : (
               <>
-                {asks.length === 0 ? null : (
+                {asks.length < FILTERS_FROM && !narrowing ? null : (
                   <div className={styles.tools}>
-                    <div className={styles.tabsRow}>
-                      <TabRow
-                        label="Show"
-                        tabs={TYPES.map((choice) => ({ ...choice, count: counts[choice.value] }))}
-                        value={filters.type}
-                        onChange={(type) => update({ type })}
-                      />
-                    </div>
-                    <div className={styles.filters}>
+                    <FilterBar
+                      end={
+                        <ChoiceMenu
+                          label="Group by"
+                          value={by}
+                          choices={GROUP_BY}
+                          onChange={chooseBy}
+                        />
+                      }
+                    >
                       <SearchBox
                         value={filters.query}
                         onChange={(value) => update({ query: value })}
                         label="Search what needs you"
                         placeholder="Search requests, tasks, agents, commands"
+                      />
+                      <FilterSelect
+                        label="Workspace"
+                        value={filters.workspaceId}
+                        options={workspaceOptions}
+                        onChange={(workspaceId) => update({ workspaceId })}
+                      />
+                      <FilterSelect
+                        label="Department"
+                        value={filters.departmentId}
+                        options={departmentOptions}
+                        onChange={(departmentId) => update({ departmentId })}
+                      />
+                      <FilterSelect
+                        label="Provider"
+                        value={filters.harness}
+                        options={harnessOptions}
+                        onChange={(harness) => update({ harness })}
+                      />
+                      <ChoiceMenu
+                        label="Waiting"
+                        value={olderThanHour ? "hour" : "any"}
+                        choices={[
+                          { value: "any", label: "Any time" },
+                          { value: "hour", label: `Over 1 h (${oldCount})` },
+                        ]}
+                        onChange={(value) => setOlderThanHour(value === "hour")}
                       />
                       {/* Search alone can match nothing, so this shows with or without the filters. */}
                       <ClearFilters
@@ -462,46 +440,7 @@ export function NeedsYouView() {
                           setOlderThanHour(false);
                         }}
                       />
-                      {/* A few requests need no filters. */}
-                      {asks.length < FILTERS_FROM ? null : (
-                        <>
-                          <FilterSelect
-                            label="Workspace"
-                            value={filters.workspaceId}
-                            options={workspaceOptions}
-                            onChange={(workspaceId) => update({ workspaceId })}
-                          />
-                          <FilterSelect
-                            label="Department"
-                            value={filters.departmentId}
-                            options={departmentOptions}
-                            onChange={(departmentId) => update({ departmentId })}
-                          />
-                          <FilterSelect
-                            label="Provider"
-                            value={filters.harness}
-                            options={harnessOptions}
-                            onChange={(harness) => update({ harness })}
-                          />
-                          <ChoiceMenu
-                            label="Waiting"
-                            value={olderThanHour ? "hour" : "any"}
-                            choices={[
-                              { value: "any", label: "Any time" },
-                              { value: "hour", label: `Over 1 h (${oldCount})` },
-                            ]}
-                            onChange={(value) => setOlderThanHour(value === "hour")}
-                          />
-                          <span className={styles.spacer} />
-                          <ChoiceMenu
-                            label="Group by"
-                            value={by}
-                            choices={GROUP_BY}
-                            onChange={chooseBy}
-                          />
-                        </>
-                      )}
-                    </div>
+                    </FilterBar>
                     {narrowing && visibleApprovals.length > 0 ? (
                       <div className={styles.filteredBar}>
                         <span>
@@ -560,7 +499,7 @@ export function NeedsYouView() {
                       folded={folded.has(group.key)}
                       shown={shown[group.key] ?? PAGE}
                       openKey={openKey}
-                      selected={selectedKeys}
+                      selected={visibleApprovals.length > 1 ? selectedKeys : undefined}
                       onFold={() => {
                         const copy = new Set(folded);
                         if (copy.has(group.key)) copy.delete(group.key);
@@ -589,8 +528,8 @@ export function NeedsYouView() {
                 </div>
               </>
             )}
-          </Tabs.Content>
-        </Tabs.Root>
+          </div>
+        </div>
       </div>
 
       {selected.length === 0 || view === "answered" ? null : (

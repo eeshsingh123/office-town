@@ -1,51 +1,28 @@
-import { CheckCheck, FileText, MessageSquare } from "lucide-react";
+import { FileText, MessageSquare } from "lucide-react";
 import { Avatar } from "../../ui/Avatar.tsx";
-import { type GuideStep, guideParts } from "../../ui/Guide.tsx";
+import { type GuideNote, type GuideStep, guideParts } from "../../ui/Guide.tsx";
 
 const BLUE = "#3A6EA5";
 const GREEN = "#5E8C61";
 const SAND = "#B08850";
 
-export const CHIEF_STEPS: GuideStep[] = [
+// Shown beside one drawn example of the whole way, so the steps need no pictures of their own.
+export const CHIEF_STEPS: GuideNote[] = [
   {
     title: "You give one goal",
-    text: "A goal that needs more than one department, such as a new page and the email that announces it.",
-    picture: (
-      <span className={guideParts.chip}>
-        <MessageSquare size={12} aria-hidden />
-        Launch the spring sale
-      </span>
-    ),
+    text: "Best for a goal that needs more than one department.",
   },
   {
-    title: "The chief splits it",
-    text: "It plans one part per department and says which part waits on which. You approve the plan first.",
-    picture: (
-      <span className={guideParts.column}>
-        <span className={guideParts.chip}>1. Sale page</span>
-        <span className={guideParts.chip}>2. Email, after 1</span>
-      </span>
-    ),
+    title: "The chief makes a plan",
+    text: "One part per department, and which part waits for which. Nothing starts until you approve it.",
   },
   {
     title: "Departments do their parts",
-    text: "Each department's lead shares its part among its members. A part starts once what it waits on is done.",
-    picture: (
-      <span className={guideParts.row}>
-        <Avatar name="Website" colour={BLUE} size={30} />
-        <Avatar name="Email" colour={GREEN} size={30} />
-      </span>
-    ),
+    text: "Each lead shares the part among its people. Parts that don't wait run at the same time.",
   },
   {
     title: "You review the result",
-    text: "The goal comes back to you with every part's result, ready to review.",
-    picture: (
-      <span className={guideParts.chip}>
-        <CheckCheck size={12} aria-hidden />
-        To review
-      </span>
-    ),
+    text: "The goal comes back to you with every part's result.",
   },
 ];
 

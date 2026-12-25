@@ -9,6 +9,7 @@ import { Dialog } from "radix-ui";
 import { type ReactNode, useState } from "react";
 import { Button } from "../../ui/Button.tsx";
 import { OptionRows } from "../../ui/Choice.tsx";
+import { DialogContent } from "../../ui/DialogContent.tsx";
 import page from "../../ui/Page.module.css";
 import { AudienceMenu, useHolders } from "../library/GivenToMenu.tsx";
 import { EVERYONE } from "../library/library.ts";
@@ -44,7 +45,7 @@ export function ConnectorSheet({ logo, title, by, children, foot, onClose }: Con
     >
       <Dialog.Portal>
         <Dialog.Overlay className={styles.dim} />
-        <Dialog.Content className={styles.sheet} aria-describedby={undefined}>
+        <DialogContent className={styles.sheet} aria-describedby={undefined}>
           <div className={styles.sheetHead}>
             {logo}
             <span className={styles.sheetHeadText}>
@@ -59,7 +60,7 @@ export function ConnectorSheet({ logo, title, by, children, foot, onClose }: Con
           </div>
           <div className={styles.sheetBody}>{children}</div>
           <div className={styles.sheetFoot}>{foot}</div>
-        </Dialog.Content>
+        </DialogContent>
       </Dialog.Portal>
     </Dialog.Root>
   );

@@ -4,6 +4,7 @@ import { Popover } from "radix-ui";
 import { useState } from "react";
 import { api } from "../../api/client.ts";
 import { shell } from "../../shell.ts";
+import { nameAndKind } from "../../store/agent-names.ts";
 import { type Agent, stateOf, useWaitingSessions } from "../../store/agents.ts";
 import { navigate, useApp } from "../../store/app-store.ts";
 import { useWorkspaces } from "../../store/workspaces.ts";
@@ -11,6 +12,7 @@ import { isBusy } from "../../trace/progress.ts";
 import { Avatar } from "../../ui/Avatar.tsx";
 import { Button } from "../../ui/Button.tsx";
 import { compactCount, sinceTime } from "../../ui/format.ts";
+import { Markdown } from "../../ui/Markdown.tsx";
 import menu from "../../ui/Menu.module.css";
 import { Parts } from "../../ui/Parts.tsx";
 import { chipRole, RoleChip } from "../../ui/RoleChip.tsx";
@@ -198,7 +200,7 @@ function RunDetails({ agent, facts }: { agent: Agent; facts: RunFacts }) {
         <Avatar name={agent.name} colour={agent.colour} size={32} />
         <span className={styles.whoText}>
           <span className={styles.nameLine}>
-            <strong>{agent.name}</strong>
+            <strong>{nameAndKind(agent.record)}</strong>
             {role === undefined ? null : <RoleChip role={role} colour={agent.colour} />}
           </span>
           <span className={styles.state}>
@@ -253,7 +255,28 @@ function RunDetails({ agent, facts }: { agent: Agent; facts: RunFacts }) {
       </ul>
       <RunStats facts={facts} />
       <TaskOptionsSection taskId={agent.latest.taskId} />
+      <FirstBrief agent={agent} />
     </>
+  );
+}
+
+// Everything the agent was sent at its start: the user's words and what the app adds to them.
+function FirstBrief({ agent }: { agent: Agent }) {
+  const first = agent.sessions[0]?.id;
+  const text = useApp((state) => {
+    const trace = first === undefined ? undefined : state.traces[first];
+    for (const id of trace?.order ?? []) {
+      const item = trace?.items.get(id);
+      if (item?.kind === "message" && item.origin?.kind === "brief") return item.text;
+    }
+    return undefined;
+  });
+  if (text === undefined) return null;
+  return (
+    <details className={styles.brief}>
+      <summary>What {agent.name} was told</summary>
+      <Markdown text={text} />
+    </details>
   );
 }
 

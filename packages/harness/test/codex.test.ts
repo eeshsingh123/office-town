@@ -59,5 +59,34 @@ describe("codex adapter", () => {
       CODEX_HOME: "/accounts/work",
       OFFICE_TOWN_TOOL_TOKEN_0: "secret",
     });
+
+    // An app's permission looks its tools up by name, so none may lose its name.
+    const listed = (name: string, readOnlyHint: boolean, _meta?: object) => ({
+      [name]: { name, annotations: { readOnlyHint }, ...(_meta && { _meta }) },
+    });
+    const gmail = { connector_id: "connector_gmail", connector_name: "Gmail" };
+    const servers = [
+      { name: "notion", authStatus: "oAuth", tools: listed("delete-page", false) },
+      { name: "codex_apps", authStatus: "oAuth", tools: listed("gmail.search", true, gmail) },
+    ];
+    const status = JSON.stringify({ id: 2, result: { data: servers } });
+    const apps = codexAdapter.vendorApps?.read([status])?.apps ?? [];
+    expect(apps.flatMap(({ tools }) => tools.map(({ name }) => name)).toSorted()).toEqual([
+      "delete-page",
+      "search",
+    ]);
+    const asked = codexAdapter.createTranslator(replayOptions).receive(
+      JSON.stringify({
+        id: 9,
+        method: "mcpServer/elicitation/request",
+        params: {
+          serverName: "notion",
+          _meta: { codex_approval_kind: "mcp_tool_call", tool_name: "delete-page" },
+        },
+      }),
+    );
+    expect(asked.events[0]).toMatchObject({
+      payload: { tool: { server: "server:notion", name: "delete-page" } },
+    });
   });
 });

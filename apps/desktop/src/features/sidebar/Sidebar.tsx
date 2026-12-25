@@ -1,6 +1,7 @@
 import {
   Bot,
   CalendarClock,
+  ChevronDown,
   CircleHelp,
   FolderGit2,
   Gauge,
@@ -42,7 +43,12 @@ import { ConnectionStatus } from "./ConnectionStatus.tsx";
 import { Departments } from "./Departments.tsx";
 import { RunningAgents } from "./RunningAgents.tsx";
 import styles from "./Sidebar.module.css";
-import { toggleSidebar, useSidebarCollapsed } from "./sidebar-state.ts";
+import {
+  type FoldedGroup,
+  toggleSidebar,
+  useFolded,
+  useSidebarCollapsed,
+} from "./sidebar-state.ts";
 
 const SIZE: PaneSize = { initial: 220, min: 180, max: 320 };
 const RAIL = 60;
@@ -102,11 +108,26 @@ function NavItem({ view, icon: Icon, label, badge }: NavItemProps) {
   );
 }
 
-function Group({ label, children }: { label: string; children: ReactNode }) {
+// Folded, its heading shows the marks of the pages inside. The narrow rail never folds.
+function FoldingGroup(props: { label: FoldedGroup; marks?: ReactNode; children: ReactNode }) {
+  const [folded, toggle] = useFolded(props.label);
+  const collapsed = useSidebarCollapsed();
+  const open = collapsed || !folded;
   return (
     <div className={styles.group}>
-      <div className={styles.groupLabel}>{label}</div>
-      {children}
+      {collapsed ? null : (
+        <button
+          type="button"
+          className={`${styles.label} ${styles.fold}`}
+          aria-expanded={open}
+          onClick={toggle}
+        >
+          {props.label}
+          <ChevronDown size={13} className={open ? undefined : styles.folded} aria-hidden />
+          {open ? null : props.marks}
+        </button>
+      )}
+      {open ? props.children : null}
     </div>
   );
 }
@@ -258,33 +279,41 @@ export function Sidebar() {
               <Kbd>{shortcut("K")}</Kbd>
             </span>
           </button>
-          <Group label="Work">
+        </div>
+        {/* The only part that scrolls, so New task and the footer never leave the screen. */}
+        <div className={styles.middle}>
+          <div className={styles.group}>
             <NavItem view="home" icon={House} label="Home" />
             <NavItem view="feed" icon={Rss} label="Feed" badge={<FeedDot />} />
             <NavItem view="needs-you" icon={Inbox} label="Needs you" badge={<WaitingCount />} />
             <NavItem view="tasks" icon={List} label="Tasks" />
             <NavItem view="automations" icon={CalendarClock} label="Automations" />
             <NavItem view="office" icon={LayoutPanelLeft} label="Office" />
-          </Group>
-          <Group label="Organise">
-            <NavItem view="team" icon={Users} label="Team" />
-            <NavItem view="templates" icon={SwatchBook} label="Templates" />
-            <NavItem view="workspaces" icon={FolderGit2} label="Workspaces" />
-          </Group>
-          <Group label="Setup">
-            <NavItem view="providers" icon={Bot} label="Providers" />
-            <NavItem view="connectors" icon={Plug} label="Connectors" badge={<ConnectorDot />} />
-            <NavItem view="usage" icon={Gauge} label="Usage" badge={<UsageDot />} />
-          </Group>
-        </div>
-        {/* The only part that scrolls, so the top and the footer never leave the screen. */}
-        <div className={styles.middle}>
+          </div>
           {collapsed ? null : (
             <>
               <Departments />
               <RunningAgents />
             </>
           )}
+          <FoldingGroup label="Organise">
+            <NavItem view="team" icon={Users} label="Team" />
+            <NavItem view="templates" icon={SwatchBook} label="Templates" />
+            <NavItem view="workspaces" icon={FolderGit2} label="Workspaces" />
+          </FoldingGroup>
+          <FoldingGroup
+            label="Setup"
+            marks={
+              <>
+                <ConnectorDot />
+                <UsageDot />
+              </>
+            }
+          >
+            <NavItem view="providers" icon={Bot} label="Providers" />
+            <NavItem view="connectors" icon={Plug} label="Connectors" badge={<ConnectorDot />} />
+            <NavItem view="usage" icon={Gauge} label="Usage" badge={<UsageDot />} />
+          </FoldingGroup>
         </div>
         <div className={styles.footer}>
           <UpdateItem />

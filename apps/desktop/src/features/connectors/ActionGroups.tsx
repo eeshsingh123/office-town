@@ -1,5 +1,6 @@
 import type { ConnectorAction } from "@office-town/contract";
 import { useState } from "react";
+import { FilterBar } from "../../ui/FilterBar.tsx";
 import { SearchBox } from "../../ui/SearchBox.tsx";
 import styles from "./Connectors.module.css";
 
@@ -51,7 +52,9 @@ export function ActionGroups({ actions }: { actions: ConnectorAction[] }) {
   return (
     <div className={styles.actionsBlock}>
       {actions.length > SEARCH_FROM ? (
-        <SearchBox value={query} onChange={setQuery} label="Search actions" />
+        <FilterBar>
+          <SearchBox value={query} onChange={setQuery} label="Search actions" />
+        </FilterBar>
       ) : null}
       {found.length === 0 ? (
         <p className={styles.hint}>No action matches.</p>

@@ -118,3 +118,19 @@
   border-left: 2px solid var(--border-strong);
   color: var(--text-2);
 }
+
+/* A file the app can open: the look of a link, on the words the agent wrote. */
+.file {
+  display: inline;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent-text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.file:hover code {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

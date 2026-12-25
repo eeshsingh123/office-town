@@ -1,10 +1,14 @@
-import type { TaskSearch, TaskSearchResult, TaskTab } from "@office-town/contract";
-import { useEffect, useRef, useState } from "react";
+import type { SessionRecord, TaskSearch, TaskSearchResult, TaskTab } from "@office-town/contract";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useApp } from "../../store/app-store.ts";
 import { searchTasks } from "../../store/live.ts";
-import type { TaskEntry } from "../../store/records.ts";
+import { isLive, type TaskEntry } from "../../store/records.ts";
 import type { Filters, Started } from "./task-list.ts";
 
 const PAGE = 50;
+// The Board's columns of closed work show their newest; the list has the rest.
+export const COLUMN_SHOWN = 20;
+const CLOSED: readonly TaskTab[] = ["review", "ended", "done"];
 // The most the core sends at once.
 const MOST = 200;
 const TYPING_MS = 200;
@@ -15,6 +19,8 @@ export interface Found {
   // When older matches wait behind "Show older tasks", when the oldest shown one started.
   oldest: string | undefined;
   next: string | undefined;
+  // The newest of each closed column, for the Board.
+  columns: ReadonlySet<string>;
   shown: number;
   counts: Record<TaskTab, number>;
   teams: ReadonlySet<string>;
@@ -77,6 +83,20 @@ export function useTaskMoves(tasks: Record<string, TaskEntry>, live: ReadonlySet
   return moves;
 }
 
+// The tasks an agent is at work on: the app follows those, the core searches the rest.
+export function useLiveTasks(
+  tasks: Record<string, TaskEntry>,
+  sessions: Record<string, SessionRecord>,
+): ReadonlySet<string> {
+  return useMemo(
+    () =>
+      new Set(
+        Object.values(tasks).flatMap((entry) => (isLive(entry, sessions) ? [entry.task.id] : [])),
+      ),
+    [tasks, sessions],
+  );
+}
+
 // Reads from the newest down to `count` matches, a page at a time.
 async function readDown(search: Partial<TaskSearch>, count: number): Promise<TaskSearchResult> {
   let result = await searchTasks({ ...search, limit: Math.min(MOST, count) });
@@ -89,8 +109,14 @@ async function readDown(search: Partial<TaskSearch>, count: number): Promise<Tas
   return { ...result, tasks };
 }
 
-function toFound(result: TaskSearchResult, shown: number, oldest: string | undefined): Found {
+function toFound(
+  result: TaskSearchResult,
+  shown: number,
+  oldest: string | undefined,
+  columns: ReadonlySet<string> = new Set(),
+): Found {
   return {
+    columns,
     oldest: result.next === undefined ? undefined : oldest,
     next: result.next,
     shown,
@@ -109,6 +135,7 @@ export function useTaskSearch(
   teams: readonly { key: string; name: string }[],
   moves: number,
   now: number,
+  board: boolean,
 ) {
   const text = useTyped(filters.query);
   const needle = text.trim().toLowerCase();
@@ -119,13 +146,14 @@ export function useTaskSearch(
       needle === ""
         ? []
         : teams.filter((team) => team.name.toLowerCase().includes(needle)).map(({ key }) => key),
-    tab: filters.tab,
+    // The Board has a column per status, so it reads every tab at once.
+    tab: board ? "all" : filters.tab,
     teams: filters.teams,
     ...(filters.workspaceId === undefined ? {} : { workspaceId: filters.workspaceId }),
     ...(filters.startedBy === undefined ? {} : { startedBy: filters.startedBy }),
     ...startedRange(filters.started, midnight),
   };
-  const key = JSON.stringify(search);
+  const key = JSON.stringify([board, search]);
   const [found, setFound] = useState(last?.key === key ? last.found : undefined);
   const [failed, setFailed] = useState(false);
   const [tries, setTries] = useState(0);
@@ -146,9 +174,14 @@ export function useTaskSearch(
     let live = true;
     // Read again for the same search, it keeps every task already shown.
     const count = current.current.key === key ? Math.max(PAGE, current.current.shown) : PAGE;
-    readDown(search, count)
-      .then((result) => {
-        if (live) keep(toFound(result, result.tasks.length, result.tasks.at(-1)?.createdAt));
+    // Read on their own, or a long list to review would leave Done empty.
+    const closed = board
+      ? CLOSED.map((tab) => searchTasks({ ...search, tab, limit: COLUMN_SHOWN }))
+      : [];
+    Promise.all([readDown(search, count), ...closed])
+      .then(([result, ...columns]) => {
+        const ids = new Set(columns.flatMap(({ tasks }) => tasks.map(({ id }) => id)));
+        if (live) keep(toFound(result, result.tasks.length, result.tasks.at(-1)?.createdAt, ids));
       })
       .catch(() => {
         if (live) setFailed(true);
@@ -171,4 +204,25 @@ export function useTaskSearch(
   };
 
   return { found, failed, retry: () => setTries((count) => count + 1), showOlder };
+}
+
+// How many tasks wait for review, older ones the app has not loaded included.
+export function useToReview(loaded: number): number {
+  const tasks = useApp((state) => state.tasks);
+  const sessions = useApp((state) => state.sessions);
+  const moves = useTaskMoves(tasks, useLiveTasks(tasks, sessions));
+  const [count, setCount] = useState<number>();
+  // biome-ignore lint/correctness/useExhaustiveDependencies: read again when a task moves
+  useEffect(() => {
+    let current = true;
+    searchTasks({ tab: "review", limit: 1 })
+      .then((result) => {
+        if (current) setCount(result.counts.review);
+      })
+      .catch((failure: unknown) => console.error("Could not count the tasks to review.", failure));
+    return () => {
+      current = false;
+    };
+  }, [moves]);
+  return count ?? loaded;
 }

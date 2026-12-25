@@ -32,6 +32,8 @@ const taskPauseSchema = z.object({
   resetsAt: z.iso.datetime().optional(),
   // When the user chose to resume it at the reset.
   resumeAt: z.iso.datetime().optional(),
+  // Why it could not be resumed; it stays paused until the user tries again.
+  problem: z.string().min(1).optional(),
 });
 export type TaskPause = z.infer<typeof taskPauseSchema>;
 
@@ -201,6 +203,23 @@ export const storeSizeSchema = z.object({
 });
 export type StoreSize = z.infer<typeof storeSizeSchema>;
 
+// A copy of the history. `beforeUpdate`: made when an update changed how it is stored.
+export const backupSchema = z.object({
+  name: z.string().min(1),
+  createdAt: z.iso.datetime(),
+  bytes: z.number().int().nonnegative(),
+  beforeUpdate: z.boolean(),
+});
+export type Backup = z.infer<typeof backupSchema>;
+
+export const backupListSchema = z.object({
+  // Newest first.
+  backups: z.array(backupSchema),
+  // Why the last copy could not be made; `damaged` when the history itself is the reason.
+  problem: z.object({ damaged: z.boolean(), message: z.string().min(1) }).optional(),
+});
+export type BackupList = z.infer<typeof backupListSchema>;
+
 export const harnessDescriptionSchema = z.object({
   harness: z.string().min(1),
   name: z.string().min(1),
@@ -252,6 +271,9 @@ export const environmentListSchema = z.array(environmentSpecSchema);
 export type EnvironmentList = z.infer<typeof environmentListSchema>;
 
 // Folders: the user's own, used as they are. Scratch: each task gets a new folder inside the first.
+// A Scratch task's own folder: the time it started and an id.
+export const scratchTaskFolder = /^\d{4}-\d{2}-\d{2} \d{2}-\d{2} [0-9a-f]{8}$/;
+
 const workspaceKindSchema = z.enum(["folders", "scratch"]);
 export type WorkspaceKind = z.infer<typeof workspaceKindSchema>;
 
@@ -480,3 +502,14 @@ export type ApiError = z.infer<typeof apiErrorSchema>;
 
 export const coreReadySchema = z.object({ url: z.url(), token: z.string().min(1) });
 export type CoreReady = z.infer<typeof coreReadySchema>;
+
+// Printed instead when the saved history is damaged, with when its newest good copy was made. The
+// core then ends, and is started again with the user's choice.
+export const coreDamagedSchema = z.object({
+  damaged: z.object({ copyAt: z.iso.datetime().optional() }),
+});
+
+export type CoreDamaged = z.infer<typeof coreDamagedSchema>;
+
+// How the core ends when it only has to start again, such as to open a restored copy.
+export const RESTART_EXIT_CODE = 75;

@@ -136,7 +136,7 @@ export class StoppedTasks {
       return "It stopped twice while resuming, so it was not resumed again.";
     }
     const top = topSession(task, task.sessions);
-    if (top?.harnessSessionId === undefined) return "It never started.";
+    if (top === undefined) return "It never started.";
     // Only an account the user added has a record, and a folder of its own.
     const { accountId, accountFolder } = top.options;
     if (accountId !== undefined && accountFolder !== undefined && !store.getAccount(accountId)) {

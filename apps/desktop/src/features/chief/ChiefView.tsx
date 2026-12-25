@@ -16,7 +16,7 @@ import { RequestCard } from "../requests/RequestCard.tsx";
 import { TaskStatusOf, TaskStatusTag } from "../tasks/TaskStatusIcon.tsx";
 import styles from "./Chief.module.css";
 import { ChiefSetup } from "./ChiefSetup.tsx";
-import { DepartmentList } from "./DepartmentList.tsx";
+import { DepartmentList, DepartmentsFoot } from "./DepartmentList.tsx";
 import { useChief } from "./use-chief.ts";
 
 function GoalBox({ name }: { name: string }) {
@@ -178,6 +178,7 @@ function ChiefHome() {
                 Departments it can use
               </span>
               <DepartmentList />
+              <DepartmentsFoot />
             </section>
             <section className={page.panel} aria-labelledby="rules-title">
               <div className={page.sectionHead}>

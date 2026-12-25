@@ -40,6 +40,8 @@ import {
   automationRecordSchema,
   automationRunSchema,
   automationSuggestionListSchema,
+  type BackupList,
+  backupListSchema,
   type CheckRecord,
   type CheckRequest,
   type CheckTrial,
@@ -638,5 +640,9 @@ export const api = {
   // Without `at`, now.
   resumePaused: (accountId: string, at?: string): Promise<void> =>
     send("POST", `/accounts/${id(accountId)}/resume-paused`, at === undefined ? {} : { at }),
+  listBackups: (): Promise<BackupList> => read("/backups", backupListSchema),
+  backUpNow: (): Promise<BackupList> => write("POST", "/backups", {}, backupListSchema),
+  restoreBackup: (name: string): Promise<void> =>
+    send("POST", `/backups/${encodeURIComponent(name)}/restore`),
   readStoreSize: (): Promise<StoreSize> => read("/storage", storeSizeSchema),
 };

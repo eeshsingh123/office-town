@@ -33,6 +33,7 @@ import {
   TeamError,
 } from "./members.ts";
 import { resultText } from "./results.ts";
+import { resumeOrStartOver } from "./start-over.ts";
 import { isRepository, removeWorktrees } from "./worktrees.ts";
 
 const SHOWN_BRIEF = 120;
@@ -523,9 +524,13 @@ export async function continueTeam(
       ...(attachments.length === 0 ? {} : { attachments }),
     };
     // Resumed first, so the goal is at work again before the cut-off work stops counting as out.
-    const resumed = registry.resume(lead.id, message);
-    for (const delegation of cut) store.endDelegation(delegation.id, "stopped");
+    // The user's own words are the go-ahead to start over once the conversation is gone.
+    const resumed =
+      prompt === undefined
+        ? registry.resume(lead.id, message)
+        : resumeOrStartOver(context, lead, message);
     const record = await resumed;
+    for (const delegation of cut) store.endDelegation(delegation.id, "stopped");
     for (const id of owed.ids) store.recovery.resultDelivered(id);
     return record;
   });
@@ -543,6 +548,6 @@ export async function resumeInTask(
     return continueTeam(context, task.id, message.text, message.attachments);
   }
   return claimDepartment(context, task?.departmentId, session.taskId, () =>
-    context.registry.resume(session.id, message),
+    resumeOrStartOver(context, session, message),
   );
 }

@@ -1,0 +1,226 @@
+.frame {
+  container-type: inline-size;
+}
+
+.scene {
+  --trunk: 33px;
+  --line: 2px solid var(--border-strong);
+}
+
+.tree {
+  display: flex;
+  flex-direction: column;
+}
+
+.chief {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+/* On the line itself: nothing passes to the departments before it. */
+.approve {
+  position: relative;
+  display: inline-flex;
+  align-self: flex-start;
+  align-items: center;
+  gap: 6px;
+  margin: 14px 0 0 16px;
+  padding: 4px 12px 4px 10px;
+  border-radius: var(--radius-chip);
+  background: var(--ok-soft);
+  color: var(--ok);
+  font-size: var(--size-meta);
+  font-weight: 600;
+}
+
+.approve::before {
+  content: "";
+  position: absolute;
+  bottom: 100%;
+  left: calc(var(--trunk) - 16px);
+  height: 14px;
+  border-left: var(--line);
+}
+
+.parts {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0 0 0 calc(var(--trunk) + 24px);
+  list-style: none;
+}
+
+.part {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 10px;
+  padding: 11px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+
+/* The trunk down from the row above, turning into the middle of this row. */
+.part::before {
+  content: "";
+  position: absolute;
+  top: -11px;
+  left: -25px;
+  width: 24px;
+  height: calc(50% + 11px);
+  border-bottom: var(--line);
+  border-left: var(--line);
+  border-bottom-left-radius: 10px;
+}
+
+/* The trunk goes on to the row below. */
+.part:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: -1px;
+  left: -25px;
+  border-left: var(--line);
+}
+
+.bar {
+  width: 110px;
+}
+
+/* Lies over the bar and tick until the part starts. */
+.waits {
+  position: absolute;
+  right: 14px;
+  padding-left: 28px;
+  background: var(--surface);
+  color: var(--text-3);
+  font-size: var(--size-meta);
+  white-space: nowrap;
+  opacity: 0;
+  animation: leave var(--takes) ease-out var(--from) both;
+}
+
+@keyframes leave {
+  from {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .waits {
+    animation: none;
+  }
+}
+
+@container (width < 520px) {
+  .scene {
+    padding: 20px;
+  }
+
+  .parts {
+    padding-left: calc(var(--trunk) + 16px);
+  }
+
+  .part::before {
+    left: -17px;
+    width: 16px;
+  }
+
+  .part:not(:last-child)::after {
+    left: -17px;
+  }
+
+  /* The bar goes under the words, which then keep to one line. */
+  .part {
+    flex-wrap: wrap;
+  }
+
+  .bar {
+    order: 1;
+    width: 100%;
+  }
+
+  .waits {
+    top: 12px;
+    padding-left: 0;
+  }
+}
+
+/* Wide enough to read from left to right: the chief, your approval, the departments. */
+@container (width >= 700px) {
+  .tree {
+    --gap: 24px;
+    display: grid;
+    grid-template-columns: 220px auto minmax(0, 1fr);
+    align-items: center;
+    column-gap: var(--gap);
+  }
+
+  .approve {
+    align-self: center;
+    margin: 0;
+  }
+
+  .approve::before,
+  .approve::after {
+    content: "";
+    position: absolute;
+    top: calc(50% - 1px);
+    bottom: auto;
+    height: 0;
+    border-top: var(--line);
+    border-left: 0;
+  }
+
+  .approve::before {
+    right: 100%;
+    left: auto;
+    width: var(--gap);
+  }
+
+  .approve::after {
+    left: 100%;
+    width: var(--gap);
+  }
+
+  /* Even rows, so the line between two of them always meets both. */
+  .parts {
+    display: grid;
+    grid-auto-rows: 1fr;
+    gap: 10px;
+    padding-left: var(--gap);
+  }
+
+  .part {
+    margin-top: 0;
+  }
+
+  .part::before {
+    top: calc(50% - 1px);
+    left: calc(-1 * var(--gap) - 1px);
+    width: var(--gap);
+    height: 0;
+    border-top: var(--line);
+    border-bottom: 0;
+    border-left: 0;
+    border-radius: 0;
+  }
+
+  .part:not(:last-child)::after {
+    top: 50%;
+    bottom: calc(-50% - 10px);
+    left: calc(-1 * var(--gap) - 1px);
+  }
+
+  .bar {
+    width: 72px;
+  }
+}

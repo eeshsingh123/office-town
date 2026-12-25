@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
-import styles from "./SamplePrompts.module.css";
+import { navigate } from "../../store/app-store.ts";
+import page from "../../ui/Page.module.css";
+import styles from "./ModelTests.module.css";
 
 interface Sample {
   title: string;
@@ -125,23 +127,23 @@ const SAMPLES: Sample[] = [
   },
 ];
 
-interface SamplePromptsProps {
-  onUse: (prompt: string) => void;
-}
-
-export function SamplePrompts({ onUse }: SamplePromptsProps) {
+// The same prompt on two models shows how they differ; each opens in a new task.
+export function ModelTests() {
   return (
-    <section className={styles.samples} aria-labelledby="samples-title">
-      <h2 id="samples-title" className={styles.heading}>
-        Sample prompts
+    <section className={page.panel} aria-labelledby="help-models">
+      <h2 id="help-models" className={page.sectionTitle}>
+        Compare models
       </h2>
+      <p className={page.lead}>
+        Run the same prompt on two models and open both results side by side.
+      </p>
       <div className={styles.grid}>
         {SAMPLES.map((sample) => (
           <button
             key={sample.title}
             type="button"
             className={styles.sample}
-            onClick={() => onUse(sample.prompt)}
+            onClick={() => navigate({ name: "new-task", prompt: sample.prompt, who: "one" })}
           >
             <svg className={styles.preview} viewBox="0 0 160 100" aria-hidden>
               {sample.preview}

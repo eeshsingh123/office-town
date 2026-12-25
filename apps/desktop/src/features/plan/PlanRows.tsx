@@ -1,6 +1,6 @@
 import { autonomySchema, type DepartmentRecord, type MilestoneText } from "@office-town/contract";
 import { ArrowDown, ArrowUp, CircleDashed, Plus, X } from "lucide-react";
-import { DropdownMenu, ToggleGroup } from "radix-ui";
+import { DropdownMenu } from "radix-ui";
 import { useApp } from "../../store/app-store.ts";
 import { useWorkspaces } from "../../store/workspaces.ts";
 import { AUTONOMY } from "../../ui/autonomy.ts";
@@ -8,6 +8,7 @@ import { Button } from "../../ui/Button.tsx";
 import { useBypassGate } from "../../ui/BypassDialog.tsx";
 import { ChoiceMenu } from "../../ui/ChoiceMenu.tsx";
 import menu from "../../ui/Menu.module.css";
+import { Segments } from "../../ui/Segments.tsx";
 import { SettingsChips } from "../profiles/SettingsChips.tsx";
 import { defaultLevel } from "../task/task-options.ts";
 import { WorkspacePicker } from "../workspaces/WorkspacePicker.tsx";
@@ -149,22 +150,15 @@ function NewDepartmentFields({
       />
       <div className={styles.field}>
         <span className={styles.fieldLabel}>Permissions</span>
-        <ToggleGroup.Root
-          type="single"
-          className={styles.segments}
+        <Segments
+          label="Permissions"
           value={draft.autonomy}
-          onValueChange={(next) => {
-            const level = autonomySchema.options.find((known) => known === next);
-            if (level !== undefined) gate.choose(level);
-          }}
-          aria-label="Permissions"
-        >
-          {autonomySchema.options.map((level) => (
-            <ToggleGroup.Item key={level} value={level} className={styles.segment}>
-              {AUTONOMY[level].label}
-            </ToggleGroup.Item>
-          ))}
-        </ToggleGroup.Root>
+          options={autonomySchema.options.map((level) => ({
+            value: level,
+            label: AUTONOMY[level].label,
+          }))}
+          onChange={gate.choose}
+        />
       </div>
       {gate.confirm}
     </div>

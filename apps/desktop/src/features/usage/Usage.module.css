@@ -309,34 +309,6 @@ div.empty p {
   letter-spacing: 0.08em;
 }
 
-/* Used | Left */
-.segment {
-  display: inline-flex;
-  margin: 0;
-  padding: 2px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-control);
-  background: var(--bg);
-}
-
-.segment button {
-  padding: 4px 12px;
-  border: 0;
-  border-radius: var(--radius-small);
-  background: none;
-  color: var(--text-2);
-  font: inherit;
-  font-size: var(--size-meta);
-  cursor: pointer;
-}
-
-.segment button[aria-pressed="true"] {
-  background: var(--surface);
-  box-shadow: var(--shadow);
-  color: var(--text);
-  font-weight: 600;
-}
-
 .agents {
   display: inline-flex;
   align-items: center;

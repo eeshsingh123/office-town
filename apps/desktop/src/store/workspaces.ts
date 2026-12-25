@@ -1,4 +1,9 @@
-import type { WorkspaceRecord, WorkspaceRequest, WorkspaceUsage } from "@office-town/contract";
+import {
+  scratchTaskFolder,
+  type WorkspaceRecord,
+  type WorkspaceRequest,
+  type WorkspaceUsage,
+} from "@office-town/contract";
 import { useEffect, useMemo, useState } from "react";
 import { api } from "../api/client.ts";
 import { type AgentState, isBusy } from "../trace/progress.ts";
@@ -121,13 +126,10 @@ export const mainPath = (workspace: WorkspaceRecord) => workspace.folders[0]?.pa
 
 export const folderName = (path: string) => path.split(/[\\/]/).filter(Boolean).at(-1) ?? path;
 
-// How the core names a Scratch task's folder (`task-folders.ts`).
-const SCRATCH_FOLDER = /^\d{4}-\d{2}-\d{2} \d{2}-\d{2} [0-9a-f]{8}$/;
-
 // A Scratch folder's name is a time and an id, so the app calls it after who works in it.
 export function scratchAlias(folder: string, owner: string, startedAt: string): string {
   const name = folderName(folder);
-  if (!SCRATCH_FOLDER.test(name)) return name;
+  if (!scratchTaskFolder.test(name)) return name;
   const day = dateText(new Date(startedAt), "dayMonth");
   return `${owner}'s scratch from ${day}, ${clockTime(startedAt)}`;
 }

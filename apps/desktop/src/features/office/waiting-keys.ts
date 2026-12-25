@@ -1,13 +1,11 @@
 import { useEffect } from "react";
 import { focusAgent, navigate, useApp } from "../../store/app-store.ts";
 import { nextWaiting, waitingOrder } from "./next-waiting.ts";
-import { showMode } from "./office-state.ts";
 
 export function goToNextWaiting(): void {
   const { waiting, sessions, focus, view } = useApp.getState();
   const next = nextWaiting(waitingOrder(waiting, sessions), focus?.agentId);
   if (next === undefined) return;
-  showMode("floor");
   if (view.name !== "office") navigate({ name: "office" });
   focusAgent(next);
 }

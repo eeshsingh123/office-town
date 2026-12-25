@@ -7,3 +7,12 @@ export function nameOf(record: AgentRecord | undefined): string | undefined;
 export function nameOf(record: AgentRecord | undefined): string | undefined {
   return record === undefined ? undefined : shownName(record);
 }
+
+// On a team of its own: no department, and neither the chief nor a reviewer called in once.
+const isAssistant = (record: AgentRecord): boolean =>
+  record.departmentId === undefined && record.guest !== true && record.role !== "Chief";
+
+// The name where it says who works on something: a one-off task's agent is marked, as no
+// department beside it tells what it is.
+export const nameAndKind = (record: AgentRecord): string =>
+  isAssistant(record) ? `${nameOf(record)} (Assistant)` : nameOf(record);

@@ -16,6 +16,7 @@ body {
   font-size: var(--size-ui);
   line-height: 1.45;
   color: var(--text);
+  accent-color: var(--accent);
   background: var(--bg);
   -webkit-font-smoothing: antialiased;
 }
@@ -103,8 +104,25 @@ kbd {
   animation: none;
 }
 
-/* One slim scrollbar everywhere, without the arrow buttons. */
-* {
-  scrollbar-width: thin;
-  scrollbar-color: var(--border-strong) transparent;
+/* One slim scrollbar everywhere, without the arrow buttons that `scrollbar-width: thin` keeps on
+   Windows. */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-button,
+::-webkit-scrollbar-corner {
+  display: none;
+}
+
+::-webkit-scrollbar-thumb {
+  border: 3px solid transparent;
+  border-radius: 999px;
+  background: var(--border-strong) padding-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  border-width: 2px;
+  background-color: var(--text-3);
 }

@@ -1,0 +1,67 @@
+.text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.title {
+  overflow: hidden;
+  font-weight: 500;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* What can be allowed from the row is never cut short. */
+.title[data-whole="true"] {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.title code {
+  font-size: 0.93em;
+}
+
+/* Short facts, each a clear step from the next. */
+.meta {
+  display: flex;
+  gap: 14px;
+  min-width: 0;
+  color: var(--text-3);
+  font-size: var(--size-meta);
+}
+
+.meta > span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.who,
+.age {
+  flex: none;
+}
+
+.who {
+  color: var(--text-2);
+}
+
+.actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+}
+
+.button {
+  flex: none;
+  height: 32px;
+  padding: 0 14px;
+}
+
+.error {
+  max-width: 240px;
+  color: var(--bad);
+  font-size: var(--size-meta);
+}

@@ -1,5 +1,7 @@
+import { Check } from "lucide-react";
 import type { Agent } from "../../store/agents.ts";
 import { useApp, useHarnessName } from "../../store/app-store.ts";
+import { useParts } from "../../store/milestones.ts";
 import { type AgentState, progressOf, stageOf } from "../../trace/progress.ts";
 import { Avatar } from "../../ui/Avatar.tsx";
 import { chipRole, RoleChip } from "../../ui/RoleChip.tsx";
@@ -35,6 +37,10 @@ export function MemberRow({
   const model = useModelName(agent.latest.options, trace?.model ?? agent.latest.options.model);
   const progress = trace === undefined ? undefined : progressOf(trace);
   const step = progress?.step;
+  // Once free, a worker shows the part it finished; a lead's own state is the task's, above.
+  const part = useParts(agent.taskId).findLast((one) => one.workerAgentId === agent.id);
+  const free = state === "idle" || state === "done";
+  const finished = free && part?.status === "done" ? (part.title ?? "Finished") : undefined;
   const doing =
     stageOf(state, trace) ??
     (state === "working" && step !== undefined
@@ -67,10 +73,19 @@ export function MemberRow({
             <span className={team.leadChip}>Lead</span>
           ) : null}
         </span>
-        <span className={`${team.doing} ${state === "waiting" ? team.waiting : ""}`}>
-          <StatusIcon state={state} size={12} />
-          <span className={team.ellipsis}>{doing}</span>
-        </span>
+        {lead && free ? null : (
+          <span
+            className={`${team.doing} ${state === "waiting" ? team.waiting : ""}`}
+            title={finished}
+          >
+            {finished === undefined ? (
+              <StatusIcon state={state} size={12} />
+            ) : (
+              <Check size={13} className={team.finished} aria-label="Finished" />
+            )}
+            <span className={team.ellipsis}>{finished ?? doing}</span>
+          </span>
+        )}
         <span className={team.model} title={`${model} on ${harness}`}>
           <ProviderLogo harness={agent.latest.options.harness} size="sm" />
           <span className={team.ellipsis}>{model}</span>

@@ -331,6 +331,8 @@ export interface Store {
   deleteUnstartedTasks(): Promise<void>;
   // What prunes freed goes back to the disk, a step at a time, once it is worth it.
   returnFreeSpace(): Promise<void>;
+  // A copy of the database while it is in use; ends early, with an error, once `stopped` is true.
+  copyTo(file: string, stopped: () => boolean): Promise<void>;
   createSession(session: NewSession): SessionRecord;
   getSession(id: string): SessionRecord | undefined;
   listSessions(taskId: string): SessionRecord[];
@@ -538,7 +540,8 @@ type RecordKind =
   | "run"
   | "destination"
   | "feed post"
-  | "picture";
+  | "picture"
+  | "backup";
 
 // The user reads these, so each kind is named the way the app names it.
 const RECORD_WORDS: Record<RecordKind, string> = {
@@ -564,6 +567,7 @@ const RECORD_WORDS: Record<RecordKind, string> = {
   destination: "connected app",
   "feed post": "Feed post",
   picture: "picture",
+  backup: "copy",
 };
 
 export class RecordNotFoundError extends Error {
@@ -598,5 +602,12 @@ export class StoreFileError extends Error {
   constructor(message: string) {
     super(message);
     this.name = "StoreFileError";
+  }
+}
+
+export class StoreDamagedError extends StoreFileError {
+  constructor(file: string) {
+    super(`${file} is damaged.`);
+    this.name = "StoreDamagedError";
   }
 }

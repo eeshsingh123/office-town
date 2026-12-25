@@ -46,7 +46,7 @@ function leadAtWork(leadId: string): boolean {
 }
 
 // A worker's lead hears of it (D-49).
-// `latestGoal` is where a message goes unless it follows up an older goal (D-88).
+// `latestGoal` is where a message goes (D-88); an older goal is answered on its own page.
 export function Composer({
   agent,
   latestGoal,
@@ -61,8 +61,6 @@ export function Composer({
   const id = useId();
   const field = useRef<HTMLTextAreaElement>(null);
   const compose = useOffice((state) => state.compose);
-  // A follow-up goes to the goal it was opened from, not to a newer one.
-  const [followUp, setFollowUp] = useState<string>();
   const lead = useLead(agent);
   const [text, setText] = useDraft(`chat.${agent.id}.text`, "");
   const [sending, setSending] = useState(false);
@@ -88,7 +86,6 @@ export function Composer({
 
   useEffect(() => {
     if (compose === undefined) return;
-    setFollowUp(compose.taskId);
     field.current?.focus();
     useOffice.setState({ compose: undefined });
   }, [compose]);
@@ -101,19 +98,17 @@ export function Composer({
     setError(undefined);
     const noted = lead !== undefined && leadAtWork(lead.id);
     try {
-      await api.messageAgent(agent.id, message, followUp, attached.ids);
+      await api.messageAgent(agent.id, message, undefined, attached.ids);
       if (noted) onNoted(message);
       setText("");
       attached.clear();
-      setFollowUp(undefined);
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : String(failure));
     } finally {
       setSending(false);
     }
   };
-  const target = followUp ?? latestGoal;
-  const to = target === undefined ? undefined : nameOf(target);
+  const to = latestGoal === undefined ? undefined : nameOf(latestGoal);
   const onKeyDown = (event: KeyboardEvent) => {
     if (picker.onKeyDown(event) || tagPicker.onKeyDown(event)) return;
     // Enter while an input method composes picks a word; it does not send.

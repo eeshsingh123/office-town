@@ -3,6 +3,8 @@ import type { SessionRegistry } from "./session-registry.ts";
 
 export interface Activity {
   turnOpen: boolean;
+  // Sent a message between turns, and no turn began on it yet.
+  unanswered: boolean;
   // A worker's result.
   lastMessage: string | undefined;
   // What went wrong in this turn, for whoever has to deal with it.
@@ -25,15 +27,16 @@ export class SessionActivity {
 
   constructor(registry: SessionRegistry) {
     registry.subscribe(({ event }) => {
-      // Added after the session ended; not activity.
-      if (event.type === "usage.recounted") return;
       if (event.type === "session.ended") {
         // Every listener reads the session as it last was before it is forgotten.
         queueMicrotask(() => this.#sessions.delete(event.sessionId));
         return;
       }
+      // Added after the session ended; not activity.
+      if (!registry.isRunning(event.sessionId)) return;
       const activity = this.#sessions.get(event.sessionId) ?? {
         turnOpen: false,
+        unanswered: false,
         lastMessage: undefined,
         lastError: undefined,
         lastActive: Date.now(),
@@ -49,17 +52,21 @@ export class SessionActivity {
         activity.subAgents.delete(event.payload.actionId);
       } else if (event.type === "turn.started") {
         activity.turnOpen = true;
+        activity.unanswered = false;
         activity.lastMessage = undefined;
         activity.lastError = undefined;
       } else if (event.type === "error") {
         activity.lastError = event.payload.message;
       } else if (event.type === "turn.ended") {
         activity.turnOpen = false;
+      } else if (event.type === "message" && event.payload.role === "user") {
+        activity.unanswered = !activity.turnOpen;
       } else if (
         event.type === "message" &&
         event.payload.role === "assistant" &&
         event.payload.parentActionId === undefined
       ) {
+        activity.unanswered = false;
         activity.lastMessage = event.payload.text;
       }
       this.#sessions.set(event.sessionId, activity);

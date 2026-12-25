@@ -65,6 +65,9 @@ const LEAD_AT = agentColours.findIndex(({ value }) => value === LEAD_COLOUR);
 export const memberColour = (index: number) =>
   agentColours[(LEAD_AT + 5 * ((index % (agentColours.length - 1)) + 1)) % agentColours.length]
     ?.value ?? LEAD_COLOUR;
+// Tells departments set up together apart, the first in the lead's blue.
+export const departmentColour = (index: number) =>
+  index === 0 ? LEAD_COLOUR : memberColour(index - 1);
 
 export function settingsOf(department: DepartmentRecord): DepartmentSettings {
   const {

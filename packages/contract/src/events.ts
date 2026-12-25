@@ -145,6 +145,8 @@ const payloadSchemas = {
     exitCode: z.number().int().nullable(),
     // Stopped while idle; it resumes when next needed.
     idle: z.literal(true).optional(),
+    // Failed because it was sent a message and never began on it.
+    unanswered: z.literal(true).optional(),
     // Stopped by its lead rather than the user.
     stoppedBy: stoppedBySchema.optional(),
   }),
@@ -291,6 +293,8 @@ const payloadSchemas = {
     message: z.string(),
     detail: z.string().optional(),
     fatal: z.boolean(),
+    // The AI app has deleted the conversation this session was to continue.
+    conversationLost: z.literal(true).optional(),
   }),
 };
 

@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import { dirname, extname } from "node:path";
 import {
   type Attachment,
@@ -34,6 +35,19 @@ export function resolveAttachments(store: Store, ids: readonly string[] = []): A
     if (attachment === undefined) throw new RecordNotFoundError("attachment");
     return attachment;
   });
+}
+
+export class PictureNotFoundError extends Error {
+  constructor(name: string) {
+    super(`The picture "${name}" is no longer on this computer. Attach it again.`);
+    this.name = "PictureNotFoundError";
+  }
+}
+
+// Before an agent starts, as a picture is read only once it runs.
+export function requirePictures(attachments: readonly Attachment[] = []): void {
+  const gone = attachments.find(({ kind, path }) => kind === "image" && !existsSync(path));
+  if (gone !== undefined) throw new PictureNotFoundError(gone.name);
 }
 
 // A copy's own folder, or the linked folder itself.

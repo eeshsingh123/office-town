@@ -1,26 +1,12 @@
-.page {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  min-height: 0;
-  background: var(--bg);
-}
-
-.filters {
-  display: flex;
-  flex: none;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  padding: 20px 32px;
-}
-
+/* As wide as the page's list. A narrow window scrolls sideways; each column scrolls on its own, so
+   its name stays in sight. */
 .board {
   display: grid;
   flex: 1;
+  grid-template-rows: minmax(0, 1fr);
+  grid-template-columns: repeat(var(--columns), minmax(200px, 1fr));
   gap: 16px;
   min-height: 0;
-  padding: 0 32px 24px;
   overflow-x: auto;
 }
 
@@ -38,9 +24,9 @@
   display: flex;
   flex: none;
   align-items: center;
-  gap: 10px;
+  gap: 6px;
   margin: 0;
-  padding: 16px 16px 12px;
+  padding: 16px 12px 12px;
   font-size: var(--size-ui);
   font-weight: 700;
 }
@@ -56,17 +42,29 @@
   flex-direction: column;
   gap: 12px;
   min-height: 0;
-  padding: 4px 12px 12px;
+  /* The scrollbar's room counts toward the right side, so cards are as wide with it as without. */
+  padding: 4px 2px 12px 12px;
   overflow-y: auto;
-  scrollbar-width: thin;
+  scrollbar-gutter: stable;
 }
 
+.cards {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* The title's button covers the card, so a click anywhere opens it; other buttons sit above. */
 .card {
+  position: relative;
   display: flex;
   flex: none;
   flex-direction: column;
   gap: 8px;
-  padding: 14px 16px;
+  padding: 14px;
   border: 1px solid var(--border);
   border-radius: var(--radius-control);
   background: var(--surface);
@@ -88,17 +86,20 @@
   gap: 6px;
 }
 
-.titleRow > :last-child {
+.titleRow > :last-child:not(.title) {
   flex: none;
   margin: -4px -8px 0 0;
 }
 
+.card button:not(.title) {
+  position: relative;
+  z-index: 1;
+}
+
 .title {
-  display: -webkit-box;
   flex: 1;
   min-width: 0;
   padding: 0;
-  overflow: hidden;
   border: 0;
   background: none;
   font-weight: 600;
@@ -106,12 +107,30 @@
   text-align: left;
   color: var(--text);
   cursor: pointer;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
 }
 
-.title:hover {
-  color: var(--accent-text);
+.title::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-control);
+}
+
+.title:focus-visible {
+  outline: 0;
+}
+
+.title:focus-visible::after {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.titleText {
+  display: -webkit-box;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
 }
 
 .owner {
@@ -127,21 +146,6 @@
   font-weight: 500;
   white-space: nowrap;
   text-overflow: ellipsis;
-}
-
-/* An empty column is only its header, as narrow as its title. */
-.empty {
-  align-self: start;
-}
-
-.empty .head {
-  padding-bottom: 16px;
-  font-weight: 600;
-  color: var(--text-2);
-}
-
-.empty .lane {
-  display: none;
 }
 
 .line {
@@ -163,6 +167,15 @@
   color: var(--warn);
 }
 
+/* A question in up to three lines, so most can be read without opening the task. */
+.askText {
+  display: -webkit-box;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
 .bad {
   color: var(--bad);
 }
@@ -172,7 +185,7 @@
   padding: 0;
   border: 0;
   background: none;
-  font-size: inherit;
+  font-size: var(--size-meta);
   font-weight: 600;
   color: var(--accent-text);
   cursor: pointer;
@@ -182,28 +195,11 @@
   color: var(--bad);
 }
 
-.chip {
-  align-self: flex-start;
-  height: 24px;
-  padding: 0 10px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-card);
-  background: var(--surface);
-  font-size: var(--size-meta);
-  font-weight: 500;
-  color: var(--text-2);
-  cursor: pointer;
-}
-
-.chip:hover {
-  background: var(--hover);
-}
-
 .foot {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: 10px;
+  gap: 4px 8px;
   min-height: 20px;
 }
 

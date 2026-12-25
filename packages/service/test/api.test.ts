@@ -8,6 +8,7 @@ import {
   workspaceUsageSchema,
 } from "@office-town/contract";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { HarnessStatuses } from "../src/api/harness-statuses.ts";
 import { type ApiServer, startApiServer } from "../src/api/server.ts";
 import { startAutomations } from "../src/automations/automations.ts";
 import { ConnectorHub } from "../src/connectors/hub.ts";
@@ -17,7 +18,9 @@ import { Outbox } from "../src/notify/outbox.ts";
 import { TelegramLink } from "../src/notify/telegram-link.ts";
 import { PreviewServer } from "../src/outputs/preview-server.ts";
 import { TaskFiles } from "../src/outputs/task-files.ts";
+import { PriceList } from "../src/prices/prices.ts";
 import { SessionRegistry } from "../src/registry/session-registry.ts";
+import { DailyBackups } from "../src/store/daily-backups.ts";
 import { openStore } from "../src/store/sqlite-store.ts";
 import type { Store } from "../src/store/store.ts";
 import { cachedCatalogs } from "../src/team/catalogs.ts";
@@ -144,6 +147,10 @@ beforeEach(async () => {
       const stoppedTasks = new StoppedTasks(team, queue);
       return { stoppedLeads, stoppedTasks, runner, checks: agentChecks, suggestions, delivery };
     })(),
+    prices: new PriceList(),
+    statuses: new HarnessStatuses(store, readCatalog),
+    backups: new DailyBackups(store, directory, () => undefined),
+    nameTask: () => undefined,
     token: TOKEN,
     port: 0,
   });

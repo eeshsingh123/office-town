@@ -3,6 +3,7 @@ import { Dialog } from "radix-ui";
 import { useApp } from "../../store/app-store.ts";
 import { Button } from "../../ui/Button.tsx";
 import dialog from "../../ui/Dialog.module.css";
+import { DialogContent } from "../../ui/DialogContent.tsx";
 import { saveOnboarding } from "../onboarding/onboarding.ts";
 import { ReleaseList } from "./Releases.tsx";
 import { LATEST, unseen } from "./whats-new.ts";
@@ -17,10 +18,7 @@ export function WhatsNewDialog() {
     <Dialog.Root open onOpenChange={(open) => (open ? undefined : close())}>
       <Dialog.Portal>
         <Dialog.Overlay className={dialog.overlay} />
-        <Dialog.Content
-          className={`${dialog.content} ${dialog.fixed}`}
-          aria-describedby={undefined}
-        >
+        <DialogContent className={`${dialog.content} ${dialog.fixed}`} aria-describedby={undefined}>
           <div className={dialog.head}>
             <Dialog.Title className={dialog.title}>What's new</Dialog.Title>
             <Dialog.Close asChild>
@@ -32,7 +30,7 @@ export function WhatsNewDialog() {
           <div className={dialog.body}>
             <ReleaseList releases={releases} latest={LATEST} />
           </div>
-        </Dialog.Content>
+        </DialogContent>
       </Dialog.Portal>
     </Dialog.Root>
   );

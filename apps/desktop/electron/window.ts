@@ -1,6 +1,7 @@
-import { app, BrowserWindow, nativeTheme, shell } from "electron";
+import { app, BrowserWindow, dialog, nativeTheme, shell } from "electron";
 import { APP_ORIGIN } from "./app-protocol.ts";
 import { addTextMenu } from "./context-menu.ts";
+import { CrashLimit } from "./crash-limit.ts";
 
 interface WindowOptions {
   icon: string;
@@ -11,6 +12,7 @@ interface WindowOptions {
   closeToTray: () => boolean;
   onHidden: () => void;
   onQuit: () => void;
+  onLog: (text: string) => void;
 }
 
 export function createWindow({
@@ -20,6 +22,7 @@ export function createWindow({
   closeToTray,
   onHidden,
   onQuit,
+  onLog,
 }: WindowOptions): BrowserWindow {
   const window = new BrowserWindow({
     title: app.getName(),
@@ -55,8 +58,41 @@ export function createWindow({
     if (!url.startsWith(`${APP_ORIGIN}/`)) event.preventDefault();
   });
   addTextMenu(window);
+  reloadAfterCrash(window, isQuitting, onLog);
   void window.loadURL(`${APP_ORIGIN}/`);
   return window;
+}
+
+// The page keeps nothing of its own, so loading it again shows everything as the core has it.
+function reloadAfterCrash(
+  window: BrowserWindow,
+  isQuitting: () => boolean,
+  onLog: (text: string) => void,
+): void {
+  const crashes = new CrashLimit();
+  window.webContents.on("render-process-gone", (_event, { reason, exitCode }) => {
+    if (reason === "clean-exit" || isQuitting()) return;
+    onLog(`The window's page stopped (${reason}, ${exitCode}).`);
+    // Reloading inside this event can crash the app itself (electron/electron#51900).
+    setTimeout(async () => {
+      if (!crashes.allows()) {
+        const { response } = await dialog.showMessageBox({
+          type: "error",
+          message: "Office Town's window keeps stopping.",
+          detail: "Your agents are still working. Reload the window to see them.",
+          buttons: ["Reload", "Quit"],
+          defaultId: 0,
+          cancelId: 0,
+        });
+        if (response === 1) {
+          app.quit();
+          return;
+        }
+        crashes.reset();
+      }
+      if (!window.isDestroyed()) window.reload();
+    }, 0);
+  });
 }
 
 export function showWindow(window: BrowserWindow): void {

@@ -30,8 +30,8 @@ import {
   handoverToApp,
   sessionAccountId,
 } from "../accounts/accounts.ts";
-import { forPrompt, hasAccess, withAccess } from "../attachments/attachments.ts";
-import { unreadMessages } from "../store/session-events.ts";
+import { forPrompt, hasAccess, requirePictures, withAccess } from "../attachments/attachments.ts";
+import { conversationLost, conversationOf, unreadMessages } from "../store/session-events.ts";
 import {
   type NewSession,
   RecordNotFoundError,
@@ -131,6 +131,14 @@ export class SessionNotResumableError extends Error {
   }
 }
 
+// Its AI app no longer has the conversation, so only a new one can go on (see team/start-over.ts).
+export class ConversationLostError extends SessionNotResumableError {
+  constructor() {
+    super("its AI app no longer has the conversation. Send it a message to start a new one.");
+    this.name = "ConversationLostError";
+  }
+}
+
 interface LiveSession {
   session: Session;
   stopListening: () => void;
@@ -166,12 +174,21 @@ const NOT_STOPPED = "The agent could not be stopped either, so it may still be r
 const askedKey = (sessionId: string, requestId: string) => `${sessionId}/${requestId}`;
 
 // What the agent never read before it stopped goes first in its next conversation (D-134).
-function withUnread(store: Store, sessionId: string, message: Message): Message {
-  const unread = unreadMessages(store, sessionId);
+function withUnread(store: Store, session: SessionRecord, message: Message): Message {
+  const unread = unreadMessages(store, session);
   if (unread.length === 0) return message;
   const texts = unread.map(({ text, attachments = [] }) =>
     [text, ...attachments.map((file) => `(Attached: ${file.name} at ${file.path})`)].join("\n"),
   );
+  // With no conversation yet, the first of them is the task itself.
+  if (conversationOf(session) === undefined) {
+    const origin = unread[0]?.origin ?? message.origin;
+    return {
+      ...message,
+      text: [...texts, message.text].join("\n\n"),
+      ...(origin === undefined ? {} : { origin }),
+    };
+  }
   const intro = "Sent to you before you stopped, not read yet:";
   return { ...message, text: [intro, ...texts, "---", message.text].join("\n\n") };
 }
@@ -305,6 +322,7 @@ export class SessionRegistry {
   }
 
   async start({ taskId, agentId, options: given, message: sent }: Launch): Promise<SessionRecord> {
+    requirePictures(sent.attachments);
     const { message, apps } = this.#firstMessage(taskId, agentId, sent, given);
     const options = withAccess({ ...given, ...apps }, filesOf(message));
     const session = this.#launch(options);
@@ -348,14 +366,12 @@ ${text}`,
   async resume(sessionId: string, given: Message): Promise<SessionRecord> {
     const earlier = this.#store.getSession(sessionId);
     if (earlier === undefined) throw new RecordNotFoundError("session");
-    const message = withUnread(this.#store, sessionId, given);
-    if (earlier.harnessSessionId === undefined) {
-      throw new SessionNotResumableError("it never started.");
-    }
-    const conversation = earlier.harnessSessionId;
-    if ([...this.#live.values()].some((live) => live.conversation === conversation)) {
+    const conversation = conversationOf(earlier);
+    if (this.#atWork(earlier, conversation)) {
       throw new SessionNotResumableError("it is already working.");
     }
+    requirePictures(given.attachments);
+    const message = withUnread(this.#store, earlier, given);
     requireSessionFolders(this.#store, earlier.options, true);
     const permissionMode =
       this.#permissionModeOf?.(earlier.agentId) ?? earlier.options.permissionMode;
@@ -393,13 +409,15 @@ ${text}`,
             },
       );
     }
+    if (conversationLost(this.#store, earlier)) throw new ConversationLostError();
     // A session that ended before its first turn did keeps the size it was resumed at.
     const size = this.#store.contextTokens(sessionId) ?? earlier.options.resumedContextTokens;
     const options = withAccess(
       {
         ...withAgentsModel(earlier.options, this.#store.getAgent(earlier.agentId)),
         permissionMode,
-        resumeSessionId: conversation,
+        // Without one, the agent never got going, so its task starts a first conversation.
+        ...(conversation === undefined ? {} : { resumeSessionId: conversation }),
         ...(size === undefined ? {} : { resumedContextTokens: size }),
       },
       message.attachments ?? [],
@@ -413,6 +431,16 @@ ${text}`,
       resumedFrom: sessionId,
     };
     return this.#run(session, record, message);
+  }
+
+  // In the same conversation, or in a later attempt at a task that has none yet.
+  #atWork({ taskId, agentId }: SessionRecord, conversation: string | undefined): boolean {
+    if (conversation !== undefined) {
+      return [...this.#live.values()].some((live) => live.conversation === conversation);
+    }
+    return this.#store
+      .listSessions(taskId)
+      .some((session) => session.agentId === agentId && this.#live.has(session.id));
   }
 
   // The AI app the user moved the agent to since. It stays on its machine, where its folders are.
@@ -498,6 +526,7 @@ ${text}`,
   // An agent that has ended cannot take it; the caller may resume it.
   async tell(sessionId: string, message: Message): Promise<void> {
     const live = this.#running(sessionId);
+    requirePictures(message.attachments);
     const held = this.#held.get(sessionId);
     if (held !== undefined) {
       held.push(message);
@@ -590,6 +619,13 @@ ${text}`,
     await live.session.send({ type: "stop", ...(idle ? { idle } : {}) });
   }
 
+  // It never began on its message, so it ends as failed.
+  async stopUnanswered(sessionId: string): Promise<void> {
+    const live = this.#running(sessionId);
+    live.stopping = true;
+    await live.session.send({ type: "stop", unanswered: true });
+  }
+
   // Bounded: a harness that does not end its turn in time is stopped all the same.
   async #interrupt(live: LiveSession, turn: PromiseWithResolvers<void>): Promise<void> {
     try {
@@ -678,7 +714,13 @@ ${text}`,
           ? await this.#withSight(record, message)
           : { given: message, sees: false };
         await session.send(this.#prompt(record, given, sees));
+      } else {
+        this.keepUnsent(record.id, message);
       }
+    } catch (error) {
+      // Without its message it would wait, open, for work that never comes.
+      await this.stop(session.id).catch(() => undefined);
+      throw error;
     } finally {
       live.firstMessage = undefined;
       ready.resolve();
@@ -686,6 +728,14 @@ ${text}`,
     const stored = this.#store.getSession(session.id);
     if (stored === undefined) throw new RecordNotFoundError("session");
     return stored;
+  }
+
+  // The agent has ended, so the message stays in the chat for its next start to pass on.
+  keepUnsent(sessionId: string, { text, origin }: Message): void {
+    this.appendToEnded(sessionId, {
+      type: "message",
+      payload: { role: "user", text, ...(origin === undefined ? {} : { origin }) },
+    });
   }
 
   // Only for a message with an image, so no other message waits an extra turn of the event loop.
@@ -904,10 +954,19 @@ ${text}`,
     this.#publishing = true;
     try {
       for (let next = this.#outbox.shift(); next !== undefined; next = this.#outbox.shift()) {
-        for (const listener of this.#listeners) listener(next);
+        for (const listener of this.#listeners) this.#deliver(listener, next);
       }
     } finally {
       this.#publishing = false;
+    }
+  }
+
+  // Already saved, so one failing listener must not hide it from the others.
+  #deliver(listener: RegistryListener, published: PublishedEvent): void {
+    try {
+      listener(published);
+    } catch (error) {
+      console.error(`A listener failed on a "${published.event.type}" event.`, error);
     }
   }
 }

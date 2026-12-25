@@ -45,7 +45,11 @@ export function DepartmentWorkspaceChip({
         </button>
       </DropdownMenu.Trigger>
       <DropdownMenu.Portal>
-        <DropdownMenu.Content className={menu.surface} align="start" sideOffset={4}>
+        <DropdownMenu.Content
+          className={`${menu.surface} ${menu.choices}`}
+          align="start"
+          sideOffset={4}
+        >
           <DropdownMenu.Label className={menu.label}>
             {department.name}'s workspaces
           </DropdownMenu.Label>

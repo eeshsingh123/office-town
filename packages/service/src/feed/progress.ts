@@ -7,6 +7,7 @@ import {
   FEED_TITLE_CHARS,
   type MilestoneRecord,
   type PlanPiece,
+  PROGRESS_NUDGE,
   type ProgressChart,
   type ProgressUpdate,
   progressChartSchema,
@@ -35,8 +36,6 @@ const PICTURE_TYPES: Record<string, string> = {
 };
 const NAMED = 80;
 
-const NUDGE = "If this is worth showing the user, post a progress update with post_progress.";
-
 export const updatesOn = (store: Store, taskId: string) => store.getTask(taskId)?.updates === true;
 
 // Only the agent that owns a task's Feed card posts on it: a solo agent, a department's lead, or
@@ -58,7 +57,7 @@ const updatesDue = (store: Store, taskId: string, now = Date.now()) => {
 export function progressNudge(store: Store, taskId: string): string {
   const task = store.getTask(taskId);
   if (task?.updates !== true || task.parentTaskId !== undefined) return "";
-  return updatesDue(store, taskId) ? `\n\n${NUDGE}` : "";
+  return updatesDue(store, taskId) ? PROGRESS_NUDGE : "";
 }
 
 const quoted = (text: string) => `"${clip(text.trim(), NAMED)}"`;

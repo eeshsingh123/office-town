@@ -1,6 +1,10 @@
 import type { SessionRecord } from "@office-town/contract";
 import { isChiefTask } from "../chief/chief.ts";
-import { type Message, SessionNotRunningError } from "../registry/session-registry.ts";
+import {
+  ConversationLostError,
+  type Message,
+  SessionNotRunningError,
+} from "../registry/session-registry.ts";
 import { RecordNotFoundError, type Store } from "../store/store.ts";
 import type { Caller } from "../tools/tools.ts";
 import type { TeamContext } from "./members.ts";
@@ -43,10 +47,12 @@ export function latestSession(
 }
 
 // A lead the user stopped or that was cut off is left alone; what it missed waits in the records.
+// `startOver`: what to do once its conversation is gone, which only the user may choose.
 export async function tellLead(
   context: TeamContext,
   taskId: string,
   message: Message,
+  startOver?: (session: SessionRecord) => Promise<SessionRecord>,
 ): Promise<boolean> {
   const task = context.store.getTask(taskId);
   if (task?.leadAgentId === undefined) throw new RecordNotFoundError("task");
@@ -56,7 +62,12 @@ export async function tellLead(
     if (session === undefined) return false;
     if (!isOpen(session)) {
       if (session.status !== "exited" && session.status !== "failed") return false;
-      await context.registry.resume(session.id, message);
+      try {
+        await context.registry.resume(session.id, message);
+      } catch (error) {
+        if (!(error instanceof ConversationLostError) || startOver === undefined) throw error;
+        await startOver(session);
+      }
       return true;
     }
     try {

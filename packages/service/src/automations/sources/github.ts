@@ -4,6 +4,11 @@ import { type EventSource, lookEvery, MINUTE_MS, plainText } from "./source.ts";
 const EVERY_MS = 5 * MINUTE_MS;
 const TIMEOUT_MS = 20_000;
 const BODY_CHARS = 2_000;
+const PAGE = 50;
+// Enough for days offline in a busy repository, without spending GitHub's limit on one look.
+const MOST_PAGES = 10;
+// GitHub gives the times, and this computer when it last looked.
+const CLOCKS_APART_MS = 60 * MINUTE_MS;
 
 interface GitHubState {
   lookedAt: number;
@@ -21,8 +26,43 @@ interface Issue {
   pull_request?: unknown;
 }
 
-// New issues or pull requests in one repository (D-128). The newest 50 are read every 5 minutes;
-// a look that finds nothing new is answered "not modified" and costs nothing of GitHub's limit.
+function readPage(repo: string, token: string, page: number, etag?: string): Promise<Response> {
+  const query = `state=all&sort=created&direction=desc&per_page=${PAGE}&page=${page}`;
+  return fetch(`https://api.github.com/repos/${repo}/issues?${query}`, {
+    headers: {
+      accept: "application/vnd.github+json",
+      authorization: `Bearer ${token}`,
+      "user-agent": "Office Town",
+      "x-github-api-version": "2022-11-28",
+      ...(etag === undefined ? {} : { "if-none-match": etag }),
+    },
+    signal: AbortSignal.timeout(TIMEOUT_MS),
+  });
+}
+
+// The first page, then further ones back to the last look; none on the first look, whose things are
+// only a start point.
+async function readSince(
+  first: Response,
+  readNext: (page: number) => Promise<Response>,
+  lookedAt: number | undefined,
+): Promise<Issue[]> {
+  let latest = (await first.json()) as Issue[];
+  const issues = [...latest];
+  for (let page = 2; page <= MOST_PAGES; page += 1) {
+    const oldest = latest.at(-1);
+    if (latest.length < PAGE || oldest === undefined || lookedAt === undefined) break;
+    if (Date.parse(oldest.created_at) < lookedAt - CLOCKS_APART_MS) break;
+    const response = await readNext(page);
+    if (!response.ok) throw new Error(`GitHub answered ${response.status}.`);
+    latest = (await response.json()) as Issue[];
+    issues.push(...latest);
+  }
+  return issues;
+}
+
+// New issues or pull requests in one repository (D-128), looked for every 5 minutes; a look that
+// finds nothing new is answered "not modified" and costs nothing of GitHub's limit.
 export const githubSource: EventSource<"github"> = {
   kind: "github",
   start(config, context) {
@@ -33,19 +73,8 @@ export const githubSource: EventSource<"github"> = {
         return;
       }
       const state = context.state<GitHubState>();
-      const response = await fetch(
-        `https://api.github.com/repos/${config.repo}/issues?state=all&sort=created&direction=desc&per_page=50`,
-        {
-          headers: {
-            accept: "application/vnd.github+json",
-            authorization: `Bearer ${token}`,
-            "user-agent": "Office Town",
-            "x-github-api-version": "2022-11-28",
-            ...(state?.etag === undefined ? {} : { "if-none-match": state.etag }),
-          },
-          signal: AbortSignal.timeout(TIMEOUT_MS),
-        },
-      );
+      const lookedAt = Date.now();
+      const response = await readPage(config.repo, token, 1, state?.etag);
       if (response.status === 304) {
         context.setState({ ...state, lookedAt: Date.now() });
         context.looked(0);
@@ -60,7 +89,8 @@ export const githubSource: EventSource<"github"> = {
         return;
       }
       if (!response.ok) throw new Error(`GitHub answered ${response.status}.`);
-      const issues = (await response.json()) as Issue[];
+      const readNext = (page: number) => readPage(config.repo, token, page);
+      const issues = await readSince(response, readNext, state?.lookedAt);
       const events: SeenEvent[] = issues
         .filter((issue) => {
           const pull = issue.pull_request !== undefined;
@@ -87,7 +117,7 @@ export const githubSource: EventSource<"github"> = {
       context.looked(found);
       const etag = response.headers.get("etag");
       context.setState({
-        lookedAt: Date.now(),
+        lookedAt,
         ...(etag === null ? {} : { etag }),
       } satisfies GitHubState);
     };

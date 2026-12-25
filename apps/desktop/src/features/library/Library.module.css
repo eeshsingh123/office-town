@@ -11,24 +11,10 @@
   outline-offset: 8px;
 }
 
-.tools {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 12px;
-}
-
-.filter {
-  height: 34px;
-  border-color: var(--border);
-  background: var(--surface);
-}
-
 .add {
   display: flex;
   flex: none;
   gap: 8px;
-  margin-left: auto;
 }
 
 /* The dashed edge says files can be dropped here. */

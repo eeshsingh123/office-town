@@ -240,3 +240,22 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+.brief {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+  font-size: var(--size-meta);
+}
+
+.brief summary {
+  color: var(--text-2);
+  cursor: pointer;
+}
+
+.brief[open] > div {
+  max-height: 260px;
+  margin-top: 8px;
+  overflow-y: auto;
+  font-size: var(--size-meta);
+}

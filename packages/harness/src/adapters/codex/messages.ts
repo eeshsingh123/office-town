@@ -145,6 +145,9 @@ const statusToolSchema = z.looseObject({
 });
 export type StatusTool = z.infer<typeof statusToolSchema>;
 
+// ChatGPT's apps name a tool after the app, such as "gmail.search"; other servers use no prefix.
+export const appToolName = (name: string) => name.replace(/^[^.]+\.(?=.)/, "");
+
 export const pluginReadSchema = z.looseObject({
   plugin: z.looseObject({
     apps: z.array(z.looseObject({ installUrl: z.string().nullish() })),

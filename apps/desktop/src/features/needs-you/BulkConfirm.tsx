@@ -3,6 +3,7 @@ import { AlertDialog } from "radix-ui";
 import { useState } from "react";
 import { Button } from "../../ui/Button.tsx";
 import dialog from "../../ui/Dialog.module.css";
+import { AlertContent } from "../../ui/DialogContent.tsx";
 import styles from "./NeedsYouView.module.css";
 import type { Ask } from "./queue.ts";
 
@@ -19,23 +20,6 @@ interface BulkConfirmProps {
   send: (answer: BulkAnswer) => Promise<AnswerPermissionsResult>;
   onCancel: () => void;
   onDone: (decision: BulkAnswer["decision"], answered: number, skipped: number) => void;
-}
-
-const SORTS: [string, (ask: Ask) => boolean][] = [
-  ["Web searches and pages", (ask) => kindOf(ask) === "fetch"],
-  ["Commands", (ask) => kindOf(ask) === "execute"],
-  ["File changes", (ask) => ["edit", "delete", "move"].includes(kindOf(ask) ?? "")],
-];
-
-function kindOf(ask: Ask): string | undefined {
-  return ask.event.type === "permission.requested" ? ask.event.payload.kind : undefined;
-}
-
-// What the answer covers, by sort of action, so a large Approve all is read before it is sent.
-function breakdown(asks: readonly Ask[]): [string, number][] {
-  const rows = SORTS.map(([name, test]): [string, number] => [name, asks.filter(test).length]);
-  const other = asks.length - rows.reduce((sum, [, count]) => sum + count, 0);
-  return [...rows, ["Other", other] as [string, number]].filter(([, count]) => count > 0);
 }
 
 export function BulkConfirm({ answer, send, onCancel, onDone }: BulkConfirmProps) {
@@ -76,7 +60,7 @@ export function BulkConfirm({ answer, send, onCancel, onDone }: BulkConfirmProps
     >
       <AlertDialog.Portal>
         <AlertDialog.Overlay className={dialog.overlay} />
-        <AlertDialog.Content className={dialog.content}>
+        <AlertContent className={dialog.content}>
           <AlertDialog.Title className={dialog.title}>
             {verb} {count === 1 ? "1 request" : `${count} requests`}?
           </AlertDialog.Title>
@@ -85,10 +69,15 @@ export function BulkConfirm({ answer, send, onCancel, onDone }: BulkConfirmProps
             {decision === "allow" ? "Each agent continues right away." : "Each agent is told no."}
           </AlertDialog.Description>
           <ul className={styles.breakdown}>
-            {breakdown(asks).map(([name, number]) => (
-              <li key={name}>
-                <span>{name}</span>
-                <strong>{number}</strong>
+            {asks.map((ask) => (
+              <li key={ask.key}>
+                <span className={styles.asked}>{ask.title}</span>
+                {ask.detail === undefined ? null : ask.code ? (
+                  <code>{ask.detail}</code>
+                ) : (
+                  <span>{ask.detail}</span>
+                )}
+                <span className={styles.askedBy}>{ask.agentName}</span>
               </li>
             ))}
           </ul>
@@ -114,7 +103,7 @@ export function BulkConfirm({ answer, send, onCancel, onDone }: BulkConfirmProps
               {verb} {count}
             </Button>
           </div>
-        </AlertDialog.Content>
+        </AlertContent>
       </AlertDialog.Portal>
     </AlertDialog.Root>
   );

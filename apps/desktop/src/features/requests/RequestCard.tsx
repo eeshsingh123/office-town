@@ -1,21 +1,19 @@
-import type { PermissionOption, Question, UserRequestEvent } from "@office-town/contract";
+import type { UserRequestEvent } from "@office-town/contract";
 import { CircleHelp, ShieldCheck } from "lucide-react";
-import type { FormEvent, ReactNode } from "react";
-import { api } from "../../api/client.ts";
-import { clearDrafts, useDraft } from "../../store/drafts.ts";
+import type { ReactNode } from "react";
 import { requestKey } from "../../trace/trace.ts";
-import { Button } from "../../ui/Button.tsx";
 import { useNow } from "../../ui/use-now.ts";
 import { ChecklistCard } from "../checks/ChecklistCard.tsx";
 import { AppLogo } from "../connectors/AppLogo.tsx";
 import { appAskLabel, appAskOf, ConnectorAskBody } from "../connectors/ConnectorAsk.tsx";
 import { PlanCard } from "../plan/PlanCard.tsx";
-import { detailOf, useAnswer } from "./answer.ts";
+import { commandOf } from "../steps/StepInput.tsx";
+import { askWords } from "./ask-words.ts";
+import { PermissionBody } from "./PermissionBody.tsx";
 import { ProposalCard } from "./ProposalCard.tsx";
+import { QuestionBody } from "./QuestionBody.tsx";
 import styles from "./RequestCard.module.css";
 import { RetryCard } from "./RetryCard.tsx";
-
-const OWN_ANSWER = "~own";
 
 interface RequestCardProps {
   event: UserRequestEvent;
@@ -25,178 +23,6 @@ interface RequestCardProps {
 
 export function useMinutesSince(timestamp: string): number {
   return Math.max(0, Math.floor((useNow() - Date.parse(timestamp)) / 60_000));
-}
-
-const VARIANTS: Record<PermissionOption["kind"], "primary" | "secondary" | "ghost"> = {
-  allow_once: "primary",
-  allow_always: "secondary",
-  reject_once: "ghost",
-  reject_always: "ghost",
-};
-
-type PermissionEvent = Extract<UserRequestEvent, { type: "permission.requested" }>;
-type QuestionEvent = Extract<UserRequestEvent, { type: "question.requested" }>;
-
-function PermissionBody({ event, context }: { event: PermissionEvent; context: ReactNode }) {
-  const { sending, error, run } = useAnswer();
-  const { requestId, title, input, options } = event.payload;
-  const detail = detailOf(input);
-  return (
-    <div className={styles.body}>
-      {context}
-      <strong>{title}</strong>
-      {detail === undefined ? null : <pre className={styles.code}>{detail}</pre>}
-      <div className={styles.buttons}>
-        {options.map((option) => (
-          <Button
-            key={option.optionId}
-            variant={VARIANTS[option.kind]}
-            disabled={sending}
-            onClick={() =>
-              run(() =>
-                api.command(event.sessionId, {
-                  type: "answerPermission",
-                  requestId,
-                  optionId: option.optionId,
-                }),
-              )
-            }
-          >
-            {option.label}
-          </Button>
-        ))}
-      </div>
-      {error === undefined ? null : (
-        <p className={styles.error} role="alert">
-          {error}
-        </p>
-      )}
-    </div>
-  );
-}
-
-function QuestionField({
-  question,
-  name,
-  picked,
-  own,
-  onPick,
-  onOwn,
-}: {
-  question: Question;
-  name: string;
-  picked: string[];
-  own: string;
-  onPick: (picked: string[]) => void;
-  onOwn: (text: string) => void;
-}) {
-  const type = question.multiSelect ? "checkbox" : "radio";
-  const toggle = (value: string, checked: boolean) => {
-    if (!question.multiSelect) onPick([value]);
-    else onPick(checked ? [...picked, value] : picked.filter((item) => item !== value));
-  };
-  return (
-    <fieldset className={styles.fieldset}>
-      <legend className={styles.legend}>{question.text}</legend>
-      {question.options.map((option) => (
-        <label key={option.label} className={styles.choice}>
-          <input
-            type={type}
-            name={name}
-            checked={picked.includes(option.label)}
-            onChange={(change) => toggle(option.label, change.target.checked)}
-          />
-          <span className={styles.choiceText}>
-            <span className={styles.choiceLabel}>{option.label}</span>
-            {option.description === undefined ? null : (
-              <span className={styles.choiceDescription}>{option.description}</span>
-            )}
-          </span>
-        </label>
-      ))}
-      <label className={styles.choice}>
-        <input
-          type={type}
-          name={name}
-          checked={picked.includes(OWN_ANSWER)}
-          onChange={(change) => toggle(OWN_ANSWER, change.target.checked)}
-        />
-        <span className={styles.choiceText}>
-          <span className={styles.choiceLabel}>Your own answer</span>
-          <textarea
-            className={styles.own}
-            rows={1}
-            aria-label={`Your own answer to: ${question.text}`}
-            placeholder="Type an answer"
-            value={own}
-            onFocus={() => {
-              if (!picked.includes(OWN_ANSWER)) toggle(OWN_ANSWER, true);
-            }}
-            onChange={(change) => onOwn(change.target.value)}
-            onKeyDown={(event) => {
-              if (event.key !== "Enter" || event.shiftKey) return;
-              event.preventDefault();
-              event.currentTarget.form?.requestSubmit();
-            }}
-          />
-        </span>
-      </label>
-    </fieldset>
-  );
-}
-
-function QuestionBody({ event, context }: { event: QuestionEvent; context: ReactNode }) {
-  const { sending, error, run } = useAnswer();
-  const { requestId, questions } = event.payload;
-  const draft = `request.${event.id}`;
-  const [picked, setPicked] = useDraft<Record<string, string[]>>(`${draft}.picked`, {});
-  const [own, setOwn] = useDraft<Record<string, string>>(`${draft}.own`, {});
-  // A pick of "your own answer" counts once its words are typed.
-  const answers = questions.map((question) => ({
-    questionId: question.questionId,
-    selected: (picked[question.questionId] ?? []).flatMap((value) =>
-      value === OWN_ANSWER ? own[question.questionId]?.trim() || [] : [value],
-    ),
-  }));
-  const complete = answers.every((answer) => answer.selected.length > 0);
-  const submit = (submitted: FormEvent) => {
-    submitted.preventDefault();
-    if (!complete) return;
-    void run(async () => {
-      await api.command(event.sessionId, {
-        type: "answerQuestion",
-        requestId,
-        answers,
-      });
-      clearDrafts(draft);
-    });
-  };
-  return (
-    <form className={styles.body} onSubmit={submit}>
-      {context}
-      {questions.map((question) => (
-        <QuestionField
-          key={question.questionId}
-          question={question}
-          name={`${event.id}-${question.questionId}`}
-          picked={picked[question.questionId] ?? []}
-          own={own[question.questionId] ?? ""}
-          onPick={(next) => setPicked({ ...picked, [question.questionId]: next })}
-          onOwn={(text) => setOwn({ ...own, [question.questionId]: text })}
-        />
-      ))}
-      <div className={styles.buttons}>
-        <Button type="submit" variant="primary" disabled={!complete || sending}>
-          Send answer
-        </Button>
-      </div>
-      {error === undefined ? null : (
-        <p className={styles.error} role="alert">
-          {error}
-        </p>
-      )}
-    </form>
-  );
 }
 
 // The same card in its trace and in the Needs you queue.
@@ -210,15 +36,12 @@ export function RequestCard({ event, context }: RequestCardProps) {
   return <AskCard event={event} context={context} />;
 }
 
-function AskCard({
-  event,
-  context,
-}: {
-  event: PermissionEvent | QuestionEvent;
-  context?: ReactNode;
-}) {
+type AskEvent = Extract<UserRequestEvent, { type: "permission.requested" | "question.requested" }>;
+
+function AskCard({ event, context }: { event: AskEvent; context?: ReactNode }) {
   const minutes = useMinutesSince(event.timestamp);
   const permission = event.type === "permission.requested";
+  const words = event.type === "permission.requested" ? askWords(event) : undefined;
   const app = appAskOf(event);
   return (
     <article
@@ -234,11 +57,21 @@ function AskCard({
         ) : (
           <CircleHelp size={16} aria-hidden />
         )}
-        {app !== undefined
-          ? appAskLabel(app)
-          : permission
-            ? "Asks your permission"
-            : "Asks you a question"}
+        <strong className={styles.asks}>
+          {event.type === "permission.requested" && commandOf(event.payload.input) !== undefined ? (
+            "Wants to run a command"
+          ) : words !== undefined ? (
+            <>
+              {words.asks} {words.code ? <code>{words.about}</code> : words.about}
+            </>
+          ) : app !== undefined ? (
+            appAskLabel(app)
+          ) : event.type === "permission.requested" ? (
+            event.payload.title
+          ) : (
+            "Asks you a question"
+          )}
+        </strong>
         <span className={styles.since}>
           {minutes === 0 ? "just now" : `waiting ${minutes} min`}
         </span>

@@ -49,6 +49,19 @@ const TEAM_TOOLS: Record<string, { kind: ActionKind; title: (input: Input) => st
     kind: "other",
     title: (input) => `Reported ${words(input.id)} as ${input.met === true ? "met" : "not met"}`,
   },
+  resume_work: { kind: "other", title: (input) => `Let ${words(input.agent)} go on` },
+  stop_work: { kind: "other", title: () => "Asked to stop part of the team" },
+  hand_over: { kind: "other", title: () => "Wrote down where the work stands" },
+  keep_notes: { kind: "other", title: () => "Kept notes on the work" },
+  propose_schedule: { kind: "other", title: () => "Proposed an automation" },
+  report_found: { kind: "other", title: () => "Reported what it found" },
+  report_nothing_new: { kind: "other", title: () => "Found nothing new" },
+  add_to_library: { kind: "other", title: () => "Added a file to the Library" },
+  change_library: {
+    kind: "other",
+    title: (input) => `Asked to change ${words(input.item)} in the Library`,
+  },
+  request_app: { kind: "other", title: (input) => `Asked for ${words(input.app)}` },
   send_back: { kind: "other", title: (input) => `Sent ${words(input.agent)}'s part back` },
   // Feed posts (D-138, D-141).
   post_update: { kind: "other", title: (input) => `Heads-up: ${words(input.title)}` },
@@ -63,6 +76,16 @@ export function teamToolAction(name: string, input: unknown) {
   if (tool === undefined) return undefined;
   const fields = input !== null && typeof input === "object" ? (input as Input) : {};
   return { kind: tool.kind, title: tool.title(fields) };
+}
+
+// Some CLIs name only the tool in the title, with or without its server, such as
+// "mcp__office-town__resume_work" or "write_checklist".
+const BARE_NAME = /^(?:mcp__)?(?:office-town(?:__|_| ))?([a-z]+(?:_[a-z]+)*)$/;
+
+export function bareToolAction(title: string, input: unknown) {
+  const name = BARE_NAME.exec(title)?.[1];
+  if (name === undefined) return undefined;
+  return teamToolAction(name, input) ?? { kind: undefined, title: callTitle(name, input) };
 }
 
 export function delegatedTo(input: unknown): string {
@@ -83,6 +106,9 @@ function callTitle(tool: string, input: unknown): string {
   );
   return text === undefined ? title : `${title}: "${text}"`;
 }
+
+// Claude Code loads a tool's description before its first use.
+export const isToolLookup = (title: string) => title.startsWith("ToolSearch");
 
 // A connector's call, named by its app and tool; one through the hub by the app it reached (D-67).
 export function appAction(tool: { server: string; name: string }, input: unknown) {

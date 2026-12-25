@@ -23,6 +23,7 @@ import { Count } from "../../ui/Count.tsx";
 import { Crumbs } from "../../ui/Crumbs.tsx";
 import { ago, sinceTime, taskName } from "../../ui/format.ts";
 import page from "../../ui/Page.module.css";
+import { Segments } from "../../ui/Segments.tsx";
 import { showToast } from "../../ui/Toast.tsx";
 import { AudienceMenu, useHolders } from "../library/GivenToMenu.tsx";
 import { ProviderLogo } from "../providers/ProviderLogo.tsx";
@@ -393,6 +394,10 @@ export function ConnectorView({ connectorId }: { connectorId: string }) {
     );
   }
   const shared = routes.filter((route) => !isProviderApp(route));
+  // An app its provider signed out, or no longer lists, is removed here as well.
+  const removable = routes.filter(
+    (route) => !isProviderApp(route) || route.status === "signed_out",
+  );
   const enabled = routes.some((route) => route.enabled);
   const state = stateOf(routes);
   const offer = state === "offer";
@@ -463,11 +468,11 @@ export function ConnectorView({ connectorId }: { connectorId: string }) {
                           },
                         },
                       ]),
-                  ...(shared.length === 0
+                  ...(removable.length === 0
                     ? []
                     : [
                         {
-                          label: "Disconnect",
+                          label: shared.length === 0 ? "Remove from Office Town" : "Disconnect",
                           icon: Unplug,
                           danger: true,
                           run: () => setConfirming(true),
@@ -487,20 +492,16 @@ export function ConnectorView({ connectorId }: { connectorId: string }) {
               <div className={styles.accessRow}>
                 <span className={styles.accessKey}>Permission</span>
                 <span>
-                  <fieldset className={styles.segments}>
-                    <legend className="visually-hidden">Permission</legend>
-                    {PERMISSIONS.map(({ value, title, description }) => (
-                      <button
-                        key={value}
-                        type="button"
-                        title={description}
-                        aria-pressed={permission === value}
-                        onClick={() => void changeAll(routes, { permission: value })}
-                      >
-                        {title}
-                      </button>
-                    ))}
-                  </fieldset>
+                  <Segments
+                    label="Permission"
+                    value={permission === "mixed" ? undefined : permission}
+                    options={PERMISSIONS.map(({ value, title, description }) => ({
+                      value,
+                      label: title,
+                      title: description,
+                    }))}
+                    onChange={(next) => void changeAll(routes, { permission: next })}
+                  />
                   {permission === "mixed" ? (
                     <p className={styles.hint}>
                       Providers have different settings. See Providers below.
@@ -590,14 +591,15 @@ export function ConnectorView({ connectorId }: { connectorId: string }) {
                           ]}
                           onChange={setTeam}
                         />
-                        <button
-                          type="button"
-                          className={`${styles.toggleChip} ${changesOnly ? styles.toggleOn : ""}`}
-                          aria-pressed={changesOnly}
-                          onClick={() => setChangesOnly(!changesOnly)}
-                        >
-                          Only changes
-                        </button>
+                        <ChoiceMenu
+                          label="Actions"
+                          value={changesOnly ? "changes" : "all"}
+                          choices={[
+                            { value: "all", label: "All" },
+                            { value: "changes", label: "Only changes" },
+                          ]}
+                          onChange={(next) => setChangesOnly(next === "changes")}
+                        />
                         <ClearFilters
                           shown={team !== "" || changesOnly}
                           onClear={() => {
@@ -618,11 +620,15 @@ export function ConnectorView({ connectorId }: { connectorId: string }) {
       <ConfirmDialog
         open={confirming}
         onOpenChange={setConfirming}
-        title={`Disconnect ${group.name}?`}
-        description="Agents can't use it through Office Town any more, and its key is deleted from this computer."
-        confirmLabel="Disconnect"
+        title={shared.length === 0 ? `Remove ${group.name}?` : `Disconnect ${group.name}?`}
+        description={
+          shared.length === 0
+            ? "Its settings and history here are deleted. If it is still connected in its provider, it comes back with new settings."
+            : "Agents can't use it through Office Town any more, and its key is deleted from this computer."
+        }
+        confirmLabel={shared.length === 0 ? "Remove" : "Disconnect"}
         onConfirm={async () => {
-          await Promise.all(shared.map(({ id }) => api.removeConnector(id)));
+          await Promise.all(removable.map(({ id }) => api.removeConnector(id)));
           navigate({ name: "connectors" });
         }}
       />

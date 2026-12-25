@@ -26,44 +26,6 @@
   min-width: 0;
 }
 
-.toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 12px;
-}
-
-.search {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  width: 220px;
-  height: 36px;
-  padding: 0 12px;
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-control);
-  background: var(--surface);
-  color: var(--text-3);
-}
-
-.search input {
-  width: 100%;
-  border: 0;
-  outline: 0;
-  background: transparent;
-  color: var(--text);
-}
-
-.filters {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.addMember {
-  margin-left: auto;
-}
-
 /* One grid for the column names and every row. */
 .list {
   --columns: minmax(0, 1fr) minmax(140px, 220px);
@@ -91,10 +53,8 @@
   border-bottom: 1px solid var(--border);
   background: var(--tile);
   color: var(--text-3);
-  font-size: var(--size-label);
+  font-size: var(--size-small);
   font-weight: 600;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
 }
 
 .rows {

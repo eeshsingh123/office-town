@@ -1,5 +1,6 @@
 import { CircleCheck, Coffee } from "lucide-react";
 import { Tabs } from "radix-ui";
+import type { CSSProperties } from "react";
 import { navigate } from "../../store/app-store.ts";
 import { forSession, useKept } from "../../store/kept.ts";
 import card from "../../ui/Card.module.css";
@@ -27,7 +28,7 @@ function Team({ item }: { item: Item }) {
   const team = teams.get(item.team);
   if (team === undefined) return null;
   return (
-    <span className={styles.team} style={{ color: team.colour }}>
+    <span className={styles.team} style={{ "--colour": team.colour } as CSSProperties}>
       {team.name}
     </span>
   );
@@ -83,7 +84,16 @@ const EMPTY: Record<Exclude<Shown, "recent">, { title: string; icon: typeof Coff
   review: { title: "Nothing to review", icon: CircleCheck },
 };
 
-export function TasksCard({ items, now }: { items: readonly Item[]; now: number }) {
+export function TasksCard({
+  items,
+  toReview,
+  now,
+}: {
+  items: readonly Item[];
+  // Older ones the app has not loaded included.
+  toReview: number;
+  now: number;
+}) {
   const [picked, setShown] = useKept(SHOWN);
   const byActivity = (status: Item["status"]) =>
     items
@@ -111,7 +121,7 @@ export function TasksCard({ items, now }: { items: readonly Item[]; now: number 
             </Tabs.Trigger>
             <Tabs.Trigger value="review" className={styles.tab}>
               To review
-              <Count value={lists.review.length} tone={shown === "review" ? "accent" : "plain"} />
+              <Count value={toReview} tone={shown === "review" ? "accent" : "plain"} />
             </Tabs.Trigger>
             <Tabs.Trigger value="recent" className={styles.tab}>
               Recent

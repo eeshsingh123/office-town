@@ -84,10 +84,6 @@
   font-weight: 500;
 }
 
-.check input {
-  accent-color: var(--accent);
-}
-
 /* A dialog whose body scrolls under a fixed head, so its close button never scrolls away. */
 .content.fixed {
   gap: 0;

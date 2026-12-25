@@ -85,9 +85,11 @@
   border-radius: var(--radius-card);
 }
 
-/* The open chat, lead or worker: a soft fill, as the sidebar's current item. */
+/* The open chat, lead or worker: the soft blue of a picked file in Outputs, with an edge, since a
+   white fill is lost on the light page. */
 .member[aria-current="true"] {
-  background: var(--surface);
+  background: var(--accent-soft);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 30%, transparent);
 }
 
 .memberText {
@@ -127,11 +129,13 @@
   padding: 1px 7px;
   border-radius: var(--radius-chip);
   background: var(--accent-soft);
-  font-size: var(--size-label);
-  font-weight: 700;
-  letter-spacing: 0.04em;
+  font-size: var(--size-small);
+  font-weight: 600;
   color: var(--accent-text);
-  text-transform: uppercase;
+}
+
+.member[aria-current="true"] .leadChip {
+  background: var(--surface);
 }
 
 .doing {
@@ -148,6 +152,11 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.finished {
+  flex: none;
+  color: var(--ok);
 }
 
 .waiting {
@@ -239,12 +248,10 @@
   flex: 0 1 auto;
   min-width: 0;
   overflow: hidden;
-  font-size: var(--size-label);
-  font-weight: 700;
-  letter-spacing: 0.06em;
+  font-size: var(--size-small);
+  font-weight: 600;
   color: var(--text-2);
   text-overflow: ellipsis;
-  text-transform: uppercase;
   white-space: nowrap;
 }
 

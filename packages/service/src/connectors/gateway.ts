@@ -2,7 +2,11 @@ import { randomUUID } from "node:crypto";
 import type { ConnectorRecord } from "@office-town/contract";
 import { z } from "zod";
 import { PERMISSION_WORDS } from "../agents/briefs.ts";
-import type { SessionRegistry } from "../registry/session-registry.ts";
+import {
+  type Message,
+  SessionNotRunningError,
+  type SessionRegistry,
+} from "../registry/session-registry.ts";
 import type { Store } from "../store/store.ts";
 import { unknownTool } from "../tools/tool-server.ts";
 import {
@@ -148,8 +152,16 @@ export class ConnectorGateway {
     const { setup } = connector;
     const requestId = `app-${randomUUID()}`;
     const title = `${toolWords(name)} in ${setup.name}`;
-    const tell = (text: string, summary: string) =>
-      this.#registry.tell(caller.sessionId, { text, origin: { kind: "notice", summary } });
+    // What an approved call did must reach the agent, also one that ended while the app answered.
+    const tell = async (text: string, summary: string) => {
+      const message: Message = { text, origin: { kind: "notice", summary } };
+      try {
+        await this.#registry.tell(caller.sessionId, message);
+      } catch (error) {
+        if (!(error instanceof SessionNotRunningError)) throw error;
+        this.#registry.keepUnsent(caller.sessionId, message);
+      }
+    };
     this.#registry.askApproval(
       caller.sessionId,
       {

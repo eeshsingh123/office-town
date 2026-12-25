@@ -134,10 +134,13 @@ function Chart({ form }: { form: DepartmentForm }) {
 // team out across a full page; without it the team is a list that fits a side column.
 export function TeamCard({
   form,
+  colour = LEAD_COLOUR,
   footer,
   chart = false,
 }: {
   form: DepartmentForm;
+  // The department's own, where several are set up together.
+  colour?: string;
   footer?: ReactNode;
   chart?: boolean;
 }) {
@@ -145,7 +148,7 @@ export function TeamCard({
   return (
     <section className={styles.card} aria-label={name}>
       <header className={styles.head}>
-        <Avatar name={name} colour={LEAD_COLOUR} size={40} />
+        <Avatar name={name} colour={colour} size={40} />
         <div className={styles.text}>
           <strong className={styles.name}>{name}</strong>
           <span>{form.purpose.trim() || peopleLine(form.members.length + 1)}</span>

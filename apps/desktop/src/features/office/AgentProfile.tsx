@@ -16,6 +16,7 @@ import { Avatar } from "../../ui/Avatar.tsx";
 import { Button } from "../../ui/Button.tsx";
 import { ColourPicker } from "../../ui/ColourPicker.tsx";
 import dialog from "../../ui/Dialog.module.css";
+import { DialogContent } from "../../ui/DialogContent.tsx";
 import { DraftNote } from "../../ui/DraftNote.tsx";
 import form from "../../ui/Form.module.css";
 import { showToast } from "../../ui/Toast.tsx";
@@ -347,13 +348,13 @@ export function AgentProfileDialog({
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
         <Dialog.Overlay className={dialog.overlay} />
-        <Dialog.Content className={`${dialog.content} ${styles.dialog}`}>
+        <DialogContent className={`${dialog.content} ${styles.dialog}`}>
           <Dialog.Title className={dialog.title}>{nameOf(agent)}</Dialog.Title>
           <Dialog.Description className={dialog.description}>
             {agent.purpose ?? agent.role ?? "Agent profile"}
           </Dialog.Description>
           <AgentProfile agent={agent} fromDepartment />
-        </Dialog.Content>
+        </DialogContent>
       </Dialog.Portal>
     </Dialog.Root>
   );

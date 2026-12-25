@@ -27,6 +27,7 @@ import type {
 } from "./adapter.ts";
 import { attachmentNote } from "./attachments.ts";
 import type { Environment, ProcessExit } from "./environment/environment.ts";
+import { OutputPace } from "./output-pace.ts";
 import { type RunningProcess, runProcess } from "./process-runner.ts";
 import { readVendorApps } from "./vendor-apps.ts";
 import { forgetVersion, installedAdapter } from "./versions.ts";
@@ -34,8 +35,11 @@ import { forgetVersion, installedAdapter } from "./versions.ts";
 const STOP_GRACE_MS = 3000;
 const APPS_TIMEOUT_MS = 10_000;
 const UNREADABLE_LINE_CHARS = 500;
+const START_OVER =
+  "Send a message to start a new one: it gets the task, what you said and this chat as a file, but may miss details.";
 
 type PromptCommand = Extract<SessionCommand, { type: "prompt" }>;
+type StopCommand = Extract<SessionCommand, { type: "stop" }>;
 
 type SessionState = "created" | "starting" | "active" | "stopping" | "failing" | "ended";
 
@@ -115,18 +119,22 @@ export class HarnessSession implements Session {
   readonly #pendingQuestions = new Map<string, Question[]>();
   // So a permission request carries what its action touches, whichever harness asked.
   readonly #openActions = new Map<string, { kind: ActionKind; locations?: string[] }>();
+  readonly #outputs = new OutputPace((payload) => this.#emit({ type: "action.updated", payload }));
   readonly #launched = Promise.withResolvers<void>();
   readonly #ended = Promise.withResolvers<void>();
   #reportingListenerFailure = false;
   #state: SessionState = "created";
   #sequence = 0;
   #process: RunningProcess | undefined;
+  #reportedIn = false;
   #turnId: string | undefined;
   // The last count of user messages reported as waiting for the step at work (D-134).
   #waiting = 0;
   #plan: PlanStep[] = [];
   // Set when the core stops an agent left idle, which is recorded as finished, not stopped.
   #idle = false;
+  // Set when the core stops an agent that never began on its message, which is a failure.
+  #unanswered = false;
   // An agent closed for being idle after a failed turn did not finish its work.
   #lastTurnFailed = false;
   readonly #tokens: string[];
@@ -190,7 +198,7 @@ export class HarnessSession implements Session {
         this.#apply(this.#translator.interrupt());
         return;
       case "stop":
-        return this.#stop(command.idle === true);
+        return this.#stop(command);
     }
   }
 
@@ -360,8 +368,9 @@ export class HarnessSession implements Session {
     });
   }
 
-  async #stop(idle: boolean): Promise<void> {
-    this.#idle = idle;
+  async #stop({ idle, unanswered }: StopCommand): Promise<void> {
+    this.#idle = idle === true;
+    this.#unanswered = unanswered === true;
     if (this.#state === "created") this.#end("stopped", null);
     // A launch cannot be abandoned halfway, so a stop during startup waits for it to settle.
     if (this.#state === "starting") await this.#launched.promise;
@@ -406,6 +415,7 @@ export class HarnessSession implements Session {
 
   // Tokens last one launch and are never stored (D-43), so lines are handed on without them.
   #notifyLine(line: HarnessLine): void {
+    if (this.#lineListeners.size === 0) return;
     const text = this.#tokens.reduce(
       (hidden, token) => hidden.replaceAll(token, "[token]"),
       line.text,
@@ -462,7 +472,11 @@ export class HarnessSession implements Session {
         this.#emit({ ...event, payload });
         break;
       }
+      case "action.updated":
+        this.#outputs.add(event.payload);
+        break;
       case "action.ended":
+        this.#outputs.end(event.payload.actionId);
         this.#openActions.delete(event.payload.actionId);
         this.#emit(event);
         break;
@@ -534,6 +548,7 @@ export class HarnessSession implements Session {
       this.#emit({ type: "question.resolved", payload: { requestId, outcome: "cancelled" } });
     }
     this.#pendingQuestions.clear();
+    this.#outputs.endAll();
     for (const actionId of this.#openActions.keys()) {
       const result = `${this.#adapter.name} stopped before this action finished.`;
       this.#emit({ type: "action.ended", payload: { actionId, outcome: "failed", result } });
@@ -555,19 +570,45 @@ export class HarnessSession implements Session {
     this.#end("failed", exit.code);
   }
 
-  #end(reason: "stopped" | "exited" | "failed", exitCode: number | null): void {
+  #end(given: "stopped" | "exited" | "failed", exitCode: number | null): void {
+    const unanswered = this.#unanswered && given === "stopped";
+    if (unanswered) {
+      const message = `${this.#adapter.name} did not answer, so it was stopped.`;
+      this.#emit({ type: "error", payload: { message, fatal: true } });
+    }
+    const reason = unanswered ? "failed" : given;
     this.#state = "ended";
     const idle = this.#idle && reason === "stopped";
     this.#emit({
       type: "session.ended",
       payload: idle
         ? { reason: this.#lastTurnFailed ? "failed" : "exited", exitCode, idle }
-        : { reason, exitCode },
+        : { reason, exitCode, ...(unanswered ? { unanswered } : {}) },
     });
     this.#ended.resolve();
   }
 
-  #emit(body: SessionEventBody): void {
+  // A conversation the harness no longer has cannot be continued by trying again, so its error says
+  // what the user can do instead.
+  #explained(body: SessionEventBody): SessionEventBody {
+    if (body.type !== "error" || !body.payload.fatal || this.#reportedIn) return body;
+    if (this.#options.resumeSessionId === undefined) return body;
+    const { message, detail = "" } = body.payload;
+    if (this.#adapter.lostConversation?.test(`${message}\n${detail}`) !== true) return body;
+    return {
+      type: "error",
+      payload: {
+        message: `${this.#adapter.name} no longer has this conversation. ${START_OVER}`,
+        detail: detail || message,
+        fatal: true,
+        conversationLost: true,
+      },
+    };
+  }
+
+  #emit(given: SessionEventBody): void {
+    if (given.type === "session.started") this.#reportedIn = true;
+    const body = this.#explained(given);
     this.#sequence += 1;
     const event: SessionEvent = {
       id: randomUUID(),

@@ -377,8 +377,14 @@ function startedMatches(createdAt: string, started: Started, now: number): boole
   return at < midnight - 6 * DAY_MS;
 }
 
-// Everything but the tab, so each tab can show how many it would hold.
-function narrowed(item: Item, filters: Filters, haystack: (item: Item) => string, now: number) {
+// Everything but the tab, so each tab can show how many it would hold; the Board's columns stand
+// for the tabs.
+export function narrowed(
+  item: Item,
+  filters: Filters,
+  haystack: (item: Item) => string,
+  now: number,
+): boolean {
   if (filters.teams.length > 0 && !filters.teams.includes(item.team)) return false;
   if (filters.workspaceId !== undefined && item.workspaceId !== filters.workspaceId) return false;
   if (!startedMatches(item.createdAt, filters.started, now)) return false;

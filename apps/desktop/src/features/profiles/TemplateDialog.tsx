@@ -14,6 +14,7 @@ import { Avatar } from "../../ui/Avatar.tsx";
 import { Button } from "../../ui/Button.tsx";
 import { ColourPicker } from "../../ui/ColourPicker.tsx";
 import dialog from "../../ui/Dialog.module.css";
+import { DialogContent } from "../../ui/DialogContent.tsx";
 import form from "../../ui/Form.module.css";
 import { showToast } from "../../ui/Toast.tsx";
 import { FieldGroup, JobFields, ModelField } from "./AgentFields.tsx";
@@ -114,7 +115,7 @@ export function TemplateDialog({ template, start, open, onOpenChange }: Template
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
         <Dialog.Overlay className={dialog.overlay} />
-        <Dialog.Content className={`${dialog.content} ${styles.dialog}`}>
+        <DialogContent className={`${dialog.content} ${styles.dialog}`}>
           <Dialog.Title className={dialog.title}>
             {template === undefined ? "New template" : `Edit ${template.name}`}
           </Dialog.Title>
@@ -189,7 +190,7 @@ export function TemplateDialog({ template, start, open, onOpenChange }: Template
               </Button>
             </div>
           </form>
-        </Dialog.Content>
+        </DialogContent>
       </Dialog.Portal>
     </Dialog.Root>
   );

@@ -154,20 +154,23 @@ export function useLiveState(agentId: string): LiveState {
 }
 
 // A department asks when one of its sessions waits on the user, else works while a task runs.
-export function useDepartmentState(departmentId: string): LiveState {
-  return useApp((state) => {
-    const waiting = Object.values(state.waiting).some(({ event }) => {
-      const session = state.sessions[event.sessionId];
-      return (
-        session !== undefined && state.tasks[session.taskId]?.task.departmentId === departmentId
-      );
-    });
-    if (waiting) return "waiting";
-    const working = Object.values(state.tasks).some(
-      ({ task }) => task.departmentId === departmentId && task.state === "working",
-    );
-    return working ? "working" : "idle";
+export function departmentStateOf(
+  state: Pick<AppState, "waiting" | "sessions" | "tasks">,
+  departmentId: string,
+): LiveState {
+  const waiting = Object.values(state.waiting).some(({ event }) => {
+    const session = state.sessions[event.sessionId];
+    return session !== undefined && state.tasks[session.taskId]?.task.departmentId === departmentId;
   });
+  if (waiting) return "waiting";
+  const working = Object.values(state.tasks).some(
+    ({ task }) => task.departmentId === departmentId && task.state === "working",
+  );
+  return working ? "working" : "idle";
+}
+
+export function useDepartmentState(departmentId: string): LiveState {
+  return useApp((state) => departmentStateOf(state, departmentId));
 }
 
 interface TaskWithAgents {

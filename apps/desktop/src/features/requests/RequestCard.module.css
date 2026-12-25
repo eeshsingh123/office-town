@@ -1,10 +1,10 @@
 .card {
-  margin: 8px 0 6px;
+  margin: 10px 0 8px;
   overflow: hidden;
   border: 1px solid var(--warn-border);
   border-radius: var(--radius-card);
   background: var(--surface);
-  box-shadow: 0 1px 2px rgb(0 0 0 / 4%);
+  box-shadow: var(--shadow);
   scroll-margin: 80px;
 }
 
@@ -15,34 +15,45 @@
 .head {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 10px 14px;
-  background: var(--warn-soft);
-  color: var(--warn);
+  gap: 10px;
+  padding: 14px 16px 0;
+  font-weight: 600;
+}
+
+.head > svg {
+  flex: none;
+  color: var(--attention);
+}
+
+.question .head > svg {
+  color: var(--accent);
+}
+
+.asks {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.asks code {
+  font-size: 0.93em;
   font-weight: 500;
 }
 
-.question .head {
-  background: var(--bg);
-  color: var(--text);
-}
-
 .since {
+  flex: none;
   margin-left: auto;
+  color: var(--text-3);
   font-size: var(--size-meta);
   font-weight: 400;
-}
-
-/* Inside a Needs you row, which already shows how long it has waited. */
-[data-queue] .since {
-  display: none;
 }
 
 .body {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding: 12px 14px 14px;
+  gap: 12px;
+  padding: 10px 16px 16px;
 }
 
 .context {
@@ -83,6 +94,23 @@
   overflow-wrap: anywhere;
 }
 
+.why,
+.explain {
+  margin: 0;
+  color: var(--text-2);
+}
+
+.explain {
+  color: var(--text-3);
+  font-size: var(--size-meta);
+}
+
+.instead {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
 .buttons {
   display: flex;
   flex-wrap: wrap;
@@ -103,21 +131,40 @@
   padding: 0;
   font-size: var(--size-agent);
   font-weight: 500;
+  line-height: 1.5;
   white-space: pre-line;
+}
+
+.choices {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
 }
 
 .choice {
   display: flex;
   align-items: flex-start;
-  gap: 10px;
+  gap: 12px;
+  width: 100%;
   padding: 10px 12px;
   border: 1px solid var(--border);
-  border-radius: 9px;
+  border-radius: 10px;
+  background: transparent;
+  text-align: left;
   cursor: pointer;
+  transition:
+    border-color var(--motion),
+    background var(--motion);
 }
 
-.choice:hover {
-  background: var(--bg);
+.choice:hover:not(:disabled) {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.choice:disabled {
+  opacity: 0.6;
+  cursor: default;
 }
 
 .choice:has(input:checked) {
@@ -125,10 +172,29 @@
   background: var(--accent-soft);
 }
 
-.choice input[type="radio"],
-.choice input[type="checkbox"] {
+.choice input {
   margin: 3px 0 0;
-  accent-color: var(--accent);
+}
+
+/* The key that picks this answer. */
+.number {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: var(--radius-small);
+  background: var(--hover);
+  color: var(--text-2);
+  font-family: inherit;
+  font-size: var(--size-small);
+  font-weight: 600;
+}
+
+.ownLine {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
 }
 
 .choiceText {
@@ -149,10 +215,9 @@
 /* Grows with the answer, as the composers do, instead of scrolling sideways. */
 .own {
   width: 100%;
-  min-height: 30px;
+  min-height: 36px;
   max-height: 200px;
-  margin-top: 6px;
-  padding: 5px 10px;
+  padding: 7px 12px;
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-control);
   background: var(--surface);
@@ -164,4 +229,21 @@
 .error {
   margin: 0;
   color: var(--bad);
+}
+
+/* Opened in a Needs you row, which already says who asks for what: only the request is left. */
+[data-queue] .card {
+  margin: 0;
+  overflow: visible;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+[data-queue] .head {
+  display: none;
+}
+
+[data-queue] .body {
+  padding: 0;
 }

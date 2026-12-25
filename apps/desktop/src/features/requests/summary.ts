@@ -1,9 +1,10 @@
 import type { UserRequestEvent } from "@office-town/contract";
+import { askTitle } from "./ask-words.ts";
 
 export function requestSummary(event: UserRequestEvent): string {
   switch (event.type) {
     case "permission.requested":
-      return event.payload.title;
+      return askTitle(event);
     case "question.requested":
       return event.payload.questions[0]?.text ?? "A question";
     case "proposal.requested":

@@ -1,19 +1,22 @@
 # Memory
 
-Last updated: 2026-12-22
+Last updated: 2026-12-25
 
 ## State
 
 - Merged: M1 to M12, M15 to M19 and the polish rounds since. Released 0.1.0 to 0.1.3 (latest 2026-12-22); `main` is on 0.1.4 betas. Website live at https://eeshsingh123.github.io/office-town/, no custom domain yet.
 - 0.1.3 shipped the department builder, real names and colours, Improve, @ tags and the Office as an org chart (PRs #155 to #158).
-- Website redesign and README refresh are in a PR from `feat/site-v5`; merging deploys the site. Then the owner uploads `apps/site/public/og.png` as the social preview.
+- Website redesign and README refresh are merged (PR #162). The owner still uploads `apps/site/public/og.png` as the social preview.
+- The backend audit's fixes (crash recovery, lost chats, daily backups and restore, agents that never answer, long command output) are in PR #163 from `fix/robustness`, with the UI audit's changes on top: setup, starter jobs, Home, Needs you, step and edit display, the task page, the sidebar, the Board in Tasks, one filter bar (`ui/FilterBar`) and one switch (`ui/Segments`).
 - Next: M20 and M21 (MODULES.md). M13 and M14 wait until real users ask.
 - The showcase office (four demos) stays on disk for the video; its kit is in `docs/briefs/release/m17-pr2/`.
 
 ## Owner requirements not yet built
 
 - "Always allow this" rules (D-57). Telling the user a CLI is out of date (needs a contract change).
-- A result told to a lead whose CLI dies before reading it counts as delivered (D-120).
+- A result told to a lead whose CLI dies before reading it counts as delivered (D-120), unless the lead never answered at all.
+- From the UI audit: one form for a person everywhere, and an Office that reads at a small window size.
+- From the audit, structure only: split `sqlite-store.ts` further (connectors, delegations, usage), and untangle folders that import each other (`team` and `chief` most).
 - OpenCode 2's background service and Code Mode for the user's own OpenCode servers; its own automations (2.4's HTTP API can list and pause them).
 - Closing programs agents leave open on Windows (a Windows job per harness process works; parked, it touches every launch).
 - Voice input (plan on closed PR #68). Pixel art themes as a skin of `features/office/Character.tsx`.
@@ -37,6 +40,7 @@ Last updated: 2026-12-22
 ## Where things are
 
 - Core: `packages/service/src`; API messages: `packages/contract/src/api.ts`. Desktop: `apps/desktop/electron`, `src/api`, `src/store`, `src/trace`, `src/features`, `src/ui`, `src/styles/tokens.css`.
+- `service/src/core.ts` wires the core for both `main.ts` and the tests. The app's log is `office-town.log` in Electron's logs folder.
 - Data folders: `%LOCALAPPDATA%\OfficeTown` and `OfficeTown Dev` (Linux under XDG data, Mac under `~/Library/Application Support`).
 - Local only, outside git: `.claude/launch.json`, `out/capture`, `out/burn.mjs`, `docs/briefs/`, `feedback_images/`.
 - Test app for connectors: `node packages/service/test/support/notes-app.ts <port>` (`--stdio` for a local program).

@@ -291,6 +291,7 @@ const shared = {
     effort: PREFERRED_EFFORT,
   },
   install,
+  lostConversation: /session not found/i,
 } satisfies Partial<AcpHarness>;
 
 const opencode1 = createAcpAdapter({

@@ -1,12 +1,28 @@
-import { Children, Fragment, memo, type ReactNode } from "react";
+import { Children, createContext, Fragment, memo, type ReactNode, useContext } from "react";
 import ReactMarkdown, { type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
 import styles from "./Markdown.module.css";
 import { markdownPieces } from "./markdown-pieces.ts";
 
+// What opens a file named in the text, or nothing when it is not one the app can show.
+export type FileOpener = (text: string) => (() => void) | undefined;
+export const OpensFiles = createContext<FileOpener>(() => undefined);
+
+function Code({ node: _, children, ...props }: { node?: unknown; children?: ReactNode }) {
+  const opens = useContext(OpensFiles);
+  const open = typeof children === "string" ? opens(children) : undefined;
+  if (open === undefined) return <code {...props}>{children}</code>;
+  return (
+    <button type="button" className={styles.file} onClick={open}>
+      <code>{children}</code>
+    </button>
+  );
+}
+
 // Links leave the app for the user's browser; the shell refuses to navigate the window itself.
 const components: Components = {
   a: ({ node: _, ...props }) => <a {...props} target="_blank" rel="noreferrer" />,
+  code: Code,
 };
 
 const plugins = [remarkGfm];

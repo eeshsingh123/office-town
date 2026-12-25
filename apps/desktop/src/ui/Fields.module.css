@@ -1,0 +1,29 @@
+.fields {
+  display: grid;
+  grid-template-columns: minmax(72px, max-content) 1fr;
+  gap: 6px 16px;
+  margin: 0;
+  font-size: var(--size-meta);
+  line-height: 1.5;
+}
+
+.fields dt {
+  color: var(--text-3);
+}
+
+.fields dd {
+  min-width: 0;
+  max-height: 200px;
+  margin: 0;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding-left: 16px;
+}

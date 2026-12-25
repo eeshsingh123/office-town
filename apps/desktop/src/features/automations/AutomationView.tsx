@@ -32,6 +32,7 @@ import { Button } from "../../ui/Button.tsx";
 import { Count } from "../../ui/Count.tsx";
 import { Crumbs } from "../../ui/Crumbs.tsx";
 import { EmptyState, NoMatch } from "../../ui/EmptyState.tsx";
+import { FilterBar } from "../../ui/FilterBar.tsx";
 import form from "../../ui/Form.module.css";
 import { Notice } from "../../ui/Notice.tsx";
 import page from "../../ui/Page.module.css";
@@ -40,6 +41,7 @@ import tabs from "../../ui/PageTabs.module.css";
 import { Parts } from "../../ui/Parts.tsx";
 import { Pill } from "../../ui/Pill.tsx";
 import { SearchBox } from "../../ui/SearchBox.tsx";
+import { Segments } from "../../ui/Segments.tsx";
 import { showToast } from "../../ui/Toast.tsx";
 import { AppLogo } from "../connectors/AppLogo.tsx";
 import { DeliveryLine } from "../updates/Delivery.tsx";
@@ -104,38 +106,6 @@ function usePaged<T extends { next?: number | undefined }>(
       .catch((failure: unknown) => showToast(errorText(failure)));
   };
   return { page: loaded, more };
-}
-
-function StatusChips<T extends string>({
-  label,
-  filters,
-  value,
-  onChange,
-  counts,
-}: {
-  label: string;
-  filters: readonly { value: T; label: string }[];
-  value: T;
-  onChange: (value: T) => void;
-  counts: Partial<Record<T, number>> | undefined;
-}) {
-  return (
-    // biome-ignore lint/a11y/useSemanticElements: pressed buttons, as the chips elsewhere
-    <div className={form.row} role="group" aria-label={label}>
-      {filters.map((filter) => (
-        <button
-          key={filter.value}
-          type="button"
-          className={`${form.chip} ${styles.statusChip}`}
-          aria-pressed={value === filter.value}
-          onClick={() => onChange(filter.value)}
-        >
-          {filter.label}
-          <Count value={counts?.[filter.value]} />
-        </button>
-      ))}
-    </div>
-  );
 }
 
 const EMPTY_RUNS: Record<
@@ -257,22 +227,24 @@ function Runs({ automation }: { automation: AutomationRecord }) {
   ];
   return (
     <div className={styles.tabBody}>
-      <div className={styles.filterRow}>
-        <StatusChips
+      <FilterBar
+        end={
+          <button
+            type="button"
+            className={styles.textLink}
+            onClick={() => navigate({ name: "tasks", startedBy: automation.id })}
+          >
+            See its tasks in Tasks
+          </button>
+        }
+      >
+        <Segments
           label="Runs by status"
-          filters={filters}
           value={tab}
+          options={filters.map((one) => ({ ...one, count: counts?.[one.value] }))}
           onChange={setTab}
-          counts={counts}
         />
-        <button
-          type="button"
-          className={styles.textLink}
-          onClick={() => navigate({ name: "tasks", startedBy: automation.id })}
-        >
-          See its tasks in Tasks
-        </button>
-      </div>
+      </FilterBar>
       {runs === undefined ? null : runs.runs.length === 0 ? (
         <EmptyState size="panel" {...empty} />
       ) : (
@@ -461,13 +433,12 @@ function Found({ automation }: { automation: AutomationRecord }) {
   ];
   return (
     <div className={styles.tabBody}>
-      <div className={styles.filterRow}>
-        <StatusChips
+      <FilterBar>
+        <Segments
           label="Found by status"
-          filters={filters}
           value={tab}
+          options={filters.map((one) => ({ ...one, count: counts?.[one.value] }))}
           onChange={setTab}
-          counts={counts}
         />
         {(counts?.all ?? 0) > SEARCH_PAST || needle !== "" ? (
           <SearchBox
@@ -476,7 +447,7 @@ function Found({ automation }: { automation: AutomationRecord }) {
             label={`Find ${/^[aeiou]/i.test(noun) ? "an" : "a"} ${noun.toLowerCase()}`}
           />
         ) : null}
-      </div>
+      </FilterBar>
       {found === undefined ? null : found.items.length === 0 ? (
         needle === "" ? (
           <EmptyState size="panel" {...EMPTY_FOUND[tab]} />

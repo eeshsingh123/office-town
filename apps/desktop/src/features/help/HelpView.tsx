@@ -2,16 +2,18 @@ import { useEffect, useState } from "react";
 import { shell } from "../../shell.ts";
 import { Button } from "../../ui/Button.tsx";
 import { ConfirmButton } from "../../ui/ConfirmDialog.tsx";
-import { FoldedGuide } from "../../ui/Guide.tsx";
+import { FoldedGuide, FoldedPicture } from "../../ui/Guide.tsx";
 import { Kbd } from "../../ui/Kbd.tsx";
 import page from "../../ui/Page.module.css";
 import { PageHeader } from "../../ui/PageHeader.tsx";
 import { backKeys, forwardKeys, isMac, shortcut } from "../../ui/system.ts";
+import { ChiefPicture } from "../chief/ChiefPicture.tsx";
 import { saveOnboarding } from "../onboarding/onboarding.ts";
 import { TutorialList } from "../onboarding/TutorialList.tsx";
 import { TEMPLATE_STEPS } from "../profiles/TemplatesGuide.tsx";
 import { CHIEF_STEPS, DEPARTMENT_STEPS } from "../team/guides.tsx";
 import styles from "./Help.module.css";
+import { ModelTests } from "./ModelTests.tsx";
 import { ReleaseList } from "./Releases.tsx";
 import { LATEST, RELEASES } from "./whats-new.ts";
 
@@ -49,7 +51,7 @@ function HowItWorks() {
         How it works
       </h2>
       <FoldedGuide title="How a department works" steps={DEPARTMENT_STEPS} columns={2} />
-      <FoldedGuide title="How your chief works" steps={CHIEF_STEPS} columns={2} />
+      <FoldedPicture title="How your chief works" picture={<ChiefPicture />} notes={CHIEF_STEPS} />
       <FoldedGuide title="How templates work" steps={TEMPLATE_STEPS} columns={3} />
     </section>
   );
@@ -181,6 +183,7 @@ export function HelpView() {
         <Tutorials />
         <HowItWorks />
         <WhatsNew />
+        <ModelTests />
         <Shortcuts />
         <OnAMac />
       </div>

@@ -1,4 +1,5 @@
 import type { Display, EverydayAutonomy } from "@office-town/contract";
+import { Monitor, Moon, Sun } from "lucide-react";
 import { type ReactNode, useEffect, useState } from "react";
 import { api } from "../../api/client.ts";
 import { type DesktopPreferences, shell, type UpdateStatus } from "../../shell.ts";
@@ -8,7 +9,7 @@ import { Button } from "../../ui/Button.tsx";
 import { byteSize } from "../../ui/format.ts";
 import page from "../../ui/Page.module.css";
 import { PageHeader } from "../../ui/PageHeader.tsx";
-import { Segments } from "../../ui/Segments.tsx";
+import { type Segment, Segments } from "../../ui/Segments.tsx";
 import { SettingRow, SwitchRow } from "../../ui/Switch.tsx";
 import { trayName } from "../../ui/system.ts";
 import { showToast } from "../../ui/Toast.tsx";
@@ -23,6 +24,7 @@ import {
 } from "../task/task-options.ts";
 import { useStoreInfo } from "../tasks/store-size.ts";
 import { UpdatesSettings } from "../updates/UpdatesSettings.tsx";
+import { BackupSettings } from "./BackupSettings.tsx";
 import styles from "./Settings.module.css";
 
 // The groups in the order people come for them; Ctrl K opens each by its id (D-111).
@@ -41,6 +43,7 @@ export const SETTINGS_SECTIONS = [
     keywords: ["contrast", "motion", "screen reader"],
   },
   { id: "desktop", title: "Desktop", keywords: ["tray", "menu bar", "close", "login", "startup"] },
+  { id: "backups", title: "Backups", keywords: ["backup", "copy", "restore", "damaged"] },
   { id: "about", title: "Storage and About", keywords: ["version", "update", "data folder"] },
 ] as const;
 type SectionId = (typeof SETTINGS_SECTIONS)[number]["id"];
@@ -61,10 +64,10 @@ function Group({ id, children }: { id: SectionId; children: ReactNode }) {
   );
 }
 
-const THEMES: { value: ThemeChoice; label: string }[] = [
-  { value: "system", label: "System" },
-  { value: "light", label: "Light" },
-  { value: "dark", label: "Dark" },
+const THEMES: Segment<ThemeChoice>[] = [
+  { value: "system", label: "System", icon: Monitor },
+  { value: "light", label: "Light", icon: Sun },
+  { value: "dark", label: "Dark", icon: Moon },
 ];
 
 // Named by what they do: the whole interface grows.
@@ -385,6 +388,9 @@ export function SettingsView() {
         <NewTasks />
         <Accessibility />
         <Desktop />
+        <Group id="backups">
+          <BackupSettings />
+        </Group>
         <StorageAndAbout />
       </div>
     </section>

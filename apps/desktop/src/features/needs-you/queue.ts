@@ -5,9 +5,11 @@ import type {
   UserRequestEvent,
   WorkspaceRecord,
 } from "@office-town/contract";
-import { nameOf } from "../../store/agent-names.ts";
+import { nameAndKind } from "../../store/agent-names.ts";
 import type { TaskEntry, WaitingRequest } from "../../store/records.ts";
+import { fileChanges } from "../../trace/file-changes.ts";
 import { taskName } from "../../ui/format.ts";
+import { askWords } from "../requests/ask-words.ts";
 
 type AskKind = "plan" | "team" | "checklist" | "stopped" | "question" | "approval";
 export type TypeFilter = "all" | "decisions" | "question" | "approval";
@@ -20,7 +22,11 @@ export interface Ask {
   event: UserRequestEvent;
   kind: AskKind;
   title: string;
+  // What the title is about: a command or file as code, else words under it.
   detail: string | undefined;
+  code: boolean;
+  // Its title and detail say all there is, so it can be allowed or denied from its row.
+  quick: boolean;
   askedAt: number;
   taskId: string | undefined;
   taskName: string;
@@ -71,7 +77,6 @@ export interface Group {
   meta: string;
   asks: Ask[];
   approvals: Ask[];
-  oldestAt: number;
 }
 
 // Plans and team proposals hold a whole team back, so they come first; then questions.
@@ -82,15 +87,6 @@ const RANK: Record<AskKind, number> = {
   stopped: 0,
   question: 1,
   approval: 2,
-};
-
-export const KIND_LABEL: Record<AskKind, string> = {
-  plan: "Plan",
-  team: "Team",
-  checklist: "Checklist",
-  stopped: "Stopped",
-  question: "Question",
-  approval: "Approval",
 };
 
 const TYPE_NAME: Record<AskKind, string> = {
@@ -121,45 +117,51 @@ function kindOf(event: UserRequestEvent): AskKind {
   }
 }
 
-// The one line a person reads to decide: the command, else the file, else the address or search.
-function inputLine(input: unknown): string | undefined {
-  if (input === null || typeof input !== "object") return undefined;
-  const fields = input as Record<string, unknown>;
-  for (const key of ["command", "file_path", "path", "url", "query", "pattern"]) {
-    const value = fields[key];
-    if (typeof value === "string") return value.split("\n")[0];
-  }
-  return undefined;
+interface Described {
+  title: string;
+  detail: string | undefined;
+  code?: boolean;
+  quick?: boolean;
 }
 
-function describe(event: UserRequestEvent): { title: string; detail: string | undefined } {
+// The longest line a row can show whole.
+const QUICK_LENGTH = 100;
+
+function describePermission(event: Extract<UserRequestEvent, { type: "permission.requested" }>) {
+  const words = askWords(event);
+  if (words === undefined) return { title: event.payload.title, detail: undefined };
+  const { input } = event.payload;
+  const { command, url } = (input ?? {}) as Record<string, unknown>;
+  const whole = [command, url].find((text) => typeof text === "string") ?? words.about;
+  const quick =
+    fileChanges(input).length === 0 && !whole.includes("\n") && whole.length <= QUICK_LENGTH;
+  return { title: words.asks, detail: quick ? whole : words.about, code: words.code, quick };
+}
+
+function describe(event: UserRequestEvent): Described {
   switch (event.type) {
-    case "permission.requested": {
-      const { title, input } = event.payload;
-      const line = inputLine(input);
-      // Some harnesses already put the search or file in the title.
-      return { title, detail: line !== undefined && title.includes(line) ? undefined : line };
-    }
+    case "permission.requested":
+      return describePermission(event);
     case "question.requested":
-      return { title: "Has a question", detail: event.payload.questions[0]?.text };
+      return { title: event.payload.questions[0]?.text ?? "Has a question", detail: undefined };
     case "plan.requested": {
       const { pieces } = event.payload;
       return {
-        title: `Plan with ${pieces.length} ${pieces.length === 1 ? "part" : "parts"}`,
+        title: `Proposes a plan with ${pieces.length} ${pieces.length === 1 ? "part" : "parts"}`,
         detail: pieces.map((piece) => piece.title).join(", "),
       };
     }
     case "checklist.requested": {
       const { items } = event.payload;
       return {
-        title: `Checklist with ${items.length} ${items.length === 1 ? "check" : "checks"}`,
+        title: `Wants ${items.length} ${items.length === 1 ? "check" : "checks"} approved`,
         detail: items[0]?.check,
       };
     }
     case "proposal.requested": {
       const { team, place } = event.payload;
       return {
-        title: `Team "${team.name}"`,
+        title: `Proposes the team "${team.name}"`,
         detail: `${team.roles.length + 1} people in ${place.workspaceName}`,
       };
     }
@@ -184,12 +186,14 @@ export function buildAsks(sources: QueueSources): Ask[] {
         position,
         event,
         kind: kindOf(event),
+        code: false,
+        quick: false,
         ...describe(event),
         askedAt: Date.parse(event.timestamp),
         taskId: session?.taskId,
         taskName: task === undefined ? "Unknown task" : taskName(task),
         agentId: agent?.id,
-        agentName: nameOf(agent) ?? "Unknown agent",
+        agentName: agent === undefined ? "Unknown agent" : nameAndKind(agent),
         agentColour: agent?.colour,
         departmentId,
         departmentName:
@@ -204,7 +208,7 @@ export function buildAsks(sources: QueueSources): Ask[] {
 }
 
 // What holds a whole team or a check back.
-export const isDecision = (kind: AskKind) =>
+const isDecision = (kind: AskKind) =>
   kind === "plan" || kind === "team" || kind === "checklist" || kind === "stopped";
 
 function filterOf(kind: AskKind): Exclude<TypeFilter, "all"> {
@@ -286,11 +290,9 @@ export function groupAsks(asks: readonly Ask[], by: GroupBy): Group[] {
       meta: "",
       asks: [],
       approvals: [],
-      oldestAt: ask.askedAt,
     };
     group.asks.push(ask);
     if (ask.kind === "approval") group.approvals.push(ask);
-    group.oldestAt = Math.min(group.oldestAt, ask.askedAt);
     groups.set(key, group);
   }
   return [...groups.values()].map((group) => ({ ...group, meta: metaOf(group.asks, by) }));

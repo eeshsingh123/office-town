@@ -20,6 +20,7 @@ import { ChoiceMenu } from "../../ui/ChoiceMenu.tsx";
 import { ClearFilters } from "../../ui/ClearFilters.tsx";
 import { EmptyState, NoMatch } from "../../ui/EmptyState.tsx";
 import { Fact, Facts } from "../../ui/Facts.tsx";
+import { FilterBar } from "../../ui/FilterBar.tsx";
 import { sinceTime } from "../../ui/format.ts";
 import page from "../../ui/Page.module.css";
 import { PageHeader } from "../../ui/PageHeader.tsx";
@@ -376,12 +377,7 @@ export function FeedView() {
         <p className={styles.latest}>Latest</p>
         {shown.map((post) => (
           <div key={post.id} className={styles.slot} data-post={post.id}>
-            <FeedItem
-              post={post}
-              now={now}
-              older={since !== undefined && post.createdAt <= since}
-              arrived={post.createdAt > openedAt}
-            />
+            <FeedItem post={post} now={now} arrived={post.createdAt > openedAt} />
           </div>
         ))}
         <div ref={sentinel} className={styles.sentinel} aria-hidden />
@@ -414,35 +410,34 @@ export function FeedView() {
           title="Feed"
           lead={<Lead since={since} posts={Object.values(feed).sort(newestFirst)} />}
         />
-        <div className={styles.tools}>
-          <div className={styles.tabsRow}>
+        <FilterBar
+          tabs={
             <TabRow
               label="Show"
               tabs={SHOW}
               value={filter.show}
               onChange={(show) => update({ show })}
             />
-          </div>
-          <div className={styles.filters}>
-            <SearchBox
-              value={filter.search}
-              onChange={(search) => update({ search })}
-              label="Search posts"
+          }
+        >
+          <SearchBox
+            value={filter.search}
+            onChange={(search) => update({ search })}
+            label="Search posts"
+          />
+          {Object.keys(departments).length === 0 ? null : (
+            <ChoiceMenu
+              label="Department"
+              value={filter.departmentId ?? ""}
+              choices={departmentChoices}
+              onChange={(chosen) => update({ departmentId: chosen === "" ? undefined : chosen })}
             />
-            {Object.keys(departments).length === 0 ? null : (
-              <ChoiceMenu
-                label="Department"
-                value={filter.departmentId ?? ""}
-                choices={departmentChoices}
-                onChange={(chosen) => update({ departmentId: chosen === "" ? undefined : chosen })}
-              />
-            )}
-            <ClearFilters
-              shown={filtering}
-              onClear={() => setFilter({ ...NO_FILTER, show: filter.show })}
-            />
-          </div>
-        </div>
+          )}
+          <ClearFilters
+            shown={filtering}
+            onClear={() => setFilter({ ...NO_FILTER, show: filter.show })}
+          />
+        </FilterBar>
         {body}
       </div>
     </section>

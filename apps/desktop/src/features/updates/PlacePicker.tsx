@@ -43,7 +43,11 @@ export function PlacePicker({
         <ChevronDown size={13} aria-hidden />
       </DropdownMenu.Trigger>
       <DropdownMenu.Portal>
-        <DropdownMenu.Content className={menu.surface} align="start" sideOffset={4}>
+        <DropdownMenu.Content
+          className={`${menu.surface} ${menu.choices}`}
+          align="start"
+          sideOffset={4}
+        >
           {places.map((place) => {
             const on = picked.includes(place.id);
             return (

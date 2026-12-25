@@ -52,6 +52,10 @@ const suggestionSchema = z.object({
 export const FEED_TITLE_CHARS = 160;
 export const FEED_BODY_CHARS = 1200;
 
+// Added for the agent at the end of a result it gets; the app leaves it out of what it shows.
+export const PROGRESS_NUDGE =
+  "\n\nIf this is worth showing the user, post a progress update with post_progress.";
+
 // A progress update's chart is a handful of numbers the app draws itself (D-141).
 const CHART_POINTS = 12;
 const CHART_NUMBERS = 4;

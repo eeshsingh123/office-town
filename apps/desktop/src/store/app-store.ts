@@ -42,6 +42,8 @@ export type View =
       who?: "one";
       // Fills the form in from this template.
       templateId?: string;
+      // A starter job was just put in the box: the cursor goes to its first blank.
+      starter?: string;
     }
   // Home's box hands over a description to draft at once; "by hand" opens on the team step.
   | { name: "new-department"; describe?: string; byHand?: boolean }
@@ -54,8 +56,14 @@ export type View =
   | { name: "tasks"; startedBy?: string }
   | { name: "automations" }
   | { name: "automation"; automationId: string }
-  // `edit` opens an automation's steps; `describe` is drafted at once.
-  | { name: "new-automation"; edit?: string; describe?: string; suggestion?: string }
+  // `edit` opens an automation's steps; `describe` is drafted at once; `recipe` fills them.
+  | {
+      name: "new-automation";
+      edit?: string;
+      describe?: string;
+      suggestion?: string;
+      recipe?: string;
+    }
   | { name: "templates" }
   | { name: "workspaces" }
   | { name: "providers" }

@@ -1,4 +1,4 @@
-/* The box sits in the middle of the page when there is room, and from the top when there is not. */
+/* A fixed place from the top, so the box stays put as its text and hints come and go. */
 .centre {
   display: flex;
   flex-direction: column;
@@ -11,5 +11,5 @@
   gap: 28px;
   width: 100%;
   max-width: 940px;
-  margin: auto;
+  margin: 56px auto auto;
 }

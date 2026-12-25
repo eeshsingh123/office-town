@@ -3,6 +3,7 @@ import { progressNudge } from "../feed/progress.ts";
 import { acceptIfMet, resultLine } from "../goal/record.ts";
 import type { SessionActivity } from "../registry/activity.ts";
 import type { Message } from "../registry/session-registry.ts";
+import { conversationLost } from "../store/session-events.ts";
 import type { DelegationEnd, Store } from "../store/store.ts";
 import { isOpen, tellLead } from "./lead.ts";
 import type { StoppedLeads } from "./lead-stopped.ts";
@@ -289,8 +290,11 @@ export function recoverLeads(
     if (event.type === "session.ended" && event.payload.idle === true) return;
     const error = activity.of(event.sessionId)?.lastError;
     const retriedAt = recovery.leadRetriedAt(taskId);
-    if (retriedAt !== undefined) {
-      if (session === undefined || !afterRetry(store, session, retriedAt)) return;
+    // Trying again cannot bring a lost conversation back; starting a new one is the user's choice.
+    const lost = failedSession && session !== undefined && conversationLost(store, session);
+    if (retriedAt !== undefined || lost) {
+      const again = retriedAt !== undefined && session !== undefined;
+      if (!lost && !(again && afterRetry(store, session, retriedAt))) return;
       stoppedLeads.raise(taskId, error).catch((failure: unknown) => {
         console.error("Could not ask the user about a stopped lead.", failure);
       });

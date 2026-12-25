@@ -14,7 +14,7 @@ import {
 } from "lucide-react";
 import { type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { api } from "../../api/client.ts";
-import { nameOf } from "../../store/agent-names.ts";
+import { nameAndKind } from "../../store/agent-names.ts";
 import { navigate, useApp } from "../../store/app-store.ts";
 import { writeDraft } from "../../store/drafts.ts";
 import { knowAgents, useTraces } from "../../store/live.ts";
@@ -79,13 +79,13 @@ export function useAuthor(post: FeedPost): Author {
       face: (size) => tile(<Sparkles size={size / 2} />, size < 30),
     };
   }
-  const name = nameOf(agent) ?? "An agent";
+  const name = agent === undefined ? "An agent" : nameAndKind(agent);
   const role =
     department?.leadAgentId === agent?.id ? "Lead" : (agent?.role ?? (isChief ? "" : "Member"));
   const line = isChief
     ? "Chief"
     : department === undefined
-      ? "Assistant"
+      ? undefined
       : `${role} in ${department.name}`;
   return {
     name,
@@ -558,11 +558,10 @@ function NeedsYou({ post, author, now }: { post: FeedPost; author: Author; now: 
 interface FeedItemProps {
   post: FeedPost;
   now: number;
-  older: boolean;
   arrived: boolean;
 }
 
-export function FeedItem({ post, now, older, arrived }: FeedItemProps) {
+export function FeedItem({ post, now, arrived }: FeedItemProps) {
   const author = useAuthor(post);
   const reply = useReply(post);
   const updatesOn = useApp(
@@ -575,7 +574,7 @@ export function FeedItem({ post, now, older, arrived }: FeedItemProps) {
   if (post.kind === "milestone" || quietRun) {
     return <Row post={post} author={author} now={now} />;
   }
-  const classes = [styles.post, older ? styles.older : "", arrived ? styles.arrived : ""];
+  const classes = [styles.post, arrived ? styles.arrived : ""];
   const menu = <CardMenu post={post} updatesOn={updatesOn} />;
   return (
     <article className={classes.join(" ")} aria-label={post.title}>

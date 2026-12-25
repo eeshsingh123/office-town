@@ -35,7 +35,7 @@ export function isBusy(agent: Agent): boolean {
   return isOpen(agent.latest) && (agent.task.state === "working" || agent.task.state === "waiting");
 }
 
-// Its task waits for review as Tasks and the Board show it; only the agent that owns it offers it.
+// Its task waits for review as Tasks shows it; only the agent that owns it offers it.
 export function toReview(agent: Agent, state: AgentState): boolean {
   if (state !== "done" && state !== "idle") return false;
   const known = useApp.getState();
@@ -94,7 +94,7 @@ function useAgentStatus(agentId: string): AgentStatus | undefined {
   }, [agent, trace, waiting]);
 }
 
-// Its one main action, as on the Board: answer what it asks, or review what it finished.
+// Its one main action, as on a card in Tasks: answer what it asks, or review what it finished.
 function MainAction({ status }: { status: AgentStatus }) {
   const { agent, state } = status;
   if (state === "waiting") {

@@ -1,8 +1,8 @@
 import type { ProfileRecord } from "@office-town/contract";
-import { Copy, LayoutGrid, List, Pencil, Plus, Trash2 } from "lucide-react";
+import { Copy, LayoutGrid, Pencil, Plus, Rows3, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { navigate, useApp } from "../../store/app-store.ts";
-import { type Keep, oneOf, useKept } from "../../store/kept.ts";
+import { forSession, type Keep, oneOf, useKept } from "../../store/kept.ts";
 import { deleteTemplate, usedText, useTemplates, useTemplateUses } from "../../store/templates.ts";
 import { MoreMenu } from "../../ui/ActionMenu.tsx";
 import { Avatar } from "../../ui/Avatar.tsx";
@@ -11,11 +11,13 @@ import { ChoiceMenu } from "../../ui/ChoiceMenu.tsx";
 import { ClearFilters } from "../../ui/ClearFilters.tsx";
 import { ConfirmDialog } from "../../ui/ConfirmDialog.tsx";
 import { NoMatch } from "../../ui/EmptyState.tsx";
+import { FilterBar } from "../../ui/FilterBar.tsx";
 import form from "../../ui/Form.module.css";
 import { FoldedGuide, useGuideHidden } from "../../ui/Guide.tsx";
 import page from "../../ui/Page.module.css";
 import { PageHeader } from "../../ui/PageHeader.tsx";
 import { SearchBox } from "../../ui/SearchBox.tsx";
+import { type Segment, Segments } from "../../ui/Segments.tsx";
 import { showToast } from "../../ui/Toast.tsx";
 import { ModelTag } from "./ModelTag.tsx";
 import { useModels } from "./model-line.ts";
@@ -33,14 +35,32 @@ const SORTS: { value: Sort; label: string }[] = [
   { value: "new", label: "Newest" },
 ];
 type Layout = "cards" | "list";
-// "free" or an AI app's id; empty for all.
-type Filter = string;
+
+const LAYOUTS: Segment<Layout>[] = [
+  { value: "cards", label: "Cards", icon: LayoutGrid },
+  { value: "list", label: "List", icon: Rows3 },
+];
+
+interface Filters {
+  query: string;
+  // An AI app's id; empty for all.
+  provider: string;
+  models: "all" | "free";
+}
+
+const MODELS: { value: Filters["models"]; label: string }[] = [
+  { value: "all", label: "All" },
+  { value: "free", label: "Free" },
+];
+
+const NO_FILTERS: Filters = { query: "", provider: "", models: "all" };
+const FILTERS = forSession("templates.filters", NO_FILTERS);
 
 const LAYOUT: Keep<Layout> = {
   name: "templates.layout",
   lasts: "saved",
   start: "cards",
-  parse: oneOf<Layout>(["cards", "list"]),
+  parse: oneOf(LAYOUTS.map((choice) => choice.value)),
 };
 
 interface Editing {
@@ -108,8 +128,10 @@ export function TemplatesView() {
   const modelsOf = useModels(all.map((template) => template.settings));
   const free = (settings: ProfileRecord["settings"]) =>
     modelsOf(settings)?.find((model) => model.id === settings.model)?.access === "free";
-  const [query, setQuery] = useState("");
-  const [filter, setFilter] = useState<Filter>("");
+  const [filters, setFilters] = useKept(FILTERS);
+  const { query, provider, models } = filters;
+  const update = (change: Partial<Filters>) => setFilters({ ...filters, ...change });
+  const narrowing = query !== "" || provider !== "" || models !== "all";
   const [sort, setSort] = useState<Sort>("used");
   const [layout, chooseLayout] = useKept(LAYOUT);
   const [editing, setEditing] = useState<Editing>();
@@ -127,8 +149,8 @@ export function TemplatesView() {
       const line = modelLine(template.settings, harnesses, modelsOf(template.settings));
       const text = `${template.name} ${template.role} ${line}`.toLowerCase();
       if (words !== "" && !text.includes(words)) return false;
-      if (filter === "free") return free(template.settings);
-      return filter === "" || template.settings.harness === filter;
+      if (models === "free" && !free(template.settings)) return false;
+      return provider === "" || template.settings.harness === provider;
     })
     .toSorted((a, b) =>
       sort === "name"
@@ -141,11 +163,6 @@ export function TemplatesView() {
   // Tools show only once they have something to act on; Cards or List past 20.
   const many = all.length > 20;
   const shownLayout = many ? layout : "cards";
-  const filters: { value: Filter; label: string }[] = [
-    { value: "", label: "All" },
-    ...apps.map((known) => ({ value: known.harness, label: known.name })),
-    ...(anyFree ? [{ value: "free", label: "Free models" }] : []),
-  ];
   const actions = (template: ProfileRecord) => (
     <Actions
       template={template}
@@ -193,65 +210,52 @@ export function TemplatesView() {
             </div>
           </div>
           {all.length === 0 ? null : (
-            <div className={styles.tools}>
+            <FilterBar
+              end={
+                <>
+                  {many ? (
+                    <Segments
+                      label="View as"
+                      value={layout}
+                      options={LAYOUTS}
+                      onChange={chooseLayout}
+                    />
+                  ) : null}
+                  {all.length < 2 ? null : (
+                    <ChoiceMenu label="Sort" value={sort} choices={SORTS} onChange={setSort} />
+                  )}
+                </>
+              }
+            >
               {all.length >= 8 || query !== "" ? (
                 <SearchBox
                   value={query}
-                  onChange={(value) => setQuery(value)}
+                  onChange={(value) => update({ query: value })}
                   label="Search templates"
                   placeholder="Search templates by name or job"
                 />
               ) : null}
-              {filters.length <= 2 && filter === "" ? null : (
-                <fieldset className={`${form.row} ${form.group}`}>
-                  <legend className="visually-hidden">Filter by provider</legend>
-                  {filters.map((choice) => (
-                    <button
-                      key={choice.value}
-                      type="button"
-                      className={form.chip}
-                      aria-pressed={filter === choice.value}
-                      onClick={() => setFilter(choice.value)}
-                    >
-                      {choice.label}
-                    </button>
-                  ))}
-                </fieldset>
+              {apps.length < 2 && provider === "" ? null : (
+                <ChoiceMenu
+                  label="Provider"
+                  value={provider}
+                  choices={[
+                    { value: "", label: "All" },
+                    ...apps.map((known) => ({ value: known.harness, label: known.name })),
+                  ]}
+                  onChange={(value) => update({ provider: value })}
+                />
               )}
-              <ClearFilters
-                shown={query !== "" || filter !== ""}
-                onClear={() => {
-                  setQuery("");
-                  setFilter("");
-                }}
-              />
-              <div className={styles.toolsEnd}>
-                {many ? (
-                  <fieldset className={`${styles.segment} ${form.group}`}>
-                    <legend className="visually-hidden">View as</legend>
-                    <button
-                      type="button"
-                      aria-pressed={layout === "cards"}
-                      onClick={() => chooseLayout("cards")}
-                    >
-                      <LayoutGrid size={14} aria-hidden />
-                      Cards
-                    </button>
-                    <button
-                      type="button"
-                      aria-pressed={layout === "list"}
-                      onClick={() => chooseLayout("list")}
-                    >
-                      <List size={14} aria-hidden />
-                      List
-                    </button>
-                  </fieldset>
-                ) : null}
-                {all.length < 2 ? null : (
-                  <ChoiceMenu label="Sort" value={sort} choices={SORTS} onChange={setSort} />
-                )}
-              </div>
-            </div>
+              {!anyFree && models === "all" ? null : (
+                <ChoiceMenu
+                  label="Models"
+                  value={models}
+                  choices={MODELS}
+                  onChange={(value) => update({ models: value })}
+                />
+              )}
+              <ClearFilters shown={narrowing} onClear={() => setFilters(NO_FILTERS)} />
+            </FilterBar>
           )}
 
           {templates === undefined ? null : all.length === 0 ? (

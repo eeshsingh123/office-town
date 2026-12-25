@@ -4,9 +4,12 @@ import { useKept } from "../store/kept.ts";
 import { Button } from "./Button.tsx";
 import styles from "./Guide.module.css";
 
-export interface GuideStep {
+export interface GuideNote {
   title: string;
   text: string;
+}
+
+export interface GuideStep extends GuideNote {
   // A small, simplified picture of the screen or idea.
   picture: ReactNode;
 }
@@ -58,6 +61,50 @@ function Steps({ steps }: { steps: readonly GuideStep[] }) {
   );
 }
 
+function Folded({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <details className={styles.folded}>
+      <summary className={styles.foldedLine}>
+        <ChevronRight size={14} aria-hidden className={styles.foldedChevron} />
+        {title}
+      </summary>
+      {children}
+    </details>
+  );
+}
+
+// One picture of the whole way with its steps as notes beside it, folded to one line.
+export function FoldedPicture({
+  title,
+  picture,
+  notes,
+}: {
+  title: string;
+  picture: ReactNode;
+  notes: readonly GuideNote[];
+}) {
+  return (
+    <Folded title={title}>
+      <div className={`${styles.foldedBody} ${styles.pictured}`}>
+        {picture}
+        <ol className={styles.notes}>
+          {notes.map((note, index) => (
+            <li key={note.title} className={styles.note}>
+              <span className={styles.noteNumber} aria-hidden>
+                {index + 1}
+              </span>
+              <span className={styles.noteText}>
+                <strong className={styles.stepTitle}>{note.title}</strong>
+                <span className={styles.stepText}>{note.text}</span>
+              </span>
+            </li>
+          ))}
+        </ol>
+      </div>
+    </Folded>
+  );
+}
+
 // The same steps folded to one line, opened on a click: for a page the user knows already, and
 // for Help.
 export function FoldedGuide({
@@ -71,11 +118,7 @@ export function FoldedGuide({
   columns?: number;
 }) {
   return (
-    <details className={styles.folded}>
-      <summary className={styles.foldedLine}>
-        <ChevronRight size={14} aria-hidden className={styles.foldedChevron} />
-        {title}
-      </summary>
+    <Folded title={title}>
       <div
         className={
           columns === undefined ? styles.foldedBody : `${styles.foldedBody} ${styles.grid}`
@@ -84,7 +127,7 @@ export function FoldedGuide({
       >
         <Steps steps={steps} />
       </div>
-    </details>
+    </Folded>
   );
 }
 

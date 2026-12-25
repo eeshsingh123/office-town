@@ -13,6 +13,7 @@ import {
 import {
   BookmarkPlus,
   Code,
+  Copy,
   Crosshair,
   Download,
   ExternalLink,
@@ -36,13 +37,16 @@ import { nameOf } from "../../store/agent-names.ts";
 import { useApp } from "../../store/app-store.ts";
 import { useDraft } from "../../store/drafts.ts";
 import { forSession, readKept, useKept, writeKept } from "../../store/kept.ts";
+import { copyText } from "../../ui/ActionMenu.tsx";
 import { Avatar } from "../../ui/Avatar.tsx";
 import { Button } from "../../ui/Button.tsx";
 import { ChoiceMenu } from "../../ui/ChoiceMenu.tsx";
 import { ago, byteSize, clockTime, compactCount } from "../../ui/format.ts";
 import { Markdown } from "../../ui/Markdown.tsx";
+import { Segments } from "../../ui/Segments.tsx";
 import { showInFolder } from "../../ui/system.ts";
 import { showToast } from "../../ui/Toast.tsx";
+import { PatchLines } from "../steps/FileDiff.tsx";
 import { CodeView } from "./CodeView.tsx";
 import {
   extensionOf,
@@ -65,9 +69,9 @@ export type Shown =
 // Past this, continuing a conversation to start a server costs more than a fresh one.
 const FRESH_FROM_TOKENS = 100_000;
 const SIZES = [
-  { value: "desktop", label: "Desktop", width: undefined, Icon: Monitor },
-  { value: "tablet", label: "Tablet", width: 768, Icon: Tablet },
-  { value: "phone", label: "Phone", width: 390, Icon: Smartphone },
+  { value: "desktop", label: "Desktop", width: undefined, icon: Monitor },
+  { value: "tablet", label: "Tablet", width: 768, icon: Tablet },
+  { value: "phone", label: "Phone", width: 390, icon: Smartphone },
 ] as const;
 type Size = (typeof SIZES)[number]["value"];
 // Wide enough to read what the marked spot is.
@@ -95,6 +99,12 @@ function agentIdOf(shown: Shown): string {
   if (shown.kind === "result") return shown.output.agentId;
   if (shown.kind === "spotted") return shown.site.agentId;
   return shown.file.agentId;
+}
+
+async function copyFile(taskId: string, query: OutputFileQuery): Promise<void> {
+  const response = await fetch(fileAddress(taskId, query)).catch(() => undefined);
+  if (response?.ok) copyText(await response.text());
+  else showToast("The file could not be read.");
 }
 
 export function Viewer({
@@ -248,38 +258,32 @@ export function Viewer({
   }
   if (kind === "page" && !deleted) {
     tools.push(
-      <fieldset key="mode" className={styles.segment}>
-        <legend className="visually-hidden">Show</legend>
-        <button type="button" aria-pressed={!showCode} onClick={() => setMode("preview")}>
-          <Eye size={14} aria-hidden />
-          Preview
-        </button>
-        <button type="button" aria-pressed={showCode} onClick={() => setMode("code")}>
-          <Code size={14} aria-hidden />
-          Code
-        </button>
-      </fieldset>,
+      <Segments
+        key="mode"
+        small
+        label="Show"
+        value={showCode ? "code" : "preview"}
+        options={[
+          { value: "preview", label: "Preview", icon: Eye },
+          { value: "code", label: "Code", icon: Code },
+        ]}
+        onChange={setMode}
+      />,
     );
   }
   if ((kind === "page" || kind === "site") && !stoppedSite && !showCode) {
     tools.push(
-      <fieldset key="size" className={styles.segment}>
-        <legend className="visually-hidden">Screen size</legend>
-        {SIZES.map(({ value, label, Icon }) => (
-          <button
-            key={value}
-            type="button"
-            aria-pressed={size === value}
-            onClick={() => {
-              setSize(value);
-              setSpots(() => []);
-            }}
-          >
-            <Icon size={14} aria-hidden />
-            {label}
-          </button>
-        ))}
-      </fieldset>,
+      <Segments
+        key="size"
+        small
+        label="Screen size"
+        value={size}
+        options={SIZES}
+        onChange={(next) => {
+          setSize(next);
+          setSpots(() => []);
+        }}
+      />,
     );
   }
 
@@ -307,6 +311,17 @@ export function Viewer({
           {handover === undefined || query === undefined ? null : (
             <HandoverActions taskId={taskId} query={query} title={title} writer={agent} />
           )}
+          {(kind === "markdown" || kind === "table") && query !== undefined && !deleted ? (
+            <button
+              type="button"
+              className={styles.iconButton}
+              aria-label="Copy"
+              title="Copy"
+              onClick={() => void copyFile(taskId, query)}
+            >
+              <Copy size={16} aria-hidden />
+            </button>
+          ) : null}
           {openAddress === undefined ? null : (
             <a
               className={styles.iconButton}
@@ -763,15 +778,16 @@ function ImageBody({ src, title }: { src: string; title: string }) {
   return (
     <div className={styles.imageStage}>
       <div className={styles.imageTools}>
-        <fieldset className={styles.segment}>
-          <legend className="visually-hidden">Zoom</legend>
-          <button type="button" aria-pressed={!actual} onClick={() => setActual(false)}>
-            Fit
-          </button>
-          <button type="button" aria-pressed={actual} onClick={() => setActual(true)}>
-            Actual size
-          </button>
-        </fieldset>
+        <Segments
+          small
+          label="Zoom"
+          value={actual ? "actual" : "fit"}
+          options={[
+            { value: "fit", label: "Fit" },
+            { value: "actual", label: "Actual size" },
+          ]}
+          onChange={(next) => setActual(next === "actual")}
+        />
       </div>
       <div className={`${styles.imageScroll} ${actual ? styles.actual : ""}`}>
         <img src={src} alt={title} onError={() => setBroken(true)} />
@@ -894,36 +910,29 @@ function TextBody({
     <div className={styles.textStage}>
       {kind === "markdown" || (kind === "code" && changes !== undefined && changes !== "") ? (
         <div className={styles.imageTools}>
-          <fieldset className={styles.segment}>
-            <legend className="visually-hidden">Show</legend>
-            {kind === "markdown" ? (
-              <>
-                <button type="button" aria-pressed={formatted} onClick={() => setFormatted(true)}>
-                  Formatted
-                </button>
-                <button type="button" aria-pressed={!formatted} onClick={() => setFormatted(false)}>
-                  Text
-                </button>
-              </>
-            ) : (
-              <>
-                <button
-                  type="button"
-                  aria-pressed={showChanges}
-                  onClick={() => setShowChanges(true)}
-                >
-                  Changes
-                </button>
-                <button
-                  type="button"
-                  aria-pressed={!showChanges}
-                  onClick={() => setShowChanges(false)}
-                >
-                  Whole file
-                </button>
-              </>
-            )}
-          </fieldset>
+          {kind === "markdown" ? (
+            <Segments
+              small
+              label="Show"
+              value={formatted ? "formatted" : "text"}
+              options={[
+                { value: "formatted", label: "Formatted" },
+                { value: "text", label: "Text" },
+              ]}
+              onChange={(next) => setFormatted(next === "formatted")}
+            />
+          ) : (
+            <Segments
+              small
+              label="Show"
+              value={showChanges ? "changes" : "file"}
+              options={[
+                { value: "changes", label: "Changes" },
+                { value: "file", label: "Whole file" },
+              ]}
+              onChange={(next) => setShowChanges(next === "changes")}
+            />
+          )}
         </div>
       ) : null}
       {kind === "table" || (kind === "markdown" && formatted) || diffShown ? (
@@ -935,7 +944,7 @@ function TextBody({
           ) : kind === "table" ? (
             <TableBody text={text.body} tabs={extensionOf(path) === "tsv"} />
           ) : (
-            <Diff text={changes ?? ""} />
+            <PatchLines patch={changes ?? ""} />
           )}
         </div>
       ) : (
@@ -987,32 +996,6 @@ function TableBody({ text, tabs }: { text: string; tabs: boolean }) {
         <p className={styles.cut}>Showing the first {MAX_TABLE_ROWS.toLocaleString()} rows.</p>
       ) : null}
     </>
-  );
-}
-
-function Diff({ text }: { text: string }) {
-  return (
-    <pre className={styles.diff}>
-      {text.split("\n").map((line, index) => {
-        const tone =
-          line.startsWith("+++") || line.startsWith("---")
-            ? styles.diffMeta
-            : line.startsWith("+")
-              ? styles.diffAdd
-              : line.startsWith("-")
-                ? styles.diffDel
-                : line.startsWith("@@") || line.startsWith("diff ") || line.startsWith("index ")
-                  ? styles.diffMeta
-                  : undefined;
-        return (
-          // biome-ignore lint/suspicious/noArrayIndexKey: lines have no other identity
-          <span key={index} className={tone}>
-            {line}
-            {"\n"}
-          </span>
-        );
-      })}
-    </pre>
   );
 }
 

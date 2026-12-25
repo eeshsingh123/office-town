@@ -3,6 +3,7 @@ import { AlertDialog } from "radix-ui";
 import { useState } from "react";
 import { Button } from "./Button.tsx";
 import dialog from "./Dialog.module.css";
+import { AlertContent } from "./DialogContent.tsx";
 
 interface BypassDialogProps {
   open: boolean;
@@ -30,7 +31,7 @@ export function BypassDialog({ open, who, onBypass, onFull, onKeep }: BypassDial
     >
       <AlertDialog.Portal>
         <AlertDialog.Overlay className={dialog.overlay} />
-        <AlertDialog.Content className={dialog.content}>
+        <AlertContent className={dialog.content}>
           <AlertDialog.Title className={dialog.title}>
             Turn off all safety checks for {who}?
           </AlertDialog.Title>
@@ -65,7 +66,7 @@ export function BypassDialog({ open, who, onBypass, onFull, onKeep }: BypassDial
               Turn off safety checks
             </Button>
           </div>
-        </AlertDialog.Content>
+        </AlertContent>
       </AlertDialog.Portal>
     </AlertDialog.Root>
   );

@@ -1,40 +1,76 @@
+import { Check, FileText } from "lucide-react";
+import { Avatar } from "../../ui/Avatar.tsx";
+import styles from "../../ui/Scene.module.css";
+import { timing } from "../../ui/scene.ts";
 import { ProviderLogo } from "../providers/ProviderLogo.tsx";
-import styles from "./Setup.module.css";
 
-function Desk(props: { harness: string; job: string; doing: string; lead?: boolean }) {
-  return (
-    <div className={`${styles.desk} ${props.lead ? styles.deskLead : ""}`}>
-      <ProviderLogo harness={props.harness} size="sm" />
-      <span className={styles.deskText}>
-        <strong>{props.job}</strong>
-        <span>{props.doing}</span>
-      </span>
-    </div>
-  );
-}
+const TEAM = [
+  {
+    name: "Maya Patel",
+    colour: "#3A6EA5",
+    harness: "claude",
+    does: "Splits the work and checks it",
+    from: 0.5,
+    takes: 2.8,
+  },
+  {
+    name: "Leo Martin",
+    colour: "#B5602B",
+    harness: "codex",
+    does: "Compares prices and limits",
+    from: 0.8,
+    takes: 1.4,
+  },
+  {
+    name: "Nora Quinn",
+    colour: "#5E7A2F",
+    harness: "opencode",
+    does: "Reads what shops say about them",
+    from: 1.1,
+    takes: 1.9,
+  },
+];
 
-// The product in one look: a lead hands work to teammates on other providers and the user approves the team.
+// One job from start to finish, played once: the request, the team at work, the result.
 export function WelcomePicture() {
   return (
-    <figure className={styles.picture}>
-      <Desk harness="claude" job="Lead" doing="Plans the work and hands it out" lead />
-      <div className={styles.team}>
-        <Desk harness="codex" job="Writer" doing="Writes the first draft" />
-        <Desk harness="opencode" job="Editor" doing="Checks it and fixes typos" />
-      </div>
-      <div className={styles.ask}>
-        <span>
-          <strong>Lead asks you</strong>
-          <span>Approve this team? Writer drafts, Editor checks.</span>
+    <figure
+      className={styles.scene}
+      aria-label="You describe a job, a team of three works on it, and a finished document comes back"
+    >
+      <p className={`${styles.request} ${styles.enter}`} style={timing(0.1)}>
+        Which delivery service should our bakery use?
+      </p>
+      <ul className={`${styles.team} ${styles.enter}`} style={timing(0.4)}>
+        {TEAM.map((person) => (
+          <li
+            key={person.name}
+            className={`${styles.person} ${styles.enter}`}
+            style={timing(person.from)}
+          >
+            <Avatar name={person.name} colour={person.colour} size={32} />
+            <span className={styles.text}>
+              <strong>{person.name}</strong>
+              <span>{person.does}</span>
+            </span>
+            <span className={styles.bar} style={timing(person.from + 0.4, person.takes)}>
+              <i />
+            </span>
+            <span className={styles.done} style={timing(person.from + 0.4 + person.takes, 0.25)}>
+              <Check size={14} strokeWidth={2.5} aria-hidden />
+            </span>
+            <ProviderLogo harness={person.harness} size="sm" />
+          </li>
+        ))}
+      </ul>
+      <div className={`${styles.result} ${styles.enter}`} style={timing(3.9)}>
+        <FileText size={20} aria-hidden />
+        <span className={styles.text}>
+          <strong>Delivery services compared</strong>
+          <span>One page, with a recommendation and links</span>
         </span>
-        <span className={styles.askButtons} aria-hidden>
-          <span className={styles.askAllow}>Approve</span>
-          <span className={styles.askDeny}>Change</span>
-        </span>
+        <span className={styles.ready}>Ready to read</span>
       </div>
-      <figcaption className={styles.caption}>
-        One team can mix providers, and you choose who is on it.
-      </figcaption>
     </figure>
   );
 }

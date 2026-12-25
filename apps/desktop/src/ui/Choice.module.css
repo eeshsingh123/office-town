@@ -84,10 +84,8 @@
   border-radius: var(--radius-small);
   background: var(--accent-soft);
   color: var(--accent-text);
-  font-size: var(--size-label);
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  font-size: var(--size-small);
+  font-weight: 600;
 }
 
 .more {

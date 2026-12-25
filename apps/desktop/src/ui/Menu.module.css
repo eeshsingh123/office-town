@@ -38,6 +38,18 @@
   box-shadow: var(--shadow-raised);
 }
 
+/* A list of choices can grow with the user's teams, so it scrolls instead of leaving the window. */
+.choices {
+  max-height: min(420px, var(--radix-dropdown-menu-content-available-height));
+  overflow-y: auto;
+}
+
+/* The same under a search box, which stays in sight. */
+.found {
+  max-height: min(360px, calc(var(--radix-dropdown-menu-content-available-height) - 60px));
+  overflow-y: auto;
+}
+
 .item {
   display: flex;
   align-items: center;

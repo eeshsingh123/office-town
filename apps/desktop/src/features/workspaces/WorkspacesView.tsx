@@ -1,5 +1,14 @@
 import type { WorkspaceRecord, WorkspaceUsage } from "@office-town/contract";
-import { ArrowDown, Copy, GitBranch, ListX, Pencil, Plus, TriangleAlert } from "lucide-react";
+import {
+  ArrowDown,
+  Copy,
+  FolderGit2,
+  GitBranch,
+  ListX,
+  Pencil,
+  Plus,
+  TriangleAlert,
+} from "lucide-react";
 import { useState } from "react";
 import { nameOf } from "../../store/agent-names.ts";
 import { navigate, useApp } from "../../store/app-store.ts";
@@ -14,18 +23,35 @@ import {
 import { copyText, MoreMenu } from "../../ui/ActionMenu.tsx";
 import { Avatar } from "../../ui/Avatar.tsx";
 import { Button } from "../../ui/Button.tsx";
-import { NoMatch } from "../../ui/EmptyState.tsx";
-import form from "../../ui/Form.module.css";
+import { ClearFilters } from "../../ui/ClearFilters.tsx";
+import { EmptyState, NoMatch } from "../../ui/EmptyState.tsx";
+import { FilterBar } from "../../ui/FilterBar.tsx";
 import { ago } from "../../ui/format.ts";
 import page from "../../ui/Page.module.css";
 import { PageHeader } from "../../ui/PageHeader.tsx";
 import { SearchBox } from "../../ui/SearchBox.tsx";
+import { TabRow } from "../../ui/TabRow.tsx";
 import { showToast } from "../../ui/Toast.tsx";
 import { KIND_LABEL, ShortPath, WorkspaceIcon, WorkspaceTip } from "./WorkspaceParts.tsx";
 import { WorkspaceSheet } from "./WorkspaceSheet.tsx";
 import styles from "./Workspaces.module.css";
 
-type Filter = "all" | "folders" | "scratch" | "busy";
+type Tab = "all" | "folders" | "scratch" | "busy";
+
+const TABS: { value: Tab; label: string }[] = [
+  { value: "all", label: "All" },
+  { value: "folders", label: KIND_LABEL.folders },
+  { value: "scratch", label: KIND_LABEL.scratch },
+  { value: "busy", label: "In use now" },
+];
+
+// An empty tab with no search is not a failed search: say plainly what is not there.
+const EMPTY_TAB: Record<Tab, string> = {
+  all: "No workspaces yet",
+  folders: "None of your folders are workspaces yet",
+  scratch: "No Scratch workspaces",
+  busy: "Nobody is working in a workspace right now",
+};
 
 async function removeFromList(workspace: WorkspaceRecord): Promise<boolean> {
   try {
@@ -190,7 +216,7 @@ function SortHeader({
 }
 
 const QUERY = forSession("workspaces.query", "");
-const FILTER = forSession<Filter>("workspaces.filter", "all");
+const TAB = forSession<Tab>("workspaces.tab", "all");
 const SORT = forSession<Sort>("workspaces.sort", "used");
 
 export function WorkspacesView() {
@@ -198,28 +224,26 @@ export function WorkspacesView() {
   const usage = useWorkspaceUsage();
   const working = useWorkingNow();
   const [query, setQuery] = useKept(QUERY);
-  const [filter, setFilter] = useKept(FILTER);
+  const [tab, setTab] = useKept(TAB);
   const [sort, setSort] = useKept(SORT);
   const scroll = useKeptScroll("workspaces");
   const [editing, setEditing] = useState<{ workspace?: WorkspaceRecord; key: number }>();
   const all = workspaces ?? [];
   const words = query.trim().toLowerCase();
-  const shown = all
-    .filter((workspace) => {
-      const text = `${workspace.name} ${workspace.folders.map((folder) => folder.path).join(" ")}`;
-      if (words !== "" && !text.toLowerCase().includes(words)) return false;
-      if (filter === "busy") return (working[workspace.id]?.length ?? 0) > 0;
-      return filter === "all" || workspace.kind === filter;
-    })
+  const inTab = (workspace: WorkspaceRecord, one: Tab) =>
+    one === "busy"
+      ? (working[workspace.id]?.length ?? 0) > 0
+      : one === "all" || workspace.kind === one;
+  const matching = all.filter((workspace) =>
+    `${workspace.name} ${workspace.folders.map((folder) => folder.path).join(" ")}`
+      .toLowerCase()
+      .includes(words),
+  );
+  const shown = matching
+    .filter((workspace) => inTab(workspace, tab))
     .toSorted((a, b) =>
       sort === "name" ? a.name.localeCompare(b.name) : b.usedAt.localeCompare(a.usedAt),
     );
-  const filters: { value: Filter; label: string }[] = [
-    { value: "all", label: `All ${all.length}` },
-    { value: "folders", label: KIND_LABEL.folders },
-    { value: "scratch", label: KIND_LABEL.scratch },
-    { value: "busy", label: "In use now" },
-  ];
   const edit = (workspace?: WorkspaceRecord) =>
     setEditing({ ...(workspace === undefined ? {} : { workspace }), key: (editing?.key ?? 0) + 1 });
 
@@ -248,31 +272,36 @@ export function WorkspacesView() {
         />
 
         <div className={styles.listArea}>
-          <div className={styles.tools}>
-            <SearchBox
-              value={query}
-              onChange={(value) => setQuery(value)}
-              label="Search workspaces"
-              placeholder="Search by name or folder"
-            />
-            <fieldset className={`${form.row} ${form.group}`}>
-              <legend className="visually-hidden">Show</legend>
-              {filters.map((choice) => (
-                <button
-                  key={choice.value}
-                  type="button"
-                  className={form.chip}
-                  aria-pressed={filter === choice.value}
-                  onClick={() => setFilter(choice.value)}
-                >
-                  {choice.label}
-                </button>
-              ))}
-            </fieldset>
-          </div>
+          {all.length === 0 ? null : (
+            <FilterBar
+              tabs={
+                <TabRow
+                  label="Show"
+                  tabs={TABS.map((one) => ({
+                    ...one,
+                    count: matching.filter((workspace) => inTab(workspace, one.value)).length,
+                  }))}
+                  value={tab}
+                  onChange={setTab}
+                />
+              }
+            >
+              <SearchBox
+                value={query}
+                onChange={(value) => setQuery(value)}
+                label="Search workspaces"
+                placeholder="Search by name or folder"
+              />
+              <ClearFilters shown={query !== ""} onClear={() => setQuery("")} />
+            </FilterBar>
+          )}
 
           {workspaces === undefined ? null : shown.length === 0 && all.length > 0 ? (
-            <NoMatch title="No workspaces match" hint="Try another word or filter." />
+            words === "" ? (
+              <EmptyState icon={FolderGit2} title={EMPTY_TAB[tab]} />
+            ) : (
+              <NoMatch title="No workspaces match" hint="Try another word or tab." />
+            )
           ) : (
             <div className={styles.table}>
               <div className={styles.tableHead}>

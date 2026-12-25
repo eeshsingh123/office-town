@@ -3,7 +3,6 @@ import {
   Copy,
   Eye,
   LayoutGrid,
-  MessageSquare,
   Play,
   Square,
   SquareArrowOutUpRight,
@@ -32,9 +31,8 @@ export async function continueWork(taskId: string): Promise<void> {
   await track(taskId);
 }
 
-// A task's menu in Tasks, the sidebar and on the Board, with only what its status allows. The
-// Board adds Follow up, which opens the chat it already shows beside it.
-export function taskMenu(taskId: string, followUp?: () => void): MenuContent | undefined {
+// A task's menu in Tasks and the sidebar, with only what its status allows.
+export function taskMenu(taskId: string): MenuContent | undefined {
   const known = useApp.getState();
   const task = known.tasks[taskId]?.task;
   const status = statusOfTask(known, taskId);
@@ -57,9 +55,6 @@ export function taskMenu(taskId: string, followUp?: () => void): MenuContent | u
   }
   if ((status === "review" || status === "done") && lead !== undefined) {
     actions.push({ label: "Send for review", icon: Eye, run: () => openReview(taskId) });
-  }
-  if ((status === "review" || status === "done") && followUp !== undefined) {
-    actions.push({ label: "Follow up", icon: MessageSquare, run: followUp });
   }
   if ((status === "stopped" || status === "failed") && lead !== undefined) {
     actions.push({

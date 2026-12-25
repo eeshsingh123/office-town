@@ -7,16 +7,18 @@ import type {
 import { CircleAlert, History } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { api } from "../../api/client.ts";
-import { nameOf } from "../../store/agent-names.ts";
+import { nameAndKind } from "../../store/agent-names.ts";
 import { navigate, useApp } from "../../store/app-store.ts";
 import { forSession, useKept } from "../../store/kept.ts";
 import { Avatar } from "../../ui/Avatar.tsx";
 import { Button } from "../../ui/Button.tsx";
+import { ChoiceMenu } from "../../ui/ChoiceMenu.tsx";
+import { ClearFilters } from "../../ui/ClearFilters.tsx";
 import { EmptyState, NoMatch } from "../../ui/EmptyState.tsx";
+import { FilterBar } from "../../ui/FilterBar.tsx";
 import { ago, taskName } from "../../ui/format.ts";
 import { Notice } from "../../ui/Notice.tsx";
 import { SearchBox } from "../../ui/SearchBox.tsx";
-import { TabRow } from "../../ui/TabRow.tsx";
 import { Exchange } from "../requests/Exchange.tsx";
 import styles from "./AnsweredList.module.css";
 
@@ -63,7 +65,7 @@ function withFirstPage(shown: Loaded, page: AnsweredPage): Loaded {
 function AnsweredRow({ item, now }: { item: AnsweredRequest; now: number }) {
   const agent = useApp((state) => state.agents[item.agentId]);
   const task = useApp((state) => state.tasks[item.taskId]?.task);
-  const name = nameOf(agent) ?? "An agent";
+  const name = agent === undefined ? "An agent" : nameAndKind(agent);
   return (
     <li className={styles.row}>
       <div className={styles.head}>
@@ -168,17 +170,22 @@ export function AnsweredList({ waitingCount }: { waitingCount: number }) {
   const narrowed = type !== "all" || asked !== "";
   return (
     <div className={styles.list}>
-      <div className={styles.tools}>
-        <TabRow label="Show" tabs={TYPES} value={type} onChange={setType} />
-        <div className={styles.search}>
-          <SearchBox
-            value={search}
-            onChange={setSearch}
-            label="Search what you answered"
-            placeholder="Search questions and answers"
-          />
-        </div>
-      </div>
+      <FilterBar>
+        <SearchBox
+          value={search}
+          onChange={setSearch}
+          label="Search what you answered"
+          placeholder="Search questions and answers"
+        />
+        <ChoiceMenu label="Type" value={type} choices={TYPES} onChange={setType} />
+        <ClearFilters
+          shown={search !== "" || type !== "all"}
+          onClear={() => {
+            setSearch("");
+            setType("all");
+          }}
+        />
+      </FilterBar>
       {failed !== undefined && loaded?.key !== key ? (
         <EmptyState icon={CircleAlert} title="Answered requests could not be read" tone="bad">
           <Button onClick={() => setAttempt(attempt + 1)}>Try again</Button>

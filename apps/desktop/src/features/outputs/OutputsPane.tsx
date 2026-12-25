@@ -35,6 +35,9 @@ function keyOf(shown: Shown): string {
   return `file:${shown.file.path}`;
 }
 
+export const pickedIn = (taskId: string) =>
+  forSession<Shown | undefined>(`outputs.${taskId}.picked`, undefined);
+
 export function OutputsPane({
   taskId,
   chosen,
@@ -48,9 +51,7 @@ export function OutputsPane({
   const { results, outputs, failed, read } = useTaskOutputs(taskId);
   const agents = useApp((state) => state.agents);
   // A file or site picked here; a result picked is in the view.
-  const [picked, setPicked] = useKept(
-    forSession<Shown | undefined>(`outputs.${taskId}.picked`, undefined),
-  );
+  const [picked, setPicked] = useKept(pickedIn(taskId));
   const [foldedByUser, setFoldedByUser] = useState<boolean>();
   const [changedShown, setChangedShown] = useState(CHANGED_PAGE);
   const roots = outputs?.roots ?? [];

@@ -1,6 +1,5 @@
 import { useApp } from "../../store/app-store.ts";
-import { Count } from "../../ui/Count.tsx";
-import styles from "./Outputs.module.css";
+import { Segments } from "../../ui/Segments.tsx";
 import { useResults } from "./use-task-outputs.ts";
 
 // Switching tabs or results replaces the view, so Back leaves the task instead of stepping through
@@ -30,15 +29,14 @@ export function TaskTabs({ taskId }: { taskId: string }) {
   const { outputs } = useTaskTab(taskId);
   const count = useResults(taskId).length;
   return (
-    <fieldset className={styles.segment}>
-      <legend className="visually-hidden">Show</legend>
-      <button type="button" aria-pressed={!outputs} onClick={() => show(taskId, false)}>
-        Work
-      </button>
-      <button type="button" aria-pressed={outputs} onClick={() => show(taskId, true)}>
-        Outputs
-        {count === 0 ? null : <Count value={count} tone="accent" />}
-      </button>
-    </fieldset>
+    <Segments
+      label="Show"
+      value={outputs ? "outputs" : "work"}
+      options={[
+        { value: "work", label: "Work" },
+        { value: "outputs", label: "Outputs", count },
+      ]}
+      onChange={(next) => show(taskId, next === "outputs")}
+    />
   );
 }

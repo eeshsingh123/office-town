@@ -61,14 +61,28 @@ export function unsafeFor(store: Store, task: AutomationTask): string | undefine
   }
 }
 
+function folderProblem(path: string): string | undefined {
+  try {
+    const there = statSync(path, { throwIfNoEntry: false })?.isDirectory() === true;
+    return there ? undefined : "That folder doesn't exist.";
+  } catch {
+    // Such as a network folder while its server is off.
+    return "Office Town can't reach that folder.";
+  }
+}
+
+function isTimeZone(timeZone: string): boolean {
+  try {
+    new Intl.DateTimeFormat("en", { timeZone });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 function sourceProblem(store: Store, trigger: Extract<Trigger, { kind: "event" }>) {
   const { source } = trigger;
-  if (
-    source.kind === "folder" &&
-    statSync(source.path, { throwIfNoEntry: false })?.isDirectory() !== true
-  ) {
-    return "That folder doesn't exist.";
-  }
+  if (source.kind === "folder") return folderProblem(source.path);
   if (source.kind === "github" && store.getConnector(source.connectorId)?.setup.slug !== "github") {
     return "Add the GitHub app in Connectors first.";
   }
@@ -92,6 +106,9 @@ export function problemWith(
   }
   const saved = id === undefined ? undefined : store.automations.get(id);
   if (trigger.kind === "schedule") {
+    if (!isTimeZone(trigger.timeZone)) {
+      return `"${trigger.timeZone}" is not a time zone Office Town knows.`;
+    }
     if (
       trigger.ends.kind === "on" &&
       trigger.starts !== undefined &&
@@ -150,7 +167,7 @@ export function preview(store: Store, request: AutomationPreviewRequest): Automa
   return {
     // A week's worth, so a schedule on six days shows each of them.
     nextRuns:
-      trigger.kind === "schedule"
+      trigger.kind === "schedule" && isTimeZone(trigger.timeZone)
         ? nextRuns(trigger, now, 7, saved === undefined ? now : new Date(saved.createdAt)).map(
             (at) => at.toISOString(),
           )

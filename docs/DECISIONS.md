@@ -22,11 +22,11 @@ The 50 decisions that shape the work, at most 50 (owner). Code cites them as `D-
 
 ## Core
 
-- **D-15, D-30, D-142** Every event goes to one local SQLite file behind a synchronous store; one core per data folder. Every index serves a named query; no full scans, no `OFFSET`. Merged migrations are never edited. Keep only what something reads; a record is read again before it is written back after any wait.
+- **D-15, D-30, D-142** Every event goes to one local SQLite file behind a synchronous store; one core per data folder. Every index serves a named query; no full scans, no `OFFSET`. Merged migrations are never edited. Keep only what something reads; a record is read again before it is written back after any wait. A checked copy is made a day (3 kept, bounded in size); a damaged or restored-over store is never deleted without a copy.
 - **D-31, D-50** Store, then publish: if the store fails the agent stops, since work that cannot be recorded cannot be traced. A changed record is published whole; task state is decided only in `team/task-state.ts`.
 - **D-17, D-32, D-36** Commands are HTTP; events flow on one SSE stream resuming from `Last-Event-ID`. `127.0.0.1` only, with a per-launch token that never reaches a page showing agent text.
 - **D-91, D-101, D-103** One task status everywhere (`contract/task-status.ts`, `TaskStatusIcon`). Finished work is To review until the user marks it Done.
-- **D-121, D-122** Every start no person typed goes through one stored admission queue, and every wait says why. After a close or crash nothing the user started resumes on its own: Home lists what stopped.
+- **D-121, D-122** Every start no person typed goes through one stored admission queue, and every wait says why. After a close or crash nothing the user started resumes on its own: Home lists what stopped. The core ends after an error nobody caught and the app starts it again, at most 3 times in 5 minutes, then asks. Startup steps, timers and listeners log their failures (`safely.ts`) and never end it.
 
 ## Shell and packaging
 
@@ -46,12 +46,12 @@ The 50 decisions that shape the work, at most 50 (owner). Code cites them as `D-
 - **D-39, D-43** Team tools come from the core's own MCP server and return at once; outcomes reach the agent later as a message. Why: it works on every harness, and a tool that waits on a person times out.
 - **D-44, D-84, D-86, D-88** A worker's result is its last message once nothing waits on it; no time limit, and an agent idle 10 minutes is stopped and resumed when needed. A new task starts every agent fresh. Progress is honest: a stale plan step gives way to the current action.
 - **D-46, D-72** The lead plans, merges and decides; workers build in worktrees from the lead's branch and report briefly, details in a file. The lead's context is what to protect. Past 95% of an account's window its tasks pause.
-- **D-77, D-120** A failed turn gets one stored automatic retry, then the lead hears the real error. A lead never waits by sleeping or polling; a quiet worker is flagged, never stopped.
+- **D-77, D-120** A failed turn gets one stored automatic retry, then the lead hears the real error. A lead never waits by sleeping or polling; a quiet worker is flagged, never stopped. An agent that never began on its message ends as failed at the idle stop. No limit on agents at once (the owner's choice).
 - **D-95** Milestones (opt-in): outcomes the user owns, reported by the agent. They inform and never block; a part goes back at most twice, then the user decides.
 - **D-49** One standing chief. A goal goes to it only when the user chooses; its plan is one piece per department, approved by the user with every change. It messages leads, never workers.
 - **D-136** Ready-made teams: a few hand-picked starting points beside each Describe box, never a gallery. A pick fills the existing steps and never replaces the user's work.
 - **D-156, D-157, D-158, D-159** A department is drafted from a description: the newest note applies, the drafter asks only what changes the team, the draft streams live and is never stored, and versions can be undone or restored. Groups are sections only; the lead hands out all work. Removing a department leaves no trace in shared items and never touches files.
-- **D-161, D-164, D-166, D-170** Every person has a handle (`@maya-patel`, never changes) and a display name: a plain, unique first and last name the core picks, never the model, so the user approves what they will see. The role is a chip, shown only when the name does not say it. A person's colour is one of twelve presets or any hex the user picks; faces show it exactly, chips and names in chat tint it.
+- **D-161, D-164, D-166, D-170** Every person has a handle (`@maya-patel`, never changes) and a display name: a plain, unique first and last name the core picks, never the model, so the user approves what they will see. The role is a chip, shown only when the name does not say it. A one-off task's agent reads "Hugo Russo (Assistant)". A person's colour is one of twelve presets or any hex the user picks; faces show it exactly, chips and names in chat tint it.
 
 ## Workspaces, files, outputs
 
@@ -77,12 +77,12 @@ The 50 decisions that shape the work, at most 50 (owner). Code cites them as `D-
 
 ## Feed
 
-- **D-137, D-138, D-139, D-140, D-141** Feed is the office's story in moments (results, asks, stops, runs), written by the core from what it already records, never per step. A task is one card. Agent posts are capped; progress updates are opt-in and refused when too soon or with nothing new. Suggestions never start anything.
+- **D-137, D-138, D-139, D-140, D-141** Feed is the office's story in moments (results, questions, stops, runs; an approval only waits in Needs you), written by the core from what it already records, never per step. A task is one card. Agent posts are capped; progress updates are opt-in and refused when too soon or with nothing new. Suggestions never start anything.
 
 ## Interface
 
 - **D-37, D-53, D-169** React, Radix, CSS Modules with one tokens file, `react-markdown` (never raw HTML). The Dusk palette: warm greys, slate blue for actions, amber only for what needs the user; text keeps 4.5:1 on every surface; reduced motion respected.
 - **D-55, D-59, D-66, D-114, D-160** One name per thing, plain words, labels and short hints only. No internal terms (session, harness, turn, core): "Provider" for a harness, models by display name, "Free" only for a free model. No dot chains ("a · b"): say it in words.
-- **D-35, D-48, D-52, D-60, D-62, D-63, D-150** Home is the first screen: a dashboard under the Describe box, with numbers the core already records. The office floor is a view, a room per department. One side panel shape for an agent, a department and the chief. Tasks are grouped by team, open work on top.
+- **D-35, D-48, D-52, D-60, D-62, D-63, D-150** Home is the first screen: the Describe box, what waits on the user and what to do next; first jobs to pick from until the user has a few tasks. The office floor is a view, a room per department. One side panel shape for an agent, a department and the chief. Tasks are grouped by team, open work on top.
 - **D-38, D-58, D-80, D-81, D-90, D-110, D-111, D-112** One way to do each thing: one composer and the New task page start every task; one model picker, ordered by cost; a department is made only through New department. Typed text survives a restart. App-wide choices live on Settings, saved at once; a task's own on its run card.
 - **D-162, D-165, D-167** Improve rewrites a field's text as a suggestion the user takes or leaves; a field never changes on its own. A long text is one field (`LongTextField`), formatted until clicked, with Improve inside it.

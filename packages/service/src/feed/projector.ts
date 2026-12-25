@@ -16,6 +16,7 @@ import { accountTitle } from "../accounts/accounts.ts";
 import { taskName, wantOf } from "../notify/notifier.ts";
 import { redact } from "../notify/redact.ts";
 import type { SessionRegistry } from "../registry/session-registry.ts";
+import { guarded } from "../safely.ts";
 import { draftOf, type PostDraft } from "../store/feed-store.ts";
 import type { Store } from "../store/store.ts";
 import { resultOf, statusOf, topSession } from "../team/task-state.ts";
@@ -103,8 +104,11 @@ export class FeedProjector {
       if (post.taskId !== undefined) this.#mark(post.taskId);
     }
     for (const task of this.#store.listActiveTasks()) this.#mark(task.id);
-    this.#store.feed.prune();
-    this.#pruning = setInterval(() => this.#store.feed.prune(), PRUNE_MS);
+    const prune = guarded("Could not clear the Feed's old posts.", () => {
+      this.#store.feed.prune();
+    });
+    prune();
+    this.#pruning = setInterval(prune, PRUNE_MS);
     this.#pruning.unref();
   }
 
@@ -137,7 +141,10 @@ export class FeedProjector {
 
   #schedule(): void {
     if (this.#stopped || this.#flushing !== undefined) return;
-    this.#flushing = setTimeout(() => this.#flush(), FLUSH_MS);
+    this.#flushing = setTimeout(
+      guarded("Could not post to the Feed.", () => this.#flush()),
+      FLUSH_MS,
+    );
     this.#flushing.unref();
   }
 
@@ -178,6 +185,8 @@ export class FeedProjector {
   }
 
   #ask(event: UserRequestEvent): void {
+    // An approval waits in Needs you and is gone in a moment; as a post it only buries results.
+    if (event.type === "permission.requested") return;
     const session = this.#store.getSession(event.sessionId);
     const task = session === undefined ? undefined : this.#store.getTask(session.taskId);
     if (session === undefined || task === undefined) return;

@@ -1,5 +1,5 @@
 import type { SessionRecord } from "@office-town/contract";
-import { Check, CircleDashed, CircleMinus, LoaderCircle, X } from "lucide-react";
+import { Check, CircleDashed, CircleMinus, Copy, LoaderCircle, X } from "lucide-react";
 import { Fragment, useMemo, useState } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { nameOf } from "../../store/agent-names.ts";
@@ -8,11 +8,13 @@ import { loadTrace, useTraces } from "../../store/live.ts";
 import { isOpen } from "../../store/records.ts";
 import { toBlocks } from "../../trace/blocks.ts";
 import type { Trace } from "../../trace/trace.ts";
+import { copyText } from "../../ui/ActionMenu.tsx";
 import { Button } from "../../ui/Button.tsx";
 import { clockTime } from "../../ui/format.ts";
+import { Stage } from "./Stage.tsx";
 import task from "./TaskView.module.css";
 import styles from "./Trace.module.css";
-import { ActionGroup, ItemView, type Place, Stage, Streaming } from "./TraceItems.tsx";
+import { ItemView, type Place, StepRun, Streaming } from "./TraceItems.tsx";
 
 function StepHeading({ trace, stepId }: { trace: Trace; stepId: string }) {
   const index = trace.plan.findIndex((step) => step.id === stepId);
@@ -102,7 +104,14 @@ function stepBack(
 }
 
 // An agent's sessions in a task, oldest first, drawn from its latest work on.
-export function AgentTrace({ sessions }: { sessions: readonly SessionRecord[] }) {
+export function AgentTrace({
+  sessions,
+  settled,
+}: {
+  sessions: readonly SessionRecord[];
+  // Nothing is being written, so the last reply is the final one.
+  settled: boolean;
+}) {
   // Fixed once the latest work is in, so new steps of a live run never push the top away.
   const [anchor, setAnchor] = useState<Start>();
   const [extra, setExtra] = useState(0);
@@ -126,14 +135,40 @@ export function AgentTrace({ sessions }: { sessions: readonly SessionRecord[] })
           {start.index + offset === 0 ? null : (
             <div className={task.divider}>Continued at {clockTime(session.createdAt)}</div>
           )}
-          <SessionTrace session={session} skip={offset === 0 ? start.skip : 0} />
+          <SessionTrace
+            session={session}
+            skip={offset === 0 ? start.skip : 0}
+            final={settled && start.index + offset === sessions.length - 1}
+          />
         </Fragment>
       ))}
     </>
   );
 }
 
-function SessionTrace({ session, skip }: { session: SessionRecord; skip: number }) {
+// Copies the last reply as Markdown; every other message has Copy in its menu.
+function CopyReply({ trace, id }: { trace: Trace; id: string }) {
+  const item = trace.items.get(id);
+  if (item?.kind !== "message" || item.role !== "assistant" || item.origin !== undefined) {
+    return null;
+  }
+  return (
+    <button type="button" className={styles.copyReply} onClick={() => copyText(item.text)}>
+      <Copy size={13} aria-hidden />
+      Copy
+    </button>
+  );
+}
+
+function SessionTrace({
+  session,
+  skip,
+  final,
+}: {
+  session: SessionRecord;
+  skip: number;
+  final: boolean;
+}) {
   const trace = useApp((state) => state.traces[session.id]);
   const error = useApp((state) => state.traceErrors[session.id]);
   useTraces([session.id]);
@@ -141,6 +176,7 @@ function SessionTrace({ session, skip }: { session: SessionRecord; skip: number 
     () => (trace === undefined ? [] : toBlocks(trace).slice(skip)),
     [trace, skip],
   );
+  const last = blocks.at(-1);
   const place: Place = useMemo(() => ({ sessionId: session.id, live: isOpen(session) }), [session]);
 
   if (trace === undefined) {
@@ -165,10 +201,11 @@ function SessionTrace({ session, skip }: { session: SessionRecord; skip: number 
             {(block.showsStep || (index === 0 && skip > 0)) && block.stepId !== undefined ? (
               <StepHeading trace={trace} stepId={block.stepId} />
             ) : null}
-            <ActionGroup ids={block.ids} place={place} />
+            <StepRun ids={block.ids} alone={block.alone} place={place} />
           </div>
         ),
       )}
+      {final && last?.kind === "item" ? <CopyReply trace={trace} id={last.id} /> : null}
       <Stage place={place} />
       <Streaming place={place} />
       <SessionEnd session={session} trace={trace} />

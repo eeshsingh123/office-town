@@ -51,7 +51,9 @@ export class UsagePauses {
     }
     clearTimeout(this.#waits.get(accountId));
     this.#waits.delete(accountId);
-    await Promise.all(tasks.map((task) => this.#carryOn(task)));
+    const resumed = await Promise.allSettled(tasks.map((task) => this.#carryOn(task)));
+    const failed = resumed.find((one) => one.status === "rejected");
+    if (failed !== undefined) throw failed.reason;
   }
 
   #pausedOn(accountId: string): TaskSummary[] {
@@ -112,10 +114,26 @@ export class UsagePauses {
     this.#waits.set(accountId, timer);
   }
 
-  // A team carries on through its lead, told what was cut off; a lone agent where it stopped.
+  // The pause ends once an agent starts, so a task that could not be resumed keeps it, with why.
   async #carryOn(task: TaskSummary): Promise<void> {
-    const { store, registry } = this.#context;
-    store.setTaskPause(task.id, undefined);
+    const { store } = this.#context;
+    try {
+      await this.#restart(task);
+      store.setTaskPause(task.id, undefined);
+    } catch (error) {
+      const paused = store.getTask(task.id)?.paused ?? task.paused;
+      if (paused !== undefined) {
+        const { resumeAt: _, ...pause } = paused;
+        const problem = error instanceof Error ? error.message : String(error);
+        store.setTaskPause(task.id, { ...pause, problem });
+      }
+      throw error;
+    }
+  }
+
+  // A team carries on through its lead, told what was cut off; a lone agent where it stopped.
+  async #restart(task: TaskSummary): Promise<void> {
+    const { registry } = this.#context;
     if (task.leadAgentId !== undefined) {
       await continueTeam(this.#context, task.id, undefined, [], "pause");
       return;

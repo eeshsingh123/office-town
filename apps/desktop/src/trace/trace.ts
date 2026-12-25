@@ -9,10 +9,13 @@ import type {
   TokenUsage,
   UserRequestEvent,
 } from "@office-town/contract";
-import { queuedDelegation, teamToolServer } from "@office-town/contract";
+import { PROGRESS_NUDGE, queuedDelegation, teamToolServer } from "@office-town/contract";
 import type { StreamedEvent } from "../api/event-stream.ts";
+import { type StepWords, stepWords } from "./step-words.ts";
 import {
   appAction,
+  bareToolAction,
+  isToolLookup,
   queuedTitle,
   type ShownInput,
   shownInput,
@@ -24,6 +27,8 @@ export interface TraceAction {
   id: string;
   actionKind: ActionKind;
   title: string;
+  // Its own words where its input gives them; `title` is then the same as one line.
+  words?: StepWords;
   input: unknown;
   locations?: string[];
   status: "running" | "completed" | "failed";
@@ -341,7 +346,7 @@ function apply(trace: Trace, event: SessionEvent): void {
         kind: "message",
         id: event.id,
         role,
-        text,
+        text: origin === undefined ? text : text.replace(PROGRESS_NUDGE, ""),
         at: event.timestamp,
         ...(origin === undefined ? {} : { origin }),
         ...(attachments === undefined ? {} : { attachments }),
@@ -365,18 +370,35 @@ function apply(trace: Trace, event: SessionEvent): void {
     case "action.started": {
       const { actionId, kind, title, input, locations, parentActionId, planStepId, tool } =
         event.payload;
-      const team = tool?.server === teamToolServer ? teamToolAction(tool.name, input) : undefined;
       const shows =
         tool?.server === teamToolServer && tool.name === "show_result"
           ? shownInput(input)
           : undefined;
       const app = tool === undefined ? undefined : appAction(tool, input);
+      const words =
+        tool === undefined && kind !== "delegate" && !isToolLookup(title)
+          ? stepWords(kind, input, locations)
+          : undefined;
+      const team =
+        tool?.server === teamToolServer
+          ? teamToolAction(tool.name, input)
+          : tool === undefined && words === undefined
+            ? bareToolAction(title, input)
+            : undefined;
       trace.answered = true;
       trace.items.set(actionId, {
         kind: "action",
         id: actionId,
         actionKind: team?.kind ?? kind,
-        title: team?.title ?? app?.title ?? title,
+        title:
+          team?.title ??
+          app?.title ??
+          (words !== undefined
+            ? `${words.now} ${words.about}`
+            : isToolLookup(title)
+              ? "Looked up its tools"
+              : title),
+        ...(words === undefined ? {} : { words }),
         ...(app === undefined || app.app === "" ? {} : { app: app.app }),
         ...(shows === undefined ? {} : { shows }),
         ...(kind === "delegate" && tool?.server !== teamToolServer ? { subAgent: true } : {}),
@@ -396,7 +418,7 @@ function apply(trace: Trace, event: SessionEvent): void {
       const { title, output, overflow } = event.payload;
       updateAction(trace, event.payload.actionId, (action) => ({
         ...action,
-        ...(title === undefined ? {} : { title }),
+        ...(title === undefined || action.words !== undefined ? {} : { title }),
         ...(output === undefined ? {} : { output }),
         ...(overflow === undefined ? {} : { overflow }),
       }));
@@ -408,6 +430,9 @@ function apply(trace: Trace, event: SessionEvent): void {
         ...action,
         status: outcome,
         result,
+        ...(action.words === undefined || outcome === "failed"
+          ? {}
+          : { title: `${action.words.done} ${action.words.about}` }),
         endedAt: event.timestamp,
         ...(overflow === undefined ? {} : { overflow, resultSequence: event.sequence }),
         ...(action.actionKind === "delegate" && result.startsWith(queuedDelegation)

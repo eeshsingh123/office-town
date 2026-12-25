@@ -50,7 +50,7 @@ function OpenFloorPanel({ working }: { working: number }) {
   );
 }
 
-// An agent picked away from the floor, such as from the board, whose desk is not shown today.
+// An agent picked away from the floor, such as from Tasks, whose desk is not shown today.
 function useMember(agentId: string, onFloor: FloorAgent | undefined): FloorAgent | undefined {
   const agent = useAgent(agentId);
   const traces = useApp((state) => state.traces);

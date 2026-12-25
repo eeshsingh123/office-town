@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { mkdirSync } from "node:fs";
 import { rm } from "node:fs/promises";
 import { basename, join } from "node:path";
-import type { DatabaseSync, SQLInputValue, StatementSync } from "node:sqlite";
+import { backup, type DatabaseSync, type SQLInputValue, type StatementSync } from "node:sqlite";
 import { setImmediate as yieldToEventLoop } from "node:timers/promises";
 import {
   type Account,
@@ -78,7 +78,8 @@ import { AnsweredStore } from "./answered-store.ts";
 import { AttachmentFiles, type SavedFile } from "./attachment-files.ts";
 import { AutomationEventsStore } from "./automation-events-store.ts";
 import { AutomationsStore } from "./automations-store.ts";
-import { FREE_PAGES_KEPT, openDatabase, readNumber, transaction } from "./database.ts";
+import { placeRestored, settleRestored, undoRestored } from "./backups.ts";
+import { FREE_PAGES_KEPT, isDamage, openDatabase, readNumber, transaction } from "./database.ts";
 import { DestinationsStore } from "./destinations-store.ts";
 import { FeedStore } from "./feed-store.ts";
 import { NoticesStore } from "./notices-store.ts";
@@ -115,6 +116,7 @@ import {
   RecordNotFoundError,
   type ShownOutput,
   type Store,
+  StoreDamagedError,
   type StoredEvent,
   TaskActiveError,
   type TaskPlacement,
@@ -130,6 +132,8 @@ import { matchTasks, type TaskFacts } from "./task-search.ts";
 // Deleting in chunks lets live updates through; one statement blocks for most of a second.
 const DELETE_CHUNK = 1000;
 const VACUUM_STEP_PAGES = 500;
+// 2 MB a step: a 411 MB store copies in 3 seconds and never holds the thread for longer than 0.13.
+const COPY_STEP_PAGES = 500;
 const USAGE_KEPT_MS = 30 * 24 * 60 * 60 * 1000;
 // A record of what agents did in the user's apps outlives their tasks, for a set time.
 const CALLS_KEPT_MS = connectorActivityDays.all * 24 * 60 * 60 * 1000;
@@ -746,13 +750,35 @@ function toStoredEvent(row: EventRow): StoredEvent {
 export function openStore(directory: string): Store {
   mkdirSync(directory, { recursive: true });
   const file = join(directory, "store.db");
-  return new SqliteStore(
-    openDatabase(file),
-    file,
-    new ResultFiles(join(directory, "results")),
-    new AttachmentFiles(join(directory, "files")),
-    join(directory, "outputs"),
-  );
+  placeRestored(directory);
+  try {
+    return openAt(directory, file);
+  } catch (error) {
+    if (undoRestored(directory)) {
+      console.error("Could not open the restored copy, so the history from before is back.", error);
+      return openStore(directory);
+    }
+    throw isDamage(error) ? new StoreDamagedError(file) : error;
+  }
+}
+
+function openAt(directory: string, file: string): Store {
+  const db = openDatabase(file);
+  try {
+    const store = new SqliteStore(
+      db,
+      file,
+      new ResultFiles(join(directory, "results")),
+      new AttachmentFiles(join(directory, "files")),
+      join(directory, "outputs"),
+    );
+    settleRestored(directory, db);
+    return store;
+  } catch (error) {
+    // Closed, so its file can be moved.
+    db.close();
+    throw error;
+  }
 }
 
 class SqliteStore implements Store {
@@ -1757,6 +1783,11 @@ class SqliteStore implements Store {
   }
 
   updateAgent(id: string, change: AgentChange): AgentRecord {
+    this.#saveAgent(id, change);
+    return this.#publishAgent(id);
+  }
+
+  #saveAgent(id: string, change: AgentChange): void {
     const row = this.#agentRow(id);
     const { colour, role, purpose, group, departmentId, autonomy, profileId, settings } = change;
     this.#statements.updateAgent.run(
@@ -1770,7 +1801,6 @@ class SqliteStore implements Store {
       colour ?? null,
       row.ref,
     );
-    return this.#publishAgent(id);
   }
 
   createDepartment(department: NewDepartment): DepartmentRecord {
@@ -1838,9 +1868,10 @@ class SqliteStore implements Store {
     transaction(this.#db, () => {
       this.#statements.removeDepartment.run(Date.now(), row.ref);
       for (const { departmentId: _, group: __, ...member } of members) {
-        this.updateAgent(member.id, member);
+        this.#saveAgent(member.id, member);
       }
     });
+    for (const member of members) this.#publishAgent(member.id);
     this.#publish({ type: "department.removed", departmentId: id });
   }
 
@@ -2437,6 +2468,16 @@ class SqliteStore implements Store {
       this.#results.size(),
     ]);
     return { databaseBytes: database + log, resultBytes: results };
+  }
+
+  async copyTo(file: string, stopped: () => boolean): Promise<void> {
+    await backup(this.#db, file, {
+      rate: COPY_STEP_PAGES,
+      // An error here is the only way to end a copy early.
+      progress: () => {
+        if (stopped()) throw new Error("The app is closing.");
+      },
+    });
   }
 
   close(): void {

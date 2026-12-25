@@ -1,17 +1,21 @@
 /* Same width, padding and height as the message box under it, but quieter: no fill, no shadow. */
 .bar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
+  justify-content: flex-end;
   gap: 8px;
   margin-bottom: 10px;
-  padding: 6px 6px 6px 16px;
+  padding: 6px;
   border: 1px solid var(--border);
   border-radius: var(--radius-card);
   background: transparent;
 }
 
-.bar > button {
+.actions {
+  display: flex;
   flex: none;
+  gap: 8px;
 }
 
 /* A filled button in Done's green, lighter in light mode so it stays quiet. */
@@ -26,23 +30,118 @@
   filter: brightness(1.08);
 }
 
+/* Its own line once the window is too narrow for both. */
 .text {
   display: flex;
-  flex: 1;
-  flex-direction: column;
-  gap: 2px;
+  flex: 1 1 280px;
+  align-items: center;
+  gap: 4px;
   min-width: 0;
 }
 
-.facts {
+/* What the task made, first in the bar and the one thing in it with a surface. */
+.result {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  font-weight: 600;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.result span {
   overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.result svg {
+  flex: none;
+  color: var(--accent-text);
+}
+
+.result:hover {
+  background: var(--hover);
+}
+
+.fact {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: none;
   font-size: var(--size-meta);
   color: var(--text-2);
   white-space: nowrap;
-  text-overflow: ellipsis;
+  cursor: pointer;
 }
 
+.fact:hover,
+.fact[data-state="open"] {
+  background: var(--hover);
+  color: var(--text);
+}
+
+.failed,
 .error {
+  padding: 0 8px;
   font-size: var(--size-meta);
   color: var(--bad);
+}
+
+.checks {
+  z-index: 30;
+  width: 440px;
+  max-width: calc(100vw - 48px);
+  max-height: min(460px, var(--radix-popover-content-available-height));
+  padding: 18px 20px;
+  overflow-y: auto;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  box-shadow: var(--shadow-raised);
+}
+
+.checks > p {
+  margin: 2px 0 14px;
+  font-size: var(--size-meta);
+  color: var(--text-2);
+}
+
+.checks ol {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding-left: 20px;
+}
+
+.checks li::marker {
+  color: var(--text-3);
+}
+
+.checks li {
+  font-size: var(--size-ui);
+}
+
+.checks .expected {
+  display: block;
+  margin-top: 2px;
+  font-size: var(--size-meta);
+  color: var(--text-2);
+}
+
+.others {
+  max-height: 320px;
+  overflow-y: auto;
 }

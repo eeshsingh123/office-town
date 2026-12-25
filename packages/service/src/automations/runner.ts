@@ -7,6 +7,7 @@ import {
   EVENTS_A_RUN,
   type TaskRecord,
   type TrialItem,
+  type Trigger,
 } from "@office-town/contract";
 import { isChiefTask } from "../chief/chief.ts";
 import { stopChiefGoal } from "../chief/goals.ts";
@@ -14,6 +15,7 @@ import type { NameTask } from "../drafts/title.ts";
 import type { Notifier } from "../notify/notifier.ts";
 import { type Wait, waitOn } from "../queue/admission.ts";
 import type { AdmissionQueue } from "../queue/admission-queue.ts";
+import { guarded } from "../safely.ts";
 import { goneModelText, readGoneModel } from "../team/gone-models.ts";
 import type { TeamContext } from "../team/members.ts";
 import { resultOf, statusOf, topSession } from "../team/task-state.ts";
@@ -54,7 +56,8 @@ export class Runner {
       () => automations.earliestNextRun(),
       (now) => automations.due(now),
       (due) => {
-        for (const automation of due) this.#scheduled(automation);
+        const failures = this.#eachScheduled(due);
+        if (failures.length > 0) throw new AggregateError(failures, "Some runs could not start.");
       },
     );
   }
@@ -64,10 +67,15 @@ export class Runner {
     this.#queue = queue;
     const { store } = this.#context;
     store.subscribe((change) => this.#changed(change));
-    this.#recover();
-    for (const automation of store.automations.list()) this.refreshNext(automation.id);
+    guarded("Could not carry on the runs from the last launch.", () => this.#recover())();
+    for (const { id, name } of store.automations.list()) {
+      guarded(`Could not plan the next run of ${name}.`, () => this.refreshNext(id))();
+    }
     this.#clock.arm();
-    this.#sweep = setInterval(() => this.#endUnanswered(), SWEEP_MS);
+    this.#sweep = setInterval(
+      guarded("Could not end the runs no one answered.", () => this.#endUnanswered()),
+      SWEEP_MS,
+    );
     this.#sweep.unref();
   }
 
@@ -84,7 +92,7 @@ export class Runner {
     const { trigger } = automation;
     const next =
       automation.enabled && automation.paused === undefined && trigger.kind === "schedule"
-        ? nextRuns(trigger, new Date(), 1, new Date(automation.createdAt))[0]
+        ? this.#nextOf(automation, trigger)
         : undefined;
     automations.setNextRun(automationId, next);
     this.#clock.arm();
@@ -292,6 +300,32 @@ export class Runner {
       );
     if (ran.length >= MOST_RUNS_A_DAY) return `It already ran ${MOST_RUNS_A_DAY} times today.`;
     return undefined;
+  }
+
+  // A schedule that cannot be read, such as in an unknown time zone, pauses only its automation.
+  #nextOf(
+    automation: AutomationRecord,
+    trigger: Extract<Trigger, { kind: "schedule" }>,
+  ): Date | undefined {
+    try {
+      return nextRuns(trigger, new Date(), 1, new Date(automation.createdAt))[0];
+    } catch (error) {
+      console.error(`Could not read the schedule of ${automation.name}.`, error);
+      this.pause(automation, "Its schedule can't be read. Edit it to set its times again.", "edit");
+      return undefined;
+    }
+  }
+
+  // One that fails never holds back the others; returns what went wrong.
+  #eachScheduled(due: readonly AutomationRecord[]): unknown[] {
+    return due.flatMap((automation) => {
+      try {
+        this.#scheduled(automation);
+        return [];
+      } catch (error) {
+        return [error];
+      }
+    });
   }
 
   // Due on its schedule: on time, or late after a close or a sleep.
@@ -518,8 +552,9 @@ export class Runner {
         for (const id of [task.id, ...parts]) this.#queue?.add({ kind: "resume", taskId: id });
       } else this.#follow(task);
     }
-    const due = store.automations.due(now);
-    for (const automation of due) this.#scheduled(automation);
+    for (const failure of this.#eachScheduled(store.automations.due(now))) {
+      console.error("A scheduled run could not start.", failure);
+    }
   }
 
   // A run waiting on the user past its rule ends, so later runs can go (D-118). A part of a

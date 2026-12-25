@@ -3,12 +3,14 @@ import { type Agent, agentsInTask, stateOf, useWaitingSessions } from "../../sto
 import { useApp } from "../../store/app-store.ts";
 import { forSession, useKept } from "../../store/kept.ts";
 import { useLoadProgress } from "../../store/milestones.ts";
-import { isOpen, teamAtWork } from "../../store/records.ts";
+import { isOpen } from "../../store/records.ts";
 import { type AgentState, isBusy } from "../../trace/progress.ts";
 import { Count } from "../../ui/Count.tsx";
+import { OpensFiles } from "../../ui/Markdown.tsx";
 import { type PaneSize, usePaneWidth } from "../../ui/pane.ts";
 import { ResizeHandle } from "../../ui/ResizeHandle.tsx";
 import { byRole } from "../departments/team-form.ts";
+import { useFileOpener } from "../outputs/file-links.ts";
 import { OutputsPane } from "../outputs/OutputsPane.tsx";
 import { TaskTabs, useTaskTab } from "../outputs/TaskTabs.tsx";
 import { DeliveryLine } from "../updates/Delivery.tsx";
@@ -91,6 +93,9 @@ export function TeamTaskView({ taskId }: { taskId: string }) {
   const reviewBar = useReviewBarShown(taskId);
   useLoadProgress(taskId);
   const shown = members.find((member) => member.id === chosenId) ?? lead;
+  const shownSettled =
+    shown === undefined || !isBusy(stateOf(shown, traces, waitingSessions.has(shown.latest.id)));
+  const openFile = useFileOpener(taskId, shownSettled);
   const trace = shown === undefined ? undefined : traces[shown.latest.id];
   const streamed = useStreamedLength(trace?.sessionId);
   const follow = useFollow(`${taskId}:${shown?.id}`, `${trace?.position}:${streamed}`);
@@ -110,10 +115,6 @@ export function TeamTaskView({ taskId }: { taskId: string }) {
   const states = [...stateById.values()];
   const groups = byRole(workers, (worker) => worker.record.role);
   const working = states.filter((state) => isBusy(state)).length;
-  const open = teamAtWork(
-    task,
-    members.map((member) => member.latest),
-  );
   return (
     <section className={styles.view} aria-labelledby="task-title">
       <TaskHeader
@@ -135,13 +136,15 @@ export function TeamTaskView({ taskId }: { taskId: string }) {
         <TaskTabs taskId={taskId} />
         {tab.outputs ? null : <ProgressButton taskId={taskId} />}
         <RunDetailsButton agent={shown} open={details} onOpenChange={setDetails} />
-        {open ? <StopTeamButton taskId={taskId} label="Stop" /> : null}
+        {working > 0 || states.includes("waiting") ? (
+          <StopTeamButton taskId={taskId} label="Stop" />
+        ) : null}
       </TaskHeader>
       {tab.outputs ? (
         <>
           <OutputsPane taskId={taskId} chosen={tab.output} onChoose={tab.choose} />
           <div className={styles.outputsReview}>
-            <ReviewBar agent={lead} onReview={() => setReviewing(lead)} />
+            <ReviewBar agent={lead} onReview={() => setReviewing(lead)} showsResult={false} />
           </div>
         </>
       ) : (
@@ -166,7 +169,7 @@ export function TeamTaskView({ taskId }: { taskId: string }) {
                     <Fragment key={role}>
                       <div className={`${team.branch} ${team.group}`}>
                         <span className={team.groupName}>{role || "Team"}</span>
-                        <Count value={people.length} />
+                        {people.length === 1 ? null : <Count value={people.length} />}
                         <span className={team.groupSummary}>
                           {summaryOf(people.map((one) => stateById.get(one.id) ?? "idle"))}
                         </span>
@@ -226,7 +229,9 @@ export function TeamTaskView({ taskId }: { taskId: string }) {
             <div className={styles.column}>
               <div className={styles.scroll} ref={follow.ref} onScroll={follow.onScroll}>
                 <div className={styles.traceWidth}>
-                  <AgentTrace key={shown.id} sessions={shown.sessions} />
+                  <OpensFiles.Provider value={openFile}>
+                    <AgentTrace key={shown.id} sessions={shown.sessions} settled={shownSettled} />
+                  </OpensFiles.Provider>
                   {shown.id === lead.id ? (
                     <>
                       <DeliveryLine delivery={lead.task.delivery} inChat />
@@ -249,9 +254,7 @@ export function TeamTaskView({ taskId }: { taskId: string }) {
                   actions={
                     shown.record.guest ? undefined : (
                       <>
-                        {reviewBar && shown.id === lead.id ? null : (
-                          <ReviewAction onClick={() => setReviewing(shown)} />
-                        )}
+                        {reviewBar ? null : <ReviewAction onClick={() => setReviewing(shown)} />}
                         <span className={styles.composerEnd}>
                           <ModelLine agent={shown} onOpen={() => setDetails(true)} />
                           <PermissionChip agent={shown} />

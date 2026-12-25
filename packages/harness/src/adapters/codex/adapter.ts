@@ -13,6 +13,7 @@ import type {
 import { answerIn } from "../../json-rpc.ts";
 import {
   accountSchema,
+  appToolName,
   mcpStatusListSchema,
   modelListSchema,
   pluginReadSchema,
@@ -175,7 +176,7 @@ const accounts: AccountSupport = {
 
 function appTools(tools: StatusTool[]): VendorApp["tools"] {
   return tools.map((tool) => ({
-    name: tool.name.replace(/^[^.]+./, ""),
+    name: appToolName(tool.name),
     ...(tool.description ? { description: tool.description } : {}),
     readOnly: tool.annotations?.readOnlyHint === true,
   }));
@@ -312,6 +313,7 @@ export const codexAdapter: Adapter = {
   accounts,
   install,
   vendorApps,
+  lostConversation: /no rollout found for thread/i,
   buildCommand,
   createTranslator: (options) => new CodexTranslator(options),
 };

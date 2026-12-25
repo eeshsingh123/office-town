@@ -4,6 +4,7 @@ import type {
   EventSourceConfig,
   EventSourceKind,
 } from "@office-town/contract";
+import { guarded } from "../../safely.ts";
 import type { SeenEvent } from "../../store/automation-events-store.ts";
 import type { TeamContext } from "../../team/members.ts";
 
@@ -69,7 +70,7 @@ export function lookEvery(
       },
       (error: unknown) => {
         failures += 1;
-        onError(error, failures);
+        guarded("Could not note that a look failed.", () => onError(error, failures))();
         arm(Math.min(everyMs * 2 ** failures, Math.max(everyMs, MOST_BACKOFF_MS)));
       },
     );

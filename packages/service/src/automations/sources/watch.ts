@@ -1,4 +1,5 @@
 import type { AutomationRecord, EventSourceKind } from "@office-town/contract";
+import { guarded } from "../../safely.ts";
 import type { TeamContext } from "../../team/members.ts";
 import type { Runner } from "../runner.ts";
 import type { AnySource, SourceContext, Writer } from "./source.ts";
@@ -54,8 +55,11 @@ export class EventWatch {
       if (change.type === "automation.removed") this.#sync(change.automationId);
     });
     for (const automation of store.automations.list()) this.#sync(automation.id);
-    store.automationEvents.prune();
-    this.#prune = setInterval(() => store.automationEvents.prune(), PRUNE_EVERY_MS);
+    const prune = guarded("Could not clear what automations saw long ago.", () => {
+      store.automationEvents.prune();
+    });
+    prune();
+    this.#prune = setInterval(prune, PRUNE_EVERY_MS);
     this.#prune.unref();
   }
 
@@ -80,7 +84,21 @@ export class EventWatch {
     if (kind === undefined) return;
     let stopped = false;
     const context = this.#contextOf(automation, key, () => stopped);
-    const stop = kind.start(source as never, context);
+    let stop: () => void;
+    try {
+      stop = kind.start(source as never, context);
+    } catch (error) {
+      stopped = true;
+      const why = error instanceof Error ? error.message : String(error);
+      this.#runner.pause(automation, `Office Town couldn't start watching: ${why}`, "turn-on");
+      return;
+    }
+    // A source that failed at once has paused it already; turned on again, it starts afresh.
+    if (!watched(this.#team.store.automations.get(id))) {
+      stopped = true;
+      stop();
+      return;
+    }
     this.#running.set(id, {
       key,
       stop: () => {
