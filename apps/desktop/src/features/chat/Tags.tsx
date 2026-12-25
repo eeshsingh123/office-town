@@ -122,14 +122,14 @@ export function useKnownTags(): Tag[] {
   );
 }
 
-type TagPart = { text: string } | { tag: Tag; text: string };
+type TagPart = { text: string } | { tag: Tag; text: string } | { blank: string };
 
 // "@" at the start or after anything but a letter, digit, dot, dash or underscore, such as a space
 // or "(", so an
 // address such as "me@site" never reads as a tag. Then a known tag, and nothing that carries it on.
 // Longest first, so "@Google Drive" is not read as "@Google", nor "@ana-li-2" as "@ana-li".
-function splitTags(text: string, tags: readonly Tag[]): TagPart[] {
-  if (tags.length === 0 || !text.includes("@")) return [{ text }];
+function splitTags(text: string, tags: readonly Tag[], blanks: readonly string[] = []): TagPart[] {
+  if (blanks.length === 0 && (tags.length === 0 || !text.includes("@"))) return [{ text }];
   const longest = tags
     .map((tag) => ({ tag, written: writtenOf(tag).toLowerCase() }))
     .toSorted((a, b) => b.written.length - a.written.length);
@@ -137,6 +137,14 @@ function splitTags(text: string, tags: readonly Tag[]): TagPart[] {
   let plain = "";
   let index = 0;
   while (index < text.length) {
+    const blank = blanks.find((one) => text.startsWith(one, index));
+    if (blank !== undefined) {
+      if (plain !== "") parts.push({ text: plain });
+      plain = "";
+      parts.push({ blank });
+      index += blank.length;
+      continue;
+    }
     const before = index === 0 ? " " : (text[index - 1] ?? " ");
     const found =
       text[index] === "@" && !/[\p{L}\p{N}._-]/u.test(before)
@@ -169,7 +177,7 @@ export function TaggedText({ text, tags }: { text: string; tags: readonly Tag[] 
   return (
     <>
       {splitTags(text, tags).map((part, index) => {
-        if (!("tag" in part)) return part.text;
+        if (!("tag" in part)) return "text" in part ? part.text : part.blank;
         const { tag } = part;
         return tag.kind === "app" ? (
           // biome-ignore lint/suspicious/noArrayIndexKey: parts never move
@@ -200,19 +208,26 @@ export function TagLayer({
   field,
   text,
   tags,
+  blanks,
 }: {
   field: RefObject<HTMLTextAreaElement | null>;
   text: string;
   tags: readonly Tag[];
+  // Parts of a starter still to fill in, marked the same way.
+  blanks?: readonly string[];
 }) {
   const layer = useRef<HTMLDivElement>(null);
-  const parts = splitTags(text, tags);
-  const tagged = parts.some((part) => "tag" in part);
+  const parts = splitTags(text, tags, blanks);
+  const tagged = parts.some((part) => !("text" in part) || "tag" in part);
+
+  // The box comes after this layer, so on the first draw it is not there yet.
+  const [ready, setReady] = useState(false);
+  useLayoutEffect(() => setReady(true), []);
 
   // Clear text on top, drawn text under it: the box keeps its caret, selection and typing.
   useLayoutEffect(() => {
     const box = field.current;
-    if (box === null || !tagged) return;
+    if (box === null || !ready || !tagged) return;
     box.style.position = "relative";
     box.style.color = "transparent";
     box.style.caretColor = "var(--text)";
@@ -221,7 +236,7 @@ export function TagLayer({
       box.style.color = "";
       box.style.caretColor = "";
     };
-  }, [field, tagged]);
+  }, [field, ready, tagged]);
 
   useLayoutEffect(() => {
     const box = field.current;
@@ -262,6 +277,16 @@ export function TagLayer({
   return (
     <div ref={layer} className={styles.layer} aria-hidden>
       {parts.map((part, index) => {
+        if ("blank" in part) {
+          return (
+            // biome-ignore lint/suspicious/noArrayIndexKey: redrawn whole with the text
+            <mark key={index} className={styles.blank}>
+              <i>{"{"}</i>
+              {part.blank.slice(1, -1)}
+              <i>{"}"}</i>
+            </mark>
+          );
+        }
         if (!("tag" in part)) {
           // biome-ignore lint/suspicious/noArrayIndexKey: redrawn whole with the text
           return <span key={index}>{part.text}</span>;

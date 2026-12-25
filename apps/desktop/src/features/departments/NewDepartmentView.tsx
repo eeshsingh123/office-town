@@ -1,4 +1,4 @@
-import type { Autonomy, DraftPerson, RoleSettings } from "@office-town/contract";
+import type { Autonomy, RoleSettings } from "@office-town/contract";
 import { ArrowRight } from "lucide-react";
 import { useState } from "react";
 import { api } from "../../api/client.ts";
@@ -18,9 +18,10 @@ import { DraftBox, type DraftRequest, type DraftResult } from "../drafts/DraftBo
 import { NoProvider, useNoProvider } from "../new-task/NoProvider.tsx";
 import { selectRoom } from "../office/office-state.ts";
 import { useModelNames } from "../profiles/model-line.ts";
-import { powerSettings, useReadyHarnesses } from "../ready-made/models.ts";
+import { useReadyHarnesses } from "../ready-made/models.ts";
 import { ReadyCards } from "../ready-made/ReadyCards.tsx";
-import { READY_TEAMS, type ReadyPerson } from "../ready-made/teams.ts";
+import { createFromForm, readyForm } from "../ready-made/ready-form.ts";
+import { READY_TEAMS } from "../ready-made/teams.ts";
 import { defaultLevel } from "../task/task-options.ts";
 import { DepartmentWorkspaces } from "./DepartmentWorkspaces.tsx";
 import styles from "./NewDepartment.module.css";
@@ -36,7 +37,6 @@ import {
   formOfDraft,
   keptDepartments,
   missingIn,
-  teamOf,
 } from "./team-form.ts";
 
 const STEPS = ["Describe", "Team", "Workspaces", "Rules and permissions", "Review"] as const;
@@ -187,24 +187,7 @@ export function NewDepartmentView({ describe, byHand }: { describe?: string; byH
     const team = READY_TEAMS.find((one) => one.id === id);
     if (team === undefined) return;
     setPicking(id);
-    const power = await powerSettings(ready, defaults.harness);
-    const person = (one: ReadyPerson): DraftPerson => ({
-      role: one.role,
-      purpose: one.purpose,
-      instructions: one.instructions,
-      settings: power[one.power],
-      modelGuessed: true,
-    });
-    let name = team.name;
-    for (let count = 2; existingNames.includes(name); count += 1) name = `${team.name} ${count}`;
-    const filled = formOfDraft({
-      name,
-      purpose: team.purpose,
-      rules: team.rules,
-      lead: person(team.lead),
-      members: team.members.map(person),
-    });
-    setForms([team.needsProject ? { ...filled, needsProject: true } : filled]);
+    setForms([await readyForm(team, ready, defaults.harness, existingNames)]);
     setAt(0);
     setDrafted(true);
     setOutline(false);
@@ -224,17 +207,7 @@ export function NewDepartmentView({ describe, byHand }: { describe?: string; byH
       while (left.length > 0) {
         const one = left[0];
         if (one === undefined) break;
-        const department = await api.createDepartment({
-          team: teamOf(one),
-          workspaceIds: chosenOf(one),
-          autonomy: one.autonomy,
-          lead: {
-            settings: one.lead.settings,
-            ...(one.lead.profileId === undefined ? {} : { profileId: one.lead.profileId }),
-          },
-          purpose: one.purpose.trim(),
-          rules: one.rules,
-        });
+        const department = await createFromForm(one, chosenOf(one));
         first ??= department.id;
         left.shift();
       }

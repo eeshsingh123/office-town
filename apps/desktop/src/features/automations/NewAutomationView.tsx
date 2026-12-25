@@ -10,7 +10,7 @@ import {
   type LibraryItem,
 } from "@office-town/contract";
 import { Play, Sparkles } from "lucide-react";
-import { type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { api } from "../../api/client.ts";
 import { shell } from "../../shell.ts";
 import { navigate, useApp } from "../../store/app-store.ts";
@@ -145,10 +145,12 @@ export function NewAutomationView({
   edit,
   describe,
   suggestion,
+  recipe,
 }: {
   edit?: string;
   describe?: string;
   suggestion?: string;
+  recipe?: string;
 }) {
   const automations = useAutomations();
   const existing = useAutomation(edit ?? "");
@@ -173,6 +175,7 @@ export function NewAutomationView({
       existing={existing}
       suggested={listed ?? suggested}
       {...(describe === undefined ? {} : { describe })}
+      {...(recipe === undefined ? {} : { startFrom: recipe })}
     />
   );
 }
@@ -208,10 +211,13 @@ function Setup({
   existing,
   suggested,
   describe,
+  startFrom,
 }: {
   existing: AutomationRecord | undefined;
   suggested: AutomationSuggestion | undefined;
   describe?: string;
+  // The recipe to open with.
+  startFrom?: string;
 }) {
   const scope =
     existing !== undefined
@@ -279,7 +285,8 @@ function Setup({
     describedSome ||
     attached.ids.length !== (existing?.files.length ?? 0) ||
     JSON.stringify([name, taskForm, when, rules]) !== fresh;
-  const workspaces = useWorkspaces() ?? [];
+  const loadedWorkspaces = useWorkspaces();
+  const workspaces = loadedWorkspaces ?? [];
   const chief = useChief();
   const defaults = useTaskDefaults();
   const defaultLevel = useDefaultLevel();
@@ -413,6 +420,15 @@ function Setup({
     setPicking(undefined);
     setDescribing(false);
   };
+  // Once the providers are checked, as the recipe runs on one that is ready.
+  const filledFrom = useRef<string>(undefined);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: once for each recipe handed over
+  useEffect(() => {
+    if (startFrom === undefined || statuses === undefined || loadedWorkspaces === undefined) return;
+    if (filledFrom.current === startFrom || recipeId === startFrom) return;
+    filledFrom.current = startFrom;
+    void pickRecipe(startFrom);
+  }, [startFrom, statuses, loadedWorkspaces]);
 
   // The recipe's app as Claude lists it; not set up until its first sign-in.
   const appRoute =

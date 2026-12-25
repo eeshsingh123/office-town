@@ -20,6 +20,7 @@ import { api } from "../../api/client.ts";
 import { nameOf } from "../../store/agent-names.ts";
 import { navigate, useApp, type View } from "../../store/app-store.ts";
 import { clearDrafts, fits, ignoreDraft, useDraft } from "../../store/drafts.ts";
+import { type Keep, useKept } from "../../store/kept.ts";
 import { track } from "../../store/live.ts";
 import { useTemplates } from "../../store/templates.ts";
 import { defaultWorkspace, useWorkspaces } from "../../store/workspaces.ts";
@@ -42,6 +43,11 @@ import { ImproveButton, ImprovePanel, useImprove } from "../drafts/Improve.tsx";
 import { useLibrary } from "../library/library.ts";
 import { selectAgent } from "../office/office-state.ts";
 import { useGoneModel, useGoneWords } from "../profiles/GoneModel.tsx";
+import { useReadyHarnesses } from "../ready-made/models.ts";
+import { createFromForm, readyForm } from "../ready-made/ready-form.ts";
+import { openStarter, StarterList } from "../starters/StarterList.tsx";
+import { blanksIn, starterById } from "../starters/starters.ts";
+import { useBlanks } from "../starters/use-blanks.ts";
 import {
   startingOptions,
   type TaskOptions,
@@ -63,13 +69,14 @@ import { GoesToChip, targetIcon } from "./GoesToChip.tsx";
 import { ModelChip } from "./ModelChip.tsx";
 import { NO_PROVIDER, NoProvider, useNoProvider } from "./NoProvider.tsx";
 import { OptionsChip } from "./OptionsChip.tsx";
-import { SamplePrompts } from "./SamplePrompts.tsx";
 import {
   CHIEF,
   type Mention,
   mentionAt,
   PROPOSE,
+  readyTeamIn,
   SOLO,
+  STARTER_DRAFT,
   TARGET_DRAFT,
   TASK_DRAFT,
   withoutMention,
@@ -77,6 +84,8 @@ import {
 import { useBusyDepartments } from "./use-targets.ts";
 
 const MAX_HEIGHT = 320;
+const PROJECT_FIRST = "This job works on your own project.";
+const FILL_IN = "Fill in the marked parts, then press Start. Tab goes to the next one.";
 
 // Choices saved before D-111 can hold a level; it is the task's own pick, so it is dropped.
 function keptChoices(saved: unknown): HarnessChoices | undefined {
@@ -89,6 +98,9 @@ type Handed = Extract<View, { name: "new-task" }>;
 
 // What another page asked for, such as a tutorial's task for an assistant.
 const handedTarget = (handed: Handed | undefined) => (handed?.who === "one" ? SOLO : undefined);
+
+// Whether the less used choices show in the box.
+const MORE: Keep<boolean> = { name: "task-box-more", lasts: "saved", start: false };
 
 interface Option {
   id: string;
@@ -145,6 +157,13 @@ export const Composer = memo(function Composer({ home = false }: ComposerProps) 
     handed?.prompt ?? "",
     handed?.prompt === undefined ? undefined : ignoreDraft,
   );
+  const [starterId, setStarterId] = useDraft<string | undefined>(
+    STARTER_DRAFT,
+    undefined,
+    (saved) => (typeof saved === "string" ? saved : undefined),
+  );
+  const starter = starterById(starterId);
+  const [more, setMore] = useKept(MORE);
   const improve = useImprove({ kind: "task", value: prompt, onChange: setPrompt });
   // Markdown, such as from Improve, reads formatted while the box is not being typed in.
   const [focused, setFocused] = useState(!home);
@@ -175,16 +194,27 @@ export const Composer = memo(function Composer({ home = false }: ComposerProps) 
   const agents = useApp((state) => state.agents);
 
   const chief = useChief();
+  const readyHarnesses = useReadyHarnesses();
   const busy = useBusyDepartments();
   const templates = useTemplates();
   const loaded = useWorkspaces();
   const workspaces = loaded ?? [];
 
   // A department removed since it was last chosen falls back to an assistant.
+  // A ready-made team is the department it became, once there is one.
+  const readyTeam = readyTeamIn(chosen);
+  const made = Object.values(departments).find((known) => known.name === readyTeam?.name);
+  const newTeam = made === undefined ? readyTeam : undefined;
   const target =
-    chosen === SOLO || chosen === CHIEF || chosen === PROPOSE || departments[chosen] !== undefined
-      ? chosen
-      : SOLO;
+    made !== undefined
+      ? made.id
+      : newTeam !== undefined ||
+          chosen === SOLO ||
+          chosen === CHIEF ||
+          chosen === PROPOSE ||
+          departments[chosen] !== undefined
+        ? chosen
+        : SOLO;
   const department = departments[target];
   const proposing = target === PROPOSE;
   // The user picks the AI of an assistant, or of the lead that proposes a team.
@@ -204,7 +234,11 @@ export const Composer = memo(function Composer({ home = false }: ComposerProps) 
       : workspaces.find((known) => known.id === goalWorkspaceId);
   const sharedWith = useSharedWith(proposing ? workspace?.id : undefined);
   const level = pickedLevel ?? defaultLevel;
-  const gate = useBypassGate(level, setPickedLevel, proposing ? "the team" : "this assistant");
+  const gate = useBypassGate(
+    level,
+    setPickedLevel,
+    proposing || newTeam !== undefined ? "the team" : "this assistant",
+  );
   const settings: RoleSettings | undefined =
     description === undefined
       ? undefined
@@ -261,6 +295,12 @@ export const Composer = memo(function Composer({ home = false }: ComposerProps) 
     goneWords === undefined
       ? undefined
       : `${goneWords.model} is no longer offered by ${goneWords.app}. Pick another model to keep working.`;
+  const blanks = goal === "" ? [] : blanksIn(prompt, starter);
+  const needsProject =
+    goal !== "" &&
+    starter?.job.kind === "task" &&
+    starter.job.needsProject === true &&
+    workspace?.kind === "scratch";
   const missing =
     gone !== undefined
       ? gone
@@ -271,10 +311,18 @@ export const Composer = memo(function Composer({ home = false }: ComposerProps) 
         : department !== undefined
           ? busy.has(department.id)
             ? `${department.name} is busy with another task. It takes one at a time.`
-            : undefined
+            : needsProject
+              ? PROJECT_FIRST
+              : blanks.length > 0
+                ? FILL_IN
+                : undefined
           : workspace === undefined && loaded !== undefined
             ? "Choose a workspace."
-            : undefined;
+            : needsProject
+              ? PROJECT_FIRST
+              : blanks.length > 0
+                ? FILL_IN
+                : undefined;
   const ready =
     goal !== "" &&
     !noProvider &&
@@ -299,13 +347,13 @@ export const Composer = memo(function Composer({ home = false }: ComposerProps) 
     setStarting(true);
     setError(undefined);
     try {
-      const keep = () => {
+      const keep = (startedBy = target) => {
         clearDrafts(TASK_DRAFT);
         if (description === undefined) return;
         remember({
           harness: description.harness,
           choices,
-          target,
+          target: startedBy,
           workspaceId: department === undefined ? workspace?.id : workspaceId,
           profileId: profile?.id,
         });
@@ -330,11 +378,26 @@ export const Composer = memo(function Composer({ home = false }: ComposerProps) 
         },
         ...(profile === undefined ? {} : { profileId: profile.id }),
       };
+      // The starter's team becomes a department first, so it is there for the next task too.
+      const created =
+        newTeam === undefined || workspace === undefined
+          ? undefined
+          : await createFromForm(
+              {
+                ...(await readyForm(newTeam, readyHarnesses, description.harness, [])),
+                autonomy: level,
+              },
+              [workspace.id],
+            );
+      const teamId = created?.id ?? department?.id;
       const session =
-        department !== undefined
+        teamId !== undefined
           ? await api.startTeamTask({
               goal,
-              team: { departmentId: department.id, workspaceId: goalWorkspaceId },
+              team: {
+                departmentId: teamId,
+                workspaceId: created === undefined ? goalWorkspaceId : workspace?.id,
+              },
               ...files,
               ...started,
             })
@@ -356,7 +419,7 @@ export const Composer = memo(function Composer({ home = false }: ComposerProps) 
                   ...started,
                 });
       if (session === undefined) return;
-      keep();
+      keep(created?.id);
       await track(session.taskId);
       navigate({ name: "task", taskId: session.taskId });
     } catch (failure) {
@@ -471,7 +534,9 @@ export const Composer = memo(function Composer({ home = false }: ComposerProps) 
     element.focus();
   };
 
+  const filling = useBlanks({ text: prompt, blanks, field: box, filledBy: handed });
   const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
+    if (mention === undefined && filling.onKeyDown(event)) return;
     // An open list with nothing to pick only closes, so Enter never starts "/" as a task.
     if (mention !== undefined && listed.length === 0) {
       if (event.key === "Enter" || event.key === "Tab" || event.key === "Escape") {
@@ -505,12 +570,6 @@ export const Composer = memo(function Composer({ home = false }: ComposerProps) 
     }
   };
 
-  const fill = (text: string) => {
-    setPrompt(text);
-    setChosen(SOLO);
-    box.current?.focus();
-  };
-
   const targetLabel =
     target === SOLO
       ? "Assistant"
@@ -518,7 +577,7 @@ export const Composer = memo(function Composer({ home = false }: ComposerProps) 
         ? (nameOf(chief?.record) ?? "Chief")
         : proposing
           ? "New department"
-          : (department?.name ?? "");
+          : (newTeam?.name ?? department?.name ?? "");
   let plan: ReactNode = null;
   if (target === CHIEF) {
     plan =
@@ -530,6 +589,13 @@ export const Composer = memo(function Composer({ home = false }: ComposerProps) 
       ) : (
         <>You approve the plan before any work starts.</>
       );
+  } else if (newTeam !== undefined) {
+    plan = (
+      <>
+        <b>{newTeam.name}</b> is {newTeam.who.replace(/^A /, "a ")}. It joins your departments when
+        you press Start.
+      </>
+    );
   } else if (proposing) {
     plan = (
       <>
@@ -567,7 +633,7 @@ export const Composer = memo(function Composer({ home = false }: ComposerProps) 
               }}
             />
           ) : (
-            <TagLayer field={box} text={prompt} tags={appTags(apps)} />
+            <TagLayer field={box} text={prompt} tags={appTags(apps)} blanks={blanks} />
           )}
           <textarea
             hidden={reading}
@@ -585,12 +651,14 @@ export const Composer = memo(function Composer({ home = false }: ComposerProps) 
             value={prompt}
             onChange={(event) => {
               setPrompt(event.target.value);
+              if (event.target.value.trim() === "") setStarterId(undefined);
               const found = mentionAt(event.target.value, event.target.selectionStart);
               // "#" with no Library file to match is plain text, such as "issue #12".
               setMention(found?.kind === "#" && matching(found).length === 0 ? undefined : found);
               setHighlight(0);
             }}
             onKeyDown={onKeyDown}
+            onClick={filling.onClick}
             onFocus={() => setFocused(true)}
             onBlur={() => {
               setMention(undefined);
@@ -706,13 +774,13 @@ export const Composer = memo(function Composer({ home = false }: ComposerProps) 
                 value={workspace?.id ?? department.workspaceId}
                 onChange={setDepartmentWorkspaceId}
               />
-            ) : (
+            ) : more || needsProject || workspace?.kind !== "scratch" ? (
               <WorkspacePicker
                 value={workspace?.id}
                 onChange={setWorkspaceId}
                 chipClassName={`${styles.chip} ${styles.shrinks}`}
               />
-            )}
+            ) : null}
             {picksAgent && settings !== undefined ? (
               <ModelChip
                 value={settings}
@@ -721,26 +789,37 @@ export const Composer = memo(function Composer({ home = false }: ComposerProps) 
                 triggerClassName={`${styles.chip} ${styles.shrinks}`}
               />
             ) : null}
-            {picksAgent ? (
+            {(picksAgent || newTeam !== undefined) && (more || level !== defaultLevel) ? (
               <AskChip
                 value={level}
                 onChoose={gate.choose}
                 note={`For this task only. New tasks start at ${AUTONOMY[defaultLevel].label}; change that in Settings.`}
               />
-            ) : department !== undefined ? (
+            ) : department !== undefined && more ? (
               <span className={`${styles.chip} ${styles.fixed}`} title="Set by the department">
                 <ShieldCheck size={14} aria-hidden />
                 <span className={styles.chipText}>{AUTONOMY[department.autonomy].label}</span>
               </span>
             ) : null}
-            <OptionsChip
-              value={options}
-              onChange={(key, on) => setChangedOptions({ ...changedOptions, [key]: on })}
-              sendResult={{ on: sendResult, onChange: setSendResult }}
-            />
+            {more || sendResult || Object.keys(changedOptions).length > 0 ? (
+              <OptionsChip
+                value={options}
+                onChange={(key, on) => setChangedOptions({ ...changedOptions, [key]: on })}
+                sendResult={{ on: sendResult, onChange: setSendResult }}
+              />
+            ) : null}
+            <button
+              type="button"
+              className={`${styles.chip} ${styles.chipOff}`}
+              aria-expanded={more}
+              title={more ? "Show fewer choices" : "Where it works, permissions and options"}
+              onClick={() => setMore(!more)}
+            >
+              {more ? "Less" : "More"}
+            </button>
           </div>
           <div className={styles.ends}>
-            <ImproveButton improve={improve} />
+            {goal === "" ? null : <ImproveButton improve={improve} withModel={more} />}
             <Button
               variant="primary"
               className={styles.start}
@@ -764,8 +843,20 @@ export const Composer = memo(function Composer({ home = false }: ComposerProps) 
           {missing === undefined ? (
             <span>{plan}</span>
           ) : (
-            <span className={styles.missing}>
+            <span className={missing === FILL_IN ? undefined : styles.missing}>
               {missing}
+              {needsProject ? (
+                <WorkspacePicker
+                  value={workspace?.id}
+                  onChange={setWorkspaceId}
+                  trigger={
+                    <button type="button" className={styles.link}>
+                      Choose the project folder
+                    </button>
+                  }
+                  exclude={[workspace?.id ?? ""]}
+                />
+              ) : null}
               {target === CHIEF && chief === undefined ? (
                 <button
                   type="button"
@@ -785,7 +876,7 @@ export const Composer = memo(function Composer({ home = false }: ComposerProps) 
           {error}
         </p>
       )}
-      {home ? null : <SamplePrompts onUse={fill} />}
+      {home ? null : <StarterList onPick={openStarter} />}
       {gate.confirm}
     </div>
   );

@@ -1,0 +1,82 @@
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-top: 48px;
+}
+
+.heading {
+  margin: 0;
+  font-size: var(--size-title);
+  font-weight: 700;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  min-height: 68px;
+  padding: 12px 20px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.row:hover {
+  background: var(--hover);
+}
+
+.row:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.icon {
+  flex: none;
+  color: var(--accent-text);
+}
+
+.text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.title {
+  font-weight: 600;
+}
+
+.gives {
+  color: var(--text-2);
+  font-size: var(--size-meta);
+}
+
+.who {
+  flex: none;
+  color: var(--text-3);
+  font-size: var(--size-meta);
+}
+
+.go {
+  flex: none;
+  color: var(--text-3);
+  opacity: 0;
+  transition: opacity var(--motion);
+}
+
+.row:hover .go,
+.row:focus-visible .go {
+  opacity: 1;
+}
+
+@media (width < 760px) {
+  .who {
+    display: none;
+  }
+}

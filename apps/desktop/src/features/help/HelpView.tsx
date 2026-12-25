@@ -12,6 +12,7 @@ import { TutorialList } from "../onboarding/TutorialList.tsx";
 import { TEMPLATE_STEPS } from "../profiles/TemplatesGuide.tsx";
 import { CHIEF_STEPS, DEPARTMENT_STEPS } from "../team/guides.tsx";
 import styles from "./Help.module.css";
+import { ModelTests } from "./ModelTests.tsx";
 import { ReleaseList } from "./Releases.tsx";
 import { LATEST, RELEASES } from "./whats-new.ts";
 
@@ -181,6 +182,7 @@ export function HelpView() {
         <Tutorials />
         <HowItWorks />
         <WhatsNew />
+        <ModelTests />
         <Shortcuts />
         <OnAMac />
       </div>
