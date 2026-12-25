@@ -13,6 +13,7 @@ import {
 import {
   BookmarkPlus,
   Code,
+  Copy,
   Crosshair,
   Download,
   ExternalLink,
@@ -36,6 +37,7 @@ import { nameOf } from "../../store/agent-names.ts";
 import { useApp } from "../../store/app-store.ts";
 import { useDraft } from "../../store/drafts.ts";
 import { forSession, readKept, useKept, writeKept } from "../../store/kept.ts";
+import { copyText } from "../../ui/ActionMenu.tsx";
 import { Avatar } from "../../ui/Avatar.tsx";
 import { Button } from "../../ui/Button.tsx";
 import { ChoiceMenu } from "../../ui/ChoiceMenu.tsx";
@@ -95,6 +97,12 @@ function agentIdOf(shown: Shown): string {
   if (shown.kind === "result") return shown.output.agentId;
   if (shown.kind === "spotted") return shown.site.agentId;
   return shown.file.agentId;
+}
+
+async function copyFile(taskId: string, query: OutputFileQuery): Promise<void> {
+  const response = await fetch(fileAddress(taskId, query)).catch(() => undefined);
+  if (response?.ok) copyText(await response.text());
+  else showToast("The file could not be read.");
 }
 
 export function Viewer({
@@ -307,6 +315,17 @@ export function Viewer({
           {handover === undefined || query === undefined ? null : (
             <HandoverActions taskId={taskId} query={query} title={title} writer={agent} />
           )}
+          {(kind === "markdown" || kind === "table") && query !== undefined && !deleted ? (
+            <button
+              type="button"
+              className={styles.iconButton}
+              aria-label="Copy"
+              title="Copy"
+              onClick={() => void copyFile(taskId, query)}
+            >
+              <Copy size={16} aria-hidden />
+            </button>
+          ) : null}
           {openAddress === undefined ? null : (
             <a
               className={styles.iconButton}

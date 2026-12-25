@@ -3,9 +3,10 @@ import { agentsInTask, stateOf, useWaitingSessions } from "../../store/agents.ts
 import { useApp } from "../../store/app-store.ts";
 import { track } from "../../store/live.ts";
 import { useLoadProgress } from "../../store/milestones.ts";
-import { isOpen } from "../../store/records.ts";
 import { isBusy, type Progress, progressOf, stageOf } from "../../trace/progress.ts";
 import { requestKey } from "../../trace/trace.ts";
+import { OpensFiles } from "../../ui/Markdown.tsx";
+import { useFileOpener } from "../outputs/file-links.ts";
 import { OutputsPane } from "../outputs/OutputsPane.tsx";
 import { TaskTabs, useTaskTab } from "../outputs/TaskTabs.tsx";
 import { DeliveryLine } from "../updates/Delivery.tsx";
@@ -65,6 +66,7 @@ function SoloTaskView({ taskId }: { taskId: string }) {
   const tab = useTaskTab(taskId);
   const reviewBar = useReviewBarShown(taskId);
   useLoadProgress(taskId);
+  const openFile = useFileOpener(taskId);
 
   useEffect(() => {
     if (agent === undefined) void track(taskId);
@@ -74,7 +76,6 @@ function SoloTaskView({ taskId }: { taskId: string }) {
   const { latest } = agent;
   const state = stateOf(agent, traces, waitingSessions.has(latest.id));
   const progress = trace === undefined ? undefined : progressOf(trace);
-  const live = isOpen(latest);
   const busy = isBusy(state);
   const review = () => setAsking(true);
   // Solo has no people column, so what the agent is doing sits beside the task's status.
@@ -105,14 +106,16 @@ function SoloTaskView({ taskId }: { taskId: string }) {
         <TaskTabs taskId={taskId} />
         {tab.outputs ? null : <ProgressButton taskId={taskId} soloAgentId={agent.id} />}
         <RunDetailsButton agent={agent} open={details} onOpenChange={setDetails} />
-        {live ? <StopButton ask={stopAgentAsk(agent.name, latest.id)} /> : null}
+        {busy || state === "waiting" ? (
+          <StopButton ask={stopAgentAsk(agent.name, latest.id)} />
+        ) : null}
       </TaskHeader>
 
       {tab.outputs ? (
         <>
           <OutputsPane taskId={taskId} chosen={tab.output} onChoose={tab.choose} />
           <div className={styles.outputsReview}>
-            <ReviewBar agent={agent} onReview={review} />
+            <ReviewBar agent={agent} onReview={review} showsResult={false} />
           </div>
         </>
       ) : (
@@ -120,7 +123,9 @@ function SoloTaskView({ taskId }: { taskId: string }) {
           <div className={styles.column}>
             <div className={styles.scroll} ref={follow.ref} onScroll={follow.onScroll}>
               <div className={styles.traceWidth}>
-                <AgentTrace key={agent.id} sessions={agent.sessions} />
+                <OpensFiles.Provider value={openFile}>
+                  <AgentTrace key={agent.id} sessions={agent.sessions} settled={!busy} />
+                </OpensFiles.Provider>
                 <DeliveryLine delivery={agent.task.delivery} inChat />
                 <ReviewOffer agent={agent} members={[agent]} onReview={review} />
               </div>

@@ -26,7 +26,7 @@ export function stateLabel(state: AgentState, subAgents: number): string {
   return STATE_LABELS[state];
 }
 
-// Status is a small icon, never a large fill (D-37): blue moves, amber asks, green is idle, grey stopped.
+// Status is a small icon, never a large fill (D-37): blue moves, amber asks, grey is idle or stopped.
 export function StatusIcon({ state, size = 14 }: { state: AgentState; size?: number }) {
   const label = STATE_LABELS[state];
   switch (state) {
@@ -44,7 +44,9 @@ export function StatusIcon({ state, size = 14 }: { state: AgentState; size?: num
       return <span role="img" aria-label={label} className={styles.dot} />;
     case "idle":
     case "done":
-      return <CircleDot size={size} aria-label={label} className={`${styles.icon} ${styles.ok}`} />;
+      return (
+        <CircleDot size={size} aria-label={label} className={`${styles.icon} ${styles.quiet}`} />
+      );
     case "failed":
       return <X size={size} aria-label={label} className={`${styles.icon} ${styles.bad}`} />;
     case "stopped":

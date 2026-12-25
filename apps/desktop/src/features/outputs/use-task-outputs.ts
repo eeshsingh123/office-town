@@ -19,7 +19,24 @@ export function useResults(taskId: string): OutputRecord[] {
   );
 }
 
-export function useTaskOutputs(taskId: string) {
+// The results of a task and of a goal's parts, which departments did as tasks of their own.
+export function useAllResults(taskId: string): OutputRecord[] {
+  const outputs = useApp((state) => state.outputs);
+  const tasks = useApp((state) => state.tasks);
+  return useMemo(
+    () =>
+      Object.values(outputs)
+        .filter(
+          (output) =>
+            output.taskId === taskId || tasks[output.taskId]?.task.parentTaskId === taskId,
+        )
+        .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)),
+    [outputs, tasks, taskId],
+  );
+}
+
+// `watch` reads again and again while agents work; without it, once and whenever they finish.
+export function useTaskOutputs(taskId: string, watch = true) {
   const results = useResults(taskId);
   const working = useApp((state) =>
     (state.tasks[taskId]?.sessionIds ?? []).some((id) => {
@@ -52,14 +69,14 @@ export function useTaskOutputs(taskId: string) {
       .catch(() => setFailed(true));
   }, [taskId]);
   const shownAt = results[0]?.updatedAt;
-  // biome-ignore lint/correctness/useExhaustiveDependencies: read again whenever a result is shown or changes
-  useEffect(() => read(), [read, shownAt]);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: read again whenever a result is shown or changes, or work ends
+  useEffect(() => read(), [read, shownAt, working]);
   useEffect(() => {
-    if (!working) return;
+    if (!working || !watch) return;
     const timer = setInterval(() => {
       if (document.visibilityState === "visible") read();
     }, REREAD_MS);
     return () => clearInterval(timer);
-  }, [read, working]);
+  }, [read, working, watch]);
   return { results, outputs, failed, read };
 }

@@ -375,3 +375,23 @@ button.stageLine:hover {
   justify-content: center;
   margin: 4px 0 12px;
 }
+
+.copyReply {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  align-self: flex-start;
+  margin: 0 0 4px 26px;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: none;
+  font-size: var(--size-meta);
+  color: var(--text-3);
+  cursor: pointer;
+}
+
+.copyReply:hover {
+  background: var(--hover);
+  color: var(--text);
+}
