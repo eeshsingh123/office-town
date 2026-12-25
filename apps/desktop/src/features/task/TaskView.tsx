@@ -66,7 +66,9 @@ function SoloTaskView({ taskId }: { taskId: string }) {
   const tab = useTaskTab(taskId);
   const reviewBar = useReviewBarShown(taskId);
   useLoadProgress(taskId);
-  const openFile = useFileOpener(taskId);
+  const settled =
+    agent === undefined || !isBusy(stateOf(agent, traces, waitingSessions.has(agent.latest.id)));
+  const openFile = useFileOpener(taskId, settled);
 
   useEffect(() => {
     if (agent === undefined) void track(taskId);
@@ -124,7 +126,7 @@ function SoloTaskView({ taskId }: { taskId: string }) {
             <div className={styles.scroll} ref={follow.ref} onScroll={follow.onScroll}>
               <div className={styles.traceWidth}>
                 <OpensFiles.Provider value={openFile}>
-                  <AgentTrace key={agent.id} sessions={agent.sessions} settled={!busy} />
+                  <AgentTrace key={agent.id} sessions={agent.sessions} settled={settled} />
                 </OpensFiles.Provider>
                 <DeliveryLine delivery={agent.task.delivery} inChat />
                 <ReviewOffer agent={agent} members={[agent]} onReview={review} />

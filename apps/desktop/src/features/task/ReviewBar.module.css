@@ -12,8 +12,10 @@
   background: transparent;
 }
 
-.bar > button {
+.actions {
+  display: flex;
   flex: none;
+  gap: 8px;
 }
 
 /* A filled button in Done's green, lighter in light mode so it stays quiet. */

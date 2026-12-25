@@ -35,8 +35,8 @@ export function useAllResults(taskId: string): OutputRecord[] {
   );
 }
 
-// `watch` reads again and again while agents work; without it, once and whenever they finish.
-export function useTaskOutputs(taskId: string, watch = true) {
+// Read every few seconds while agents work; given `settled`, only when their work starts or ends.
+export function useTaskOutputs(taskId: string, settled?: boolean) {
   const results = useResults(taskId);
   const working = useApp((state) =>
     (state.tasks[taskId]?.sessionIds ?? []).some((id) => {
@@ -69,14 +69,14 @@ export function useTaskOutputs(taskId: string, watch = true) {
       .catch(() => setFailed(true));
   }, [taskId]);
   const shownAt = results[0]?.updatedAt;
-  // biome-ignore lint/correctness/useExhaustiveDependencies: read again whenever a result is shown or changes, or work ends
-  useEffect(() => read(), [read, shownAt, working]);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: read again whenever a result is shown or changes, or work starts or ends
+  useEffect(() => read(), [read, shownAt, settled]);
   useEffect(() => {
-    if (!working || !watch) return;
+    if (!working || settled !== undefined) return;
     const timer = setInterval(() => {
       if (document.visibilityState === "visible") read();
     }, REREAD_MS);
     return () => clearInterval(timer);
-  }, [read, working, watch]);
+  }, [read, working, settled]);
   return { results, outputs, failed, read };
 }

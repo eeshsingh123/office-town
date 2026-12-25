@@ -474,12 +474,9 @@ function Brief({ item, sessionId }: { item: TraceMessage; sessionId: string }) {
     );
   }
   return (
-    <>
-      <UserSaid text={prompt}>
-        <MessageFiles item={item} sessionId={sessionId} />
-      </UserSaid>
-      <FromOffice summary={`Full brief: ${summary}`} text={item.text} />
-    </>
+    <UserSaid text={prompt}>
+      <MessageFiles item={item} sessionId={sessionId} />
+    </UserSaid>
   );
 }
 

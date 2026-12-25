@@ -92,8 +92,10 @@ export function TeamTaskView({ taskId }: { taskId: string }) {
   const [membersWidth, resizeMembers] = usePaneWidth("task-members", MEMBERS_SIZE);
   const reviewBar = useReviewBarShown(taskId);
   useLoadProgress(taskId);
-  const openFile = useFileOpener(taskId);
   const shown = members.find((member) => member.id === chosenId) ?? lead;
+  const shownSettled =
+    shown === undefined || !isBusy(stateOf(shown, traces, waitingSessions.has(shown.latest.id)));
+  const openFile = useFileOpener(taskId, shownSettled);
   const trace = shown === undefined ? undefined : traces[shown.latest.id];
   const streamed = useStreamedLength(trace?.sessionId);
   const follow = useFollow(`${taskId}:${shown?.id}`, `${trace?.position}:${streamed}`);
@@ -228,11 +230,7 @@ export function TeamTaskView({ taskId }: { taskId: string }) {
               <div className={styles.scroll} ref={follow.ref} onScroll={follow.onScroll}>
                 <div className={styles.traceWidth}>
                   <OpensFiles.Provider value={openFile}>
-                    <AgentTrace
-                      key={shown.id}
-                      sessions={shown.sessions}
-                      settled={!isBusy(stateById.get(shown.id) ?? "idle")}
-                    />
+                    <AgentTrace key={shown.id} sessions={shown.sessions} settled={shownSettled} />
                   </OpensFiles.Provider>
                   {shown.id === lead.id ? (
                     <>

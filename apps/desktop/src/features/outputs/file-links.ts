@@ -22,9 +22,9 @@ function openChanged(taskId: string, file: ChangedFile): void {
 
 // How a file an agent names in its reply opens in Outputs: a result it showed, else a file it
 // changed. Anything else stays plain text.
-export function useFileOpener(taskId: string): FileOpener {
+export function useFileOpener(taskId: string, settled: boolean): FileOpener {
   const results = useAllResults(taskId);
-  const { outputs } = useTaskOutputs(taskId, false);
+  const { outputs } = useTaskOutputs(taskId, settled);
   const changed = outputs?.changed;
   return useMemo(
     () => (text) => {

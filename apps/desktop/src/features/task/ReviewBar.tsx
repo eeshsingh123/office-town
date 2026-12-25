@@ -117,27 +117,29 @@ export function ReviewBar({
           </span>
         )}
       </span>
-      <Button variant="secondary" disabled={busy} onClick={onReview}>
-        <Eye size={14} aria-hidden />
-        Send for review
-      </Button>
-      {failed > 0 && result !== undefined ? (
-        <Button
-          variant="secondary"
-          disabled={busy}
-          onClick={() => void act(() => sendFixes(result))}
-        >
-          Send fixes ({failed})
+      <span className={styles.actions}>
+        <Button variant="secondary" disabled={busy} onClick={onReview}>
+          <Eye size={14} aria-hidden />
+          Send for review
         </Button>
-      ) : null}
-      <Button
-        className={styles.done}
-        disabled={busy}
-        onClick={() => void act(() => markDone(agent.taskId))}
-      >
-        <Check size={14} aria-hidden />
-        Mark done
-      </Button>
+        {failed > 0 && result !== undefined ? (
+          <Button
+            variant="secondary"
+            disabled={busy}
+            onClick={() => void act(() => sendFixes(result))}
+          >
+            Send fixes ({failed})
+          </Button>
+        ) : null}
+        <Button
+          className={styles.done}
+          disabled={busy}
+          onClick={() => void act(() => markDone(agent.taskId))}
+        >
+          <Check size={14} aria-hidden />
+          Mark done
+        </Button>
+      </span>
     </section>
   );
 }

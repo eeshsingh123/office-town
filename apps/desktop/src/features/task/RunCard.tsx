@@ -11,6 +11,7 @@ import { isBusy } from "../../trace/progress.ts";
 import { Avatar } from "../../ui/Avatar.tsx";
 import { Button } from "../../ui/Button.tsx";
 import { compactCount, sinceTime } from "../../ui/format.ts";
+import { Markdown } from "../../ui/Markdown.tsx";
 import menu from "../../ui/Menu.module.css";
 import { Parts } from "../../ui/Parts.tsx";
 import { chipRole, RoleChip } from "../../ui/RoleChip.tsx";
@@ -253,7 +254,28 @@ function RunDetails({ agent, facts }: { agent: Agent; facts: RunFacts }) {
       </ul>
       <RunStats facts={facts} />
       <TaskOptionsSection taskId={agent.latest.taskId} />
+      <FirstBrief agent={agent} />
     </>
+  );
+}
+
+// Everything the agent was sent at its start: the user's words and what the app adds to them.
+function FirstBrief({ agent }: { agent: Agent }) {
+  const first = agent.sessions[0]?.id;
+  const text = useApp((state) => {
+    const trace = first === undefined ? undefined : state.traces[first];
+    for (const id of trace?.order ?? []) {
+      const item = trace?.items.get(id);
+      if (item?.kind === "message" && item.origin?.kind === "brief") return item.text;
+    }
+    return undefined;
+  });
+  if (text === undefined) return null;
+  return (
+    <details className={styles.brief}>
+      <summary>What {agent.name} was told</summary>
+      <Markdown text={text} />
+    </details>
   );
 }
 
