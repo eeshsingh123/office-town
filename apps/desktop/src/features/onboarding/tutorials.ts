@@ -125,7 +125,7 @@ export const TUTORIALS: Tutorial[] = [
     steps: [
       {
         title: "Set up the chief",
-        text: "Name it and pick its AI. The defaults are fine.",
+        text: "Describe it, or press Build it manually. The defaults are fine. Then press Add chief.",
         done: (state) => state.chiefId !== undefined,
       },
       {

@@ -1,8 +1,8 @@
 import { Check, FileText } from "lucide-react";
-import type { CSSProperties } from "react";
 import { Avatar } from "../../ui/Avatar.tsx";
+import styles from "../../ui/Scene.module.css";
+import { timing } from "../../ui/scene.ts";
 import { ProviderLogo } from "../providers/ProviderLogo.tsx";
-import styles from "./WelcomePicture.module.css";
 
 const TEAM = [
   {
@@ -30,9 +30,6 @@ const TEAM = [
     takes: 1.9,
   },
 ];
-
-const timing = (from: number, takes = 0.5) =>
-  ({ "--from": `${from}s`, "--takes": `${takes}s` }) as CSSProperties;
 
 // One job from start to finish, played once: the request, the team at work, the result.
 export function WelcomePicture() {
