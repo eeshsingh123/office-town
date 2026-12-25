@@ -13,49 +13,6 @@
   gap: 10px;
 }
 
-.tools {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 12px;
-}
-
-.toolsEnd {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-left: auto;
-}
-
-.segment {
-  display: inline-flex;
-  overflow: hidden;
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-control);
-}
-
-.segment button {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 6px 12px;
-  border: 0;
-  background: var(--surface);
-  font-size: var(--size-meta);
-  color: var(--text-2);
-  cursor: pointer;
-}
-
-.segment button + button {
-  border-left: 1px solid var(--border-strong);
-}
-
-.segment button[aria-pressed="true"] {
-  background: var(--hover);
-  color: var(--text);
-  font-weight: 600;
-}
-
 /* The count sits close to the list it counts. */
 .results {
   display: flex;
@@ -286,12 +243,6 @@
   font-size: var(--size-meta);
   font-weight: 600;
   cursor: pointer;
-}
-
-@media (max-width: 900px) {
-  .toolsEnd {
-    margin-left: 0;
-  }
 }
 
 /* Reviewers, below the agent templates with their own space above. */

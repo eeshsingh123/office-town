@@ -19,6 +19,7 @@ import { ChoiceMenu } from "../../ui/ChoiceMenu.tsx";
 import { ClearFilters } from "../../ui/ClearFilters.tsx";
 import { Count } from "../../ui/Count.tsx";
 import { EmptyState, NoMatch } from "../../ui/EmptyState.tsx";
+import { FilterBar } from "../../ui/FilterBar.tsx";
 import { ago } from "../../ui/format.ts";
 import page from "../../ui/Page.module.css";
 import { PageHeader } from "../../ui/PageHeader.tsx";
@@ -376,66 +377,66 @@ export function ConnectorsView(props: ConnectorsViewProps) {
         />
 
         {mine.length === 0 ? null : (
-          <div className={styles.tools}>
-            <TabRow
-              label="Show"
-              tabs={[
-                { value: "all", label: "All", count: counts.all },
-                {
-                  value: "needs",
-                  label: "Needs you",
-                  count: counts.needs,
-                  urgent: counts.needs > 0,
-                },
-                { value: "off", label: "Turned off", count: counts.off },
-              ]}
-              value={filters.tab}
-              onChange={(tab) => update({ tab })}
+          <FilterBar
+            tabs={
+              <TabRow
+                label="Show"
+                tabs={[
+                  { value: "all", label: "All", count: counts.all },
+                  {
+                    value: "needs",
+                    label: "Needs you",
+                    count: counts.needs,
+                    urgent: counts.needs > 0,
+                  },
+                  { value: "off", label: "Turned off", count: counts.off },
+                ]}
+                value={filters.tab}
+                onChange={(tab) => update({ tab })}
+              />
+            }
+            end={<ChoiceMenu label="Group by" value={by} choices={GROUP_BY} onChange={setBy} />}
+          >
+            <SearchBox
+              value={filters.query}
+              onChange={(query) => update({ query })}
+              label="Search apps"
             />
-            <div className={styles.filters}>
-              <SearchBox
-                value={filters.query}
-                onChange={(query) => update({ query })}
-                label="Search apps"
-              />
-              <ChoiceMenu
-                label="Provider"
-                value={filters.provider}
-                choices={[
-                  { value: "", label: "All" },
-                  ...providers.map((tag) => ({ value: tag, label: providerName(tag) })),
-                ]}
-                onChange={(provider) => update({ provider })}
-              />
-              <ChoiceMenu
-                label="Who can use it"
-                value={filters.who}
-                choices={[
-                  { value: "", label: "All" },
-                  { value: "everyone", label: "Everyone" },
-                  ...Object.values(departments)
-                    .toSorted((a, b) => a.name.localeCompare(b.name))
-                    .map((department) => ({ value: department.id, label: department.name })),
-                ]}
-                onChange={(next) => update({ who: next })}
-              />
-              <ChoiceMenu
-                label="Permission"
-                value={filters.permission}
-                choices={[
-                  { value: "", label: "All" },
-                  ...PERMISSIONS.map(({ value, title }) => ({ value, label: title })),
-                ]}
-                onChange={(permission) => update({ permission })}
-              />
-              <ClearFilters
-                shown={narrowing}
-                onClear={() => setFilters({ ...NO_FILTERS, tab: filters.tab })}
-              />
-              <span className={styles.spacer} />
-              <ChoiceMenu label="Group by" value={by} choices={GROUP_BY} onChange={setBy} />
-            </div>
-          </div>
+            <ChoiceMenu
+              label="Provider"
+              value={filters.provider}
+              choices={[
+                { value: "", label: "All" },
+                ...providers.map((tag) => ({ value: tag, label: providerName(tag) })),
+              ]}
+              onChange={(provider) => update({ provider })}
+            />
+            <ChoiceMenu
+              label="Who can use it"
+              value={filters.who}
+              choices={[
+                { value: "", label: "All" },
+                { value: "everyone", label: "Everyone" },
+                ...Object.values(departments)
+                  .toSorted((a, b) => a.name.localeCompare(b.name))
+                  .map((department) => ({ value: department.id, label: department.name })),
+              ]}
+              onChange={(next) => update({ who: next })}
+            />
+            <ChoiceMenu
+              label="Permission"
+              value={filters.permission}
+              choices={[
+                { value: "", label: "All" },
+                ...PERMISSIONS.map(({ value, title }) => ({ value, label: title })),
+              ]}
+              onChange={(permission) => update({ permission })}
+            />
+            <ClearFilters
+              shown={narrowing}
+              onClear={() => setFilters({ ...NO_FILTERS, tab: filters.tab })}
+            />
+          </FilterBar>
         )}
 
         <div className={styles.appsArea}>

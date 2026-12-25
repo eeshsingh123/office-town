@@ -9,6 +9,7 @@ import { ContextMenu, MoreMenu } from "../../ui/ActionMenu.tsx";
 import { Avatar } from "../../ui/Avatar.tsx";
 import { Button } from "../../ui/Button.tsx";
 import { EmptyState, NoMatch } from "../../ui/EmptyState.tsx";
+import { FilterBar } from "../../ui/FilterBar.tsx";
 import page from "../../ui/Page.module.css";
 import { PageHeader } from "../../ui/PageHeader.tsx";
 import { SearchBox } from "../../ui/SearchBox.tsx";
@@ -334,29 +335,30 @@ export function AutomationsView() {
           />
         ) : null}
         {all.length === 0 ? null : (
-          <div className={styles.tools}>
-            <TabRow
-              label="Automations by status"
-              value={tab}
-              onChange={setTab}
-              tabs={[
-                { value: "all", label: "All", count: count("all") },
-                {
-                  value: "needs",
-                  label: "Needs you",
-                  count: count("needs"),
-                  urgent: (count("needs") ?? 0) > 0,
-                },
-                { value: "paused", label: "Paused", count: count("paused") },
-                { value: "off", label: "Off", count: count("off") },
-              ]}
-            />
+          <FilterBar
+            tabs={
+              <TabRow
+                label="Automations by status"
+                value={tab}
+                onChange={setTab}
+                tabs={[
+                  { value: "all", label: "All", count: count("all") },
+                  {
+                    value: "needs",
+                    label: "Needs you",
+                    count: count("needs"),
+                    urgent: (count("needs") ?? 0) > 0,
+                  },
+                  { value: "paused", label: "Paused", count: count("paused") },
+                  { value: "off", label: "Off", count: count("off") },
+                ]}
+              />
+            }
+          >
             {searching ? (
-              <div className={styles.filters}>
-                <SearchBox value={text} onChange={setText} label="Find an automation" />
-              </div>
-            ) : null}
-          </div>
+              <SearchBox value={text} onChange={setText} label="Find an automation" />
+            ) : undefined}
+          </FilterBar>
         )}
         {all.length === 0 ? null : shown.length === 0 ? (
           needle === "" ? (

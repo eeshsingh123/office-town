@@ -276,10 +276,6 @@ button.chief:hover {
   background: var(--hover);
 }
 
-.tools {
-  display: flex;
-}
-
 /* Narrow: the role and its status stay; handle and model step aside. */
 @media (max-width: 760px) {
   .department {

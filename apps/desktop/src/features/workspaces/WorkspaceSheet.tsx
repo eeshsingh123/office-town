@@ -13,6 +13,7 @@ import { Button } from "../../ui/Button.tsx";
 import { DialogContent } from "../../ui/DialogContent.tsx";
 import { FolderField } from "../../ui/FolderField.tsx";
 import form from "../../ui/Form.module.css";
+import { Segments } from "../../ui/Segments.tsx";
 import styles from "./Workspaces.module.css";
 
 interface WorkspaceSheetProps {
@@ -53,19 +54,15 @@ function AccessChoice({
   label: string;
 }) {
   return (
-    <fieldset className={`${styles.access} ${form.group}`}>
-      <legend className="visually-hidden">What agents may do in {label}</legend>
-      {(["edit", "read"] as const).map((access) => (
-        <button
-          key={access}
-          type="button"
-          aria-pressed={value === access}
-          onClick={() => onChange(access)}
-        >
-          {access === "edit" ? "Can edit" : "Read only"}
-        </button>
-      ))}
-    </fieldset>
+    <Segments
+      label={`What agents may do in ${label}`}
+      value={value}
+      options={[
+        { value: "edit", label: "Can edit" },
+        { value: "read", label: "Read only" },
+      ]}
+      onChange={onChange}
+    />
   );
 }
 

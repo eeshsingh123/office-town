@@ -23,6 +23,7 @@ import { Count } from "../../ui/Count.tsx";
 import { Crumbs } from "../../ui/Crumbs.tsx";
 import { ago, sinceTime, taskName } from "../../ui/format.ts";
 import page from "../../ui/Page.module.css";
+import { Segments } from "../../ui/Segments.tsx";
 import { showToast } from "../../ui/Toast.tsx";
 import { AudienceMenu, useHolders } from "../library/GivenToMenu.tsx";
 import { ProviderLogo } from "../providers/ProviderLogo.tsx";
@@ -491,20 +492,16 @@ export function ConnectorView({ connectorId }: { connectorId: string }) {
               <div className={styles.accessRow}>
                 <span className={styles.accessKey}>Permission</span>
                 <span>
-                  <fieldset className={styles.segments}>
-                    <legend className="visually-hidden">Permission</legend>
-                    {PERMISSIONS.map(({ value, title, description }) => (
-                      <button
-                        key={value}
-                        type="button"
-                        title={description}
-                        aria-pressed={permission === value}
-                        onClick={() => void changeAll(routes, { permission: value })}
-                      >
-                        {title}
-                      </button>
-                    ))}
-                  </fieldset>
+                  <Segments
+                    label="Permission"
+                    value={permission === "mixed" ? undefined : permission}
+                    options={PERMISSIONS.map(({ value, title, description }) => ({
+                      value,
+                      label: title,
+                      title: description,
+                    }))}
+                    onChange={(next) => void changeAll(routes, { permission: next })}
+                  />
                   {permission === "mixed" ? (
                     <p className={styles.hint}>
                       Providers have different settings. See Providers below.
