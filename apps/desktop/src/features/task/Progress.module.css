@@ -82,6 +82,7 @@
 }
 
 .row {
+  position: relative;
   display: grid;
   grid-template-columns: 18px minmax(0, 1fr) auto;
   align-items: start;
@@ -155,6 +156,17 @@
 .step:hover .tools,
 .step:focus-within .tools {
   opacity: 1;
+}
+
+/* Over the row's corner, so the text keeps the whole width while they are hidden. */
+@media (hover: hover) {
+  .row .tools {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    border-radius: var(--radius-small);
+    background: var(--surface);
+  }
 }
 
 @media (hover: none) {
@@ -245,20 +257,26 @@
   color: var(--on-accent);
 }
 
+/* Lines up with the rows above it: a plus where they have their status. */
 .add {
-  display: flex;
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr);
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   width: 100%;
-  margin-top: 4px;
-  padding: 7px 10px;
-  border: 1px dashed var(--border-strong);
+  padding: 7px 6px;
+  border: 0;
   border-radius: var(--radius-control);
   background: transparent;
+  color: var(--text-3);
   font: inherit;
   font-size: var(--size-meta);
-  color: var(--text-2);
+  text-align: left;
   cursor: pointer;
+}
+
+.add svg {
+  justify-self: center;
 }
 
 .add:hover {
@@ -266,46 +284,49 @@
   color: var(--text);
 }
 
+/* One box to write in, as the message box is: the text grows it, the buttons sit under it. */
 .editor {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
   margin: 4px 0;
   padding: 12px;
-  border: 1px solid var(--accent);
-  border-radius: var(--radius-control);
-  background: var(--surface);
-  box-shadow: var(--ring);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-card);
+  background: var(--bg);
+}
+
+.editor:focus-within {
+  border-color: var(--accent);
 }
 
 .field {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  font-size: var(--size-meta);
+  gap: 2px;
+  font-size: var(--size-small);
   font-weight: 600;
-  color: var(--text-2);
+  color: var(--text-3);
 }
 
 .input {
   width: 100%;
-  min-height: 34px;
-  padding: 6px 9px;
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-small);
-  background: var(--bg);
+  max-height: 240px;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
   font: inherit;
-  font-size: 13.5px;
+  font-size: var(--size-ui);
   font-weight: 400;
-  line-height: 1.45;
+  line-height: 1.5;
   color: var(--text);
   resize: none;
   field-sizing: content;
 }
 
-.input:focus {
-  outline: 0;
-  border-color: var(--accent);
+.input::placeholder {
+  color: var(--text-3);
 }
 
 .editorFoot {

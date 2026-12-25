@@ -65,32 +65,30 @@ function Editor({
   };
   return (
     <form className={styles.editor} onSubmit={submit}>
-      <label className={styles.field}>
-        What should the finished work have?
-        <textarea
-          className={styles.input}
-          rows={1}
-          value={outcome}
-          placeholder="For example: A button that prints the recipe"
-          // biome-ignore lint/a11y/noAutofocus: opened to type in
-          autoFocus
-          onChange={(change) => setOutcome(change.target.value)}
-          onKeyDown={(event) => {
-            if (event.key === "Enter" && !event.shiftKey) {
-              event.preventDefault();
-              event.currentTarget.form?.requestSubmit();
-            }
-            if (event.key === "Escape") onCancel();
-          }}
-        />
-      </label>
+      <textarea
+        className={styles.input}
+        rows={1}
+        value={outcome}
+        aria-label="What should the finished work have?"
+        placeholder="What should the finished work have?"
+        // biome-ignore lint/a11y/noAutofocus: opened to type in
+        autoFocus
+        onChange={(change) => setOutcome(change.target.value)}
+        onKeyDown={(event) => {
+          if (event.key === "Enter" && !event.shiftKey) {
+            event.preventDefault();
+            event.currentTarget.form?.requestSubmit();
+          }
+          if (event.key === "Escape") onCancel();
+        }}
+      />
       {/* Agents write this one, so the user only corrects it. */}
       {initial === undefined || initial.see === "" ? null : (
         <label className={styles.field}>
           How to check it
           <textarea
             className={styles.input}
-            rows={2}
+            rows={1}
             value={see}
             onChange={(change) => setSee(change.target.value)}
             onKeyDown={(event) => {
@@ -102,9 +100,7 @@ function Editor({
       <div className={styles.editorFoot}>
         {owner === undefined ? null : (
           <span className={styles.hint}>
-            {ended
-              ? `${owner} continues with this, keeping what is done.`
-              : `${owner} works on this next.`}
+            {ended ? `${owner} continues, keeping what is done.` : `${owner} works on this next.`}
           </span>
         )}
         <Button variant="ghost" className={styles.small} onClick={onCancel}>
@@ -132,11 +128,11 @@ function Delivery({ milestone }: { milestone: MilestoneRecord }) {
   }
   const name = nameOf(agents[delivery.agentId]) ?? "The agent";
   if (delivery.state === "telling") {
-    return <span className={`${styles.pill} ${styles.pillQuiet}`}>Sending to {name}</span>;
+    return <span>Sending to {name}</span>;
   }
   const what = origin === "user" ? "You added this" : "You changed this";
   return (
-    <span className={`${styles.pill} ${styles.pillAccent}`}>
+    <span>
       {what}, {name} got it
     </span>
   );
@@ -203,7 +199,8 @@ function Row({
                 {proofOpen ? "Hide proof" : "Proof"}
               </button>
             )}
-            <Delivery milestone={milestone} />
+            {/* Once met, that the agent got it goes without saying. */}
+            {status === "met" ? null : <Delivery milestone={milestone} />}
           </div>
           {proofOpen && milestone.proof !== undefined ? (
             <div className={styles.proof}>{milestone.proof}</div>
@@ -264,7 +261,7 @@ export function AddMilestone({
   }
   return (
     <button type="button" className={styles.add} onClick={() => setAdding(true)}>
-      <Plus size={14} aria-hidden />
+      <Plus size={15} aria-hidden />
       {label}
     </button>
   );
