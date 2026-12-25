@@ -4,6 +4,11 @@
   gap: 2px;
 }
 
+/* Only names the block for the scroll place; it adds no box. */
+.block {
+  display: contents;
+}
+
 .user {
   display: flex;
   justify-content: flex-end;
@@ -111,6 +116,16 @@
   color: var(--text-2);
   white-space: nowrap;
   text-overflow: ellipsis;
+}
+
+/* Opened, a line that did not fit shows whole, with its counts and time under it. */
+.run[aria-expanded="true"] {
+  flex-wrap: wrap;
+}
+
+.run[aria-expanded="true"] .runTitle {
+  overflow-wrap: anywhere;
+  white-space: normal;
 }
 
 .about {

@@ -28,6 +28,7 @@ import { fileChanges } from "../../trace/file-changes.ts";
 import { delegatedTo } from "../../trace/team-tools.ts";
 import type { TraceAction, TraceItem, TraceMessage, TraceRequest } from "../../trace/trace.ts";
 import { Avatar } from "../../ui/Avatar.tsx";
+import { showWhole } from "../../ui/cut-off.ts";
 import { elapsed } from "../../ui/format.ts";
 import { Markdown, StreamedMarkdown } from "../../ui/Markdown.tsx";
 import { Ticking } from "../../ui/Ticking.tsx";
@@ -186,6 +187,7 @@ const ActionRow = memo(function ActionRow({
       <button
         type="button"
         className={styles.row}
+        onMouseEnter={showWhole}
         aria-expanded={open}
         onClick={() => setOpen(!open)}
       >
@@ -594,6 +596,7 @@ function FromOffice({ summary, text }: { summary: string; text: string }) {
       <button
         type="button"
         className={styles.run}
+        onMouseEnter={showWhole}
         aria-expanded={open}
         onClick={() => setOpen(!open)}
       >
@@ -617,6 +620,7 @@ function Reasoning({ text }: { text: string }) {
       <button
         type="button"
         className={styles.row}
+        onMouseEnter={showWhole}
         aria-expanded={open}
         onClick={() => setOpen(!open)}
       >
@@ -729,6 +733,7 @@ export function StepRun({ ids, alone, place }: { ids: string[]; alone: boolean; 
       <button
         type="button"
         className={styles.run}
+        onMouseEnter={showWhole}
         aria-expanded={open}
         onClick={() => setOpen(!open)}
       >
