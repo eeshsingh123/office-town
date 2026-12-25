@@ -9,6 +9,7 @@ import {
   useState,
 } from "react";
 import { api } from "../../api/client.ts";
+import { nameAndKind } from "../../store/agent-names.ts";
 import type { Agent } from "../../store/agents.ts";
 import { useApp } from "../../store/app-store.ts";
 import { useDraft } from "../../store/drafts.ts";
@@ -100,7 +101,7 @@ export function MessageBox({ agent, className, actions, above }: MessageBoxProps
   };
 
   const placeholder = live
-    ? `Message ${agent.name}`
+    ? `Message ${nameAndKind(agent.record)}`
     : open
       ? "Send a message to continue"
       : "This task can't be continued";

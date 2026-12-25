@@ -4,6 +4,7 @@ import { Popover } from "radix-ui";
 import { useState } from "react";
 import { api } from "../../api/client.ts";
 import { shell } from "../../shell.ts";
+import { nameAndKind } from "../../store/agent-names.ts";
 import { type Agent, stateOf, useWaitingSessions } from "../../store/agents.ts";
 import { navigate, useApp } from "../../store/app-store.ts";
 import { useWorkspaces } from "../../store/workspaces.ts";
@@ -199,7 +200,7 @@ function RunDetails({ agent, facts }: { agent: Agent; facts: RunFacts }) {
         <Avatar name={agent.name} colour={agent.colour} size={32} />
         <span className={styles.whoText}>
           <span className={styles.nameLine}>
-            <strong>{agent.name}</strong>
+            <strong>{nameAndKind(agent.record)}</strong>
             {role === undefined ? null : <RoleChip role={role} colour={agent.colour} />}
           </span>
           <span className={styles.state}>

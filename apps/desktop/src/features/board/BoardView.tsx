@@ -1,5 +1,6 @@
 import type { TaskRecord } from "@office-town/contract";
 import { type ReactNode, useMemo, useState } from "react";
+import { nameAndKind } from "../../store/agent-names.ts";
 import { type AppState, navigate, useApp } from "../../store/app-store.ts";
 import { MoreMenu } from "../../ui/ActionMenu.tsx";
 import { Button } from "../../ui/Button.tsx";
@@ -44,7 +45,9 @@ function ownerOf(task: TaskRecord, state: Known): Owner {
   const harness = firstSession?.options.harness ?? (isChief ? chief?.settings.harness : undefined);
   const kind: PanelKind = department !== undefined ? "department" : isChief ? "chief" : "agent";
   return {
-    who: department?.name ?? (isChief ? "Chief" : "Assistant"),
+    who:
+      department?.name ??
+      (isChief ? "Chief" : firstAgent === undefined ? "An agent" : nameAndKind(firstAgent)),
     harness,
     kind,
     roomId: department?.id,

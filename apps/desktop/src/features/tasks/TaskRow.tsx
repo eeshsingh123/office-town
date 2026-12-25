@@ -1,12 +1,10 @@
 import { ChevronDown } from "lucide-react";
 import { memo } from "react";
-import type { Agent } from "../../store/agents.ts";
 import { navigate } from "../../store/app-store.ts";
 import { ContextMenu, MoreMenu } from "../../ui/ActionMenu.tsx";
 import { Avatar } from "../../ui/Avatar.tsx";
 import { Button } from "../../ui/Button.tsx";
 import { ago } from "../../ui/format.ts";
-import { ModelTag } from "../profiles/ModelTag.tsx";
 import { TaskStatusIcon } from "./TaskStatusIcon.tsx";
 import styles from "./TasksView.module.css";
 import type { Item } from "./task-list.ts";
@@ -42,8 +40,7 @@ function Who({ item, team, byTeam }: { item: Item; team: Team; byTeam: boolean }
       <span className={styles.who}>
         <Avatar name={first.name} colour={first.colour} size={20} />
         <span className={styles.whoName}>
-          {/* Under the Assistants heading, the model is all that tells them apart. */}
-          {byTeam ? <ModelAndEffort agent={first} /> : <WorkerName agent={first} />}
+          <WorkerName agent={first} />
         </span>
       </span>
     );
@@ -66,10 +63,6 @@ function Who({ item, team, byTeam }: { item: Item; team: Team; byTeam: boolean }
       <span className={styles.whoName}>{count === 1 ? "1 agent" : `${count} agents`}</span>
     </span>
   );
-}
-
-function ModelAndEffort({ agent }: { agent: Agent }) {
-  return <ModelTag settings={agent.latest.options} />;
 }
 
 // Absent, the title takes its column.

@@ -23,7 +23,6 @@ Last updated: 2026-12-25
 
 ## Open questions for the owner
 
-- The UI audit suggested calling a one-off task's agent "Assistant" instead of a person's name; that goes against D-170, so it is not built.
 - SignPath Foundation for signing once there are real users (D-116).
 
 ## How to run
