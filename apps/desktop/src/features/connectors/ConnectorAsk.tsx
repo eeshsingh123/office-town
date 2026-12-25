@@ -4,8 +4,9 @@ import { api } from "../../api/client.ts";
 import { nameOf } from "../../store/agent-names.ts";
 import { navigate, useApp } from "../../store/app-store.ts";
 import { Button } from "../../ui/Button.tsx";
+import { Fields, hasFields } from "../../ui/Fields.tsx";
 import { showToast } from "../../ui/Toast.tsx";
-import { detailOf, useAnswer } from "../requests/answer.ts";
+import { useAnswer } from "../requests/answer.ts";
 import requests from "../requests/RequestCard.module.css";
 import styles from "./Connectors.module.css";
 import { refreshApps, setUpThrough } from "./connectors.ts";
@@ -171,7 +172,6 @@ export function ConnectorAskBody({
   const fields =
     input !== null && typeof input === "object" ? (input as Record<string, unknown>) : {};
   const mail = text(fields.to) !== undefined && text(fields.subject) !== undefined;
-  const detail = detailOf(input);
   const answer = (optionId: string) =>
     run(() => api.command(event.sessionId, { type: "answerPermission", requestId, optionId }));
   return (
@@ -180,9 +180,9 @@ export function ConnectorAskBody({
       <strong>{title}</strong>
       {tool?.name === "request" ? null : mail ? (
         <Mail input={fields} />
-      ) : detail === undefined || detail === "{}" ? null : (
-        <pre className={requests.code}>{detail}</pre>
-      )}
+      ) : hasFields(input) ? (
+        <Fields value={input} />
+      ) : null}
       <div className={requests.buttons}>
         {options.map((option) => (
           <Button
