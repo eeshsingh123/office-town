@@ -124,35 +124,36 @@ const ready: CoreReady = { url: core.server.url, token };
 // Stdout carries only this line, for whoever started the core; logs go to stderr.
 process.stdout.write(`${JSON.stringify(ready)}\n`);
 
-let closing = false;
-async function shutdown(): Promise<void> {
-  if (closing) return;
-  closing = true;
+let closed: Promise<void> | undefined;
+async function close(): Promise<void> {
   clearInterval(freeSpace);
   stopQueries();
   await core.close();
+}
+// Ends as soon as it has closed, so nothing still on its way finds the store gone.
+async function shutdown(exitCode = 0): Promise<void> {
+  closed ??= close();
+  await safely("Could not close.", () => closed);
+  process.exit(exitCode);
 }
 // What broke is unknown after an error nobody caught, so the core records its agents as cut off
 // and ends; the app starts it again (electron/main.ts, onCrash).
 async function endAfter(error: unknown): Promise<void> {
   console.error("The core has to restart after an error nobody caught.", error);
-  if (closing) process.exit(1);
   setTimeout(() => process.exit(1), CLOSE_WITHIN_MS);
-  await safely("Could not close after the error.", shutdown);
-  process.exit(1);
+  await shutdown(1);
 }
 // The reply that asked for it goes out first.
 async function restart(): Promise<void> {
   await new Promise((resolve) => setTimeout(resolve, 200));
-  await safely("Could not close before starting again.", shutdown);
-  process.exit(RESTART_EXIT_CODE);
+  await shutdown(RESTART_EXIT_CODE);
 }
 process.on("uncaughtException", (error) => void endAfter(error));
-process.on("SIGTERM", shutdown);
+process.on("SIGTERM", () => void shutdown());
 // Ctrl+C in a Windows console reaches the core as well; a core with a parent stops when it says so.
-process.on("SIGINT", values["stop-when-stdin-closes"] ? () => undefined : shutdown);
+process.on("SIGINT", values["stop-when-stdin-closes"] ? () => undefined : () => void shutdown());
 // Windows cannot send a child SIGTERM, and a closed pipe also stops the core when the app crashes.
 if (values["stop-when-stdin-closes"]) {
-  process.stdin.on("close", shutdown);
+  process.stdin.on("close", () => void shutdown());
   process.stdin.resume();
 }
