@@ -43,6 +43,7 @@ import { Button } from "../../ui/Button.tsx";
 import { ChoiceMenu } from "../../ui/ChoiceMenu.tsx";
 import { ago, byteSize, clockTime, compactCount } from "../../ui/format.ts";
 import { Markdown } from "../../ui/Markdown.tsx";
+import { Segments } from "../../ui/Segments.tsx";
 import { showInFolder } from "../../ui/system.ts";
 import { showToast } from "../../ui/Toast.tsx";
 import { PatchLines } from "../steps/FileDiff.tsx";
@@ -68,9 +69,9 @@ export type Shown =
 // Past this, continuing a conversation to start a server costs more than a fresh one.
 const FRESH_FROM_TOKENS = 100_000;
 const SIZES = [
-  { value: "desktop", label: "Desktop", width: undefined, Icon: Monitor },
-  { value: "tablet", label: "Tablet", width: 768, Icon: Tablet },
-  { value: "phone", label: "Phone", width: 390, Icon: Smartphone },
+  { value: "desktop", label: "Desktop", width: undefined, icon: Monitor },
+  { value: "tablet", label: "Tablet", width: 768, icon: Tablet },
+  { value: "phone", label: "Phone", width: 390, icon: Smartphone },
 ] as const;
 type Size = (typeof SIZES)[number]["value"];
 // Wide enough to read what the marked spot is.
@@ -257,38 +258,32 @@ export function Viewer({
   }
   if (kind === "page" && !deleted) {
     tools.push(
-      <fieldset key="mode" className={styles.segment}>
-        <legend className="visually-hidden">Show</legend>
-        <button type="button" aria-pressed={!showCode} onClick={() => setMode("preview")}>
-          <Eye size={14} aria-hidden />
-          Preview
-        </button>
-        <button type="button" aria-pressed={showCode} onClick={() => setMode("code")}>
-          <Code size={14} aria-hidden />
-          Code
-        </button>
-      </fieldset>,
+      <Segments
+        key="mode"
+        small
+        label="Show"
+        value={showCode ? "code" : "preview"}
+        options={[
+          { value: "preview", label: "Preview", icon: Eye },
+          { value: "code", label: "Code", icon: Code },
+        ]}
+        onChange={setMode}
+      />,
     );
   }
   if ((kind === "page" || kind === "site") && !stoppedSite && !showCode) {
     tools.push(
-      <fieldset key="size" className={styles.segment}>
-        <legend className="visually-hidden">Screen size</legend>
-        {SIZES.map(({ value, label, Icon }) => (
-          <button
-            key={value}
-            type="button"
-            aria-pressed={size === value}
-            onClick={() => {
-              setSize(value);
-              setSpots(() => []);
-            }}
-          >
-            <Icon size={14} aria-hidden />
-            {label}
-          </button>
-        ))}
-      </fieldset>,
+      <Segments
+        key="size"
+        small
+        label="Screen size"
+        value={size}
+        options={SIZES}
+        onChange={(next) => {
+          setSize(next);
+          setSpots(() => []);
+        }}
+      />,
     );
   }
 
@@ -783,15 +778,16 @@ function ImageBody({ src, title }: { src: string; title: string }) {
   return (
     <div className={styles.imageStage}>
       <div className={styles.imageTools}>
-        <fieldset className={styles.segment}>
-          <legend className="visually-hidden">Zoom</legend>
-          <button type="button" aria-pressed={!actual} onClick={() => setActual(false)}>
-            Fit
-          </button>
-          <button type="button" aria-pressed={actual} onClick={() => setActual(true)}>
-            Actual size
-          </button>
-        </fieldset>
+        <Segments
+          small
+          label="Zoom"
+          value={actual ? "actual" : "fit"}
+          options={[
+            { value: "fit", label: "Fit" },
+            { value: "actual", label: "Actual size" },
+          ]}
+          onChange={(next) => setActual(next === "actual")}
+        />
       </div>
       <div className={`${styles.imageScroll} ${actual ? styles.actual : ""}`}>
         <img src={src} alt={title} onError={() => setBroken(true)} />
@@ -914,36 +910,29 @@ function TextBody({
     <div className={styles.textStage}>
       {kind === "markdown" || (kind === "code" && changes !== undefined && changes !== "") ? (
         <div className={styles.imageTools}>
-          <fieldset className={styles.segment}>
-            <legend className="visually-hidden">Show</legend>
-            {kind === "markdown" ? (
-              <>
-                <button type="button" aria-pressed={formatted} onClick={() => setFormatted(true)}>
-                  Formatted
-                </button>
-                <button type="button" aria-pressed={!formatted} onClick={() => setFormatted(false)}>
-                  Text
-                </button>
-              </>
-            ) : (
-              <>
-                <button
-                  type="button"
-                  aria-pressed={showChanges}
-                  onClick={() => setShowChanges(true)}
-                >
-                  Changes
-                </button>
-                <button
-                  type="button"
-                  aria-pressed={!showChanges}
-                  onClick={() => setShowChanges(false)}
-                >
-                  Whole file
-                </button>
-              </>
-            )}
-          </fieldset>
+          {kind === "markdown" ? (
+            <Segments
+              small
+              label="Show"
+              value={formatted ? "formatted" : "text"}
+              options={[
+                { value: "formatted", label: "Formatted" },
+                { value: "text", label: "Text" },
+              ]}
+              onChange={(next) => setFormatted(next === "formatted")}
+            />
+          ) : (
+            <Segments
+              small
+              label="Show"
+              value={showChanges ? "changes" : "file"}
+              options={[
+                { value: "changes", label: "Changes" },
+                { value: "file", label: "Whole file" },
+              ]}
+              onChange={(next) => setShowChanges(next === "changes")}
+            />
+          )}
         </div>
       ) : null}
       {kind === "table" || (kind === "markdown" && formatted) || diffShown ? (

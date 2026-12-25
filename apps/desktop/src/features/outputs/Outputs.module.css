@@ -426,38 +426,6 @@
   gap: 8px 12px;
 }
 
-.segment {
-  display: inline-flex;
-  gap: 2px;
-  min-inline-size: 0;
-  margin: 0;
-  padding: 3px;
-  border: 0;
-  border-radius: 9px;
-  background: var(--hover);
-}
-
-.segment button {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 26px;
-  padding: 0 10px;
-  border: 0;
-  border-radius: 7px;
-  background: transparent;
-  font-size: var(--size-meta);
-  font-weight: 550;
-  color: var(--text-2);
-  cursor: pointer;
-}
-
-.segment button[aria-pressed="true"] {
-  background: var(--surface);
-  color: var(--text);
-  box-shadow: var(--shadow);
-}
-
 .sandboxed {
   display: inline-flex;
   align-items: center;

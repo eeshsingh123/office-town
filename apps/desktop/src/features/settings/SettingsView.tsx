@@ -1,4 +1,5 @@
 import type { Display, EverydayAutonomy } from "@office-town/contract";
+import { Monitor, Moon, Sun } from "lucide-react";
 import { type ReactNode, useEffect, useState } from "react";
 import { api } from "../../api/client.ts";
 import { type DesktopPreferences, shell, type UpdateStatus } from "../../shell.ts";
@@ -8,7 +9,7 @@ import { Button } from "../../ui/Button.tsx";
 import { byteSize } from "../../ui/format.ts";
 import page from "../../ui/Page.module.css";
 import { PageHeader } from "../../ui/PageHeader.tsx";
-import { Segments } from "../../ui/Segments.tsx";
+import { type Segment, Segments } from "../../ui/Segments.tsx";
 import { SettingRow, SwitchRow } from "../../ui/Switch.tsx";
 import { trayName } from "../../ui/system.ts";
 import { showToast } from "../../ui/Toast.tsx";
@@ -63,10 +64,10 @@ function Group({ id, children }: { id: SectionId; children: ReactNode }) {
   );
 }
 
-const THEMES: { value: ThemeChoice; label: string }[] = [
-  { value: "system", label: "System" },
-  { value: "light", label: "Light" },
-  { value: "dark", label: "Dark" },
+const THEMES: Segment<ThemeChoice>[] = [
+  { value: "system", label: "System", icon: Monitor },
+  { value: "light", label: "Light", icon: Sun },
+  { value: "dark", label: "Dark", icon: Moon },
 ];
 
 // Named by what they do: the whole interface grows.

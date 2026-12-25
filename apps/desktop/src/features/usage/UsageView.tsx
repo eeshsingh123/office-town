@@ -8,6 +8,7 @@ import { ChoiceMenu } from "../../ui/ChoiceMenu.tsx";
 import { ago, compactCount } from "../../ui/format.ts";
 import page from "../../ui/Page.module.css";
 import { PageHeader } from "../../ui/PageHeader.tsx";
+import { Segments } from "../../ui/Segments.tsx";
 import { useNow } from "../../ui/use-now.ts";
 import { isReady, useHarnessStatuses } from "../providers/providers.ts";
 import { AddAccountDialog } from "./AddAccountDialog.tsx";
@@ -177,15 +178,15 @@ export function UsageView() {
                   Updated {ago(new Date(reportedAt).toISOString(), now)}
                 </span>
               )}
-              <fieldset className={styles.segment}>
-                <legend className="visually-hidden">Show</legend>
-                <button type="button" aria-pressed={!showLeft} onClick={() => setShowLeft(false)}>
-                  Used
-                </button>
-                <button type="button" aria-pressed={showLeft} onClick={() => setShowLeft(true)}>
-                  Left
-                </button>
-              </fieldset>
+              <Segments
+                label="Show"
+                value={showLeft ? "left" : "used"}
+                options={[
+                  { value: "used", label: "Used" },
+                  { value: "left", label: "Left" },
+                ]}
+                onChange={(next) => setShowLeft(next === "left")}
+              />
               <Button variant="ghost" onClick={live.refresh} disabled={live.refreshing}>
                 <RefreshCw
                   size={14}

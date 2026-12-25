@@ -6,6 +6,7 @@ import { environmentKey } from "../../api/catalogs.ts";
 import { navigate, useApp } from "../../store/app-store.ts";
 import { environmentName } from "../../ui/format.ts";
 import menu from "../../ui/Menu.module.css";
+import { Segments } from "../../ui/Segments.tsx";
 import { useCatalog, useEnvironments } from "../profiles/model-line.ts";
 import { effortLabel, effortsOf, modelName } from "../profiles/model-name.ts";
 import { ProviderLogo } from "../providers/ProviderLogo.tsx";
@@ -184,6 +185,7 @@ export function ModelChip({
                   <span className={styles.rowLabel}>Thinking</span>
                   {efforts.length > 0 ? (
                     <Segments
+                      small
                       label="Thinking"
                       value={value.effort ?? ""}
                       options={[
@@ -203,6 +205,7 @@ export function ModelChip({
             <div className={`${styles.menuRow} ${styles.menuFoot}`}>
               <span className={styles.rowLabel}>Runs on</span>
               <Segments
+                small
                 label="Runs on"
                 value={environmentKey(value.environment)}
                 options={environments.map((environment) => ({
@@ -217,28 +220,5 @@ export function ModelChip({
         </Popover.Content>
       </Popover.Portal>
     </Popover.Root>
-  );
-}
-
-export function Segments(props: {
-  label: string;
-  value: string;
-  options: readonly { value: string; label: string }[];
-  onChange: (value: string) => void;
-}) {
-  return (
-    <fieldset className={styles.segments}>
-      <legend className="visually-hidden">{props.label}</legend>
-      {props.options.map((option) => (
-        <button
-          key={option.value}
-          type="button"
-          aria-pressed={option.value === props.value}
-          onClick={() => props.onChange(option.value)}
-        >
-          {option.label}
-        </button>
-      ))}
-    </fieldset>
   );
 }
