@@ -1,10 +1,12 @@
 import { FolderOpen, ListChecks, type LucideIcon, Pencil, ShieldCheck } from "lucide-react";
 import type { ReactNode } from "react";
 import { AUTONOMY } from "../../ui/autonomy.ts";
+import { pointsOf } from "../../ui/points.ts";
 import styles from "./NewDepartment.module.css";
 import type { DepartmentForm } from "./team-form.ts";
 
-function Fact({
+// One thing the review shows; the whole tile opens the step that sets it.
+export function Fact({
   icon: Icon,
   label,
   action,
@@ -34,6 +36,12 @@ function Fact({
   );
 }
 
+export function RulesCount({ rules }: { rules: string }) {
+  const count = pointsOf(rules).length;
+  if (count === 0) return <span className={styles.factMissing}>None yet</span>;
+  return count === 1 ? "1 rule" : `${count} rules`;
+}
+
 // What the review shows under the team; each tile opens the step that sets it.
 export function ReviewFacts({
   form,
@@ -48,7 +56,7 @@ export function ReviewFacts({
   onRules: () => void;
 }) {
   const [first, ...others] = workspaceNames;
-  const rules = form.rules.split(/\r?\n/).filter((line) => line.trim() !== "").length;
+  const rules = pointsOf(form.rules).length;
   return (
     <div className={styles.facts}>
       <Fact icon={FolderOpen} label="Workspaces" action="Change" onEdit={onWorkspaces}>
@@ -73,13 +81,7 @@ export function ReviewFacts({
         action={rules === 0 ? "Add" : "Edit"}
         onEdit={onRules}
       >
-        {rules === 0 ? (
-          <span className={styles.factMissing}>None yet</span>
-        ) : rules === 1 ? (
-          "1 rule"
-        ) : (
-          `${rules} rules`
-        )}
+        <RulesCount rules={form.rules} />
       </Fact>
     </div>
   );

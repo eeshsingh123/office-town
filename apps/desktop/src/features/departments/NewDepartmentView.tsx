@@ -6,13 +6,14 @@ import { navigate, useApp } from "../../store/app-store.ts";
 import { clearDrafts, ignoreDraft, readDraft, useDraft } from "../../store/drafts.ts";
 import { defaultWorkspace, useWorkspaces } from "../../store/workspaces.ts";
 import { AutonomyChoice } from "../../ui/AutonomyChoice.tsx";
+import { AUTONOMY } from "../../ui/autonomy.ts";
 import { Button } from "../../ui/Button.tsx";
 import { useBypassGate } from "../../ui/BypassDialog.tsx";
 import { DraftNote } from "../../ui/DraftNote.tsx";
 import form from "../../ui/Form.module.css";
 import page from "../../ui/Page.module.css";
 import { PointsField } from "../../ui/PointsField.tsx";
-import { Segments } from "../../ui/Segments.tsx";
+import { pointsOf } from "../../ui/points.ts";
 import { StepRail } from "../../ui/StepRail.tsx";
 import steps from "../../ui/Steps.module.css";
 import { DraftBox, type DraftRequest, type DraftResult } from "../drafts/DraftBox.tsx";
@@ -24,6 +25,7 @@ import { ReadyCards } from "../ready-made/ReadyCards.tsx";
 import { createFromForm, readyForm } from "../ready-made/ready-form.ts";
 import { READY_TEAMS } from "../ready-made/teams.ts";
 import { defaultLevel } from "../task/task-options.ts";
+import { DepartmentTiles } from "./DepartmentTiles.tsx";
 import { DepartmentWorkspaces } from "./DepartmentWorkspaces.tsx";
 import styles from "./NewDepartment.module.css";
 import { OutlineList } from "./OutlineList.tsx";
@@ -34,11 +36,13 @@ import { draftChanges } from "./team-changes.ts";
 import {
   blankDepartment,
   type DepartmentForm,
+  departmentColour,
   draftOfForm,
   formOfDraft,
   keptDepartments,
   missingIn,
 } from "./team-form.ts";
+import { peopleLine } from "./team-line.ts";
 
 const STEPS = ["Describe", "Team", "Workspaces", "Rules and permissions", "Review"] as const;
 const WORKSPACES_STEP = 2;
@@ -240,16 +244,34 @@ export function NewDepartmentView({ describe, byHand }: { describe?: string; byH
       ));
   // Describe with its ready-made teams, the team and the review use the whole width.
   const wide = step === 0 || step === 1 || step === STEPS.length - 1;
+  const workspaceNames = (one: DepartmentForm) =>
+    chosenOf(one).flatMap((id) => workspaces.find((known) => known.id === id)?.name ?? []);
+  // What the open step sets, so the tiles show every department's answer at once.
+  const detailOf = (one: DepartmentForm) => {
+    if (step === WORKSPACES_STEP) {
+      const [first, ...others] = workspaceNames(one);
+      if (first === undefined) return { detail: "No folder yet", missing: true };
+      return { detail: others.length === 0 ? first : `${first} and ${others.length} more` };
+    }
+    if (step === RULES_STEP) {
+      const rules = pointsOf(one.rules).length;
+      const count = rules === 0 ? "No rules" : rules === 1 ? "1 rule" : `${rules} rules`;
+      return { detail: `${count}, ${AUTONOMY[one.autonomy].label}` };
+    }
+    return { detail: peopleLine(one.members.length + 1) };
+  };
   const switcher =
     forms.length < 2 ? null : (
-      <div className={styles.switcher}>
-        <Segments
-          label="Department"
-          value={String(at)}
-          options={forms.map((one, index) => ({ value: String(index), label: nameOf(one, index) }))}
-          onChange={(index) => setAt(Number(index))}
-        />
-      </div>
+      <DepartmentTiles
+        tiles={forms.map((one, index) => ({
+          key: one.key,
+          name: nameOf(one, index),
+          colour: departmentColour(index),
+          ...detailOf(one),
+        }))}
+        at={at}
+        onChange={setAt}
+      />
     );
 
   return (
@@ -264,7 +286,7 @@ export function NewDepartmentView({ describe, byHand }: { describe?: string; byH
         onGo={go}
       />
       <div className={`${steps.setupBody} ${wide ? steps.wide : ""}`}>
-        <div className={`${page.main} ${step <= 1 ? styles.column : ""}`}>
+        <div className={`${page.main} ${step <= 1 ? steps.column : ""}`}>
           <header className={page.header}>
             <h2 className={page.title}>
               {step === 0 && outline
@@ -444,18 +466,16 @@ export function NewDepartmentView({ describe, byHand }: { describe?: string; byH
                   setAt(index);
                   go(to);
                 };
-                const chosen = chosenOf(one).flatMap(
-                  (id) => workspaces.find((known) => known.id === id)?.name ?? [],
-                );
                 return (
                   <TeamCard
                     key={one.key}
                     form={one}
+                    colour={departmentColour(index)}
                     chart
                     footer={
                       <ReviewFacts
                         form={one}
-                        workspaceNames={chosen}
+                        workspaceNames={workspaceNames(one)}
                         onWorkspaces={edit(WORKSPACES_STEP)}
                         onRules={edit(RULES_STEP)}
                       />
@@ -508,7 +528,7 @@ export function NewDepartmentView({ describe, byHand }: { describe?: string; byH
 
         {withCard ? (
           <aside className={page.aside}>
-            <TeamCard form={current} />
+            <TeamCard form={current} colour={departmentColour(at)} />
           </aside>
         ) : null}
       </div>

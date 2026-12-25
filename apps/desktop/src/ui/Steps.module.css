@@ -119,6 +119,14 @@
   grid-template-columns: minmax(0, 1fr);
 }
 
+/* One column, each field on its own row. */
+.column {
+  width: 100%;
+  max-width: 820px;
+  margin-inline: auto;
+  gap: 36px;
+}
+
 @media (max-width: 1100px) {
   .setup {
     grid-template-columns: minmax(0, 1fr);
