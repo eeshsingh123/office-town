@@ -61,4 +61,5 @@ Facts the fixtures do not show at a glance.
 - WSL path mapping assumes `/mnt/<drive>`. On Windows, children a harness leaves behind are not killed.
 - `node:sqlite` is a release candidate in Node 24.
 - A checker's worktree shares the user's `.git`; its brief forbids commits, pushes and branch changes.
+- GitHub has been short of Mac machines since November 2026: a Mac build may wait 15 minutes, be cancelled and tried once more. The beta then goes out late, or without a Mac file. A release needs the Mac build.
 - Builds are unsigned, so Windows and macOS warn on first open.
