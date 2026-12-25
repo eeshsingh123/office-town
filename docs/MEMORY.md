@@ -7,7 +7,7 @@ Last updated: 2026-12-25
 - Merged: M1 to M12, M15 to M19 and the polish rounds since. Released 0.1.0 to 0.1.3 (latest 2026-12-22); `main` is on 0.1.4 betas. Website live at https://eeshsingh123.github.io/office-town/, no custom domain yet.
 - 0.1.3 shipped the department builder, real names and colours, Improve, @ tags and the Office as an org chart (PRs #155 to #158).
 - Website redesign and README refresh are merged (PR #162). The owner still uploads `apps/site/public/og.png` as the social preview.
-- The backend audit's fixes (crash recovery, lost chats, daily backups and restore, agents that never answer, long command output) are in PR #163 from `fix/robustness`, with the UI audit's changes on top: setup, starter jobs, Home, Needs you, step and edit display, the task page and the sidebar.
+- The backend audit's fixes (crash recovery, lost chats, daily backups and restore, agents that never answer, long command output) are in PR #163 from `fix/robustness`, with the UI audit's changes on top: setup, starter jobs, Home, Needs you, step and edit display, the task page, the sidebar, the Board in Tasks, one filter bar (`ui/FilterBar`) and one switch (`ui/Segments`).
 - Next: M20 and M21 (MODULES.md). M13 and M14 wait until real users ask.
 - The showcase office (four demos) stays on disk for the video; its kit is in `docs/briefs/release/m17-pr2/`.
 
@@ -15,7 +15,7 @@ Last updated: 2026-12-25
 
 - "Always allow this" rules (D-57). Telling the user a CLI is out of date (needs a contract change).
 - A result told to a lead whose CLI dies before reading it counts as delivered (D-120), unless the lead never answered at all.
-- From the UI audit: one form for a person everywhere, one filter bar, an Office that reads at a small window size, and the Board moved from Office to Tasks.
+- From the UI audit: one form for a person everywhere, and an Office that reads at a small window size.
 - From the audit, structure only: split `sqlite-store.ts` further (connectors, delegations, usage), and untangle folders that import each other (`team` and `chief` most).
 - OpenCode 2's background service and Code Mode for the user's own OpenCode servers; its own automations (2.4's HTTP API can list and pause them).
 - Closing programs agents leave open on Windows (a Windows job per harness process works; parked, it touches every launch).

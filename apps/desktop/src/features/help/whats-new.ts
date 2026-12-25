@@ -1,5 +1,5 @@
 import {
-  AtSign,
+  Columns3,
   DatabaseBackup,
   LayoutDashboard,
   LayoutGrid,
@@ -16,6 +16,17 @@ export interface Release {
 }
 
 export const RELEASES: Release[] = [
+  {
+    date: "2026-12-25",
+    title: "Tasks as a board",
+    icon: Columns3,
+    changes: [
+      "Tasks has a List and Board switch at the top. The Board shows a column each for Needs you, In progress, To review and Done, with the same search and filters as the list. It has moved here from the Office",
+      "Team has tabs for who needs you, who is working and who is idle. Workspaces has tabs for your folders, Scratch and what is in use now",
+      "Templates can be filtered by provider and by free models at the same time",
+      "Switches such as Light and Dark, Preview and Code or Used and Left look the same everywhere, and the picked one is blue",
+    ],
+  },
   {
     date: "2026-12-25",
     title: "New setup, Home and task page",
@@ -62,18 +73,6 @@ export const RELEASES: Release[] = [
       "The Talk to pop-up on the Office floor is light in light mode",
       "Fixed: names agents write show in colour in bold text, headings, tables, briefs and results, and after a bracket",
       "Fixed: letters sit in the middle of every face, and faces in the middle of each row of a department's member list in the Office",
-    ],
-  },
-  {
-    date: "2026-12-21",
-    title: "Tag people in messages",
-    icon: AtSign,
-    changes: [
-      "Type @ in a lead's message box to pick someone from their team. The lead hands that part of the work to the person you tagged, and names agents write show in that person's colour",
-      "In the chief's message box, @ lists everyone in your departments",
-      "Fixed: the arrow keys now scroll the @, # and / lists to the highlighted item",
-      "A person's panel in the Office lists app, model, effort and permissions one per row, with time and tokens as in a task's Details. Long times read in days, such as 15d 6h",
-      "Changing the model in a task's Details now changes only that person. To change several people at once, tick them on the department's People tab",
     ],
   },
 ];
