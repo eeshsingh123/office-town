@@ -144,13 +144,9 @@ const DRAWN: Record<string, [fill: string, ink: string]> = {
     '<path class="y" d="M8 10h32L28 25v12l-8 4V25z"/>',
     '<path class="k" d="M8 10h32L28 25v12l-8 4V25z"/>',
   ],
-  repeat: [
-    '<circle class="y" cx="24" cy="24" r="15"/>',
-    '<path class="k" d="M37 20A14 14 0 0 0 12 15M11 28a14 14 0 0 0 25 5M12 8v7h7M36 40v-7h-7"/>',
-  ],
-  sun: [
-    '<circle class="y" cx="24" cy="24" r="9"/>',
-    '<circle class="k" cx="24" cy="24" r="9"/><path class="k" d="M24 6v5M24 37v5M6 24h5M37 24h5M11 11l3.5 3.5M33.5 33.5 37 37M37 11l-3.5 3.5M14.5 33.5 11 37"/>',
+  chain: [
+    '<rect class="y" x="6" y="8" width="18" height="14" rx="5"/>',
+    '<rect class="k" x="6" y="8" width="18" height="14" rx="5"/><rect class="k" x="24" y="28" width="18" height="14" rx="5"/><path class="k" d="M24 15h6a4 4 0 0 1 4 4v8M30 23l4 4 4-4"/>',
   ],
   folder: [
     '<path class="y" d="M6 14a3 3 0 0 1 3-3h10l4 5h16a3 3 0 0 1 3 3v17a3 3 0 0 1-3 3H9a3 3 0 0 1-3-3z"/>',
@@ -191,10 +187,6 @@ const DRAWN: Record<string, [fill: string, ink: string]> = {
   doc: [
     '<path class="y" d="M12 6h16l9 9v27H12z"/>',
     '<path class="k" d="M12 6h16l9 9v27H12zM28 6v9h9M18 25h13M18 32h9"/>',
-  ],
-  stamp: [
-    '<rect class="y" x="8" y="30" width="32" height="8" rx="3"/>',
-    '<path class="k" d="M18 30v-6a6 6 0 1 1 12 0v6M8 33a3 3 0 0 1 3-3h26a3 3 0 0 1 3 3v5H8zM12 43h24"/>',
   ],
 };
 
