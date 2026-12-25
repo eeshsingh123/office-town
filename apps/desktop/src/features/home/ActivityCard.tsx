@@ -1,5 +1,5 @@
 import { CircleAlert } from "lucide-react";
-import { memo } from "react";
+import { type CSSProperties, memo } from "react";
 import { forSession, useKept } from "../../store/kept.ts";
 import card from "../../ui/Card.module.css";
 import { Card } from "../../ui/Card.tsx";
@@ -31,7 +31,6 @@ const SPANS = [
 const NAMED_TEAMS = 4;
 const OTHERS = "others";
 const LEVELS = 4;
-const BAR_HEIGHT = 112;
 
 interface Team {
   key: string;
@@ -105,7 +104,7 @@ function Bars(props: {
             ) : (
               <span
                 className={styles.stack}
-                style={{ height: Math.max(4, (total / most) * BAR_HEIGHT) }}
+                style={{ "--share": total / most } as CSSProperties}
                 title={parts
                   .filter((part) => part.count > 0)
                   .map((part) => `${part.team.name}: ${part.count}`)
@@ -239,6 +238,7 @@ export const ActivityCard = memo(function ActivityCard({ today }: { today: numbe
     <Card
       id="activity-title"
       title="Activity"
+      className={styles.card}
       end={<Segments label="Show by" value={span} options={SPANS} onChange={setSpan} />}
     >
       {started === "failed" ? (

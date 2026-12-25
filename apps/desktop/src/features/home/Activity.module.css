@@ -1,5 +1,15 @@
+/* The loaded card's height, so nothing below or beside it moves. */
 .loading {
-  height: 260px;
+  height: 480px;
+}
+
+.card,
+.body,
+.layout,
+.main,
+.chart,
+.bars {
+  flex: 1 0 auto;
 }
 
 .body {
@@ -27,6 +37,8 @@
 
 .bars {
   display: grid;
+  grid-template-rows: minmax(136px, 1fr) auto;
+  max-height: 280px;
   column-gap: 10px;
   row-gap: 6px;
   align-items: end;
@@ -38,8 +50,7 @@
   align-items: center;
   justify-content: flex-end;
   gap: 6px;
-  /* The tallest bar, its number above it. */
-  height: 136px;
+  height: 100%;
 }
 
 .value,
@@ -72,6 +83,8 @@
   gap: 2px;
   width: 100%;
   max-width: 44px;
+  /* The busiest day fills the chart, but for the number above it. */
+  height: max(4px, calc((100% - 24px) * var(--share)));
   overflow: hidden;
   border-radius: 4px;
 }

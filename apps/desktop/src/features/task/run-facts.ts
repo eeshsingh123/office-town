@@ -44,8 +44,21 @@ function endOf(latest: SessionRecord, traces: readonly Trace[]): string {
   return times.reduce((last, time) => (time > last ? time : last), latest.createdAt);
 }
 
-// What an agent runs on, for the side panel and the task page's run card.
-export function useRunFacts(agent: Agent): RunFacts {
+const modelIn = (traces: readonly Trace[]) =>
+  traces.findLast((trace) => trace.model !== undefined)?.model;
+
+// The model alone, from the traces already in: a name is no reason to load every run.
+export function useRunModel(agent: Agent): string {
+  const { options } = agent.latest;
+  const model = useApp((state) =>
+    modelIn(agent.sessions.flatMap((session) => state.traces[session.id] ?? [])),
+  );
+  return useModelName(options, model ?? options.model);
+}
+
+// What an agent runs on, for the side panel and the task page's run card. Counting its tokens
+// loads every run it had, so a closed card leaves that for when it opens.
+export function useRunFacts(agent: Agent, counting = true): RunFacts {
   const { latest } = agent;
   const first = agent.sessions[0] ?? latest;
   const { options } = latest;
@@ -53,16 +66,13 @@ export function useRunFacts(agent: Agent): RunFacts {
   // A working agent's time counts up every second, not only when its trace changes.
   useNow(1000, working);
   // Newest first, so the trace on screen is not kept waiting behind older ones.
-  useTraces(agent.sessions.map((session) => session.id).reverse());
+  useTraces(counting ? agent.sessions.map((session) => session.id).reverse() : []);
   const traces = useApp(
     useShallow((state) => agent.sessions.flatMap((session) => state.traces[session.id] ?? [])),
   );
   const harness = useHarnessName(options.harness);
   const level = useLevel(agent.record);
-  const model = useModelName(
-    options,
-    traces.findLast((trace) => trace.model !== undefined)?.model ?? options.model,
-  );
+  const model = useRunModel(agent);
   // A department shares one Scratch folder, so it goes by the department's name.
   const department = useApp((state) =>
     agent.record.departmentId === undefined

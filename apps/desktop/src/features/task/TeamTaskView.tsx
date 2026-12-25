@@ -98,7 +98,8 @@ export function TeamTaskView({ taskId }: { taskId: string }) {
   const openFile = useFileOpener(taskId, shownSettled);
   const trace = shown === undefined ? undefined : traces[shown.latest.id];
   const streamed = useStreamedLength(trace?.sessionId);
-  const follow = useFollow(`${taskId}:${shown?.id}`, `${trace?.position}:${streamed}`);
+  const chat = `${taskId}:${shown?.id}`;
+  const follow = useFollow(chat, `${trace?.position}:${streamed}`);
   if (task === undefined || lead === undefined || shown === undefined) {
     return <p className={styles.loading}>Loading the task</p>;
   }
@@ -230,7 +231,13 @@ export function TeamTaskView({ taskId }: { taskId: string }) {
               <div className={styles.scroll} ref={follow.ref} onScroll={follow.onScroll}>
                 <div className={styles.traceWidth}>
                   <OpensFiles.Provider value={openFile}>
-                    <AgentTrace key={shown.id} sessions={shown.sessions} settled={shownSettled} />
+                    <AgentTrace
+                      key={shown.id}
+                      chat={chat}
+                      sessions={shown.sessions}
+                      settled={shownSettled}
+                      onDrawn={follow.drawn}
+                    />
                   </OpensFiles.Provider>
                   {shown.id === lead.id ? (
                     <>

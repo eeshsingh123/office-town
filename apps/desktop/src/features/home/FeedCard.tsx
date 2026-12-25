@@ -1,5 +1,5 @@
 import type { FeedPost } from "@office-town/contract";
-import { useMemo } from "react";
+import { useMemo, useRef } from "react";
 import { navigate, useApp } from "../../store/app-store.ts";
 import card from "../../ui/Card.module.css";
 import { Card } from "../../ui/Card.tsx";
@@ -8,9 +8,11 @@ import feed from "../feed/Feed.module.css";
 import { POST_KINDS, useAuthor } from "../feed/FeedItem.tsx";
 import { isShown, newestFirst } from "../feed/feed.ts";
 import { Exchange } from "../requests/Exchange.tsx";
+import { useFitPosts } from "./fit-posts.ts";
 import styles from "./Home.module.css";
 
-const SHOWN = 4;
+// More than the height Home gives them, so posts fill it.
+const MOST = 14;
 
 function Post({ post, now }: { post: FeedPost; now: number }) {
   const author = useAuthor(post);
@@ -48,17 +50,20 @@ function Post({ post, now }: { post: FeedPost; now: number }) {
 export function FeedCard({ now }: { now: number }) {
   const all = useApp((state) => state.feed);
   const posts = useMemo(
-    () => Object.values(all).filter(isShown).sort(newestFirst).slice(0, SHOWN),
+    () => Object.values(all).filter(isShown).sort(newestFirst).slice(0, MOST),
     [all],
   );
+  const list = useRef<HTMLUListElement>(null);
+  useFitPosts(list, posts);
   if (posts.length === 0) return null;
   return (
     <Card
       id="home-feed-title"
       title="Latest in Feed"
+      className={styles.feed}
       link={{ label: "Open Feed", open: () => navigate({ name: "feed" }) }}
     >
-      <ul className={card.rows}>
+      <ul ref={list} className={`${card.rows} ${styles.posts}`}>
         {posts.map((post) => (
           <Post key={post.id} post={post} now={now} />
         ))}

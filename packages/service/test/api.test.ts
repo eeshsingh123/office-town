@@ -273,7 +273,11 @@ describe("api", () => {
       { text: "Live" },
     ]);
 
-    // A replay that does not follow ends once it has sent every stored event.
+    // A replay that does not follow ends once it has sent every stored event, but for the output of
+    // a running command that a later update carries whole.
+    for (const output of ["a", "ab", "abc"]) {
+      agent?.emit({ type: "action.updated", payload: { actionId: "run", output } });
+    }
     const replay = await (await call("GET", `/events?session=${session.id}&follow=false`)).text();
     expect(replay.match(/^id: \d+$/gm)).toEqual([
       "id: 1",
@@ -282,6 +286,7 @@ describe("api", () => {
       "id: 4",
       "id: 5",
       "id: 6",
+      "id: 9",
     ]);
   });
 });

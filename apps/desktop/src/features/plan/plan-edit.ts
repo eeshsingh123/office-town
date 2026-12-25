@@ -84,7 +84,7 @@ export function planProblem(
     return "Every part needs a title and what to do.";
   }
   if (rows.some((row) => (row.milestones ?? []).some((one) => one.outcome.trim() === ""))) {
-    return "Every milestone needs what you'll get, or remove it.";
+    return "Every milestone needs what the finished work should have, or remove it.";
   }
   const keys = rows.map((row) => row.key);
   if (keys.some((key, index) => keys.indexOf(key) !== index)) {

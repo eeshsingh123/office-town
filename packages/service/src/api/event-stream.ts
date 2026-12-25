@@ -36,6 +36,26 @@ function format(frame: Frame): string {
   return `${id}data: ${JSON.stringify(frame.event)}\n\n`;
 }
 
+// A running command's output comes whole with every update, so a finished replay needs only the
+// last one of each action: of a long run's bytes, over half are copies nobody sees.
+function withoutOldOutput(page: readonly PublishedEvent[]): PublishedEvent[] {
+  // Whether the newer one says where the rest of a cut-off output is.
+  const newer = new Map<string, boolean>();
+  return page
+    .toReversed()
+    .filter(({ event }) => {
+      if (event.type !== "action.updated") return true;
+      const { actionId, title, output, overflow } = event.payload;
+      const next = newer.get(actionId);
+      if (title === undefined && next !== undefined && (overflow === undefined || next)) {
+        return false;
+      }
+      if (output !== undefined) newer.set(actionId, overflow !== undefined);
+      return true;
+    })
+    .reverse();
+}
+
 function drainedOrClosed(response: ServerResponse): Promise<void> {
   return new Promise((resolve) => {
     const done = () => {
@@ -99,7 +119,7 @@ export async function streamEvents(
   const sessionId = session === undefined ? {} : { sessionId: session };
   while (!response.destroyed) {
     const page = store.readEvents({ after: sent, limit: PAGE_SIZE, ...sessionId });
-    const flowing = page.map(deliver).every(Boolean);
+    const flowing = (follow ? page : withoutOldOutput(page)).map(deliver).every(Boolean);
     if (page.length < PAGE_SIZE) break;
     if (!flowing) await drainedOrClosed(response);
   }

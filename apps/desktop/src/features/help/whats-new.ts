@@ -18,6 +18,18 @@ export interface Release {
 export const RELEASES: Release[] = [
   {
     date: "2026-12-25",
+    title: "Chats keep your place",
+    icon: MessageCircle,
+    changes: [
+      "In a task, each person's chat opens where you left it when you come back, also after new work has arrived. Before, it could jump to the top or the bottom",
+      "A long chat now appears all at once when you open it, instead of piece by piece. Going back to a chat you had open is instant",
+      "A line of steps too long to fit shows in full when you hover over it. Click it to open the steps, and the whole line stays readable",
+      "Adding a milestone to a task takes one sentence: what the finished work should have. The form says who works on it, and a finished agent continues from where it stopped",
+      "The two halves of Home now line up under the number tiles and end at the same height. Latest in Feed shows as many posts as fit",
+    ],
+  },
+  {
+    date: "2026-12-25",
     title: "Home numbers and Grok Build",
     icon: ChartNoAxesColumn,
     changes: [
@@ -63,18 +75,6 @@ export const RELEASES: Release[] = [
       "When a provider has lost a chat, the chat says so. Send a message to start a new one with the task and the earlier messages",
       "An agent that never answers is shown as failed, not finished. Paused work that can't resume stays on Home with the reason",
       "Fixed: a chat that failed while it was reopening could not be continued, an app in Connectors could lose its permission settings, and long command output slowed the app down",
-    ],
-  },
-  {
-    date: "2026-12-21",
-    title: "Calmer chat",
-    icon: MessageCircle,
-    changes: [
-      "Messages you send sit in a soft warm grey box instead of blue, on a task, in chat and in the Office side panel",
-      "Your messages show bold, lists, code and line breaks the same on a task and in chat",
-      "A long message you send folds after about ten lines, with Show more",
-      "Scroll up in a task or a chat and Jump to latest shows above the message box to take you back down",
-      "A task's page has the same background as the rest of the app, in light and dark mode",
     ],
   },
 ];

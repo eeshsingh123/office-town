@@ -9,7 +9,7 @@
 .column {
   display: flex;
   flex-direction: column;
-  gap: 28px;
+  gap: 24px;
   width: 100%;
   max-width: var(--page-list);
   margin: 0 auto;
@@ -63,12 +63,12 @@
   justify-content: space-between;
 }
 
-/* A wide column of what to act on, a narrow one of what to glance at. */
+/* What to act on beside what to glance at: two halves that meet under the middle of the tiles and
+   end together: Feed shows posts until it reaches the other's end, and Activity takes the rest. */
 .grid {
   display: grid;
-  grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 24px;
-  align-items: start;
 }
 
 .main,
@@ -155,7 +155,7 @@
 
 .progress {
   flex: none;
-  width: 140px;
+  width: 96px;
   height: 6px;
   overflow: hidden;
   border-radius: 3px;
@@ -186,6 +186,22 @@
   flex-direction: column;
   align-items: stretch;
   gap: 8px;
+}
+
+.feed {
+  flex: 1 0 auto;
+}
+
+/* How many posts show is in fit-posts.ts. */
+.posts {
+  flex: 1 1 0;
+  /* Else every post counts towards the page's height before any is hidden. */
+  min-height: 0;
+  overflow: clip;
+}
+
+.posts > [hidden] {
+  display: none;
 }
 
 .postHead {

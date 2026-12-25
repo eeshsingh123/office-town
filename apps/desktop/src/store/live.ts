@@ -21,8 +21,10 @@ import { addTasks, applyToRecords, isOpen, waitingFrom } from "./records.ts";
 
 const RETRY_MS = 2000;
 const FLUSH_FALLBACK_MS = 100;
+const REPLAY_GAP_MS = 50;
 // Runs no screen shows that stay in memory once they have ended, so going back is instant.
-const KEPT_ENDED_TRACES = 8;
+// Enough for every run of a large team task: one with fewer kept loaded again at each click.
+const KEPT_ENDED_TRACES = 40;
 
 let queue: StreamedEvent[] = [];
 let changes: Change[] = [];
@@ -389,7 +391,8 @@ export function useTraces(sessionIds: readonly string[]): void {
           unwatched.push(id);
         }
       }
-      dropEndedTraces();
+      // After the next effect, so a screen that only changes its list keeps what it still shows.
+      queueMicrotask(dropEndedTraces);
     };
   }, [key]);
 }
@@ -436,6 +439,15 @@ export function loadTrace(sessionId: string): void {
       loading.delete(sessionId);
     }
   });
+}
+
+// For a slow read behind a chat: the browser's few connections to the core go to the chat first.
+export async function afterReplays(): Promise<void> {
+  do {
+    await replays;
+    // A chat asks for its older runs once it has the newer ones.
+    await new Promise((resolve) => setTimeout(resolve, REPLAY_GAP_MS));
+  } while (loading.size > 0);
 }
 
 function enqueue(streamed: StreamedEvent): void {

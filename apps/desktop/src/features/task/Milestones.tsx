@@ -32,14 +32,20 @@ function StatusIcon({ status }: { status: ShownStatus }) {
   );
 }
 
+// Who takes a change, and whether their work has ended, so it wakes them to continue.
+interface Taker {
+  owner: string | undefined;
+  ended: boolean;
+}
+
 function Editor({
   initial,
   owner,
+  ended,
   onSave,
   onCancel,
-}: {
+}: Taker & {
   initial?: MilestoneText;
-  owner: string | undefined;
   onSave: (text: MilestoneText) => Promise<void>;
   onCancel: () => void;
 }) {
@@ -59,41 +65,43 @@ function Editor({
   };
   return (
     <form className={styles.editor} onSubmit={submit}>
-      <label className={styles.field}>
-        What you'll get
-        <textarea
-          className={styles.input}
-          rows={1}
-          value={outcome}
-          placeholder="For example: Recipes can be printed on one page"
-          // biome-ignore lint/a11y/noAutofocus: opened to type in
-          autoFocus
-          onChange={(change) => setOutcome(change.target.value)}
-          onKeyDown={(event) => {
-            if (event.key === "Enter" && !event.shiftKey) {
-              event.preventDefault();
-              event.currentTarget.form?.requestSubmit();
-            }
-            if (event.key === "Escape") onCancel();
-          }}
-        />
-      </label>
-      <label className={styles.field}>
-        How you'll see it
-        <textarea
-          className={styles.input}
-          rows={2}
-          value={see}
-          placeholder="What you would do to see it, in your own words"
-          onChange={(change) => setSee(change.target.value)}
-          onKeyDown={(event) => {
-            if (event.key === "Escape") onCancel();
-          }}
-        />
-      </label>
+      <textarea
+        className={styles.input}
+        rows={1}
+        value={outcome}
+        aria-label="What should the finished work have?"
+        placeholder="What should the finished work have?"
+        // biome-ignore lint/a11y/noAutofocus: opened to type in
+        autoFocus
+        onChange={(change) => setOutcome(change.target.value)}
+        onKeyDown={(event) => {
+          if (event.key === "Enter" && !event.shiftKey) {
+            event.preventDefault();
+            event.currentTarget.form?.requestSubmit();
+          }
+          if (event.key === "Escape") onCancel();
+        }}
+      />
+      {/* Agents write this one, so the user only corrects it. */}
+      {initial === undefined || initial.see === "" ? null : (
+        <label className={styles.field}>
+          How to check it
+          <textarea
+            className={styles.input}
+            rows={1}
+            value={see}
+            onChange={(change) => setSee(change.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === "Escape") onCancel();
+            }}
+          />
+        </label>
+      )}
       <div className={styles.editorFoot}>
         {owner === undefined ? null : (
-          <span className={styles.hint}>{owner} is told at the next step.</span>
+          <span className={styles.hint}>
+            {ended ? `${owner} continues, keeping what is done.` : `${owner} works on this next.`}
+          </span>
         )}
         <Button variant="ghost" className={styles.small} onClick={onCancel}>
           Cancel
@@ -120,11 +128,11 @@ function Delivery({ milestone }: { milestone: MilestoneRecord }) {
   }
   const name = nameOf(agents[delivery.agentId]) ?? "The agent";
   if (delivery.state === "telling") {
-    return <span className={`${styles.pill} ${styles.pillQuiet}`}>Sending to {name}</span>;
+    return <span>Sending to {name}</span>;
   }
   const what = origin === "user" ? "You added this" : "You changed this";
   return (
-    <span className={`${styles.pill} ${styles.pillAccent}`}>
+    <span>
       {what}, {name} got it
     </span>
   );
@@ -134,11 +142,11 @@ function Row({
   milestone,
   status,
   owner,
+  ended,
   editable,
-}: {
+}: Taker & {
   milestone: MilestoneRecord;
   status: ShownStatus;
-  owner: string | undefined;
   editable: boolean;
 }) {
   const agents = useApp((state) => state.agents);
@@ -150,6 +158,7 @@ function Row({
         <Editor
           initial={milestone}
           owner={owner}
+          ended={ended}
           onSave={async (text) => {
             await api.editMilestone(milestone.id, text);
           }}
@@ -173,11 +182,7 @@ function Row({
         </span>
         <div className={styles.text}>
           <div className={styles.outcome}>{milestone.outcome}</div>
-          {milestone.see === "" ? null : (
-            <div className={styles.see}>
-              <b>How you'll see it:</b> {milestone.see}
-            </div>
-          )}
+          {milestone.see === "" ? null : <div className={styles.see}>{milestone.see}</div>}
           <div className={styles.meta}>
             {status === "met" ? (
               <span>Met{checker === undefined ? "" : `, checked by ${checker}`}</span>
@@ -194,7 +199,8 @@ function Row({
                 {proofOpen ? "Hide proof" : "Proof"}
               </button>
             )}
-            <Delivery milestone={milestone} />
+            {/* Once met, that the agent got it goes without saying. */}
+            {status === "met" ? null : <Delivery milestone={milestone} />}
           </div>
           {proofOpen && milestone.proof !== undefined ? (
             <div className={styles.proof}>{milestone.proof}</div>
@@ -243,17 +249,19 @@ function Row({
 export function AddMilestone({
   label,
   owner,
+  ended,
   onAdd,
-}: {
+}: Taker & {
   label: string;
-  owner: string | undefined;
   onAdd: (text: MilestoneText) => Promise<void>;
 }) {
   const [adding, setAdding] = useState(false);
-  if (adding) return <Editor owner={owner} onSave={onAdd} onCancel={() => setAdding(false)} />;
+  if (adding) {
+    return <Editor owner={owner} ended={ended} onSave={onAdd} onCancel={() => setAdding(false)} />;
+  }
   return (
     <button type="button" className={styles.add} onClick={() => setAdding(true)}>
-      <Plus size={14} aria-hidden />
+      <Plus size={15} aria-hidden />
       {label}
     </button>
   );
@@ -263,12 +271,11 @@ export function MilestoneList({
   milestones,
   statusOf,
   owner,
+  ended,
   editable,
-}: {
+}: Taker & {
   milestones: readonly MilestoneRecord[];
   statusOf: (milestone: MilestoneRecord) => ShownStatus;
-  // Who is told of a change.
-  owner: string | undefined;
   editable: boolean;
 }) {
   return (
@@ -279,6 +286,7 @@ export function MilestoneList({
           milestone={milestone}
           status={statusOf(milestone)}
           owner={owner}
+          ended={ended}
           editable={editable}
         />
       ))}

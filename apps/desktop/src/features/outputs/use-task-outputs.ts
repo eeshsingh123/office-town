@@ -2,6 +2,7 @@ import type { OutputRecord, TaskOutputs } from "@office-town/contract";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { api } from "../../api/client.ts";
 import { useApp } from "../../store/app-store.ts";
+import { afterReplays } from "../../store/live.ts";
 import { isOpen } from "../../store/records.ts";
 
 // Changed files and sites only show on a read, so one runs this often while agents work.
@@ -47,8 +48,8 @@ export function useTaskOutputs(taskId: string, settled?: boolean) {
   const [outputs, setOutputs] = useState<TaskOutputs>();
   const [failed, setFailed] = useState(false);
   const read = useCallback(() => {
-    api
-      .taskOutputs(taskId)
+    afterReplays()
+      .then(() => api.taskOutputs(taskId))
       .then((read) => {
         // The app loads only the latest results across tasks, so an older task's come from its
         // read; those it holds stay, as live changes keep them current.

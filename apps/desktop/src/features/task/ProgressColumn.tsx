@@ -176,13 +176,15 @@ function Part({
             <MilestoneList
               milestones={milestones}
               statusOf={statusOf}
-              owner={name}
+              owner={working ? name : undefined}
+              ended={false}
               editable={editable}
             />
             {editable ? (
               <AddMilestone
                 label={`Add a milestone for ${name}`}
                 owner={working ? name : undefined}
+                ended={false}
                 onAdd={async (text) => {
                   await api.addMilestone(taskId, text, part.id);
                 }}
@@ -234,7 +236,7 @@ function GoalList({
   return (
     <div className={styles.group}>
       <div className={styles.groupHead}>
-        <span className={styles.label}>What you'll get</span>
+        <span className={styles.label}>Milestones</span>
         {folds ? (
           <button type="button" className={styles.link} onClick={() => setShowMet(!showMet)}>
             {showMet ? "Hide met" : `Show ${met} met`}
@@ -246,12 +248,14 @@ function GoalList({
         milestones={shown}
         statusOf={(milestone) => shownStatus(milestone, false, finished)}
         owner={owner}
+        ended={finished}
         editable={editable}
       />
       {editable ? (
         <AddMilestone
           label="Add a milestone"
           owner={owner}
+          ended={finished}
           onAdd={async (text) => {
             await api.addMilestone(taskId, text);
           }}

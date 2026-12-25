@@ -60,7 +60,8 @@ function SoloTaskView({ taskId }: { taskId: string }) {
   );
   const trace = agent === undefined ? undefined : traces[agent.latest.id];
   const streamed = useStreamedLength(trace?.sessionId);
-  const follow = useFollow(`${taskId}:${agent?.id}`, `${trace?.position}:${streamed}`);
+  const chat = `${taskId}:${agent?.id}`;
+  const follow = useFollow(chat, `${trace?.position}:${streamed}`);
   const [asking, setAsking] = useState(false);
   const [details, setDetails] = useState(false);
   const tab = useTaskTab(taskId);
@@ -126,7 +127,13 @@ function SoloTaskView({ taskId }: { taskId: string }) {
             <div className={styles.scroll} ref={follow.ref} onScroll={follow.onScroll}>
               <div className={styles.traceWidth}>
                 <OpensFiles.Provider value={openFile}>
-                  <AgentTrace key={agent.id} sessions={agent.sessions} settled={settled} />
+                  <AgentTrace
+                    key={agent.id}
+                    chat={chat}
+                    sessions={agent.sessions}
+                    settled={settled}
+                    onDrawn={follow.drawn}
+                  />
                 </OpensFiles.Provider>
                 <DeliveryLine delivery={agent.task.delivery} inChat />
                 <ReviewOffer agent={agent} members={[agent]} onReview={review} />

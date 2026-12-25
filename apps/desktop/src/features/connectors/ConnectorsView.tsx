@@ -12,7 +12,7 @@ import { useEffect, useRef, useState } from "react";
 import { api } from "../../api/client.ts";
 import { nameOf } from "../../store/agent-names.ts";
 import { navigate, useApp } from "../../store/app-store.ts";
-import { forSession, useKept, useKeptScroll } from "../../store/kept.ts";
+import { forSession, useKept } from "../../store/kept.ts";
 import { MoreMenu } from "../../ui/ActionMenu.tsx";
 import { Button } from "../../ui/Button.tsx";
 import { ChoiceMenu } from "../../ui/ChoiceMenu.tsx";
@@ -237,7 +237,6 @@ export function ConnectorsView(props: ConnectorsViewProps) {
   const nameOf = useNameOf();
   const [filters, setFilters] = useKept(FILTERS);
   const [by, setBy] = useKept(GROUP);
-  const scroll = useKeptScroll("connectors");
   const [addOpen, setAddOpen] = useKept(ADD_OPEN);
   // Each ask (Add app, or an app asked for by a link) starts Add an app afresh, scrolled to.
   const [ask, setAsk] = useState<{ app?: string; audience?: Audience; at: number }>({ at: 0 });
@@ -357,12 +356,7 @@ export function ConnectorsView(props: ConnectorsViewProps) {
           );
 
   return (
-    <section
-      ref={scroll.ref}
-      onScroll={scroll.onScroll}
-      className={page.page}
-      aria-labelledby="connectors-title"
-    >
+    <section className={page.page} aria-labelledby="connectors-title">
       <div className={styles.column}>
         <PageHeader
           id="connectors-title"

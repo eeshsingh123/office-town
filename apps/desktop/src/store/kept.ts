@@ -1,4 +1,3 @@
-import { useLayoutEffect, useState } from "react";
 import { create } from "zustand";
 import { loadLastKnown, saveLastKnown } from "../api/last-known.ts";
 import { shaped } from "./drafts.ts";
@@ -56,18 +55,4 @@ export function writeKept<T>(keep: Keep<T>, value: T): void {
 export function useKept<T>(keep: Keep<T>): [T, (next: T) => void] {
   useKeptValues((values) => values[keep.name]);
   return [readKept(keep), (next: T) => writeKept(keep, next)];
-}
-
-// A list's scroll place for the session, so Back lands where the user left it.
-export function useKeptScroll(name: string) {
-  const keep: Keep<number> = { name: `scroll.${name}`, lasts: "session", start: 0 };
-  const [element, setElement] = useState<HTMLElement | null>(null);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: restores once per element
-  useLayoutEffect(() => {
-    if (element !== null) element.scrollTop = readKept(keep);
-  }, [element]);
-  const onScroll = () => {
-    if (element !== null) writeKept(keep, element.scrollTop);
-  };
-  return { ref: setElement, onScroll };
 }

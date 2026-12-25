@@ -3,14 +3,7 @@ import { useMemo, useState } from "react";
 import { api } from "../../api/client.ts";
 import { useLevel, useSessionAgent } from "../../store/agents.ts";
 import { navigate } from "../../store/app-store.ts";
-import {
-  forSession,
-  type Keep,
-  oneOf,
-  useKept,
-  useKeptScroll,
-  writeKept,
-} from "../../store/kept.ts";
+import { forSession, type Keep, oneOf, useKept, writeKept } from "../../store/kept.ts";
 import { AUTONOMY } from "../../ui/autonomy.ts";
 import { Button } from "../../ui/Button.tsx";
 import { ChoiceMenu } from "../../ui/ChoiceMenu.tsx";
@@ -273,7 +266,6 @@ export function NeedsYouView() {
   const [openKey, setOpenKey] = useKept(OPEN_KEY);
   const [picked, setPicked] = useKept(PICKED);
   const [view, setView] = useKept(VIEW);
-  const scroll = useKeptScroll("needs-you");
   const [bulk, setBulk] = useState<BulkAnswer>();
   const [notice, setNotice] = useState<string>();
 
@@ -352,12 +344,7 @@ export function NeedsYouView() {
   };
 
   return (
-    <section
-      ref={scroll.ref}
-      onScroll={scroll.onScroll}
-      className={`${page.page} ${styles.page}`}
-      aria-labelledby="needs-you-title"
-    >
+    <section className={`${page.page} ${styles.page}`} aria-labelledby="needs-you-title">
       <div className={styles.column}>
         <PageHeader id="needs-you-title" title="Needs you" />
 

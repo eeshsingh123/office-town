@@ -1,7 +1,24 @@
+/* Shows only when loading takes long enough to wonder; a flash of it would look like a stutter. */
+.loading {
+  color: var(--text-3);
+  animation: appear 0.2s 0.4s both;
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
 .trace {
   display: flex;
   flex-direction: column;
   gap: 2px;
+}
+
+/* Only names the block for the scroll place; it adds no box. */
+.block {
+  display: contents;
 }
 
 .user {
@@ -111,6 +128,16 @@
   color: var(--text-2);
   white-space: nowrap;
   text-overflow: ellipsis;
+}
+
+/* Opened, a line that did not fit shows whole, with its counts and time under it. */
+.run[aria-expanded="true"] {
+  flex-wrap: wrap;
+}
+
+.run[aria-expanded="true"] .runTitle {
+  overflow-wrap: anywhere;
+  white-space: normal;
 }
 
 .about {

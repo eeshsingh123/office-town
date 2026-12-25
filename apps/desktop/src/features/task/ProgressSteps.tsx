@@ -24,7 +24,7 @@ function AskToAdd({ name, onAsk }: { name: string; onAsk: (step: string) => void
   if (!open) {
     return (
       <button type="button" className={styles.add} onClick={() => setOpen(true)}>
-        <Plus size={14} aria-hidden />
+        <Plus size={15} aria-hidden />
         Ask {name} to add a step
       </button>
     );
@@ -38,20 +38,23 @@ function AskToAdd({ name, onAsk }: { name: string; onAsk: (step: string) => void
   };
   return (
     <form className={styles.editor} onSubmit={submit}>
-      <label className={styles.field}>
-        Step
-        <input
-          className={styles.input}
-          value={step}
-          placeholder="For example: Add a clear button to search"
-          // biome-ignore lint/a11y/noAutofocus: opened to type in
-          autoFocus
-          onChange={(change) => setStep(change.target.value)}
-          onKeyDown={(event) => {
-            if (event.key === "Escape") setOpen(false);
-          }}
-        />
-      </label>
+      <textarea
+        className={styles.input}
+        rows={1}
+        value={step}
+        aria-label={`What should ${name} also do?`}
+        placeholder={`What should ${name} also do?`}
+        // biome-ignore lint/a11y/noAutofocus: opened to type in
+        autoFocus
+        onChange={(change) => setStep(change.target.value)}
+        onKeyDown={(event) => {
+          if (event.key === "Enter" && !event.shiftKey) {
+            event.preventDefault();
+            event.currentTarget.form?.requestSubmit();
+          }
+          if (event.key === "Escape") setOpen(false);
+        }}
+      />
       <div className={styles.editorFoot}>
         <span className={styles.hint}>{name} reads it at the next step.</span>
         <Button variant="ghost" className={styles.small} onClick={() => setOpen(false)}>
