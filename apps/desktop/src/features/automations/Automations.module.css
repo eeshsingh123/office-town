@@ -218,7 +218,10 @@
   cursor: pointer;
 }
 
-.row[data-off] .name,
+.row[data-off] .name {
+  color: var(--text-2);
+}
+
 .row[data-off] .rowIcon {
   opacity: 0.6;
 }
@@ -424,7 +427,7 @@
   color: var(--text);
 }
 
-@media (max-width: 980px) {
+@media (max-width: 1240px) {
   .split {
     grid-template-columns: minmax(0, 1fr);
   }

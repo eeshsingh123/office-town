@@ -83,8 +83,6 @@
   margin: 0 4px;
   font-size: var(--size-small);
   font-weight: 650;
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
   color: var(--text-3);
 }
 

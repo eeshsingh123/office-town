@@ -91,10 +91,8 @@
   border-bottom: 1px solid var(--border);
   background: var(--tile);
   color: var(--text-3);
-  font-size: var(--size-label);
+  font-size: var(--size-small);
   font-weight: 600;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
 }
 
 .rows {

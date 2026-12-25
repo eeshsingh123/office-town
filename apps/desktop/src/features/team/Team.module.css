@@ -153,10 +153,8 @@ button.chief:hover {
 .columns {
   height: 32px;
   color: var(--text-3);
-  font-size: var(--size-label);
+  font-size: var(--size-small);
   font-weight: 600;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
 }
 
 .rows {

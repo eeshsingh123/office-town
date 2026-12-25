@@ -98,8 +98,6 @@
   color: var(--text-3);
   font-size: var(--size-small);
   font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
 }
 
 .title {

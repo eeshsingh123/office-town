@@ -129,7 +129,9 @@
   gap: 16px;
 }
 
+/* The department's hue at a lightness that reads on either theme, as on its chips. */
 .team {
+  color: light-dark(oklch(from var(--colour) 0.42 c h), oklch(from var(--colour) 0.87 c h));
   font-weight: 600;
 }
 

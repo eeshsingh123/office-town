@@ -193,7 +193,6 @@ textarea.input.line {
   color: var(--text);
   font-family: var(--font-mono);
   font-size: var(--size-meta);
-  text-transform: uppercase;
 }
 
 .swatch[aria-checked="true"] {

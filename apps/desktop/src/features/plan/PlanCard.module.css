@@ -233,8 +233,6 @@
   font-size: var(--size-small);
   font-weight: 600;
   color: var(--text-3);
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
 }
 
 .removed {

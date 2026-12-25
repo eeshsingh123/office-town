@@ -1,5 +1,6 @@
 import { CircleCheck, Coffee } from "lucide-react";
 import { Tabs } from "radix-ui";
+import type { CSSProperties } from "react";
 import { navigate } from "../../store/app-store.ts";
 import { forSession, useKept } from "../../store/kept.ts";
 import card from "../../ui/Card.module.css";
@@ -27,7 +28,7 @@ function Team({ item }: { item: Item }) {
   const team = teams.get(item.team);
   if (team === undefined) return null;
   return (
-    <span className={styles.team} style={{ color: team.colour }}>
+    <span className={styles.team} style={{ "--colour": team.colour } as CSSProperties}>
       {team.name}
     </span>
   );
