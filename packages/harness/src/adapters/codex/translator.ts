@@ -179,8 +179,8 @@ export class CodexTranslator implements Translator {
   readonly #steering: object[][] = [];
   readonly #started = new Set<string>();
   readonly #outputs = new Map<string, string>();
-  // The files each change touches, which its ask leaves out.
-  readonly #locations = new Map<string, string[]>();
+  // What each edit changes, which its ask leaves out.
+  readonly #changes = new Map<string, NonNullable<Item["changes"]>>();
   readonly #permissions = new Map<string, JsonRpcId>();
   readonly #appCalls = new Map<string, JsonRpcId>();
   readonly #questions = new Map<string, JsonRpcId>();
@@ -562,7 +562,9 @@ export class CodexTranslator implements Translator {
     this.#started.add(item.id);
     const own = this.#options.toolServers.some((server) => server.name === item.server);
     const locations = (item.changes ?? []).map((change) => change.path);
-    if (locations.length > 0) this.#locations.set(item.id, locations);
+    if (item.changes !== undefined && locations.length > 0) {
+      this.#changes.set(item.id, item.changes);
+    }
     return [
       {
         type: "action.started",
@@ -604,7 +606,7 @@ export class CodexTranslator implements Translator {
     if (!this.#started.delete(item.id)) return { events, outgoing: [] };
     if (isSpawn(item)) return { events: [...events, ...this.#spawned(item, parent)], outgoing: [] };
     this.#outputs.delete(item.id);
-    this.#locations.delete(item.id);
+    this.#changes.delete(item.id);
     events.push({
       type: "action.ended",
       payload: {
@@ -678,8 +680,7 @@ export class CodexTranslator implements Translator {
     this.#permissions.set(requestId, id);
     const command = method === "item/commandExecution/requestApproval";
     const title = command ? (approval.command ?? "Run a command") : "Edit files";
-    // So the core can keep the change out of read-only folders.
-    const locations = this.#locations.get(approval.itemId);
+    const changes = this.#changes.get(approval.itemId);
     const events: AdapterEvent[] = [
       {
         type: "permission.requested",
@@ -687,10 +688,16 @@ export class CodexTranslator implements Translator {
           requestId,
           actionId: approval.itemId,
           title,
-          input: { command: approval.command, cwd: approval.cwd, reason: approval.reason },
+          input: {
+            command: approval.command,
+            cwd: approval.cwd,
+            reason: approval.reason,
+            ...(changes === undefined ? {} : { changes }),
+          },
           options: APPROVAL_OPTIONS,
           kind: command ? "execute" : "edit",
-          ...(locations === undefined ? {} : { locations }),
+          // So the core can keep the change out of read-only folders.
+          ...(changes === undefined ? {} : { locations: changes.map((change) => change.path) }),
         },
       },
     ];
