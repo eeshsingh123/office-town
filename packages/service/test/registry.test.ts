@@ -175,7 +175,7 @@ describe("session registry", () => {
     registry.keepUnsent(mute.id, { text: "You approved: Send" });
     await registry.resume(mute.id, { text: "Go on" });
     expect(sessions.at(-1)?.sent.at(-1)).toMatchObject({
-      text: expect.stringMatching(/Check the links[^]*You approved: Send[^]*Go on/),
+      text: expect.stringMatching(/Check the links.*You approved: Send.*Go on/s),
     });
 
     await registry.close();

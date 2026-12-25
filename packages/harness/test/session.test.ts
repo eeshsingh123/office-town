@@ -66,10 +66,21 @@ const permission: AdapterEvent = {
 };
 
 describe("session", () => {
-  it("closes the open turn and pending permissions when the harness dies", async () => {
+  it("saves running output a few times a second without a gap, and closes the open turn and pending permissions when the harness dies", async () => {
     const environment = new ScriptedEnvironment();
     const { events, emit } = await startSession(environment);
     await emit({ type: "turn.started" }, permission);
+    const action = { actionId: "dev", kind: "execute" as const, title: "npm run dev", input: {} };
+    await emit({ type: "action.started", payload: action });
+    let output = "";
+    for (let line = 0; line < 200; line += 1) {
+      output += `${"x".repeat(50)} line ${line}\n`;
+      await emit({ type: "action.updated", payload: { actionId: "dev", output } });
+    }
+    await emit({
+      type: "action.ended",
+      payload: { actionId: "dev", outcome: "completed", result: output },
+    });
     const settled = new Promise<void>((resolve) => {
       const check = setInterval(() => {
         if (events.at(-1)?.type !== "session.ended") return;
@@ -80,6 +91,15 @@ describe("session", () => {
 
     environment.exit({ code: 1, signal: null }, "fatal: boom");
     await settled;
+    const saved = events.flatMap((event) =>
+      event.type === "action.updated" ? [event.payload.output ?? ""] : [],
+    );
+    expect(saved.length).toBeLessThan(50);
+    expect(saved.at(-1)).toBe(output);
+    // The store keeps the last 4 KB of each, so no part is in none of them.
+    for (const [index, one] of saved.slice(1).entries()) {
+      expect(one.length - (saved[index]?.length ?? 0)).toBeLessThan(4096);
+    }
 
     expect(events.slice(-4).map((event) => [event.type, event.payload])).toEqual([
       ["permission.resolved", { requestId: "request-1", outcome: "cancelled" }],

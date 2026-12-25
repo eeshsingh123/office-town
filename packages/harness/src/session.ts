@@ -27,6 +27,7 @@ import type {
 } from "./adapter.ts";
 import { attachmentNote } from "./attachments.ts";
 import type { Environment, ProcessExit } from "./environment/environment.ts";
+import { OutputPace } from "./output-pace.ts";
 import { type RunningProcess, runProcess } from "./process-runner.ts";
 import { readVendorApps } from "./vendor-apps.ts";
 import { forgetVersion, installedAdapter } from "./versions.ts";
@@ -118,6 +119,7 @@ export class HarnessSession implements Session {
   readonly #pendingQuestions = new Map<string, Question[]>();
   // So a permission request carries what its action touches, whichever harness asked.
   readonly #openActions = new Map<string, { kind: ActionKind; locations?: string[] }>();
+  readonly #outputs = new OutputPace((payload) => this.#emit({ type: "action.updated", payload }));
   readonly #launched = Promise.withResolvers<void>();
   readonly #ended = Promise.withResolvers<void>();
   #reportingListenerFailure = false;
@@ -469,7 +471,11 @@ export class HarnessSession implements Session {
         this.#emit({ ...event, payload });
         break;
       }
+      case "action.updated":
+        this.#outputs.add(event.payload);
+        break;
       case "action.ended":
+        this.#outputs.end(event.payload.actionId);
         this.#openActions.delete(event.payload.actionId);
         this.#emit(event);
         break;
@@ -541,6 +547,7 @@ export class HarnessSession implements Session {
       this.#emit({ type: "question.resolved", payload: { requestId, outcome: "cancelled" } });
     }
     this.#pendingQuestions.clear();
+    this.#outputs.endAll();
     for (const actionId of this.#openActions.keys()) {
       const result = `${this.#adapter.name} stopped before this action finished.`;
       this.#emit({ type: "action.ended", payload: { actionId, outcome: "failed", result } });
