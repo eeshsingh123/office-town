@@ -40,7 +40,11 @@ export function Dropdown<T extends string>({
         <ChevronDown size={14} className={styles.chevron} aria-hidden />
       </DropdownMenu.Trigger>
       <DropdownMenu.Portal>
-        <DropdownMenu.Content className={menu.surface} align="start" sideOffset={4}>
+        <DropdownMenu.Content
+          className={`${menu.surface} ${menu.choices}`}
+          align="start"
+          sideOffset={4}
+        >
           <DropdownMenu.RadioGroup
             value={value ?? ""}
             onValueChange={(next) => {

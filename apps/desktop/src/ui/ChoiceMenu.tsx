@@ -33,7 +33,11 @@ export function ChoiceMenu<T extends string>({
         <ChevronDown size={14} className={styles.chipLabel} aria-hidden />
       </DropdownMenu.Trigger>
       <DropdownMenu.Portal>
-        <DropdownMenu.Content className={styles.surface} align="start" sideOffset={4}>
+        <DropdownMenu.Content
+          className={`${styles.surface} ${styles.choices}`}
+          align="start"
+          sideOffset={4}
+        >
           <DropdownMenu.RadioGroup
             value={value}
             onValueChange={(next) => {
