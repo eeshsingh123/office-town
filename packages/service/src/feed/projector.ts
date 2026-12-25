@@ -185,6 +185,8 @@ export class FeedProjector {
   }
 
   #ask(event: UserRequestEvent): void {
+    // An approval waits in Needs you and is gone in a moment; as a post it only buries results.
+    if (event.type === "permission.requested") return;
     const session = this.#store.getSession(event.sessionId);
     const task = session === undefined ? undefined : this.#store.getTask(session.taskId);
     if (session === undefined || task === undefined) return;

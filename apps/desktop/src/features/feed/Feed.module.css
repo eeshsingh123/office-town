@@ -134,11 +134,6 @@
   box-shadow: none;
 }
 
-/* A post seen before reads quieter; its pictures keep their colours. */
-.older > :not(.media) {
-  opacity: 0.86;
-}
-
 .head {
   display: flex;
   align-items: center;

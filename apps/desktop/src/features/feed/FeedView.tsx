@@ -376,12 +376,7 @@ export function FeedView() {
         <p className={styles.latest}>Latest</p>
         {shown.map((post) => (
           <div key={post.id} className={styles.slot} data-post={post.id}>
-            <FeedItem
-              post={post}
-              now={now}
-              older={since !== undefined && post.createdAt <= since}
-              arrived={post.createdAt > openedAt}
-            />
+            <FeedItem post={post} now={now} arrived={post.createdAt > openedAt} />
           </div>
         ))}
         <div ref={sentinel} className={styles.sentinel} aria-hidden />
