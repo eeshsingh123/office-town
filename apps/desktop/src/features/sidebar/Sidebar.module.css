@@ -45,6 +45,8 @@
 }
 
 .middle {
+  /* Holds its hidden labels, which would otherwise scroll the whole window. */
+  position: relative;
   flex: 1;
   min-height: 0;
   padding-top: 2px;
