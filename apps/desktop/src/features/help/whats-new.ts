@@ -1,12 +1,10 @@
 import {
   AtSign,
+  DatabaseBackup,
   LayoutGrid,
   type LucideIcon,
   MessageCircle,
   Sparkles,
-  TriangleAlert,
-  Users,
-  Wrench,
 } from "lucide-react";
 
 export interface Release {
@@ -18,6 +16,18 @@ export interface Release {
 }
 
 export const RELEASES: Release[] = [
+  {
+    date: "2026-12-25",
+    title: "Backups and crash fixes",
+    icon: DatabaseBackup,
+    changes: [
+      "Settings has a Backups section. Your tasks, chats, teams and settings are copied once a day, the last 3 copies are kept, and Restore takes you back to one. If the saved history is ever damaged, the app offers the newest copy when it opens",
+      "Office Town starts again by itself after a crash. If it stops more than 3 times in 5 minutes, it asks you what to do",
+      "When a provider has lost a chat, the chat says so. Send a message to start a new one with the task and the earlier messages",
+      "An agent that never answers is shown as failed, not finished. Paused work that can't resume stays on Home with the reason",
+      "Fixed: a chat that failed while it was reopening could not be continued, an app in Connectors could lose its permission settings, and long command output slowed the app down",
+    ],
+  },
   {
     date: "2026-12-21",
     title: "Calmer chat",
@@ -64,39 +74,6 @@ export const RELEASES: Release[] = [
       "An Improve button in every long text box: describe boxes, New task, instructions, team rules and automation tasks. It rewrites your text and lists what it added. Pick its model from the logo beside the button",
       "Office desks show each person's name, role and status. Task chat shows how long each step has taken",
       "Usage now counts drafting and Improve, under Drafting. Fixed: Apply on a department's People tab reloaded the app",
-    ],
-  },
-  {
-    date: "2026-12-21",
-    title: "Department builder",
-    icon: Users,
-    changes: [
-      "Describing a team shows each step as it is drafted, with Stop. Teams of more than five people show an outline of groups and roles first",
-      "Undo and History on the describe box go back to any earlier version",
-      "A department's page is one column. Tick several people to change their model or effort together",
-      "Put people in groups. Each group gets its own desks in the Office",
-      "Remove department is in each department's menu",
-    ],
-  },
-  {
-    date: "2026-12-20",
-    title: "Codex sub-agents",
-    icon: Wrench,
-    changes: [
-      "When a Codex agent starts a sub-agent, it shows up under the agent with its own steps and answer, as Claude's do. This works with Codex 0.179",
-      "Codex steps that only wait for or message a sub-agent show as steps of the agent, not as extra sub-agents",
-      "The tokens a Codex sub-agent uses count toward its agent's usage",
-      "Connectors no longer lists ChatGPT's Plugin Management, which agents have no use for",
-    ],
-  },
-  {
-    date: "2026-12-19",
-    title: "Models a provider no longer offers",
-    icon: TriangleAlert,
-    changes: [
-      "When a provider stops offering a model your agent is saved on, its profile, chat box and task details say so, with the model picker right there. You can't message that agent or start work with it until you pick another model",
-      "An automation whose model is gone does not run. Needs you shows it with a model picker: save and run now, or save and skip this run",
-      "OpenCode's default model follows OpenCode's newest free DeepSeek Flash, so it keeps working when OpenCode renames or replaces it",
     ],
   },
 ];

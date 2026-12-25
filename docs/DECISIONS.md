@@ -22,11 +22,11 @@ The 50 decisions that shape the work, at most 50 (owner). Code cites them as `D-
 
 ## Core
 
-- **D-15, D-30, D-142** Every event goes to one local SQLite file behind a synchronous store; one core per data folder. Every index serves a named query; no full scans, no `OFFSET`. Merged migrations are never edited. Keep only what something reads; a record is read again before it is written back after any wait.
+- **D-15, D-30, D-142** Every event goes to one local SQLite file behind a synchronous store; one core per data folder. Every index serves a named query; no full scans, no `OFFSET`. Merged migrations are never edited. Keep only what something reads; a record is read again before it is written back after any wait. A checked copy is made a day (3 kept, bounded in size); a damaged or restored-over store is never deleted without a copy.
 - **D-31, D-50** Store, then publish: if the store fails the agent stops, since work that cannot be recorded cannot be traced. A changed record is published whole; task state is decided only in `team/task-state.ts`.
 - **D-17, D-32, D-36** Commands are HTTP; events flow on one SSE stream resuming from `Last-Event-ID`. `127.0.0.1` only, with a per-launch token that never reaches a page showing agent text.
 - **D-91, D-101, D-103** One task status everywhere (`contract/task-status.ts`, `TaskStatusIcon`). Finished work is To review until the user marks it Done.
-- **D-121, D-122** Every start no person typed goes through one stored admission queue, and every wait says why. After a close or crash nothing the user started resumes on its own: Home lists what stopped.
+- **D-121, D-122** Every start no person typed goes through one stored admission queue, and every wait says why. After a close or crash nothing the user started resumes on its own: Home lists what stopped. The core ends after an error nobody caught and the app starts it again, at most 3 times in 5 minutes, then asks. Startup steps, timers and listeners log their failures (`safely.ts`) and never end it.
 
 ## Shell and packaging
 
@@ -46,7 +46,7 @@ The 50 decisions that shape the work, at most 50 (owner). Code cites them as `D-
 - **D-39, D-43** Team tools come from the core's own MCP server and return at once; outcomes reach the agent later as a message. Why: it works on every harness, and a tool that waits on a person times out.
 - **D-44, D-84, D-86, D-88** A worker's result is its last message once nothing waits on it; no time limit, and an agent idle 10 minutes is stopped and resumed when needed. A new task starts every agent fresh. Progress is honest: a stale plan step gives way to the current action.
 - **D-46, D-72** The lead plans, merges and decides; workers build in worktrees from the lead's branch and report briefly, details in a file. The lead's context is what to protect. Past 95% of an account's window its tasks pause.
-- **D-77, D-120** A failed turn gets one stored automatic retry, then the lead hears the real error. A lead never waits by sleeping or polling; a quiet worker is flagged, never stopped.
+- **D-77, D-120** A failed turn gets one stored automatic retry, then the lead hears the real error. A lead never waits by sleeping or polling; a quiet worker is flagged, never stopped. An agent that never began on its message ends as failed at the idle stop. No limit on agents at once (the owner's choice).
 - **D-95** Milestones (opt-in): outcomes the user owns, reported by the agent. They inform and never block; a part goes back at most twice, then the user decides.
 - **D-49** One standing chief. A goal goes to it only when the user chooses; its plan is one piece per department, approved by the user with every change. It messages leads, never workers.
 - **D-136** Ready-made teams: a few hand-picked starting points beside each Describe box, never a gallery. A pick fills the existing steps and never replaces the user's work.
