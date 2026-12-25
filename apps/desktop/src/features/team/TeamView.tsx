@@ -86,7 +86,6 @@ function DepartmentCard({
   const lead = members.find((agent) => agent.id === department.leadAgentId);
   const rest = members.filter((agent) => agent.id !== department.leadAgentId);
   const people = members.length === 1 ? "1 person" : `${members.length} people`;
-  // Folded: the count, then the lead's model as its own part (D-170).
   const summary = folded ? people : (department.purpose ?? people);
   return (
     <article className={styles.department}>
@@ -109,10 +108,7 @@ function DepartmentCard({
           <Avatar name={department.name} colour={lead?.colour ?? "#4F5D75"} size={32} />
           <span className={styles.text}>
             <strong>{department.name}</strong>
-            <span className={styles.line}>
-              <span title={summary}>{summary}</span>
-              {folded && lead !== undefined ? <ModelTag settings={lead.settings} /> : null}
-            </span>
+            <span title={summary}>{summary}</span>
           </span>
         </button>
         <StatePill state={state} />
