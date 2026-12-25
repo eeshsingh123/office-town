@@ -178,7 +178,6 @@
   width: 16px;
   height: 16px;
   margin: 0;
-  accent-color: var(--accent);
   cursor: pointer;
 }
 
@@ -250,22 +249,42 @@
   cursor: pointer;
 }
 
+/* Every request the answer covers, so none is allowed unread. */
 .breakdown {
+  max-height: 280px;
   margin: 0;
   padding: 0;
+  overflow-y: auto;
   border: 1px solid var(--border);
   border-radius: var(--radius-control);
   list-style: none;
 }
 
 .breakdown li {
-  display: flex;
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2px 12px;
   padding: 9px 12px;
+  font-size: var(--size-meta);
 }
 
 .breakdown li + li {
   border-top: 1px solid var(--border);
+}
+
+.breakdown li > :nth-child(2):not(.askedBy) {
+  grid-row: 2;
+  grid-column: 1 / -1;
+  overflow-wrap: anywhere;
+  color: var(--text-2);
+}
+
+.asked {
+  font-weight: 600;
+}
+
+.askedBy {
+  color: var(--text-3);
 }
 
 .levelNote {
