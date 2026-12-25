@@ -18,7 +18,7 @@ import {
 } from "electron";
 import { setAppMenu } from "./app-menu.ts";
 import { APP_ORIGIN, registerAppScheme, serveApp } from "./app-protocol.ts";
-import { type CoreCommand, type CoreProcess, startCore } from "./core-process.ts";
+import { type CoreCommand, CoreDamagedError, type CoreProcess, startCore } from "./core-process.ts";
 import { CrashLimit } from "./crash-limit.ts";
 import {
   becomeDevApp,
@@ -106,7 +106,7 @@ async function start(): Promise<void> {
     if (app.isPackaged && (await offerMoveToApplications())) return;
   }
   await launchCore();
-  if (quitting) return;
+  if (quitting || core === undefined) return;
   serveApp(UI_FOLDER, () => {
     if (core === undefined) throw new Error("The core is not running.");
     return core.ready;
@@ -207,14 +207,59 @@ function failToStart(error: unknown): void {
   app.exit(1);
 }
 
-async function launchCore(): Promise<void> {
-  coreStarting = startCore(coreCommand, { onCrash, onLog: (text) => log.write(text) });
+async function launchCore(recover?: "newest" | "empty"): Promise<void> {
+  const args = recover === undefined ? [] : ["--recover", recover];
+  coreStarting = startCore(
+    { ...coreCommand, args: [...coreCommand.args, ...args] },
+    { onCrash, onRestart, onLog: (text) => log.write(text) },
+  );
   try {
     const started = await coreStarting;
     // Quitting meanwhile stops it through `coreStarting`.
     if (!quitting) core = started;
+  } catch (error) {
+    if (!(error instanceof CoreDamagedError) || recover !== undefined) throw error;
+    const choice = await askToRecover(error);
+    if (choice === undefined) {
+      app.quit();
+      return;
+    }
+    await launchCore(choice);
   } finally {
     coreStarting = undefined;
+  }
+}
+
+// Nothing is replaced without the user's word, and the damaged file always stays.
+async function askToRecover({ copyAt }: CoreDamagedError): Promise<"newest" | "empty" | undefined> {
+  const at =
+    copyAt === undefined
+      ? undefined
+      : new Date(copyAt).toLocaleString(undefined, { dateStyle: "long", timeStyle: "short" });
+  const { response } = await dialog.showMessageBox({
+    type: "error",
+    message: "Office Town's saved history is damaged and can't be opened.",
+    detail:
+      at === undefined
+        ? "There is no copy to go back to. You can start with an empty history. The damaged file is kept in the data folder."
+        : `The newest copy was made on ${at}. What happened after that is not in it. The damaged file is kept in the data folder.`,
+    buttons: [at === undefined ? "Start empty" : "Restore the copy", "Quit"],
+    defaultId: at === undefined ? 1 : 0,
+    cancelId: 1,
+  });
+  if (response === 1) return undefined;
+  return at === undefined ? "empty" : "newest";
+}
+
+// The page is loaded again, as what it holds may no longer be there.
+async function onRestart(): Promise<void> {
+  core = undefined;
+  if (quitting) return;
+  try {
+    await launchCore();
+    window?.reload();
+  } catch (error) {
+    await onCrash(error instanceof Error ? error.message : String(error));
   }
 }
 

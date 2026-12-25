@@ -23,6 +23,7 @@ import { PlanUsageCard } from "../usage/PlanUsageCard.tsx";
 import { UsagePauses } from "../usage/UsagePauses.tsx";
 import { ActivityCard } from "./ActivityCard.tsx";
 import { useTokens } from "./activity.ts";
+import { DamagedHistory } from "./DamagedHistory.tsx";
 import { FeedCard } from "./FeedCard.tsx";
 import { useGreeting } from "./greeting.ts";
 import styles from "./Home.module.css";
@@ -339,6 +340,7 @@ export function HomeView() {
         </header>
         <NextStep />
         <Composer home />
+        <DamagedHistory />
         <StoppedTasksCard />
         <UsagePauses />
         <LimitStops />

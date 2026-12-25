@@ -58,6 +58,7 @@ import { destinationRoutes } from "../notify/destination-routes.ts";
 import { type OutputServices, outputRoutes } from "../outputs/routes.ts";
 import type { PriceList } from "../prices/prices.ts";
 import { answerPermissions } from "../registry/answer-permissions.ts";
+import type { DailyBackups } from "../store/daily-backups.ts";
 import { RecordNotFoundError, TaskActiveError } from "../store/store.ts";
 import { requireFolders, requireWorkspaceFolders } from "../task-folders.ts";
 import { startSoloTask } from "../task-start.ts";
@@ -84,6 +85,7 @@ import {
 } from "../team/team-tasks.ts";
 import type { UsagePauses } from "../team/usage-pause.ts";
 import { workspaceUsage } from "../workspace-usage.ts";
+import { backupRoutes } from "./backup-routes.ts";
 import { RequestError } from "./errors.ts";
 import { type HarnessStatuses, withSeenSignIn } from "./harness-statuses.ts";
 import { installRoutes } from "./install-routes.ts";
@@ -120,21 +122,31 @@ const NO_CONTENT = { status: 204 } as const;
 
 const sequenceSchema = z.coerce.number().int().positive();
 
-export function apiRoutes(
-  team: TeamContext,
-  connectors: ConnectorHub,
-  pauses: UsagePauses,
-  checks: Checks,
-  milestones: MilestoneEdits,
-  outputs: OutputServices,
-  prices: PriceList,
-  statuses: HarnessStatuses,
-  unattended: Unattended,
-  nameTask: NameTask = () => undefined,
-): Route[] {
+// What the routes call on.
+export interface ApiServices {
+  team: TeamContext;
+  connectors: ConnectorHub;
+  pauses: UsagePauses;
+  checks: Checks;
+  milestones: MilestoneEdits;
+  outputs: OutputServices;
+  // API prices for the usage estimate; without them no estimate is given.
+  prices: PriceList;
+  // The providers' last status; without it the first ask reads them.
+  statuses: HarnessStatuses;
+  unattended: Unattended;
+  backups: DailyBackups;
+  // Names each task the user starts, beside it.
+  nameTask: NameTask;
+}
+
+export function apiRoutes(services: ApiServices): Route[] {
+  const { team, connectors, pauses, checks, milestones, outputs, prices } = services;
+  const { statuses, unattended, backups, nameTask } = services;
   const { registry, store, readCatalog } = team;
   return [
     ...accountRoutes(team, prices),
+    ...backupRoutes(backups),
     ...installRoutes(),
     ...unattendedRoutes(store, unattended),
     ...automationRoutes(team, unattended),

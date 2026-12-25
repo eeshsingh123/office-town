@@ -1,4 +1,4 @@
-import { existsSync, readdirSync, rmSync } from "node:fs";
+import { readdirSync, renameSync, rmSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { migrations } from "./migrations.ts";
@@ -8,6 +8,14 @@ import { StoreFileError } from "./store.ts";
 const APPLICATION_ID = 0x4f54_4f57;
 
 const SQLITE_BUSY = 5;
+const DAMAGE = new Set([/* SQLITE_CORRUPT */ 11, /* SQLITE_NOTADB */ 26]);
+
+// Never true of a store that is only locked or unreachable, which must not be replaced.
+export function isDamage(error: unknown): boolean {
+  const code = (error as { errcode?: number }).errcode;
+  // The low byte is the kind; the rest says where it was found.
+  return code !== undefined && DAMAGE.has(code & 0xff);
+}
 
 // Free pages past this go back to the disk, such as after a big prune.
 export const FREE_PAGES_KEPT = 1024;
@@ -69,9 +77,8 @@ function migrate(db: DatabaseSync, file: string): void {
     );
   }
   if (version === migrations.length) return;
-  // The user's history cannot be recreated, so a copy is kept before its schema changes.
   const backup = `${file}.bak-v${version}`;
-  if (!fresh && !existsSync(backup)) db.prepare("VACUUM INTO ?").run(backup);
+  if (!fresh) copyBefore(db, backup);
   // With foreign keys off, dropping the old table does not delete the rows that point at it.
   db.exec("PRAGMA foreign_keys = OFF");
   try {
@@ -90,6 +97,15 @@ function migrate(db: DatabaseSync, file: string): void {
     db.exec("PRAGMA foreign_keys = ON");
   }
   if (!fresh) removeOlderBackups(file, backup);
+}
+
+// The user's history cannot be recreated, so a copy is kept before its schema changes. It gets its
+// name only once it is whole, so one cut off half-way is never taken for a copy.
+function copyBefore(db: DatabaseSync, backup: string): void {
+  const part = `${backup}.part`;
+  rmSync(part, { force: true });
+  db.prepare("VACUUM INTO ?").run(part);
+  renameSync(part, backup);
 }
 
 // Only the copy made before the latest change is kept, so backups never pile up.

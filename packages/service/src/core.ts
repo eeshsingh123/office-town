@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type { DestinationKind } from "@office-town/contract";
 import { permissionModeOf } from "./agents/options.ts";
-import type { HarnessStatuses } from "./api/harness-statuses.ts";
+import { HarnessStatuses } from "./api/harness-statuses.ts";
 import { startApiServer } from "./api/server.ts";
 import { imageSight } from "./attachments/attachments.ts";
 import { startAutomations } from "./automations/automations.ts";
@@ -30,11 +30,12 @@ import { TelegramLink } from "./notify/telegram-link.ts";
 import { PreviewServer } from "./outputs/preview-server.ts";
 import { showResult } from "./outputs/show-result.ts";
 import { TaskFiles } from "./outputs/task-files.ts";
-import type { PriceList } from "./prices/prices.ts";
+import { PriceList } from "./prices/prices.ts";
 import { SessionActivity } from "./registry/activity.ts";
 import { stopIdleAgents } from "./registry/idle-stop.ts";
 import { type HarnessSessionFactory, SessionRegistry } from "./registry/session-registry.ts";
 import { safely } from "./safely.ts";
+import { DailyBackups } from "./store/daily-backups.ts";
 import type { Store } from "./store/store.ts";
 import { clearEmptyScratchFolders } from "./task-folders.ts";
 import type { CachedCatalogs } from "./team/catalogs.ts";
@@ -68,8 +69,8 @@ export interface CoreOptions {
   // What pages and the API need to prove they are the app's own.
   token: string;
   port: number;
-  prices?: PriceList;
-  statuses?: HarnessStatuses;
+  // Ends the core so the app starts it again, such as on a restored copy.
+  restart: () => void;
   // Names each task beside it; titles are written by a model unless another is given.
   nameTask?: NameTask;
   handOverAt?: number;
@@ -84,7 +85,10 @@ export type Core = Awaited<ReturnType<typeof startCore>>;
 // a clean-up or a catch-up that fails is logged, and the app opens without it.
 export async function startCore(options: CoreOptions) {
   const { store, dataFolder, secrets, createSession, readCatalog, token, port, bases } = options;
-  const { handOverAt, idleAfterMs, prices, statuses } = options;
+  const { handOverAt, idleAfterMs, restart } = options;
+  const prices = new PriceList();
+  const statuses = new HarnessStatuses(store, readCatalog);
+  const backups = new DailyBackups(store, dataFolder, restart);
   const taskStates = new TaskStates(store);
   // Files picked but never sent are kept a day, in case the message is still being written.
   await safely("Could not clear the files that were never sent.", () =>
@@ -192,8 +196,9 @@ export async function startCore(options: CoreOptions) {
     checks,
     milestones,
     outputs: { preview, files: new TaskFiles(store), ownPorts },
-    ...(prices === undefined ? {} : { prices }),
-    ...(statuses === undefined ? {} : { statuses }),
+    prices,
+    statuses,
+    backups,
     unattended: {
       stoppedLeads,
       stoppedTasks,
@@ -207,9 +212,10 @@ export async function startCore(options: CoreOptions) {
     port,
   });
   ownPorts.add(Number(new URL(server.url).port));
+  backups.start();
 
   const close = async (): Promise<void> => {
-    statuses?.stop();
+    statuses.stop();
     stopIdle();
     quiet.stop();
     notifier.stop();
@@ -219,6 +225,7 @@ export async function startCore(options: CoreOptions) {
     queue.stop();
     watch.stop();
     runner.stop();
+    await backups.stop();
     await server.close();
     await preview.close();
     try {
@@ -229,5 +236,5 @@ export async function startCore(options: CoreOptions) {
       store.close();
     }
   };
-  return { team, toolServer, connectors, scheduler, runner, server, close };
+  return { team, toolServer, connectors, scheduler, runner, prices, statuses, server, close };
 }

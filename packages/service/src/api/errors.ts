@@ -14,6 +14,7 @@ import {
   SessionNotResumableError,
   SessionNotRunningError,
 } from "../registry/session-registry.ts";
+import { BackupError } from "../store/backups.ts";
 import {
   InUseError,
   NameTakenError,
@@ -53,6 +54,7 @@ const knownErrors: [new (...args: never[]) => Error, number, ErrorCode][] = [
   [ChiefBusyError, 409, "conflict"],
   [NeverStartedError, 409, "conflict"],
   [GoneModelError, 409, "conflict"],
+  [BackupError, 409, "conflict"],
   [TeamError, 400, "invalid_request"],
   [UnknownHarnessError, 400, "invalid_request"],
   [FolderNotFoundError, 400, "invalid_request"],

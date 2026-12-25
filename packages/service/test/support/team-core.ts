@@ -84,6 +84,7 @@ export async function startCore(
     // Titles would start sessions of their own among those the test plays.
     nameTask: () => undefined,
     bases,
+    restart: () => undefined,
   });
   const { team, toolServer: tools, connectors, scheduler, runner, server, close } = core;
 

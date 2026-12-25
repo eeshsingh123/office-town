@@ -23,6 +23,7 @@ import {
 } from "../task/task-options.ts";
 import { useStoreInfo } from "../tasks/store-size.ts";
 import { UpdatesSettings } from "../updates/UpdatesSettings.tsx";
+import { BackupSettings } from "./BackupSettings.tsx";
 import styles from "./Settings.module.css";
 
 // The groups in the order people come for them; Ctrl K opens each by its id (D-111).
@@ -41,6 +42,7 @@ export const SETTINGS_SECTIONS = [
     keywords: ["contrast", "motion", "screen reader"],
   },
   { id: "desktop", title: "Desktop", keywords: ["tray", "menu bar", "close", "login", "startup"] },
+  { id: "backups", title: "Backups", keywords: ["backup", "copy", "restore", "damaged"] },
   { id: "about", title: "Storage and About", keywords: ["version", "update", "data folder"] },
 ] as const;
 type SectionId = (typeof SETTINGS_SECTIONS)[number]["id"];
@@ -385,6 +387,9 @@ export function SettingsView() {
         <NewTasks />
         <Accessibility />
         <Desktop />
+        <Group id="backups">
+          <BackupSettings />
+        </Group>
         <StorageAndAbout />
       </div>
     </section>

@@ -3,36 +3,13 @@ import { once } from "node:events";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
 import { eventStreamQuerySchema } from "@office-town/contract";
-import type { ConnectorHub } from "../connectors/hub.ts";
-import type { NameTask } from "../drafts/title.ts";
-import type { MilestoneEdits } from "../goal/edits.ts";
-import type { OutputServices } from "../outputs/routes.ts";
-import { PriceList } from "../prices/prices.ts";
-import type { Checks } from "../team/checks.ts";
-import type { TeamContext } from "../team/members.ts";
-import type { UsagePauses } from "../team/usage-pause.ts";
 import { RequestError, toErrorReply } from "./errors.ts";
 import { streamEvents } from "./event-stream.ts";
-import { HarnessStatuses } from "./harness-statuses.ts";
-import { apiRoutes, type Reply, type Route } from "./routes.ts";
-import type { Unattended } from "./unattended-routes.ts";
+import { type ApiServices, apiRoutes, type Reply, type Route } from "./routes.ts";
 
 const BODY_LIMIT_BYTES = 1024 * 1024;
 
-interface ApiOptions {
-  team: TeamContext;
-  connectors: ConnectorHub;
-  pauses: UsagePauses;
-  checks: Checks;
-  milestones: MilestoneEdits;
-  outputs: OutputServices;
-  // API prices for the usage estimate; without them no estimate is given.
-  prices?: PriceList;
-  // The providers' last status; without it the first ask reads them.
-  statuses?: HarnessStatuses;
-  unattended: Unattended;
-  // Names each task the user starts, beside it; without it the prompt names every task.
-  nameTask?: NameTask;
+interface ApiOptions extends ApiServices {
   // Anything on this machine can reach the port, but not the token.
   token: string;
   // 0 picks a free port.
@@ -117,22 +94,10 @@ function send(response: ServerResponse, reply: Reply): void {
 }
 
 export async function startApiServer(options: ApiOptions): Promise<ApiServer> {
-  const { team, connectors, pauses, checks, milestones, outputs, token, port } = options;
+  const { token, port, ...services } = options;
+  const { team, statuses } = services;
   const { registry, store } = team;
-  const prices = options.prices ?? new PriceList();
-  const statuses = options.statuses ?? new HarnessStatuses(store, team.readCatalog);
-  const routes = apiRoutes(
-    team,
-    connectors,
-    pauses,
-    checks,
-    milestones,
-    outputs,
-    prices,
-    statuses,
-    options.unattended,
-    options.nameTask,
-  );
+  const routes = apiRoutes(services);
   const expected = Buffer.from(`Bearer ${token}`);
   const authorized = (request: IncomingMessage): boolean => {
     const given = Buffer.from(request.headers.authorization ?? "");
