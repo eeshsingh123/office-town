@@ -12,9 +12,7 @@ import styles from "./TaskBoard.module.css";
 import { TaskStatusIcon } from "./TaskStatusIcon.tsx";
 import type { Item, Tab } from "./task-list.ts";
 import { continueWork, taskMenu } from "./task-menu.ts";
-
-// Done shows its newest; the list has the rest.
-const DONE_SHOWN = 20;
+import { COLUMN_SHOWN } from "./use-task-search.ts";
 
 type Known = Pick<AppState, "chiefId" | "agents" | "departments" | "sessions" | "tasks">;
 
@@ -224,8 +222,9 @@ export function TaskBoard({ items, matches, counts, tab, onSeeAll, now }: TaskBo
       style={{ "--columns": columns.length } as CSSProperties}
     >
       {columns.map((column) => {
-        const visible = column.id === "done" ? column.cards.slice(0, DONE_SHOWN) : column.cards;
         const { tab: listTab, total } = column;
+        // Open work always shows in full.
+        const visible = listTab === undefined ? column.cards : column.cards.slice(0, COLUMN_SHOWN);
         return (
           <section
             key={column.id}

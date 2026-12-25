@@ -84,7 +84,16 @@ const EMPTY: Record<Exclude<Shown, "recent">, { title: string; icon: typeof Coff
   review: { title: "Nothing to review", icon: CircleCheck },
 };
 
-export function TasksCard({ items, now }: { items: readonly Item[]; now: number }) {
+export function TasksCard({
+  items,
+  toReview,
+  now,
+}: {
+  items: readonly Item[];
+  // Older ones the app has not loaded included.
+  toReview: number;
+  now: number;
+}) {
   const [picked, setShown] = useKept(SHOWN);
   const byActivity = (status: Item["status"]) =>
     items
@@ -112,7 +121,7 @@ export function TasksCard({ items, now }: { items: readonly Item[]; now: number 
             </Tabs.Trigger>
             <Tabs.Trigger value="review" className={styles.tab}>
               To review
-              <Count value={lists.review.length} tone={shown === "review" ? "accent" : "plain"} />
+              <Count value={toReview} tone={shown === "review" ? "accent" : "plain"} />
             </Tabs.Trigger>
             <Tabs.Trigger value="recent" className={styles.tab}>
               Recent

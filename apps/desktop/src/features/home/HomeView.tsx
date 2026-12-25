@@ -20,6 +20,7 @@ import { startersFor } from "../starters/starters.ts";
 import { showTasksTab } from "../tasks/TasksView.tsx";
 import type { Item, RowStatus } from "../tasks/task-list.ts";
 import { useTaskItems } from "../tasks/use-items.ts";
+import { useToReview } from "../tasks/use-task-search.ts";
 import { LimitStops } from "../usage/LimitStops.tsx";
 import { PlanUsageCard } from "../usage/PlanUsageCard.tsx";
 import { UsagePauses } from "../usage/UsagePauses.tsx";
@@ -119,7 +120,15 @@ function ReadyLine() {
 
 // Who is working, then counts that each open their list; tasks are counted as the Tasks tabs
 // count them. With nothing going on, an invitation to start one.
-function StatusLine({ items, workers }: { items: Item[]; workers: Worker[] }) {
+function StatusLine({
+  items,
+  workers,
+  toReview,
+}: {
+  items: Item[];
+  workers: Worker[];
+  toReview: number;
+}) {
   const count = (status: RowStatus) => items.filter((item) => item.status === status).length;
   const hasTeam = useApp(
     (state) => state.chiefId !== undefined || Object.keys(state.departments).length > 0,
@@ -137,7 +146,7 @@ function StatusLine({ items, workers }: { items: Item[]; workers: Worker[] }) {
     },
     {
       key: "review",
-      count: count("review"),
+      count: toReview,
       text: "to review",
       open: () => showTasksTab("review"),
     },
@@ -257,6 +266,7 @@ export function HomeView() {
   const greeting = useGreeting();
   const now = useNow();
   const items = useTaskItems(now).filter((item) => item.goalId === undefined);
+  const toReview = useToReview(items.filter((item) => item.status === "review").length);
   const asks = useAsks();
   const workers = useWorkers(items.filter((item) => item.status === "working"));
   const settled = items.length >= SETTLED_AT;
@@ -268,7 +278,7 @@ export function HomeView() {
             {greeting}
           </h1>
           <p className={styles.summary}>
-            <StatusLine items={items} workers={workers} />
+            <StatusLine items={items} workers={workers} toReview={toReview} />
           </p>
         </header>
         <Composer home />
@@ -281,7 +291,7 @@ export function HomeView() {
         <div className={styles.grid}>
           {items.length === 0 ? null : (
             <div className={styles.main}>
-              <TasksCard items={items} now={now} />
+              <TasksCard items={items} toReview={toReview} now={now} />
               {settled ? <ActivityCard now={now} /> : null}
             </div>
           )}

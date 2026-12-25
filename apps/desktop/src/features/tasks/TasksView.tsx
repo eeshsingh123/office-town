@@ -23,7 +23,6 @@ import {
   useKeptScroll,
   writeKept,
 } from "../../store/kept.ts";
-import { isLive } from "../../store/records.ts";
 import { useWorkspaces } from "../../store/workspaces.ts";
 import { Avatar } from "../../ui/Avatar.tsx";
 import { Button } from "../../ui/Button.tsx";
@@ -62,7 +61,7 @@ import {
   tabCounts,
 } from "./task-list.ts";
 import { useTaskItems } from "./use-items.ts";
-import { useTaskMoves, useTaskSearch } from "./use-task-search.ts";
+import { useLiveTasks, useTaskMoves, useTaskSearch, useToReview } from "./use-task-search.ts";
 
 // An empty tab with nothing filtered is good news, not a failed search.
 const EMPTY_TAB: Record<Tab, { icon: LucideIcon; title: string; tone?: "good" }> = {
@@ -225,21 +224,23 @@ function TeamFilter(props: {
               }}
             />
           ) : null}
-          {shown.map((team) => (
-            <DropdownMenu.CheckboxItem
-              key={team.key}
-              className={menu.item}
-              checked={chosen.includes(team.key)}
-              onCheckedChange={(on) => toggle(team.key, on)}
-              onSelect={(event) => event.preventDefault()}
-            >
-              <Avatar name={team.name} colour={team.colour ?? "var(--text-3)"} size={18} />
-              <span className={menu.itemText}>{team.name}</span>
-              <DropdownMenu.ItemIndicator>
-                <Check size={14} className={menu.check} aria-hidden />
-              </DropdownMenu.ItemIndicator>
-            </DropdownMenu.CheckboxItem>
-          ))}
+          <DropdownMenu.Group className={menu.found}>
+            {shown.map((team) => (
+              <DropdownMenu.CheckboxItem
+                key={team.key}
+                className={menu.item}
+                checked={chosen.includes(team.key)}
+                onCheckedChange={(on) => toggle(team.key, on)}
+                onSelect={(event) => event.preventDefault()}
+              >
+                <Avatar name={team.name} colour={team.colour ?? "var(--text-3)"} size={18} />
+                <span className={menu.itemText}>{team.name}</span>
+                <DropdownMenu.ItemIndicator>
+                  <Check size={14} className={menu.check} aria-hidden />
+                </DropdownMenu.ItemIndicator>
+              </DropdownMenu.CheckboxItem>
+            ))}
+          </DropdownMenu.Group>
         </DropdownMenu.Content>
       </DropdownMenu.Portal>
     </DropdownMenu.Root>
@@ -312,23 +313,16 @@ export function TasksView({ startedBy }: { startedBy?: string }) {
   const [loading, setLoading] = useState(false);
 
   const items = useTaskItems(now);
-  // The core searches the tasks no agent is at work on; the app answers for the live ones.
-  const live = useMemo(
-    () =>
-      new Set(
-        Object.values(tasks).flatMap((entry) => (isLive(entry, sessions) ? [entry.task.id] : [])),
-      ),
-    [tasks, sessions],
-  );
+  const live = useLiveTasks(tasks, sessions);
   const moves = useTaskMoves(tasks, live);
   const teamOf = (key: string): Team =>
     teams.get(key) ?? { key, name: departments[key]?.name ?? "Assistants", colour: undefined };
-  // The Board has a column per status, so it reads every tab at once.
   const { found, failed, retry, showOlder } = useTaskSearch(
-    board ? { ...filters, tab: "all" } : filters,
+    filters,
     [...teams.values()],
     moves,
     now,
+    board,
   );
   const liveItems = items.filter((item) => live.has(item.id));
   // Until the core answers, every task the app holds, so the page never opens empty while the core
@@ -338,6 +332,7 @@ export function TasksView({ startedBy }: { startedBy?: string }) {
       found === undefined ||
       live.has(item.id) ||
       found.oldest === undefined ||
+      found.columns.has(item.id) ||
       item.createdAt >= found.oldest,
   );
   // The teams and workspaces to filter by: the core's, or the held tasks' until it answers.
@@ -391,7 +386,7 @@ export function TasksView({ startedBy }: { startedBy?: string }) {
     taskItems.filter((item) => item.status === status).length;
   const working = count("working");
   const needYou = count("needs");
-  const toReview = count("review");
+  const toReview = useToReview(count("review"));
   const doneToday = taskItems.filter(
     (item) => item.status === "done" && Date.parse(item.activityAt) >= midnight,
   ).length;
