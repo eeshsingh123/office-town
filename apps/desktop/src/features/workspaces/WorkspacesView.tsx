@@ -12,7 +12,7 @@ import {
 import { useState } from "react";
 import { nameOf } from "../../store/agent-names.ts";
 import { navigate, useApp } from "../../store/app-store.ts";
-import { forSession, useKept, useKeptScroll } from "../../store/kept.ts";
+import { forSession, useKept } from "../../store/kept.ts";
 import {
   mainPath,
   removeWorkspace,
@@ -226,7 +226,6 @@ export function WorkspacesView() {
   const [query, setQuery] = useKept(QUERY);
   const [tab, setTab] = useKept(TAB);
   const [sort, setSort] = useKept(SORT);
-  const scroll = useKeptScroll("workspaces");
   const [editing, setEditing] = useState<{ workspace?: WorkspaceRecord; key: number }>();
   const all = workspaces ?? [];
   const words = query.trim().toLowerCase();
@@ -248,12 +247,7 @@ export function WorkspacesView() {
     setEditing({ ...(workspace === undefined ? {} : { workspace }), key: (editing?.key ?? 0) + 1 });
 
   return (
-    <section
-      ref={scroll.ref}
-      onScroll={scroll.onScroll}
-      className={page.page}
-      aria-labelledby="workspaces-title"
-    >
+    <section className={page.page} aria-labelledby="workspaces-title">
       <div className={styles.page}>
         <PageHeader
           id="workspaces-title"

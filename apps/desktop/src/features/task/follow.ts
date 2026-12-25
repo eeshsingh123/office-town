@@ -1,11 +1,50 @@
-import { useLayoutEffect, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { useApp } from "../../store/app-store.ts";
+import { keepsOwnScroll } from "../../ui/kept-scroll.ts";
 
 // How close to the end, in pixels, still counts as reading the latest.
 const FOLLOW_SLACK = 80;
 
+// The block at the top of the view and how far into it, as pixels alone would land elsewhere once
+// more work is drawn above. `top` stands in when the block is no longer there.
+interface Place {
+  block: string | undefined;
+  offset: number;
+  top: number;
+}
+
 // Where the reader left each chat; a chat left at its end is not here, and follows new content.
-const places = new Map<string, number>();
+const places = new Map<string, Place>();
+
+export const isLeftPartway = (chat: string): boolean => places.has(chat);
+
+function placeIn(scroller: HTMLElement): Place {
+  const edge = scroller.getBoundingClientRect().top;
+  for (const slot of scroller.querySelectorAll<HTMLElement>("[data-block]")) {
+    const box = slot.firstElementChild?.getBoundingClientRect();
+    if (box !== undefined && box.bottom > edge) {
+      return { block: slot.dataset.block, offset: box.top - edge, top: scroller.scrollTop };
+    }
+  }
+  return { block: undefined, offset: 0, top: scroller.scrollTop };
+}
+
+// Whether the block itself was there to go back to.
+function scrollToPlace(scroller: HTMLElement, place: Place): boolean {
+  const slot =
+    place.block === undefined
+      ? null
+      : scroller.querySelector(`[data-block="${CSS.escape(place.block)}"]`);
+  const box = slot?.firstElementChild?.getBoundingClientRect();
+  if (box === undefined) {
+    scroller.scrollTop = place.top;
+    return false;
+  }
+  // A block opened then and folded now is shorter, so never past its end.
+  const offset = Math.max(place.offset, -box.height);
+  scroller.scrollTop += box.top - scroller.getBoundingClientRect().top - offset;
+  return true;
+}
 
 // How far the agent's text and thinking have come, so a chat follows them as they grow.
 export function useStreamedLength(sessionId: string | undefined): string {
@@ -20,10 +59,38 @@ export function useStreamedLength(sessionId: string | undefined): string {
 export function useFollow(chat: string, content: unknown) {
   const [element, setElement] = useState<HTMLDivElement | null>(null);
   const [away, setAway] = useState(false);
+  // A chat's work loads after it opens, so its place is held until the reader does something.
+  const holding = useRef(false);
+  useLayoutEffect(() => {
+    if (element !== null) keepsOwnScroll.add(element);
+  }, [element]);
   useLayoutEffect(() => {
     const place = places.get(chat);
-    if (element !== null && place !== undefined) element.scrollTop = place;
     setAway(place !== undefined);
+    if (element === null || place === undefined) return;
+    holding.current = true;
+    let found = false;
+    const hold = () => {
+      if (holding.current) found = scrollToPlace(element, place);
+    };
+    const letGo = (event: Event) => {
+      if (found || (event.target instanceof Node && element.contains(event.target))) {
+        holding.current = false;
+      }
+    };
+    hold();
+    const observer = new ResizeObserver(hold);
+    observer.observe(element);
+    for (const child of element.children) observer.observe(child);
+    const inputs = ["wheel", "pointerdown", "keydown", "touchstart"] as const;
+    for (const input of inputs) {
+      window.addEventListener(input, letGo, { capture: true, passive: true });
+    }
+    return () => {
+      holding.current = false;
+      observer.disconnect();
+      for (const input of inputs) window.removeEventListener(input, letGo, { capture: true });
+    };
   }, [element, chat]);
   // biome-ignore lint/correctness/useExhaustiveDependencies: runs again whenever the content grows
   useLayoutEffect(() => {
@@ -39,13 +106,14 @@ export function useFollow(chat: string, content: unknown) {
     return () => observer.disconnect();
   }, [element, chat]);
   const onScroll = () => {
-    if (element === null) return;
+    if (element === null || holding.current) return;
     const left = element.scrollHeight - element.scrollTop - element.clientHeight;
     if (left < FOLLOW_SLACK) places.delete(chat);
-    else places.set(chat, element.scrollTop);
+    else places.set(chat, placeIn(element));
     setAway(left >= FOLLOW_SLACK);
   };
   const toEnd = () => {
+    holding.current = false;
     places.delete(chat);
     setAway(false);
     // At once, not smoothly: the scrolls of a glide would count as reading away again.

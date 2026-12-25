@@ -1,17 +1,13 @@
 import { type RefObject, useLayoutEffect } from "react";
 
-// Where a page's scroll areas were left; one at its end goes back to the end, as a chat does.
-interface Left {
-  top: number;
-  atEnd: boolean;
-}
+// How far down each scroll area was left, per page, by its place inside the page; for the session.
+const kept = new Map<string, Map<string, number>>();
 
-// Per page, by each scroll area's place inside the page; kept for the session.
-const kept = new Map<string, Map<string, Left>>();
+// Areas that look after their own place, as a task's chats do; two keepers would fight over them.
+export const keepsOwnScroll = new WeakSet<Element>();
 
 // Content loads after the page opens, so a position waits this long for room to scroll to.
 const RESTORE_FOR_MS = 2000;
-const NEAR_END = 4;
 
 function pathOf(root: Element, element: Element): string | undefined {
   const steps: number[] = [];
@@ -36,7 +32,7 @@ export function useKeptScroll(root: RefObject<HTMLElement | null>, page: string)
   useLayoutEffect(() => {
     const container = root.current;
     if (container === null) return;
-    const positions = kept.get(page) ?? new Map<string, Left>();
+    const positions = kept.get(page) ?? new Map<string, number>();
     kept.set(page, positions);
     const waiting = new Map(positions);
     const started = performance.now();
@@ -47,15 +43,12 @@ export function useKeptScroll(root: RefObject<HTMLElement | null>, page: string)
       cancelAnimationFrame(frame);
     };
     const restore = () => {
-      for (const [path, left] of waiting) {
+      for (const [path, top] of waiting) {
         const element = find(container, path);
         if (element === undefined) continue;
-        const room = element.scrollHeight - element.clientHeight;
-        if (left.atEnd) element.scrollTop = room;
-        else if (room >= left.top) {
-          element.scrollTop = left.top;
-          waiting.delete(path);
-        }
+        // As far as there is room, so a page now shorter opens at its end, not at the top.
+        element.scrollTop = top;
+        if (element.scrollHeight - element.clientHeight >= top) waiting.delete(path);
       }
       if (waiting.size > 0 && performance.now() - started < RESTORE_FOR_MS) {
         frame = requestAnimationFrame(restore);
@@ -66,13 +59,11 @@ export function useKeptScroll(root: RefObject<HTMLElement | null>, page: string)
     const onScroll = (event: Event) => {
       if (waiting.size > 0 || !(event.target instanceof Element)) return;
       const target = event.target;
+      if (keepsOwnScroll.has(target)) return;
       const path = pathOf(container, target);
       if (path === undefined) return;
       if (target.scrollTop === 0) positions.delete(path);
-      else {
-        const atEnd = target.scrollHeight - target.clientHeight - target.scrollTop < NEAR_END;
-        positions.set(path, { top: target.scrollTop, atEnd });
-      }
+      else positions.set(path, target.scrollTop);
     };
     const inputs = ["wheel", "pointerdown", "keydown", "touchstart"] as const;
     container.addEventListener("scroll", onScroll, { capture: true, passive: true });

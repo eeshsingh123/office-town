@@ -1,6 +1,6 @@
 import type { SessionRecord } from "@office-town/contract";
 import { Check, CircleDashed, CircleMinus, Copy, LoaderCircle, X } from "lucide-react";
-import { Fragment, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useState } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { nameOf } from "../../store/agent-names.ts";
 import { useApp } from "../../store/app-store.ts";
@@ -11,6 +11,7 @@ import type { Trace } from "../../trace/trace.ts";
 import { copyText } from "../../ui/ActionMenu.tsx";
 import { Button } from "../../ui/Button.tsx";
 import { clockTime } from "../../ui/format.ts";
+import { isLeftPartway } from "./follow.ts";
 import { Stage } from "./Stage.tsx";
 import task from "./TaskView.module.css";
 import styles from "./Trace.module.css";
@@ -103,18 +104,28 @@ function stepBack(
   return { start: { index, skip: 0 }, settled: false };
 }
 
+// Where each chat was drawn from, so one left partway draws the same blocks again.
+const drawnFrom = new Map<string, { anchor: Start; extra: number }>();
+
 // An agent's sessions in a task, oldest first, drawn from its latest work on.
 export function AgentTrace({
+  chat,
   sessions,
   settled,
 }: {
+  // The name its scroll place is kept under (useFollow).
+  chat: string;
   sessions: readonly SessionRecord[];
   // Nothing is being written, so the last reply is the final one.
   settled: boolean;
 }) {
   // Fixed once the latest work is in, so new steps of a live run never push the top away.
-  const [anchor, setAnchor] = useState<Start>();
-  const [extra, setExtra] = useState(0);
+  const [left] = useState(() => (isLeftPartway(chat) ? drawnFrom.get(chat) : undefined));
+  const [anchor, setAnchor] = useState(left?.anchor);
+  const [extra, setExtra] = useState(left?.extra ?? 0);
+  useEffect(() => {
+    if (anchor !== undefined) drawnFrom.set(chat, { anchor, extra });
+  }, [chat, anchor, extra]);
   const traces = useApp(useShallow((state) => sessions.map((session) => state.traces[session.id])));
   const lengths = traces.map((trace) => (trace === undefined ? undefined : toBlocks(trace).length));
   const latest = stepBack(lengths, undefined, FIRST_BLOCKS);
@@ -194,9 +205,11 @@ function SessionTrace({
     <div className={styles.trace}>
       {blocks.map((block, index) =>
         block.kind === "item" ? (
-          <ItemView key={block.id} id={block.id} place={place} />
+          <div key={block.id} data-block={block.id} className={styles.block}>
+            <ItemView id={block.id} place={place} />
+          </div>
         ) : (
-          <div key={block.ids[0]}>
+          <div key={block.ids[0]} data-block={block.ids[0]}>
             {/* The first block shown names its step, even when the heading was above it. */}
             {(block.showsStep || (index === 0 && skip > 0)) && block.stepId !== undefined ? (
               <StepHeading trace={trace} stepId={block.stepId} />

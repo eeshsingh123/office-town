@@ -13,7 +13,7 @@ import { useShallow } from "zustand/react/shallow";
 import { nameOf } from "../../store/agent-names.ts";
 import { departmentStateOf, useDepartmentState, useLiveState } from "../../store/agents.ts";
 import { type AppState, navigate, useApp } from "../../store/app-store.ts";
-import { forSession, useKept, useKeptScroll } from "../../store/kept.ts";
+import { forSession, useKept } from "../../store/kept.ts";
 import type { LiveState } from "../../trace/progress.ts";
 import { Avatar } from "../../ui/Avatar.tsx";
 import { Button } from "../../ui/Button.tsx";
@@ -231,7 +231,6 @@ export function TeamView() {
   );
   const [query, setQuery] = useKept(QUERY);
   const [tab, setTab] = useKept(TAB);
-  const scroll = useKeptScroll("team");
   const needle = query.trim().toLowerCase();
   const all = Object.values(departments).toSorted((a, b) => a.name.localeCompare(b.name));
   const { folded, toggle } = useTeamFolds(all.length);
@@ -262,12 +261,7 @@ export function TeamView() {
   const empty = all.length === 0;
 
   return (
-    <section
-      ref={scroll.ref}
-      onScroll={scroll.onScroll}
-      className={page.page}
-      aria-labelledby="team-title"
-    >
+    <section className={page.page} aria-labelledby="team-title">
       <div className={styles.column}>
         <PageHeader
           id="team-title"

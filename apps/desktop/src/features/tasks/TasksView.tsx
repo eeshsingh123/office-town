@@ -15,14 +15,7 @@ import { DropdownMenu } from "radix-ui";
 import { useMemo, useState } from "react";
 import { navigate, useApp } from "../../store/app-store.ts";
 import { useAutomations } from "../../store/automations.ts";
-import {
-  forSession,
-  type Keep,
-  oneOf,
-  useKept,
-  useKeptScroll,
-  writeKept,
-} from "../../store/kept.ts";
+import { forSession, type Keep, oneOf, useKept, writeKept } from "../../store/kept.ts";
 import { useWorkspaces } from "../../store/workspaces.ts";
 import { Avatar } from "../../ui/Avatar.tsx";
 import { Button } from "../../ui/Button.tsx";
@@ -315,7 +308,6 @@ export function TasksView({ startedBy }: { startedBy?: string }) {
   const [folded, setFolded] = useKept(FOLDED);
   const [toggled, setToggled] = useKept(TOGGLED);
   const [showDone, setShowDone] = useKept(SHOW_DONE);
-  const scroll = useKeptScroll("tasks");
   const [loading, setLoading] = useState(false);
 
   const items = useTaskItems(now);
@@ -471,8 +463,6 @@ export function TasksView({ startedBy }: { startedBy?: string }) {
 
   return (
     <section
-      ref={scroll.ref}
-      onScroll={scroll.onScroll}
       className={`${page.page} ${styles.page} ${board ? styles.boardPage : ""}`}
       aria-labelledby="tasks-title"
     >
