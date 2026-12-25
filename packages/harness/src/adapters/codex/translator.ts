@@ -13,6 +13,7 @@ import { usageWindow } from "../../usage-window.ts";
 import {
   appApprovalParamsSchema,
   approvalParamsSchema,
+  appToolName,
   type Breakdown,
   deltaSchema,
   errorNoticeSchema,
@@ -701,7 +702,7 @@ export class CodexTranslator implements Translator {
     const requestId = `app-${id}`;
     this.#appCalls.set(requestId, id);
     const server = _meta.connector_id ?? `${SERVER_PREFIX}${serverName}`;
-    const name = _meta.tool_name.replace(/^[^.]+./, "");
+    const name = appToolName(_meta.tool_name);
     const app = _meta.connector_name ?? serverName;
     return {
       events: [
