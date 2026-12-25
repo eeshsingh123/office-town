@@ -36,7 +36,7 @@
 <kbd><a href="https://developers.openai.com/codex/cli">Codex</a></kbd>
 <kbd><a href="https://opencode.ai">OpenCode</a></kbd>
 <kbd><a href="https://github.com/github/copilot-cli">GitHub Copilot</a></kbd>
-<kbd><a href="https://cursor.com/cli">Cursor</a></kbd>
+<kbd><a href="https://docs.grok.com/build">Grok Build</a></kbd>
 <kbd><a href="https://dev.meta.ai/docs/muse-code">Muse</a></kbd>
 
 OpenCode has free models, so you can try Office Town without paying for anything.

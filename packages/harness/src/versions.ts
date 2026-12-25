@@ -1,5 +1,5 @@
 import type { EnvironmentSpec } from "@office-town/contract";
-import type { Adapter } from "./adapter.ts";
+import type { Adapter, HarnessCommand } from "./adapter.ts";
 import { runIn } from "./command.ts";
 import type { Environment } from "./environment/environment.ts";
 import { inQueryTurn } from "./query.ts";
@@ -18,10 +18,16 @@ export async function readVersion(
   queued = true,
 ): Promise<string | undefined> {
   if (install === undefined) return "";
-  const read = () => runIn(environment, install.version, ANSWERS_WITHIN_MS);
-  const result = await (queued ? inQueryTurn(read) : read()).catch(() => undefined);
-  if (result?.code !== 0) return undefined;
-  return VERSION.exec(result.stdout)?.[0] ?? "";
+  const ask = async (command: HarnessCommand) => {
+    const read = () => runIn(environment, command, ANSWERS_WITHIN_MS);
+    const result = await (queued ? inQueryTurn(read) : read()).catch(() => undefined);
+    return result?.code === 0 ? (VERSION.exec(result.stdout)?.[0] ?? "") : undefined;
+  };
+  const version = await ask(install.version);
+  const tooOld =
+    install.fromMajor !== undefined && !(Number.parseInt(version ?? "", 10) >= install.fromMajor);
+  if (version !== undefined && !tooOld) return version;
+  return install.former === undefined ? undefined : ask(install.former);
 }
 
 // The version found where each CLI runs, kept from every status read so the commands that differ
