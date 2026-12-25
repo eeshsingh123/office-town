@@ -79,7 +79,7 @@ export const READY_TEAMS: ReadyTeam[] = [
     name: "Content team",
     icon: PenLine,
     colour: "#B5602B",
-    does: "Turns an idea or rough notes into a polished piece of writing.",
+    does: "Turns an idea or rough notes into an edited post or article.",
     who: "A lead, a writer and an editor",
     youGet: "A finished, edited post or article",
     needsProject: false,

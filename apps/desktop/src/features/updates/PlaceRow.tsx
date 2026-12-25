@@ -68,7 +68,7 @@ export function HearsMenu({
       <DropdownMenu.Trigger
         className={`${menu.chip} ${styles.hears}`}
         title={on.length === 0 || on.length === ALERTS.length ? undefined : names}
-        aria-label={`What ${place} hears: ${on.length === ALERTS.length ? "every update" : names || "nothing"}. Change`}
+        aria-label={`Updates ${place} gets: ${on.length === ALERTS.length ? "every update" : names || "nothing"}. Change`}
       >
         {label}
         <ChevronDown size={13} aria-hidden />

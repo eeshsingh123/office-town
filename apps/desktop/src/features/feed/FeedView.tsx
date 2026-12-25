@@ -54,7 +54,7 @@ const EMPTY_TAB: Record<
   all: { icon: Newspaper, title: "No posts yet", hint: "Posts appear here as your agents work." },
   "needs-you": {
     icon: CheckCheck,
-    title: "You're all caught up",
+    title: "Nothing needs you",
     hint: "Questions and approvals from your agents show up here.",
     tone: "good",
   },

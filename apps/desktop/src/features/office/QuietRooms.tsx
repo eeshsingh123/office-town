@@ -23,7 +23,7 @@ export function QuietRooms(props: {
       <div className={styles.quiet}>
         <span className={styles.quietGrow} />
         <Button variant="ghost" onClick={() => setShowAllRooms(false)}>
-          Fold free rooms
+          Hide free rooms
         </Button>
       </div>
     );

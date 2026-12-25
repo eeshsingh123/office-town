@@ -45,7 +45,7 @@ interface Line {
 }
 
 // The one line that says what the agent is doing now: its running step, "Thinking" or "Working".
-// "Mira: no news for 30 minutes" once an open turn has had no event, no sub-agent and nothing
+// "Mira: no update for 30 minutes" once an open turn has had no event, no sub-agent and nothing
 // asked. A turn between visible steps says it is working: the model may be writing a step that
 // some providers, such as OpenCode, send only once it is complete.
 function useLiveLine(place: Place): Line | undefined {
@@ -67,7 +67,7 @@ function useLiveLine(place: Place): Line | undefined {
   const open = session.status === "running" && trace.turnOpen && !asking;
   const progress = progressOf(trace);
   if (open && minutes >= QUIET_AFTER_MS / 60_000 && progress.subAgents.length === 0) {
-    return { text: `${name ?? "This agent"}: no news for ${minutes} minutes` };
+    return { text: `${name ?? "This agent"}: no update for ${minutes} minutes` };
   }
   const stage = stageOf(agentState(session, trace, false), trace);
   if (stage !== undefined) return { text: stage };

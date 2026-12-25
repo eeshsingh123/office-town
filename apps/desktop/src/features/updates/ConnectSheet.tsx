@@ -385,7 +385,7 @@ function LinkChat({ code, onNewCode }: { code: TelegramCode; onNewCode: () => vo
         <span className={styles.code}>{code.code}</span> within 10 minutes.
       </p>
       <p className={connectors.note} role="status">
-        {expired ? "This code ran out. Get a new one." : "Waiting for your chat…"}
+        {expired ? "This code expired. Get a new one." : "Waiting for your chat…"}
       </p>
       <span className={styles.rowEnd}>
         {expired || code.url === undefined ? null : (

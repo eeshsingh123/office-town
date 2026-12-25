@@ -85,7 +85,7 @@ function Appearance() {
       <SettingRow label="Theme" hint={theme === "system" ? "Follows your computer." : undefined}>
         <Segments label="Theme" value={theme} options={THEMES} onChange={chooseTheme} />
       </SettingRow>
-      <SettingRow label="Interface size" hint="Text, icons and spacing grow together.">
+      <SettingRow label="Interface size" hint="Makes text, icons and spacing larger or smaller.">
         <Segments
           label="Interface size"
           value={String(size)}
@@ -343,7 +343,7 @@ function StorageAndAbout() {
           label="Get beta versions"
           hint={
             preferences.betaUpdates
-              ? "You get betas too: new features before each release, sometimes with rough edges."
+              ? "You also get betas: new features before each release, with more bugs than a release."
               : "You get releases only. A beta you have stays until the next release replaces it."
           }
           on={preferences.betaUpdates}

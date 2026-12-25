@@ -733,7 +733,7 @@ export function StepRun({ ids, alone, place }: { ids: string[]; alone: boolean; 
         onClick={() => setOpen(!open)}
       >
         <span className={styles.runTitle}>
-          {ended.length === 0 ? "Thought about it" : describeActions(ended)}
+          {ended.length === 0 ? "Thinking" : describeActions(ended)}
         </span>
         <LineCount actions={ended} />
         {first === undefined ? null : <Took from={first.startedAt} to={ended.at(-1)?.endedAt} />}
