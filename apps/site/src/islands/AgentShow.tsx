@@ -18,7 +18,12 @@ const CHAPTERS: Chapter[] = [
     text: "The task, and what this agent is doing right now.",
     beats: 3,
   },
-  { icon: "steps", title: "Which step", text: "Its plan's steps, and what it just did.", beats: 4 },
+  {
+    icon: "steps",
+    title: "Which step",
+    text: "The steps in its plan, and what it just did.",
+    beats: 4,
+  },
   {
     icon: "clock",
     title: "What it waits for",
@@ -28,7 +33,7 @@ const CHAPTERS: Chapter[] = [
   {
     icon: "chipi",
     title: "What it runs on",
-    text: "Provider, model, effort, permissions, time and tokens. Then its result.",
+    text: "Its model, permissions, time and tokens.",
     beats: 4,
   },
 ];

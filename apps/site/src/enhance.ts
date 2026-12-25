@@ -1,5 +1,5 @@
 // The small touches that need the browser: theme switch, download for this system, the Feed /
-// Agent switch, sections rising in, the drawn diagrams stepping through, and the Hire buttons.
+// Agent switch, sections rising in and the drawn diagrams stepping through.
 // The page reads fine without any of it.
 
 const $ = <T extends Element = HTMLElement>(s: string, r: ParentNode = document) =>
@@ -29,12 +29,6 @@ export function enhance() {
   reveals(still);
   diagrams(still);
   pauseOffscreen();
-  for (const b of $$<HTMLButtonElement>(".hire")) {
-    b.addEventListener("click", () => {
-      b.textContent = "Hired";
-      b.classList.add("done");
-    });
-  }
 }
 
 // Follows the system until the visitor picks; the pick is remembered.

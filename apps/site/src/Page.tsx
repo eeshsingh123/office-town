@@ -1,19 +1,22 @@
 import type { CSSProperties, ReactNode } from "react";
-import { AGENTS, APPS, FAQ, INTRO_VIDEO, RELEASES, REPO, TEMPLATES } from "./data.ts";
+import { APPS, FAQ, INTRO_VIDEO, RELEASES, REPO } from "./data.ts";
 import { AgentShow } from "./islands/AgentShow.tsx";
+import { AutoShow } from "./islands/AutoShow.tsx";
 import { BuilderShow } from "./islands/BuilderShow.tsx";
 import { FeedShow } from "./islands/FeedShow.tsx";
 import { HeroShow } from "./islands/HeroShow.tsx";
 import { NeedsYouShow } from "./islands/NeedsYouShow.tsx";
 import { OneJob } from "./islands/OneJob.tsx";
 import { TeamTabs } from "./islands/TeamTabs.tsx";
-import { Ic, Logo, Sprite, Use } from "./parts/icons.tsx";
+import { AutoCards } from "./parts/AutoCards.tsx";
+import { Ic, Sprite, Use } from "./parts/icons.tsx";
 import { LocalDiagram } from "./parts/LocalDiagram.tsx";
 import { ProviderRow } from "./parts/Providers.tsx";
 import { ReadyTeams, SizeDiagrams } from "./parts/SizeDiagrams.tsx";
+import { Tools } from "./parts/Tools.tsx";
 
 // The whole landing page, told as a story: what it is, what it runs on, watching the work, staying
-// in charge, the team, the apps, the setup, your data, then the download. It renders to plain HTML
+// in charge, the team, automations, the apps, everyday tools, your data, then the download. It renders to plain HTML
 // at build time; only the islands come alive in the browser (client.tsx), and enhance.ts adds the
 // small touches.
 
@@ -46,7 +49,7 @@ function Head({
   n: string;
   kicker: string;
   title: string;
-  lede: ReactNode;
+  lede?: ReactNode;
 }) {
   return (
     <div className="head rv">
@@ -55,7 +58,7 @@ function Head({
         {kicker}
       </span>
       <h2>{title}</h2>
-      <p className="lede">{lede}</p>
+      {lede ? <p className="lede">{lede}</p> : null}
     </div>
   );
 }
@@ -100,41 +103,11 @@ const ARROW = (
 const FACTS = [
   ["noacct", "No account", "Install it and start. Nothing to sign up for."],
   ["nosend", "Nothing sent to us", "No analytics, no tracking, no server of ours."],
-  ["window", "No terminal windows", "The app drives each provider's own tool and shows the work."],
-  ["gauge", "Minds your limits", "See each plan's usage. Work pauses before it runs out."],
-  ["queue", "Runs while you're away", "Tasks wait their turn. Questions wait in Needs you."],
-  ["code", "Open source", "MIT licence. Read the code, change it, build it yourself."],
+  ["window", "No terminal windows", "You see all the work in the app."],
+  ["gauge", "Watches your plan limits", "Work pauses before your usage runs out."],
+  ["queue", "Works while you're away", "Tasks wait their turn, and questions wait in Needs you."],
+  ["code", "Open source", "MIT licence. Read the code and change it."],
 ] as const;
-
-// The @ list in a lead's message box: the people on that lead's team.
-const TAGGED = ["r2", "r3"] as const;
-
-function TagBox() {
-  return (
-    <>
-      <div className="tg-list">
-        {TAGGED.map((id) => {
-          const agent = AGENTS[id];
-          return agent ? (
-            <span className={id === "r3" ? "on" : undefined} key={id}>
-              <span className="av2" style={{ "--c": agent.colour } as CSSProperties}>
-                {agent.name[0]}
-              </span>
-              <b>{agent.name}</b>
-              <small>{agent.role}</small>
-            </span>
-          ) : null;
-        })}
-      </div>
-      <div className="tg-box">
-        <p>
-          Ask <mark>@Priya Shah</mark> to check two more bakeries nearby.
-        </p>
-        <span className="sbtn pri">Send</span>
-      </div>
-    </>
-  );
-}
 
 export function Header() {
   return (
@@ -147,6 +120,7 @@ export function Header() {
         <nav className="nav" aria-label="Sections">
           <a href="#watch">How it works</a>
           <a href="#size">Teams</a>
+          <a href="#automations">Automations</a>
           <a href="#connectors">Connectors</a>
           <a href="#features">Features</a>
           <a href="#local">Your data</a>
@@ -215,8 +189,8 @@ export function Page() {
               </div>
               <div className="hside">
                 <p className="lede">
-                  On the AI plans you already pay for, or free models. A chief plans the work,
-                  departments do it, and you make the calls that matter.
+                  Use the AI plans you already pay for, or free models. A chief plans the work,
+                  departments do it, and you approve the big steps.
                 </p>
                 <div className="ctas">
                   <a className="btn pri dl" data-dl="auto" href={RELEASES}>
@@ -267,8 +241,8 @@ export function Page() {
             <Head
               n="01"
               kicker="Works with"
-              title="Runs on the AI plans you already have."
-              lede="Each agent drives a provider's own tool, signed in with your plan. OpenCode has free models, so you can start without paying."
+              title="Use the AI plans you already have."
+              lede="Your agents work through these tools, signed in with your own plan. OpenCode has free models, so you can start without paying."
             />
             <div className="body rv">
               <ProviderRow />
@@ -284,8 +258,8 @@ export function Page() {
             <Head
               n="02"
               kicker="Always in view"
-              title="Always know who is doing what."
-              lede="Read along as the whole team posts to Feed, or follow one agent up close."
+              title="See what every agent is doing."
+              lede="Feed shows updates from everyone. Click an agent to see the step it is on."
             />
             {/* Both panels sit in the same cells, so the card keeps its size when the tab changes. */}
             <div className="card bento body rv wcard">
@@ -337,8 +311,8 @@ export function Page() {
             <Head
               n="03"
               kicker="Needs you"
-              title="Nothing big happens without you."
-              lede="Plans, new departments and risky steps wait in Needs you until you answer."
+              title="You approve the big steps."
+              lede="Plans, new departments and risky actions wait in Needs you until you answer."
             />
             <Island name="needs" className="card bento flip body rv isl-c2">
               <NeedsYouShow />
@@ -351,8 +325,8 @@ export function Page() {
             <Head
               n="04"
               kicker="Your team"
-              title="As big a team as the job needs."
-              lede="Start with one assistant. Add departments, or a chief to run them, when the work grows."
+              title="Use one agent or a whole team."
+              lede="Pick the size that fits each task."
             />
             <SizeDiagrams />
             <ReadyTeams />
@@ -365,7 +339,7 @@ export function Page() {
               n="05"
               kicker="Department builder"
               title="Describe a team. Get a department."
-              lede="Say who leads and what each person does. The app drafts the team, step by step, and seats it in the Office."
+              lede="Say what the team should do. The app drafts its people, models and instructions, and you check them before you save."
             />
             <Island name="builder" className="card bento body rv isl-c2">
               <BuilderShow />
@@ -381,13 +355,28 @@ export function Page() {
           </div>
         </section>
 
-        <section className="sec conn" id="connectors">
+        <section className="sec" id="automations">
           <div className="wrap">
             <Head
               n="07"
+              kicker="Automations"
+              title="Let repeat work run by itself."
+              lede="Save a task and choose what starts it. Each time it starts, your agents do the work and send you the result."
+            />
+            <Island name="auto" className="card body rv au">
+              <AutoShow />
+            </Island>
+            <AutoCards />
+          </div>
+        </section>
+
+        <section className="sec conn" id="connectors">
+          <div className="wrap">
+            <Head
+              n="08"
               kicker="Connectors"
-              title="Your agents use the apps you already use."
-              lede="Turn an app on for a department and its agents can work in it. Every app on the list is checked again before each release."
+              title="Connect the apps you use."
+              lede="Connect an app once, then choose which departments can use it."
             />
             <div className="card bento body rv">
               <div className="art">
@@ -421,23 +410,23 @@ export function Page() {
               <div className="pts">
                 <Point
                   icon="key"
-                  title="Signed in where you already are"
-                  text="Claude connectors and ChatGPT apps stay with Claude and ChatGPT. Office Town never holds the sign-in."
+                  title="Use apps from Claude and ChatGPT"
+                  text="Apps you connected there work for the agents that run on them. Office Town never holds the sign-in."
                 />
                 <Point
                   icon="plug"
-                  title="Set up once, any provider"
-                  text="Apps like Linear, Stripe and Supabase work for every agent, whatever it runs on."
+                  title="Works with every provider"
+                  text="Any agent can use Linear, Stripe, Supabase and others, whichever model it runs on."
                 />
                 <Point
                   icon="rooms"
-                  title="Only what each department needs"
-                  text="Marketing gets Canva. Engineering gets GitHub."
+                  title="Choose who can use what"
+                  text="Give Canva to Marketing and GitHub to Engineering."
                 />
                 <Point
                   icon="bell"
-                  title="Updates where you read them"
-                  text="Results and alerts go to Slack, Discord, Telegram, email or a webhook."
+                  title="Get results in your chat apps"
+                  text="Send results and alerts to Slack, Discord, Telegram, email or a webhook."
                 />
               </div>
             </div>
@@ -450,182 +439,18 @@ export function Page() {
 
         <section className="sec" id="features">
           <div className="wrap">
-            <Head
-              n="08"
-              kicker="Everything a team needs"
-              title="Set it up once. Every task after uses it."
-              lede="Folders to work in, files to share, agents to hire again and work that repeats on its own."
-            />
-            <div className="rows">
-              <Row
-                icon="folder"
-                label="Workspaces"
-                title="Give each team its own folders"
-                text="A workspace is a list of folders. Agents work in the first one; you mark the others Can edit or Read only."
-                caption="Removing a workspace never touches your files"
-                head={["Sunrise Bakery workspace", "3 folders"]}
-              >
-                <div className="li">
-                  <Ic name="folder" />
-                  <span className="mono">~/bakery/site</span>
-                  <span className="tag">Works here</span>
-                </div>
-                <div className="li">
-                  <Ic name="folder" />
-                  <span className="mono">~/bakery/brand</span>
-                  <span className="tag ok">Can edit</span>
-                </div>
-                <div className="li">
-                  <Ic name="folder" />
-                  <span className="mono">~/bakery/accounts</span>
-                  <span className="tag mute">Read only</span>
-                </div>
-                <div className="who">
-                  Used by <i style={{ "--t": "var(--t-res)" } as CSSProperties}>Research</i>
-                  <i style={{ "--t": "var(--t-fin)" } as CSSProperties}>Finance</i>
-                  <i style={{ "--t": "var(--t-mkt)" } as CSSProperties}>Marketing</i>
-                </div>
-              </Row>
-
-              <Row
-                flip
-                icon="books"
-                label="Library"
-                title="Hand everyone the same files"
-                text="Put a brand guide, a price list or a brief in the Library. Everyone, one department or one agent can read it. Nobody can change it."
-                caption="Read only for agents, with no size limit"
-                head={["Library", "3 files"]}
-              >
-                <div className="li">
-                  <Ic name="doc" />
-                  <span className="mono">brand-guide.pdf</span>
-                  <span className="tag mute">Everyone</span>
-                </div>
-                <div className="li hl">
-                  <Ic name="doc" />
-                  <span className="mono">price-list.csv</span>
-                  <span className="read">Sofia Reyes read it at 9:04</span>
-                </div>
-                <div className="li">
-                  <Ic name="doc" />
-                  <span className="mono">menu-photos</span>
-                  <span className="tag mute">Marketing</span>
-                </div>
-              </Row>
-
-              <Row
-                icon="stamp"
-                label="Templates"
-                title="Hire the same agent again"
-                text="Save an agent's role, provider, model and instructions as a template. Add it to any team in one click."
-                caption="One set of fields for every agent you edit"
-                head={["Templates", "3 saved"]}
-              >
-                {TEMPLATES.map((t) => (
-                  <div className="tpl" key={t.name}>
-                    <span className="av2" style={{ "--c": t.colour } as CSSProperties}>
-                      {t.name[0]}
-                    </span>
-                    <b>{t.name}</b>
-                    <button className="btn ghost hire" type="button">
-                      Hire
-                    </button>
-                    <small>
-                      <Logo id={t.provider} />
-                      <span className="mono">{t.model}</span>
-                    </small>
-                  </div>
-                ))}
-              </Row>
-
-              <Row
-                flip
-                icon="repeat"
-                label="Automations"
-                title="Work that repeats runs on its own"
-                text="Give a task a when: a schedule, a new file in a folder, a new GitHub issue or a feed. In Auto mode it answers the plan itself; permission asks still come to you."
-                caption="Missed while the app was closed? One catch-up run"
-                head={["Automations", "3 on"]}
-              >
-                <div className="auto">
-                  <Ic name="sun" />
-                  <b>Morning brief</b>
-                  <span className="tag">Auto</span>
-                  <small>Every weekday at 8:00, on a free model</small>
-                </div>
-                <div className="auto">
-                  <Ic name="folder" />
-                  <b>Summarise new notes</b>
-                  <span className="tag ok">Ran 2h ago</span>
-                  <small>When a file lands in Study</small>
-                </div>
-                <div className="auto">
-                  <Ic name="issue" />
-                  <b>Triage new issues</b>
-                  <span className="tag att">Needs you</span>
-                  <small>When an issue opens on GitHub</small>
-                  <span className="sent">
-                    <img src={`${BASE}logos/slack.svg`} alt="" width="14" height="14" />
-                    Result sent to #support on Slack
-                  </span>
-                </div>
-              </Row>
-
-              <Row
-                icon="window"
-                label="Results"
-                title="Open what they made, right there"
-                text="Pages, charts and documents open in the app. Read them, copy them, fix a line, or switch a page to its code."
-                caption="An edit saves only if the file hasn't changed since"
-                head={[
-                  "launch-page.html",
-                  <span className="seg" key="seg">
-                    <b>Preview</b>
-                    <i>Code</i>
-                  </span>,
-                ]}
-                bodyClass="page"
-              >
-                <div className="pg-hero">
-                  <span>Sunrise Bakery</span>
-                  <b>Fresh bread, at your door by 9.</b>
-                  <em>Order now, $4 delivery</em>
-                </div>
-                <div className="pg-row">
-                  <span>
-                    Sourdough<small>$7</small>
-                  </span>
-                  <span>
-                    Croissants<small>$3.50</small>
-                  </span>
-                  <span>
-                    Rye loaf<small>$6</small>
-                  </span>
-                </div>
-              </Row>
-
-              <Row
-                flip
-                icon="reply"
-                label="Tags"
-                title="Hand a part to one person"
-                text="Type @ in a lead's message box and pick someone on the team. The lead gives that part of the work to them."
-                caption="In the chief's message box, @ lists everyone in your departments"
-                head={["Message to Maya Patel", "Research"]}
-              >
-                <TagBox />
-              </Row>
-            </div>
+            <Head n="09" kicker="Everyday tools" title="Share files, reuse agents, open results." />
+            <Tools />
           </div>
         </section>
 
         <section className="sec tight" id="local">
           <div className="wrap">
             <Head
-              n="09"
+              n="10"
               kicker="Your computer"
-              title="It all stays on your computer."
-              lede="Your tasks, teams and files live in a folder on your machine. Your agents talk only to the providers and apps you connect."
+              title="Your files stay on your computer."
+              lede="Tasks, teams and files are saved in a folder on your machine. Your agents talk only to the AI providers and apps you connect."
             />
             <div className="card local body rv">
               <LocalDiagram />
@@ -645,7 +470,7 @@ export function Page() {
         <section className="sec flat" id="faq">
           <div className="wrap faqg">
             <Head
-              n="10"
+              n="11"
               kicker="Questions"
               title="Frequently asked questions"
               lede={
@@ -668,9 +493,9 @@ export function Page() {
         <section className="sec get" id="download">
           <div className="wrap">
             <Head
-              n="11"
+              n="12"
               kicker="Download"
-              title="Give your first task to a team."
+              title="Download Office Town."
               lede="Free and open source. Early access, so expect frequent updates."
             />
             <div className="oses body">
@@ -708,51 +533,6 @@ export function Page() {
       </main>
       <Footer />
     </>
-  );
-}
-
-function Row({
-  flip,
-  icon,
-  label,
-  title,
-  text,
-  caption,
-  head,
-  bodyClass,
-  children,
-}: {
-  flip?: boolean;
-  icon: string;
-  label: string;
-  title: string;
-  text: string;
-  caption: string;
-  head: [string, ReactNode];
-  bodyClass?: string;
-  children: ReactNode;
-}) {
-  return (
-    <div className={`frow${flip ? " flip" : ""}`}>
-      <div className="ftext rv">
-        <span className="flabel">
-          <Ic name={icon} />
-          {label}
-        </span>
-        <h3>{title}</h3>
-        <p>{text}</p>
-      </div>
-      <div className="rv" style={d(1)}>
-        <div className="card mock">
-          <div className="mh">
-            <span>{head[0]}</span>
-            {typeof head[1] === "string" ? <span>{head[1]}</span> : head[1]}
-          </div>
-          <div className={`mb${bodyClass ? ` ${bodyClass}` : ""}`}>{children}</div>
-        </div>
-        <p className="cap">{caption}</p>
-      </div>
-    </div>
   );
 }
 

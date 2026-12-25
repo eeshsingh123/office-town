@@ -444,12 +444,6 @@ export const APPS: [file: string, name: string][] = [
   ["intercom", "Intercom"],
 ];
 
-export const TEMPLATES: { name: string; model: string; provider: ProviderId; colour: string }[] = [
-  { name: "Copywriter", model: "MiniMax M3.1 Flash", provider: "opencode", colour: "#b5602b" },
-  { name: "Fact checker", model: "Sonnet 5.5", provider: "claude", colour: "#2f7565" },
-  { name: "Page builder", model: "Codex default model", provider: "codex", colour: "#6553ae" },
-];
-
 export const FAQ: [question: string, answer: string][] = [
   [
     "Is it free?",

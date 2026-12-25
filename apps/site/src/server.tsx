@@ -15,10 +15,10 @@ export function renderNotFound(): string {
       <main className="lost">
         <div className="wrap">
           <span className="kick">
-            <b>404</b>Not found
+            <b>404</b>Error
           </span>
-          <h1>This room is empty.</h1>
-          <p className="lede">The page you asked for isn't here. The rest of the office is.</p>
+          <h1>Page not found.</h1>
+          <p className="lede">This page doesn't exist or has moved.</p>
           <a className="btn pri" href={import.meta.env.BASE_URL}>
             Back to Office Town
           </a>

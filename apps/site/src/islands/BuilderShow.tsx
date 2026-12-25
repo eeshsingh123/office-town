@@ -15,25 +15,25 @@ const CHAPTERS: Chapter[] = [
   {
     icon: "note",
     title: "Describe the team",
-    text: "Plain words are enough. Improve adds what's missing.",
+    text: "Use your own words. Improve fills in what's missing.",
     beats: 11,
   },
   {
     icon: "steps",
     title: "Watch it draft",
-    text: "Each step shows as it's done. Stop keeps the last finished version.",
+    text: "You see each step as it finishes.",
     beats: 11,
   },
   {
     icon: "check",
     title: "Check who is on it",
-    text: "Everyone gets a name, a role and a model. Change any of them before you save.",
+    text: "Change any name, role or model before you save.",
     beats: 7,
   },
   {
     icon: "rooms",
     title: "It joins the Office",
-    text: "The lead sits above the team. People who share a role sit together.",
+    text: "The new team gets its own room, ready for a task.",
     beats: 7,
   },
 ];

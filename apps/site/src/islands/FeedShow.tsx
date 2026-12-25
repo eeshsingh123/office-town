@@ -21,8 +21,8 @@ const CHAPTERS: Chapter[] = [
   },
   {
     icon: "updates",
-    title: "Updates as work lands",
-    text: "A short post as each part of a task finishes.",
+    title: "Updates as parts finish",
+    text: "A short post for each finished part of a task.",
     beats: 4,
   },
   {
