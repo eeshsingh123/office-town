@@ -2,6 +2,7 @@ import { AlertDialog } from "radix-ui";
 import { type ReactNode, useState } from "react";
 import { Button, type ButtonProps } from "./Button.tsx";
 import dialog from "./Dialog.module.css";
+import { AlertContent } from "./DialogContent.tsx";
 
 // What a Stop or a Delete asks before it runs.
 export interface Ask {
@@ -75,7 +76,7 @@ export function ConfirmDialog({
     >
       <AlertDialog.Portal>
         <AlertDialog.Overlay className={dialog.overlay} />
-        <AlertDialog.Content className={dialog.content}>
+        <AlertContent className={dialog.content}>
           <AlertDialog.Title className={dialog.title}>{title}</AlertDialog.Title>
           <AlertDialog.Description className={dialog.description}>
             {description}
@@ -94,7 +95,7 @@ export function ConfirmDialog({
               {confirmLabel}
             </Button>
           </div>
-        </AlertDialog.Content>
+        </AlertContent>
       </AlertDialog.Portal>
     </AlertDialog.Root>
   );

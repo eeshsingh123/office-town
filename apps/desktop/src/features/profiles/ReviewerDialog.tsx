@@ -6,6 +6,7 @@ import { deleteReviewer, saveReviewer } from "../../store/reviewers.ts";
 import { Button } from "../../ui/Button.tsx";
 import { ConfirmButton } from "../../ui/ConfirmDialog.tsx";
 import dialog from "../../ui/Dialog.module.css";
+import { DialogContent } from "../../ui/DialogContent.tsx";
 import form from "../../ui/Form.module.css";
 import { showToast } from "../../ui/Toast.tsx";
 import { SettingsChips } from "./SettingsChips.tsx";
@@ -64,7 +65,7 @@ export function ReviewerDialog({ reviewer, open, onOpenChange, onSaved }: Review
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
         <Dialog.Overlay className={dialog.overlay} />
-        <Dialog.Content
+        <DialogContent
           className={`${dialog.content} ${styles.dialog}`}
           aria-describedby={undefined}
         >
@@ -152,7 +153,7 @@ export function ReviewerDialog({ reviewer, open, onOpenChange, onSaved }: Review
               </Button>
             </div>
           </form>
-        </Dialog.Content>
+        </DialogContent>
       </Dialog.Portal>
     </Dialog.Root>
   );

@@ -6,6 +6,7 @@ import { clearDrafts, useDraft } from "../../store/drafts.ts";
 import { saveTemplate } from "../../store/templates.ts";
 import { Button } from "../../ui/Button.tsx";
 import dialog from "../../ui/Dialog.module.css";
+import { DialogContent } from "../../ui/DialogContent.tsx";
 import form from "../../ui/Form.module.css";
 import { showToast } from "../../ui/Toast.tsx";
 
@@ -60,7 +61,7 @@ export function SaveTemplateDialog({ source, open, onOpenChange }: SaveTemplateD
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
         <Dialog.Overlay className={dialog.overlay} />
-        <Dialog.Content className={dialog.content}>
+        <DialogContent className={dialog.content}>
           <Dialog.Title className={dialog.title}>Save {who} as a template</Dialog.Title>
           <form className={form.form} onSubmit={save}>
             <label className={form.field} htmlFor="save-template-name">
@@ -90,7 +91,7 @@ export function SaveTemplateDialog({ source, open, onOpenChange }: SaveTemplateD
               </Button>
             </div>
           </form>
-        </Dialog.Content>
+        </DialogContent>
       </Dialog.Portal>
     </Dialog.Root>
   );

@@ -13,6 +13,7 @@ import { useApp } from "../../store/app-store.ts";
 import { Button } from "../../ui/Button.tsx";
 import { ChoiceMenu } from "../../ui/ChoiceMenu.tsx";
 import dialog from "../../ui/Dialog.module.css";
+import { DialogContent } from "../../ui/DialogContent.tsx";
 import { environmentName } from "../../ui/format.ts";
 import { SearchBox } from "../../ui/SearchBox.tsx";
 import { useLoaded } from "../../ui/use-loaded.ts";
@@ -222,7 +223,7 @@ export function AddAccountDialog({ again, harness: preset, onClose }: AddAccount
     >
       <Dialog.Portal>
         <Dialog.Overlay className={dialog.overlay} />
-        <Dialog.Content className={dialog.content}>
+        <DialogContent className={dialog.content}>
           <Dialog.Title className={dialog.title}>{title}</Dialog.Title>
           <Dialog.Description className="visually-hidden">
             Connect another {harnessName} sign-in for your agents to use.
@@ -453,7 +454,7 @@ export function AddAccountDialog({ again, harness: preset, onClose }: AddAccount
               </Button>
             )}
           </div>
-        </Dialog.Content>
+        </DialogContent>
       </Dialog.Portal>
     </Dialog.Root>
   );

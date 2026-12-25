@@ -8,6 +8,7 @@ import { MoreMenu } from "../../ui/ActionMenu.tsx";
 import { Avatar } from "../../ui/Avatar.tsx";
 import { Button } from "../../ui/Button.tsx";
 import dialog from "../../ui/Dialog.module.css";
+import { DialogContent } from "../../ui/DialogContent.tsx";
 import form from "../../ui/Form.module.css";
 import { LongTextField } from "../drafts/LongTextField.tsx";
 import { FilesSection } from "../library/FilesSection.tsx";
@@ -81,7 +82,7 @@ export function PersonDialog({
     <Dialog.Root open onOpenChange={(open) => (open ? undefined : onClose())}>
       <Dialog.Portal>
         <Dialog.Overlay className={dialog.overlay} />
-        <Dialog.Content className={styles.dialog} aria-describedby={undefined}>
+        <DialogContent className={styles.dialog} aria-describedby={undefined}>
           <form
             className={styles.dialogForm}
             onSubmit={(event) => {
@@ -282,7 +283,7 @@ export function PersonDialog({
           <Dialog.Root open={opened === "template"} onOpenChange={close}>
             <Dialog.Portal>
               <Dialog.Overlay className={dialog.overlay} />
-              <Dialog.Content className={dialog.content}>
+              <DialogContent className={dialog.content}>
                 <Dialog.Title className={dialog.title}>Start from a template</Dialog.Title>
                 <Dialog.Description className={dialog.description}>
                   Fills in the role, instructions and model.
@@ -294,7 +295,7 @@ export function PersonDialog({
                     if (template !== undefined) setEdit(fromTemplate(edit, template));
                   }}
                 />
-              </Dialog.Content>
+              </DialogContent>
             </Dialog.Portal>
           </Dialog.Root>
           {opened === "save" ? (
@@ -318,7 +319,7 @@ export function PersonDialog({
           {opened === "profile" && agent !== undefined ? (
             <AgentProfileDialog agent={agent} open onOpenChange={close} />
           ) : null}
-        </Dialog.Content>
+        </DialogContent>
       </Dialog.Portal>
     </Dialog.Root>
   );

@@ -10,6 +10,7 @@ import { track } from "../../store/live.ts";
 import { Avatar } from "../../ui/Avatar.tsx";
 import { Button } from "../../ui/Button.tsx";
 import dialog from "../../ui/Dialog.module.css";
+import { DialogContent } from "../../ui/DialogContent.tsx";
 import { ModelTag } from "../profiles/ModelTag.tsx";
 import { WorkspacePicker } from "../workspaces/WorkspacePicker.tsx";
 import { isBusy } from "./AgentCard.tsx";
@@ -109,7 +110,7 @@ export function GroupTaskDialog({ members, onOpenChange }: GroupTaskDialogProps)
     <Dialog.Root open onOpenChange={onOpenChange}>
       <Dialog.Portal>
         <Dialog.Overlay className={dialog.overlay} />
-        <Dialog.Content className={`${dialog.content} ${styles.dialog}`}>
+        <DialogContent className={`${dialog.content} ${styles.dialog}`}>
           <form className={dialog.form} onSubmit={start}>
             <Dialog.Title className={dialog.title}>New task for {free.length} agents</Dialog.Title>
             <Dialog.Description className={dialog.description}>
@@ -155,7 +156,7 @@ export function GroupTaskDialog({ members, onOpenChange }: GroupTaskDialogProps)
               </Button>
             </div>
           </form>
-        </Dialog.Content>
+        </DialogContent>
       </Dialog.Portal>
     </Dialog.Root>
   );

@@ -7,6 +7,7 @@ import { type Agent, useAgents } from "../../store/agents.ts";
 import type { MenuContent } from "../../ui/ActionMenu.tsx";
 import { Button } from "../../ui/Button.tsx";
 import dialog from "../../ui/Dialog.module.css";
+import { AlertContent, DialogContent } from "../../ui/DialogContent.tsx";
 import { AddAccountDialog } from "./AddAccountDialog.tsx";
 import { sessionAccountId } from "./limits.ts";
 import { reloadAccounts } from "./use-usage.ts";
@@ -91,7 +92,7 @@ function RenameDialog({ account, onClose }: { account: Account; onClose: () => v
     <Dialog.Root open onOpenChange={(open) => !open && onClose()}>
       <Dialog.Portal>
         <Dialog.Overlay className={dialog.overlay} />
-        <Dialog.Content className={dialog.content}>
+        <DialogContent className={dialog.content}>
           <Dialog.Title className={dialog.title}>Rename account</Dialog.Title>
           <Dialog.Description className="visually-hidden">
             A new name for this account.
@@ -118,7 +119,7 @@ function RenameDialog({ account, onClose }: { account: Account; onClose: () => v
               Save
             </Button>
           </div>
-        </Dialog.Content>
+        </DialogContent>
       </Dialog.Portal>
     </Dialog.Root>
   );
@@ -134,7 +135,7 @@ function RemoveDialog({ account, onClose }: { account: Account; onClose: () => v
     <AlertDialog.Root open onOpenChange={(open) => !open && onClose()}>
       <AlertDialog.Portal>
         <AlertDialog.Overlay className={dialog.overlay} />
-        <AlertDialog.Content className={dialog.content}>
+        <AlertContent className={dialog.content}>
           <AlertDialog.Title className={dialog.title}>Remove {account.name}?</AlertDialog.Title>
           <AlertDialog.Description className={dialog.description}>
             Its sign-in is deleted from this computer. Agents that used it switch to Automatic.
@@ -147,7 +148,7 @@ function RemoveDialog({ account, onClose }: { account: Account; onClose: () => v
               Remove
             </Button>
           </div>
-        </AlertDialog.Content>
+        </AlertContent>
       </AlertDialog.Portal>
     </AlertDialog.Root>
   );

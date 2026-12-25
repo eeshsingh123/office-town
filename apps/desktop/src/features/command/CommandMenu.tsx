@@ -35,6 +35,7 @@ import { navigate, useApp, type View } from "../../store/app-store.ts";
 import { useTemplates } from "../../store/templates.ts";
 import { useWorkspaces } from "../../store/workspaces.ts";
 import dialog from "../../ui/Dialog.module.css";
+import { DialogContent } from "../../ui/DialogContent.tsx";
 import { taskName } from "../../ui/format.ts";
 import { Kbd } from "../../ui/Kbd.tsx";
 import menu from "../../ui/Menu.module.css";
@@ -182,7 +183,7 @@ export function CommandMenu() {
     >
       <Dialog.Portal>
         <Dialog.Overlay className={dialog.overlay} />
-        <Dialog.Content className={styles.content} aria-describedby={undefined}>
+        <DialogContent className={styles.content} aria-describedby={undefined}>
           <Dialog.Title className="visually-hidden">Search</Dialog.Title>
           <Command label="Search" loop filter={filter}>
             <div className={picker.search}>
@@ -459,7 +460,7 @@ export function CommandMenu() {
               )}
             </Command.List>
           </Command>
-        </Dialog.Content>
+        </DialogContent>
       </Dialog.Portal>
     </Dialog.Root>
   );

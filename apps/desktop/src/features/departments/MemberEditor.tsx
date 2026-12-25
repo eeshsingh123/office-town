@@ -19,6 +19,7 @@ import { MoreMenu } from "../../ui/ActionMenu.tsx";
 import { Avatar } from "../../ui/Avatar.tsx";
 import { Button } from "../../ui/Button.tsx";
 import dialog from "../../ui/Dialog.module.css";
+import { DialogContent } from "../../ui/DialogContent.tsx";
 import form from "../../ui/Form.module.css";
 import { StateTag } from "../../ui/StatusIcon.tsx";
 import { FilesSection } from "../library/FilesSection.tsx";
@@ -477,7 +478,7 @@ export function MemberEditor({
         <Dialog.Root open={opened?.kind === "add"} onOpenChange={closeDialog}>
           <Dialog.Portal>
             <Dialog.Overlay className={dialog.overlay} />
-            <Dialog.Content className={`${dialog.content} ${styles.dialog}`}>
+            <DialogContent className={`${dialog.content} ${styles.dialog}`}>
               <Dialog.Title className={dialog.title}>Add a member</Dialog.Title>
               <Dialog.Description className={dialog.description}>
                 Start blank, from a common role, or from a template.
@@ -513,14 +514,14 @@ export function MemberEditor({
                   )
                 }
               />
-            </Dialog.Content>
+            </DialogContent>
           </Dialog.Portal>
         </Dialog.Root>
 
         <Dialog.Root open={opened?.kind === "template"} onOpenChange={closeDialog}>
           <Dialog.Portal>
             <Dialog.Overlay className={dialog.overlay} />
-            <Dialog.Content className={`${dialog.content} ${styles.dialog}`}>
+            <DialogContent className={`${dialog.content} ${styles.dialog}`}>
               <Dialog.Title className={dialog.title}>Start from a template</Dialog.Title>
               <Dialog.Description className={dialog.description}>
                 Fills in the role, instructions and model.
@@ -534,7 +535,7 @@ export function MemberEditor({
                   }
                 }}
               />
-            </Dialog.Content>
+            </DialogContent>
           </Dialog.Portal>
         </Dialog.Root>
 

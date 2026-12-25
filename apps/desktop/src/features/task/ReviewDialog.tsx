@@ -11,6 +11,7 @@ import { track } from "../../store/live.ts";
 import { closeReview, saveReviewer, useReviewers, useReviewing } from "../../store/reviewers.ts";
 import { Button } from "../../ui/Button.tsx";
 import dialog from "../../ui/Dialog.module.css";
+import { DialogContent } from "../../ui/DialogContent.tsx";
 import { ModelTag } from "../profiles/ModelTag.tsx";
 import { useModels } from "../profiles/model-line.ts";
 import { ReviewerDialog } from "../profiles/ReviewerDialog.tsx";
@@ -172,7 +173,7 @@ export function ReviewDialog({ agent, open, onOpenChange, onStarted }: ReviewDia
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
         <Dialog.Overlay className={dialog.overlay} />
-        <Dialog.Content
+        <DialogContent
           className={`${dialog.content} ${styles.content}`}
           aria-describedby={undefined}
         >
@@ -242,7 +243,7 @@ export function ReviewDialog({ agent, open, onOpenChange, onStarted }: ReviewDia
               onSaved={(saved) => setChosenId(saved.id)}
             />
           ) : null}
-        </Dialog.Content>
+        </DialogContent>
       </Dialog.Portal>
     </Dialog.Root>
   );

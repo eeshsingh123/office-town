@@ -10,6 +10,7 @@ import { type FormEvent, useState } from "react";
 import { clearDrafts, shaped, useDraft } from "../../store/drafts.ts";
 import { folderName, saveWorkspace } from "../../store/workspaces.ts";
 import { Button } from "../../ui/Button.tsx";
+import { DialogContent } from "../../ui/DialogContent.tsx";
 import { FolderField } from "../../ui/FolderField.tsx";
 import form from "../../ui/Form.module.css";
 import styles from "./Workspaces.module.css";
@@ -118,7 +119,7 @@ export function WorkspaceSheet({ workspace, open, onOpenChange, onSaved }: Works
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
         <Dialog.Overlay className={styles.dim} />
-        <Dialog.Content className={styles.sheet}>
+        <DialogContent className={styles.sheet}>
           <div className={styles.sheetHead}>
             <Dialog.Title className={styles.sheetTitle}>
               {workspace === undefined ? "New workspace" : `Edit ${workspace.name}`}
@@ -227,7 +228,7 @@ export function WorkspaceSheet({ workspace, open, onOpenChange, onSaved }: Works
               </Button>
             </div>
           </form>
-        </Dialog.Content>
+        </DialogContent>
       </Dialog.Portal>
     </Dialog.Root>
   );
