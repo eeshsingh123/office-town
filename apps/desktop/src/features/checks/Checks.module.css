@@ -23,8 +23,6 @@
 }
 
 .number {
-  display: grid;
-  place-items: center;
   flex: none;
   width: 20px;
   height: 20px;

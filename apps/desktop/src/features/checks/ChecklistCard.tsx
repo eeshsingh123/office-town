@@ -82,7 +82,7 @@ export function ChecklistCard({ event, context }: { event: ChecklistEvent; conte
           {items.map((item, index) => (
             <li key={item.id} className={styles.item}>
               <div className={styles.itemHead}>
-                <span className={styles.number}>{index + 1}</span>
+                <span className={`${styles.number} centred`}>{index + 1}</span>
                 <span className={styles.from}>{FROM_LABEL[item.from]}</span>
                 <Button
                   variant="ghost"

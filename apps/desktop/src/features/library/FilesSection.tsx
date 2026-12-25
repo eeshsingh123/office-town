@@ -99,7 +99,7 @@ export function FilesSection({
                       className={menu.item}
                       onSelect={() => void give(item, holder, true)}
                     >
-                      <span className={styles.tile} aria-hidden>
+                      <span className={`${styles.tile} centred`} aria-hidden>
                         {typeLabel(item.file.name, item.file.kind)}
                       </span>
                       <span className={menu.itemText}>
@@ -125,7 +125,7 @@ export function FilesSection({
             const last = direct && !givenToSomeone(withHolder(item.givenTo, holder, false));
             return (
               <li key={item.id} className={styles.fileRow}>
-                <span className={styles.tile} aria-hidden>
+                <span className={`${styles.tile} centred`} aria-hidden>
                   {typeLabel(item.file.name, item.file.kind)}
                 </span>
                 <span className={styles.nameText}>

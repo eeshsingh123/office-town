@@ -90,7 +90,7 @@ export function FoldedPicture({
         <ol className={styles.notes}>
           {notes.map((note, index) => (
             <li key={note.title} className={styles.note}>
-              <span className={styles.noteNumber} aria-hidden>
+              <span className={`${styles.noteNumber} centred`} aria-hidden>
                 {index + 1}
               </span>
               <span className={styles.noteText}>

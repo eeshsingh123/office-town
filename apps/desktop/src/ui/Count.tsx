@@ -11,5 +11,5 @@ export function Count({
   tone?: "plain" | "accent" | "urgent";
 }) {
   if (value === undefined) return null;
-  return <span className={`${styles.count} ${styles[tone]}`}>{value}</span>;
+  return <span className={`${styles.count} ${styles[tone]} centred`}>{value}</span>;
 }

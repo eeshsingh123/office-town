@@ -683,7 +683,7 @@ function FrameStage({
           {spots.map((spot) => (
             <span
               key={spot.number}
-              className={styles.spot}
+              className={`${styles.spot} centred`}
               style={{ left: spot.x, top: spot.y }}
               aria-hidden
             >
@@ -1093,7 +1093,7 @@ function AskBox({
         <div className={styles.askSpots}>
           {spots.map((spot) => (
             <span key={spot.number} className={styles.spotChip}>
-              <span className={styles.spotNumber}>{spot.number}</span>
+              <span className={`${styles.spotNumber} centred`}>{spot.number}</span>
               {spot.png === undefined ? "Taking a picture" : "Spot"}
               <button
                 type="button"

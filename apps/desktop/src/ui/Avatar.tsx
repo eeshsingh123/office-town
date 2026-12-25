@@ -11,7 +11,7 @@ interface AvatarProps {
 export function Avatar({ name, colour, size = 26 }: AvatarProps) {
   return (
     <span
-      className={styles.avatar}
+      className={`${styles.avatar} centred`}
       style={
         {
           width: size,

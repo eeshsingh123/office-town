@@ -25,7 +25,7 @@ export const RELEASES: Release[] = [
       "Home has a Worth checking card: tasks that failed or stopped in the last 7 days, automations whose last run failed, and a department that used half or more of your tokens. It shows only when there is something to check",
       "Cursor is now called Grok Build, the name its maker gave it. If you have cursor-agent installed, it keeps working. A new install from Providers uses the new grok program, which can't open chats started in cursor-agent",
       "Your profile shows your picture beside your name and colour, and it changes as you edit. Answer length is one switch, with No preference",
-      "In the task box, More is now More options, with an icon. On Team, a closed department shows its name and number of people, without the lead's model",
+      "In the task box, More is now More options, with an icon. On Team, a closed department shows its name and number of people, without the lead's model. Fixed: numbers and letters sat too high in round badges and faces",
     ],
   },
   {

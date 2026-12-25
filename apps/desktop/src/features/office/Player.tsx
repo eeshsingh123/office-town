@@ -36,7 +36,7 @@ export function You({ start }: { start: Point }) {
       onDoubleClick={() => navigate({ name: "you" })}
     >
       {yourName === "" ? (
-        "You"
+        <span className="centred">You</span>
       ) : (
         <>
           <Avatar name={yourName} colour={profile.colour} size={36} />

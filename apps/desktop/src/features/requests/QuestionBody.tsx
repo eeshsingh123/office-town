@@ -100,7 +100,7 @@ function OneAnswer({ question, sending, own, onOwn, onAnswer }: AnswerProps) {
             disabled={sending}
             onClick={() => onAnswer([option.label])}
           >
-            <kbd className={styles.number}>{index + 1}</kbd>
+            <kbd className={`${styles.number} centred`}>{index + 1}</kbd>
             <OptionText {...option} />
           </button>
         ))}

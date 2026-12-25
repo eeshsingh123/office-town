@@ -72,7 +72,7 @@ export function StepBar({ steps, at }: { steps: readonly string[]; at: number })
           className={`${styles.step} ${index < at ? styles.stepDone : ""}`}
           aria-current={index === at ? "step" : undefined}
         >
-          <span className={styles.stepNumber} aria-hidden>
+          <span className={`${styles.stepNumber} centred`} aria-hidden>
             {index < at ? <Check size={11} strokeWidth={3} /> : index + 1}
           </span>
           {label}

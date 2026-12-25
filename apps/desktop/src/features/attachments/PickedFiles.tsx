@@ -48,7 +48,7 @@ export function PickedFiles({
         const note = noteOf(one, seesImages);
         return (
           <li key={one.key} className={`${styles.chip} ${note.warn ? styles.warn : ""}`}>
-            <span className={styles.tile} aria-hidden>
+            <span className={`${styles.tile} centred`} aria-hidden>
               {typeLabel(one.name, one.kind)}
             </span>
             <span className={styles.chipText}>
@@ -158,7 +158,7 @@ export function AttachButton({
                         className={menu.item}
                         onSelect={() => files.addFromLibrary(item)}
                       >
-                        <span className={styles.tile} aria-hidden>
+                        <span className={`${styles.tile} centred`} aria-hidden>
                           {typeLabel(item.file.name, item.file.kind)}
                         </span>
                         <span className={menu.itemText}>{item.file.name}</span>

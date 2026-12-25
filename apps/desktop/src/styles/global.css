@@ -104,6 +104,22 @@ kbd {
   animation: none;
 }
 
+/* A letter, number or icon in the middle of a small fixed shape. Its line is trimmed to the
+   capital's height, which only a block can do: on a flex or grid box the letter sits too high. */
+.centred {
+  display: inline-block;
+  align-content: center;
+  text-align: center;
+  line-height: 1;
+  letter-spacing: 0;
+  text-box: trim-both cap alphabetic;
+}
+
+.centred > svg {
+  display: block;
+  margin-inline: auto;
+}
+
 /* One slim scrollbar everywhere, without the arrow buttons that `scrollbar-width: thin` keeps on
    Windows. */
 ::-webkit-scrollbar {

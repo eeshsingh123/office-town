@@ -39,7 +39,7 @@ export function TutorialList() {
         const finished = done[tutorial.id];
         return (
           <li key={tutorial.id} className={styles.step}>
-            <span className={`${styles.mark} ${finished ? styles.done : ""}`}>
+            <span className={`${styles.mark} ${finished ? styles.done : ""} centred`}>
               {finished ? <Check size={12} aria-label="Done" /> : index + 1}
             </span>
             <span className={styles.text}>

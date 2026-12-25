@@ -137,7 +137,7 @@ function Bars(props: {
           return (
             <span
               key={bucket.start}
-              className={styles.heat}
+              className={`${styles.heat} centred`}
               data-level={value === undefined ? 0 : levelOf(value, mostTokens)}
               title={
                 value === undefined

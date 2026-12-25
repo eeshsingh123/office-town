@@ -96,7 +96,7 @@ function Row({ item }: { item: LibraryItem }) {
           }}
         />
         <span className={styles.nameCell}>
-          <span className={styles.tile} aria-hidden>
+          <span className={`${styles.tile} centred`} aria-hidden>
             {typeLabel(file.name, file.kind)}
           </span>
           <span className={styles.nameText}>

@@ -277,7 +277,7 @@ export function PlanRows({ rows, onChange, kept, defaultLead, milestones }: Plan
           return (
             <li key={row.key} className={styles.row}>
               <div className={styles.rowHead}>
-                <span className={styles.number}>{index + 1}</span>
+                <span className={`${styles.number} centred`}>{index + 1}</span>
                 <ChoiceMenu
                   label="Department"
                   value={

@@ -1,9 +1,6 @@
-/* Fixed height and centred digits, so it lines up with any label beside it. */
+/* A fixed height, so it lines up with any label beside it. */
 .count {
-  display: inline-flex;
   flex: none;
-  align-items: center;
-  justify-content: center;
   box-sizing: border-box;
   min-width: 20px;
   height: 20px;
@@ -12,8 +9,6 @@
   font-size: var(--size-small);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
-  line-height: 1;
-  letter-spacing: 0;
   vertical-align: middle;
 }
 
