@@ -40,7 +40,7 @@ function Who({ item, team, byTeam }: { item: Item; team: Team; byTeam: boolean }
       <span className={styles.who}>
         <Avatar name={first.name} colour={first.colour} size={20} />
         <span className={styles.whoName}>
-          <WorkerName agent={first} />
+          <WorkerName agent={first} showKind={!byTeam} />
         </span>
       </span>
     );
