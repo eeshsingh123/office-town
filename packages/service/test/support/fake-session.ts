@@ -8,6 +8,10 @@ import type {
   SessionListener,
 } from "@office-town/harness";
 
+export const FAILED_START: SessionEventBody[] = [
+  { type: "session.ended", payload: { reason: "failed", exitCode: null } },
+];
+
 // Stands in for a harness session: the test plays the harness's part through `emit` and `line`.
 export class FakeSession implements Session {
   readonly id = randomUUID();
@@ -28,17 +32,17 @@ export class FakeSession implements Session {
   readonly #lineListeners = new Set<LineListener>();
   #sequence = 0;
 
-  readonly #failsToStart: boolean;
+  readonly #insteadOfStart: SessionEventBody[] | undefined;
 
-  constructor(extras: LaunchExtras = {}, failsToStart = false) {
+  constructor(extras: LaunchExtras = {}, insteadOfStart?: SessionEventBody[]) {
     this.extras = extras;
-    this.#failsToStart = failsToStart;
+    this.#insteadOfStart = insteadOfStart;
   }
 
   async send(command: SessionCommand): Promise<void> {
     this.sent.push(command);
-    if (command.type === "start" && this.#failsToStart) {
-      this.emit({ type: "session.ended", payload: { reason: "failed", exitCode: null } });
+    if (command.type === "start" && this.#insteadOfStart !== undefined) {
+      for (const event of this.#insteadOfStart) this.emit(event);
     } else if (command.type === "start") {
       this.emit({ type: "session.started", payload: { harnessSessionId: `harness-${this.id}` } });
     }

@@ -1,4 +1,4 @@
-import type { SessionEvent } from "@office-town/contract";
+import type { SessionEvent, SessionRecord } from "@office-town/contract";
 import type { Store } from "./store.ts";
 
 const PAGE = 1_000;
@@ -19,9 +19,24 @@ export const userMessages = (events: SessionEvent[]) =>
     event.type === "message" && event.payload.role === "user" ? [event.payload] : [],
   );
 
-// The user messages a session never read: the last ones its final waiting count names (D-134).
-export function unreadMessages(store: Store, sessionId: string) {
-  const events = eventsOf(store, sessionId);
+// The conversation a session holds in its AI app. One that ended before the app answered still
+// knows which it was to continue; undefined when it never had one.
+export const conversationOf = (session: SessionRecord): string | undefined =>
+  session.harnessSessionId ?? session.options.resumeSessionId;
+
+// Whether the session failed because its AI app no longer has the conversation.
+export function conversationLost(store: Store, session: SessionRecord): boolean {
+  if (session.harnessSessionId !== undefined) return false;
+  return eventsOf(store, session.id).some(
+    (event) => event.type === "error" && event.payload.conversationLost === true,
+  );
+}
+
+// The user messages a session never read: the last ones its final waiting count names (D-134), or
+// all of them when it ended before its AI app answered.
+export function unreadMessages(store: Store, session: SessionRecord) {
+  const events = eventsOf(store, session.id);
+  if (session.harnessSessionId === undefined) return userMessages(events);
   const last = events.findLast((event) => event.type === "message.waiting");
   const count = last?.type === "message.waiting" ? last.payload.count : 0;
   return count === 0 ? [] : userMessages(events).slice(-count);

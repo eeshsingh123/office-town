@@ -34,6 +34,8 @@ import { forgetVersion, installedAdapter } from "./versions.ts";
 const STOP_GRACE_MS = 3000;
 const APPS_TIMEOUT_MS = 10_000;
 const UNREADABLE_LINE_CHARS = 500;
+const START_OVER =
+  "Send a message to start a new one: it gets the task, what you said and this chat as a file, but may miss details.";
 
 type PromptCommand = Extract<SessionCommand, { type: "prompt" }>;
 
@@ -121,6 +123,7 @@ export class HarnessSession implements Session {
   #state: SessionState = "created";
   #sequence = 0;
   #process: RunningProcess | undefined;
+  #reportedIn = false;
   #turnId: string | undefined;
   // The last count of user messages reported as waiting for the step at work (D-134).
   #waiting = 0;
@@ -567,7 +570,27 @@ export class HarnessSession implements Session {
     this.#ended.resolve();
   }
 
-  #emit(body: SessionEventBody): void {
+  // A conversation the harness no longer has cannot be continued by trying again, so its error says
+  // what the user can do instead.
+  #explained(body: SessionEventBody): SessionEventBody {
+    if (body.type !== "error" || !body.payload.fatal || this.#reportedIn) return body;
+    if (this.#options.resumeSessionId === undefined) return body;
+    const { message, detail = "" } = body.payload;
+    if (this.#adapter.lostConversation?.test(`${message}\n${detail}`) !== true) return body;
+    return {
+      type: "error",
+      payload: {
+        message: `${this.#adapter.name} no longer has this conversation. ${START_OVER}`,
+        detail: detail || message,
+        fatal: true,
+        conversationLost: true,
+      },
+    };
+  }
+
+  #emit(given: SessionEventBody): void {
+    if (given.type === "session.started") this.#reportedIn = true;
+    const body = this.#explained(given);
     this.#sequence += 1;
     const event: SessionEvent = {
       id: randomUUID(),

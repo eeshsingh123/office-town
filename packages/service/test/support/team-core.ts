@@ -50,7 +50,7 @@ import { cleanUpWorktrees } from "../../src/team/worktrees.ts";
 import { askUser } from "../../src/tools/ask-user.ts";
 import { type RunningToolServer, startToolServer } from "../../src/tools/tool-server.ts";
 import { memorySecrets } from "./connectors.ts";
-import { FakeSession } from "./fake-session.ts";
+import { FAILED_START, FakeSession } from "./fake-session.ts";
 
 const TOKEN = "test-token";
 
@@ -101,7 +101,7 @@ export async function startCore(
   // Model "broken" fails to start; a harness with no catalog is refused, as the real factory does.
   const createSession: HarnessSessionFactory = (options, extras) => {
     if (catalogs[options.harness] === undefined) throw new UnknownHarnessError(options.harness);
-    const session = new FakeSession(extras, options.model === "broken");
+    const session = new FakeSession(extras, options.model === "broken" ? FAILED_START : undefined);
     sessions.push(session);
     return session;
   };

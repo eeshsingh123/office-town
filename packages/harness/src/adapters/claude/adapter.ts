@@ -284,6 +284,7 @@ export const claudeAdapter: Adapter = {
   accounts,
   install,
   vendorApps,
+  lostConversation: /No conversation found with session ID/i,
   buildCommand,
   createTranslator: (options) => new ClaudeTranslator(options.toolServers, options.vendorApps),
 };

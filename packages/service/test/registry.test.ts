@@ -1,9 +1,10 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { SessionOptions } from "@office-town/contract";
+import type { SessionEventBody, SessionOptions } from "@office-town/contract";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  ConversationLostError,
   type PublishedEvent,
   SessionNotResumableError,
   SessionNotRunningError,
@@ -24,11 +25,13 @@ let directory: string;
 let store: Store;
 let sessions: FakeSession[];
 let published: PublishedEvent[];
+// What the next AI app reports instead of starting.
+let silent: SessionEventBody[] | undefined;
 
 function openRegistry(): SessionRegistry {
   const registry = new SessionRegistry(store, {
     createSession: () => {
-      const session = new FakeSession();
+      const session = new FakeSession({}, silent);
       sessions.push(session);
       return session;
     },
@@ -164,6 +167,43 @@ describe("session registry", () => {
     await registry.close();
     expect(sessions[2]?.sent.at(-1)).toEqual({ type: "stop" });
     expect(store.getSession(resumed.id)?.status).toBe("interrupted");
+
+    // A resume that dies before its AI app answers keeps the conversation and what was sent.
+    const reopened = openRegistry();
+    const again = async (from: string, text: string, ...events: SessionEventBody[]) => {
+      silent = events;
+      const session = await reopened.resume(from, { text });
+      silent = undefined;
+      return session.id;
+    };
+    const died: SessionEventBody = {
+      type: "session.ended",
+      payload: { reason: "failed", exitCode: 1 },
+    };
+    const failedOnce = await again(resumed.id, "Add a chart", died);
+    expect(store.getSession(failedOnce)?.harnessSessionId).toBeUndefined();
+    const third = await reopened.resume(failedOnce, { text: "And a table" });
+    expect(third.options.resumeSessionId).toBe(resumed.harnessSessionId);
+    expect(sessions.at(-1)?.sent.at(-1)).toMatchObject({
+      text: expect.stringMatching(/Add a chart.*And a table/s),
+    });
+
+    // One whose conversation is gone is never continued as if nothing happened.
+    const error: SessionEventBody = {
+      type: "error",
+      payload: { message: "Gone", fatal: true, conversationLost: true },
+    };
+    sessions.at(-1)?.emit({ type: "session.ended", payload: { reason: "stopped", exitCode: 0 } });
+    const lost = await again(third.id, "Go on", error, died);
+    await expect(reopened.resume(lost, { text: "Go on" })).rejects.toThrow(ConversationLostError);
+
+    // With no conversation at all, the task itself is sent again.
+    silent = [died];
+    const never = await start(reopened, "Draw a map");
+    silent = undefined;
+    const drawn = await reopened.resume(never.id, { text: "In colour" });
+    expect(drawn.options.resumeSessionId).toBeUndefined();
+    expect(sessions.at(-1)?.sent.at(-1)).toMatchObject({ text: "Draw a map\n\nIn colour" });
   });
 
   it("stops an agent whose work can no longer be saved, says why, and saves its end once it can", async () => {

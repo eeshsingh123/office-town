@@ -70,7 +70,7 @@ export function MessageBox({ agent, className, actions, above }: MessageBoxProps
         .resume ?? false,
   );
   const live = isOpen(agent.latest);
-  const open = live || (canResume && agent.latest.harnessSessionId !== undefined);
+  const open = live || canResume;
   // Nothing reaches an agent on a model that is gone until another is picked (D-155).
   const gone = useGoneModel([agent.record.settings]);
 

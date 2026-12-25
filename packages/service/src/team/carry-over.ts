@@ -104,12 +104,12 @@ const handoverMarkdown = (handover: Handover) =>
     .join("\n\n");
 
 // The agent's sessions in the task, oldest first: one conversation carried across handovers.
-function sessionsOfAgent(store: Store, taskId: string, agentId: string): SessionRecord[] {
+export function sessionsOfAgent(store: Store, taskId: string, agentId: string): SessionRecord[] {
   return store.listSessions(taskId).filter((session) => session.agentId === agentId);
 }
 
 // What it was briefed with: a lead's latest brief, else the first message of its conversation.
-function briefOf(role: HandoverRole, events: SessionEvent[]): string | undefined {
+export function briefOf(role: HandoverRole, events: SessionEvent[]): string | undefined {
   const sent = userMessages(events);
   const lead =
     role === "lead"
@@ -121,7 +121,7 @@ function briefOf(role: HandoverRole, events: SessionEvent[]): string | undefined
 }
 
 // A worker's first brief names its first piece; the new session reads the piece it is on.
-function withCurrentPiece(store: Store, old: SessionRecord, brief: string): string {
+export function withCurrentPiece(store: Store, old: SessionRecord, brief: string): string {
   const piece = store.workingDelegation(old.id);
   const first = store
     .listDelegations(old.taskId)
@@ -161,7 +161,7 @@ function planParts(store: Store, taskId: string): string[] {
 }
 
 // From the records, so nothing the user said or anyone returned rests on the agent's memory.
-function recordsOf(
+export function recordsOf(
   store: Store,
   role: HandoverRole,
   session: SessionRecord,

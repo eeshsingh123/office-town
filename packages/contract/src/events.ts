@@ -291,6 +291,8 @@ const payloadSchemas = {
     message: z.string(),
     detail: z.string().optional(),
     fatal: z.boolean(),
+    // The AI app has deleted the conversation this session was to continue.
+    conversationLost: z.literal(true).optional(),
   }),
 };
 

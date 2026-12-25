@@ -6,6 +6,7 @@ import { AnswerError } from "../registry/session-registry.ts";
 import { isOpen, latestSession, tellLead } from "./lead.ts";
 import type { TeamContext } from "./members.ts";
 import { tryAgain } from "./results.ts";
+import { startOver } from "./start-over.ts";
 import { stopTeam } from "./team-tasks.ts";
 
 const ERROR_LINE = 200;
@@ -92,10 +93,9 @@ export class StoppedLeads {
       return;
     }
     try {
-      const told = await tellLead(
-        this.#context,
-        request.taskId,
-        tryAgain(request.event.payload.error),
+      const message = tryAgain(request.event.payload.error);
+      const told = await tellLead(this.#context, request.taskId, message, (lead) =>
+        startOver(this.#context, lead, message),
       );
       if (!told) throw new AnswerError("This lead can't be started again.");
     } catch (failure) {

@@ -229,6 +229,8 @@ export interface Adapter {
   readonly install?: InstallSupport;
   readonly vendorApps?: VendorAppSupport;
   readonly recount?: RecountSupport;
+  // How the CLI words a resume of a conversation it no longer has.
+  readonly lostConversation?: RegExp;
   // For a CLI whose major releases differ in their commands: the adapter for the version installed
   // where it runs (D-97). Sessions start the same way on every version.
   forVersion?(version: string): Adapter;

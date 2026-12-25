@@ -14,7 +14,8 @@ import { readOnlyFoldersOfTask } from "../chief/piece-folders.ts";
 import { partBrief } from "../goal/briefs.ts";
 import { goalMilestones, milestonesOn } from "../goal/record.ts";
 import type { SessionActivity } from "../registry/activity.ts";
-import { SessionNotRunningError } from "../registry/session-registry.ts";
+import { ConversationLostError, SessionNotRunningError } from "../registry/session-registry.ts";
+import { conversationOf } from "../store/session-events.ts";
 import { FolderNotFoundError } from "../task-folders.ts";
 import { type Caller, defineTool, ToolError } from "../tools/tools.ts";
 import { nextWork, pieceUpdate, workerBrief } from "./briefs.ts";
@@ -84,12 +85,14 @@ export async function startWork(
       if (!(error instanceof SessionNotRunningError)) throw error;
     }
   }
-  if (earlier?.harnessSessionId !== undefined) {
+  if (earlier !== undefined && conversationOf(earlier) !== undefined) {
     try {
       return await registry.resume(earlier.id, next);
     } catch (error) {
-      // A folder removed since, such as a merged worktree: the worker starts afresh.
-      if (!(error instanceof FolderNotFoundError)) throw error;
+      // A folder removed since, such as a merged worktree, or a conversation its AI app no longer
+      // has: the worker starts afresh.
+      const afresh = error instanceof FolderNotFoundError || error instanceof ConversationLostError;
+      if (!afresh) throw error;
     }
   }
   const { branch, ...folders } = await workerFolders(
