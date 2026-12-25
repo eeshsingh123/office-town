@@ -9,7 +9,6 @@ import { type AgentState, isBusy, type Progress, progressOf } from "../../trace/
 import type { Trace } from "../../trace/trace.ts";
 import { taskName } from "../../ui/format.ts";
 import { stateLabel } from "../../ui/StatusIcon.tsx";
-import { BoardView } from "../board/BoardView.tsx";
 import { byRole } from "../departments/team-form.ts";
 import { newTokens } from "../departments/usage.ts";
 import { bubbleText, useRecentPosts } from "../feed/recent-posts.ts";
@@ -347,14 +346,12 @@ export function OfficeView() {
   const waiting = useApp((state) => state.waiting);
   const harnesses = useApp((state) => state.harnesses);
   const selection = useApp((state) => state.selection);
-  const mode = useOffice((state) => state.mode);
   const view = useApp((state) => state.view);
   const chiefId = useApp((state) => state.chiefId);
   const positions = useApp((state) => state.roomPositions);
   const showAllRooms = useOffice((state) => state.showAllRooms);
   const room = view.name === "office" ? view.room : undefined;
   // The whole Office's width, side panel included, so opening the panel leaves the floor as it is.
-  // Set when the floor shows, as the Office may open on the board.
   const [body, setBody] = useState<HTMLDivElement | null>(null);
   const paneWidth = useWidthOf(body);
 
@@ -445,45 +442,41 @@ export function OfficeView() {
     <section aria-label="Office" className={styles.office}>
       <OpenOnSelect selection={selection} room={openFloor ? OPEN : openRoom?.id} />
       <TopBar />
-      {mode === "board" ? (
-        <BoardView />
-      ) : (
-        <div ref={setBody} className={styles.body}>
-          <div className={styles.stage}>
-            <div className={styles.scroll}>
-              <Floor
-                plan={plan}
-                agents={floorAgents}
-                free={freeMembers}
-                signs={signs}
-                doors={doors}
-                links={links}
-                linksGoal={goalId}
-                chief={chiefId === undefined ? undefined : records[chiefId]}
-                paneWidth={paneWidth}
-                selection={selection}
-                room={chosen.length === 0 ? (openFloor ? OPEN : openRoom?.id) : undefined}
-                onSelect={onSelect}
-                onOpenRoom={onOpenRoom}
-                onOpenChat={onOpenChat}
-              />
-              <QuietRooms
-                folded={departments.filter((one) => folded.has(one.id))}
-                foldable={departments.length > FOLD_AFTER}
-                onOpenRoom={onOpenRoom}
-              />
-            </div>
+      <div ref={setBody} className={styles.body}>
+        <div className={styles.stage}>
+          <div className={styles.scroll}>
+            <Floor
+              plan={plan}
+              agents={floorAgents}
+              free={freeMembers}
+              signs={signs}
+              doors={doors}
+              links={links}
+              linksGoal={goalId}
+              chief={chiefId === undefined ? undefined : records[chiefId]}
+              paneWidth={paneWidth}
+              selection={selection}
+              room={chosen.length === 0 ? (openFloor ? OPEN : openRoom?.id) : undefined}
+              onSelect={onSelect}
+              onOpenRoom={onOpenRoom}
+              onOpenChat={onOpenChat}
+            />
+            <QuietRooms
+              folded={departments.filter((one) => folded.has(one.id))}
+              foldable={departments.length > FOLD_AFTER}
+              onOpenRoom={onOpenRoom}
+            />
           </div>
-          <OfficePanel
-            selection={selection}
-            chosen={chosen}
-            fresh={fresh}
-            room={openRoom}
-            openFloor={openFloor}
-            assistants={assistants}
-          />
         </div>
-      )}
+        <OfficePanel
+          selection={selection}
+          chosen={chosen}
+          fresh={fresh}
+          room={openRoom}
+          openFloor={openFloor}
+          assistants={assistants}
+        />
+      </div>
     </section>
   );
 }

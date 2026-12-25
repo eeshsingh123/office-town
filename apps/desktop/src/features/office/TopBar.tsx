@@ -1,13 +1,5 @@
-import {
-  Gauge,
-  LayoutGrid,
-  MapIcon,
-  PanelRightClose,
-  PanelRightOpen,
-  Plus,
-  SquareKanban,
-} from "lucide-react";
-import { ToggleGroup } from "radix-ui";
+import { Gauge, Info, LayoutGrid, PanelRightClose, PanelRightOpen, Plus } from "lucide-react";
+import { Tooltip } from "radix-ui";
 import { navigate, useApp } from "../../store/app-store.ts";
 import { arrangeRooms } from "../../store/live.ts";
 import { Button } from "../../ui/Button.tsx";
@@ -16,7 +8,7 @@ import { useNow } from "../../ui/use-now.ts";
 import { useAccountLabels } from "../usage/identity.ts";
 import { fullest, percent } from "../usage/limits.ts";
 import { FindOnFloor } from "./FindOnFloor.tsx";
-import { setPanelOpen, showMode, useOffice } from "./office-state.ts";
+import { setPanelOpen, useOffice } from "./office-state.ts";
 import styles from "./TopBar.module.css";
 import { useCounts } from "./use-counts.ts";
 import { goToNextWaiting } from "./waiting-keys.ts";
@@ -45,11 +37,32 @@ function useFullAccounts(): FullAccount[] {
     }));
 }
 
+function FloorTip() {
+  return (
+    <Tooltip.Root>
+      <Tooltip.Trigger asChild>
+        <button
+          type="button"
+          className={styles.tipButton}
+          aria-label="How to get around the Office"
+        >
+          <Info size={14} aria-hidden />
+        </button>
+      </Tooltip.Trigger>
+      <Tooltip.Portal>
+        <Tooltip.Content className={styles.tip} align="start" sideOffset={6}>
+          Walk with WASD or the arrow keys. Double-click someone to chat, drag to select several.
+          Hold Space and drag to move around.
+        </Tooltip.Content>
+      </Tooltip.Portal>
+    </Tooltip.Root>
+  );
+}
+
 // Only what can be acted on: counts live on Home, usage on its own page.
 export function TopBar() {
   const focus = useApp((state) => state.focus);
   const hasDepartments = useApp((state) => Object.keys(state.departments).length > 0);
-  const mode = useOffice((state) => state.mode);
   const moved = useApp((state) => Object.keys(state.roomPositions).length > 0);
   const panelOpen = useOffice((state) => state.panelOpen);
   // The panel toggle only once something is picked; nothing picked, the panel stays closed.
@@ -63,33 +76,12 @@ export function TopBar() {
 
   return (
     <header className={styles.bar}>
-      <ToggleGroup.Root
-        type="single"
-        className={styles.segments}
-        value={mode}
-        onValueChange={(next) => {
-          if (next === "floor" || next === "board") showMode(next);
-        }}
-        aria-label="Show the office as"
-      >
-        <ToggleGroup.Item
-          value="floor"
-          className={styles.segment}
-          title="Walk with WASD or the arrow keys. Double-click someone to chat, drag to select several. Hold Space and drag to move around."
-        >
-          <MapIcon size={14} aria-hidden />
-          Floor
-        </ToggleGroup.Item>
-        <ToggleGroup.Item value="board" className={styles.segment}>
-          <SquareKanban size={14} aria-hidden />
-          Board
-        </ToggleGroup.Item>
-      </ToggleGroup.Root>
-
+      <h1 className={styles.title}>Office</h1>
+      <FloorTip />
       {working === 0 ? null : <span className={styles.count}>{working} working</span>}
 
       <div className={styles.end}>
-        {mode === "floor" ? <FindOnFloor /> : null}
+        <FindOnFloor />
         {full.length === 0 ? null : (
           <button
             type="button"
@@ -115,7 +107,7 @@ export function TopBar() {
           </button>
         )}
         {/* Only once a room was dragged; untouched rooms already sit in rows under the chief. */}
-        {mode === "floor" && moved ? (
+        {moved ? (
           <Button
             variant="ghost"
             onClick={() => {
@@ -134,7 +126,7 @@ export function TopBar() {
             New department
           </Button>
         ) : null}
-        {mode === "floor" && picked ? (
+        {picked ? (
           <button
             type="button"
             className={styles.panelToggle}

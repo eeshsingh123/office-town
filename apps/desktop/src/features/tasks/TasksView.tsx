@@ -3,11 +3,13 @@ import {
   CheckCheck,
   ChevronDown,
   CloudOff,
+  Columns3,
   Database,
   ListChecks,
   type LucideIcon,
   Plus,
   RotateCcw,
+  Rows3,
 } from "lucide-react";
 import { DropdownMenu } from "radix-ui";
 import { useMemo, useState } from "react";
@@ -29,17 +31,20 @@ import { ChoiceMenu } from "../../ui/ChoiceMenu.tsx";
 import { ClearFilters } from "../../ui/ClearFilters.tsx";
 import { EmptyState, NoMatch } from "../../ui/EmptyState.tsx";
 import { Fact, Facts } from "../../ui/Facts.tsx";
+import { FilterBar } from "../../ui/FilterBar.tsx";
 import { byteSize } from "../../ui/format.ts";
 import menu from "../../ui/Menu.module.css";
 import page from "../../ui/Page.module.css";
 import { PageHeader } from "../../ui/PageHeader.tsx";
 import { SearchBox } from "../../ui/SearchBox.tsx";
+import { type Segment, Segments } from "../../ui/Segments.tsx";
 import { TabRow } from "../../ui/TabRow.tsx";
 import { useNow } from "../../ui/use-now.ts";
 import composer from "../new-task/Composer.module.css";
 import { startNewTask } from "../new-task/start-new-task.ts";
 import { useModelLine } from "../profiles/model-line.ts";
 import { LARGE_STORE_BYTES, useStoreSize } from "./store-size.ts";
+import { TaskBoard } from "./TaskBoard.tsx";
 import { TaskRow, type Team } from "./TaskRow.tsx";
 import styles from "./TasksView.module.css";
 import {
@@ -50,6 +55,7 @@ import {
   groupRows,
   type Item,
   NO_FILTERS,
+  narrowed,
   STATUS_LABELS,
   type Started,
   type Tab,
@@ -95,6 +101,19 @@ const GROUPED_BY: Keep<GroupBy> = {
   lasts: "saved",
   start: "team",
   parse: oneOf(GROUP_BY.map((choice) => choice.value)),
+};
+type Layout = "list" | "board";
+
+const LAYOUTS: Segment<Layout>[] = [
+  { value: "list", label: "List", icon: Rows3 },
+  { value: "board", label: "Board", icon: Columns3 },
+];
+
+const LAYOUT: Keep<Layout> = {
+  name: "tasks.layout",
+  lasts: "saved",
+  start: "list",
+  parse: oneOf(LAYOUTS.map((choice) => choice.value)),
 };
 const NONE: ReadonlySet<string> = new Set();
 const FILTERS = forSession("tasks.filters", NO_FILTERS);
@@ -168,7 +187,7 @@ function StoreSize() {
 
 const FIND_FROM = 8;
 
-export function TeamFilter(props: {
+function TeamFilter(props: {
   teams: Team[];
   chosen: string[];
   onChange: (teams: string[]) => void;
@@ -284,6 +303,8 @@ export function TasksView({ startedBy }: { startedBy?: string }) {
   const now = useNow();
   const [filters, setFilters] = useKept(FILTERS);
   const [by, setBy] = useKept(GROUPED_BY);
+  const [layout, setLayout] = useKept(LAYOUT);
+  const board = layout === "board";
   const [folded, setFolded] = useKept(FOLDED);
   const [toggled, setToggled] = useKept(TOGGLED);
   const [showDone, setShowDone] = useKept(SHOW_DONE);
@@ -302,8 +323,9 @@ export function TasksView({ startedBy }: { startedBy?: string }) {
   const moves = useTaskMoves(tasks, live);
   const teamOf = (key: string): Team =>
     teams.get(key) ?? { key, name: departments[key]?.name ?? "Assistants", colour: undefined };
+  // The Board has a column per status, so it reads every tab at once.
   const { found, failed, retry, showOlder } = useTaskSearch(
-    filters,
+    board ? { ...filters, tab: "all" } : filters,
     [...teams.values()],
     moves,
     now,
@@ -341,7 +363,9 @@ export function TasksView({ startedBy }: { startedBy?: string }) {
       count + (found?.counts[tab as Tab] ?? 0),
     ]),
   ) as Record<Tab, number>;
-  const groups = groupRows(shown, filters, by, haystack, [...teams.keys()], now);
+  const matches = (item: Item) => narrowed(item, filters, haystack, now);
+  const groups = board ? [] : groupRows(shown, filters, by, haystack, [...teams.keys()], now);
+  const nothing = board ? !shown.some(matches) : groups.length === 0;
   const allFolded = groups.length > 0 && groups.every((group) => folded.has(group.key));
   const presentTeams = [...teams.values()].filter(
     (team) => found?.teams.has(team.key) || known.some((item) => item.team === team.key),
@@ -405,6 +429,34 @@ export function TasksView({ startedBy }: { startedBy?: string }) {
     }
   };
 
+  const tabs = (
+    <TabRow
+      label="Show"
+      tabs={TABS.map((tab) => ({
+        ...tab,
+        count: found === undefined ? undefined : counts[tab.value],
+        urgent: tab.value === "needs" && counts.needs > 0,
+      }))}
+      value={filters.tab}
+      onChange={(tab) => update({ tab })}
+    />
+  );
+  const grouping = (
+    <>
+      <ChoiceMenu label="Group by" value={by} choices={GROUP_BY} onChange={chooseBy} />
+      {groups.length < 2 ? null : (
+        <Button
+          variant="ghost"
+          onClick={() =>
+            setFolded(allFolded ? new Set() : new Set(groups.map((group) => group.key)))
+          }
+        >
+          {allFolded ? "Expand all" : "Collapse all"}
+        </Button>
+      )}
+    </>
+  );
+
   const groupHead = (group: Group) => {
     if (by === "team") return <TeamHead team={teams.get(group.key)} />;
     const label =
@@ -421,7 +473,7 @@ export function TasksView({ startedBy }: { startedBy?: string }) {
     <section
       ref={scroll.ref}
       onScroll={scroll.onScroll}
-      className={`${page.page} ${styles.page}`}
+      className={`${page.page} ${styles.page} ${board ? styles.boardPage : ""}`}
       aria-labelledby="tasks-title"
     >
       <div className={styles.column}>
@@ -430,84 +482,63 @@ export function TasksView({ startedBy }: { startedBy?: string }) {
           title="Tasks"
           lead={taskItems.length === 0 ? undefined : (summary ?? "Nothing is working.")}
           actions={
-            <Button variant="primary" onClick={() => startNewTask()}>
-              <Plus size={14} aria-hidden />
-              New task
-            </Button>
+            <>
+              {taskItems.length === 0 ? null : (
+                <Segments label="View as" value={layout} options={LAYOUTS} onChange={setLayout} />
+              )}
+              <Button variant="primary" onClick={() => startNewTask()}>
+                <Plus size={14} aria-hidden />
+                New task
+              </Button>
+            </>
           }
         />
 
         {taskItems.length === 0 ? null : (
-          <div className={styles.tools}>
-            <div className={styles.tabsRow}>
-              <TabRow
-                label="Show"
-                tabs={TABS.map((tab) => ({
-                  ...tab,
-                  count: found === undefined ? undefined : counts[tab.value],
-                  urgent: tab.value === "needs" && counts.needs > 0,
-                }))}
-                value={filters.tab}
-                onChange={(tab) => update({ tab })}
-              />
-              <StoreSize />
-            </div>
-            <div className={styles.filters}>
-              <SearchBox
-                value={filters.query}
-                onChange={(value) => update({ query: value })}
-                label="Search tasks"
-                placeholder="Search tasks, agents, teams"
-              />
-              <TeamFilter
-                teams={presentTeams}
-                chosen={filters.teams}
-                onChange={(chosen) => update({ teams: chosen })}
-              />
-              {workspaceOptions.length === 0 ? null : (
-                <ChoiceMenu
-                  label="Workspace"
-                  value={filters.workspaceId ?? ""}
-                  choices={[{ value: "", label: "All" }, ...workspaceOptions]}
-                  onChange={(value) => update({ workspaceId: value === "" ? undefined : value })}
-                />
-              )}
-              {automations === undefined || automations.length === 0 ? null : (
-                <ChoiceMenu
-                  label="Started by"
-                  value={filters.startedBy ?? ""}
-                  choices={[
-                    { value: "", label: "Anyone" },
-                    { value: "you", label: "You" },
-                    ...automations.map((one) => ({ value: one.id, label: one.name })),
-                  ]}
-                  onChange={(value) => update({ startedBy: value === "" ? undefined : value })}
-                />
-              )}
+          // The Board's columns stand for the tabs and the grouping.
+          <FilterBar {...(board ? {} : { tabs, aside: <StoreSize />, end: grouping })}>
+            <SearchBox
+              value={filters.query}
+              onChange={(value) => update({ query: value })}
+              label="Search tasks"
+              placeholder="Search tasks, agents, teams"
+            />
+            <TeamFilter
+              teams={presentTeams}
+              chosen={filters.teams}
+              onChange={(chosen) => update({ teams: chosen })}
+            />
+            {workspaceOptions.length === 0 ? null : (
               <ChoiceMenu
-                label="Started"
-                value={filters.started}
-                choices={STARTED}
-                onChange={(started) => update({ started })}
+                label="Workspace"
+                value={filters.workspaceId ?? ""}
+                choices={[{ value: "", label: "All" }, ...workspaceOptions]}
+                onChange={(value) => update({ workspaceId: value === "" ? undefined : value })}
               />
-              <ClearFilters
-                shown={narrowing}
-                onClear={() => setFilters({ ...NO_FILTERS, tab: filters.tab })}
+            )}
+            {automations === undefined || automations.length === 0 ? null : (
+              <ChoiceMenu
+                label="Started by"
+                value={filters.startedBy ?? ""}
+                choices={[
+                  { value: "", label: "Anyone" },
+                  { value: "you", label: "You" },
+                  ...automations.map((one) => ({ value: one.id, label: one.name })),
+                ]}
+                onChange={(value) => update({ startedBy: value === "" ? undefined : value })}
               />
-              <span className={styles.spacer} />
-              <ChoiceMenu label="Group by" value={by} choices={GROUP_BY} onChange={chooseBy} />
-              {groups.length < 2 ? null : (
-                <Button
-                  variant="ghost"
-                  onClick={() =>
-                    setFolded(allFolded ? new Set() : new Set(groups.map((group) => group.key)))
-                  }
-                >
-                  {allFolded ? "Expand all" : "Collapse all"}
-                </Button>
-              )}
-            </div>
-          </div>
+            )}
+            <ChoiceMenu
+              label="Started"
+              value={filters.started}
+              choices={STARTED}
+              onChange={(started) => update({ started })}
+            />
+            <ClearFilters
+              shown={narrowing}
+              onClear={() => setFilters({ ...NO_FILTERS, tab: filters.tab })}
+            />
+          </FilterBar>
         )}
 
         {failed ? (
@@ -515,7 +546,7 @@ export function TasksView({ startedBy }: { startedBy?: string }) {
             icon={CloudOff}
             title="Could not load all your tasks"
             tone="bad"
-            size={groups.length === 0 ? "page" : "panel"}
+            size={nothing ? "page" : "panel"}
           >
             <Button onClick={retry}>
               <RotateCcw size={14} aria-hidden />
@@ -524,7 +555,7 @@ export function TasksView({ startedBy }: { startedBy?: string }) {
           </EmptyState>
         ) : taskItems.length === 0 ? (
           <EmptyState icon={ListChecks} title="No tasks yet" hint="Tasks you start show up here." />
-        ) : found !== undefined && groups.length === 0 ? (
+        ) : found !== undefined && nothing ? (
           narrowing ? (
             <NoMatch title="No tasks match these filters" />
           ) : (
@@ -532,96 +563,112 @@ export function TasksView({ startedBy }: { startedBy?: string }) {
           )
         ) : null}
 
-        <div className={styles.groups}>
-          {groups.map((group) => {
-            const isFolded = folded.has(group.key);
-            // What is open or waits for review always shows, then the newest finished tasks;
-            // older ones fold away, so the list stays newest first either way.
-            const finished = group.rows.filter(
-              (row) => !OPEN_STATUSES.has(row.item.status) && row.item.status !== "review",
-            );
-            const older = finished.length - SHOWN_FINISHED;
-            const hideOlder =
-              filters.tab === "all" &&
-              filters.query === "" &&
-              by !== "status" &&
-              older > 1 &&
-              !showDone.has(group.key);
-            const olderRows = new Set(finished.slice(SHOWN_FINISHED));
-            const rows = hideOlder ? group.rows.filter((row) => !olderRows.has(row)) : group.rows;
-            return (
-              <section key={group.key} className={styles.group} aria-label={group.key}>
-                <button
-                  type="button"
-                  className={styles.groupHead}
-                  aria-expanded={!isFolded}
-                  onClick={() => setFolded(flip(folded, group.key))}
-                >
-                  <ChevronDown
-                    size={14}
-                    className={`${styles.caret} ${isFolded ? styles.folded : ""}`}
-                    aria-hidden
-                  />
-                  {groupHead(group)}
-                  {by === "team" ? <GroupCounts rows={group.rows} /> : null}
-                </button>
-                {isFolded ? null : (
-                  <ul className={styles.rows}>
-                    {rows.map(({ item, parts, goalTitle }) => {
-                      const viaParts = parts !== item.parts;
-                      const opened =
-                        viaParts ||
-                        (toggled.has(item.id)
-                          ? !OPEN_STATUSES.has(item.status)
-                          : OPEN_STATUSES.has(item.status));
-                      return [
-                        <TaskRow
-                          key={item.id}
-                          item={item}
-                          team={teamOf(item.team)}
-                          byTeam={by === "team"}
-                          goalTitle={goalTitle}
-                          expanded={opened}
-                          onToggleParts={
-                            parts.length === 0 || viaParts
-                              ? undefined
-                              : () => setToggled(flip(toggled, item.id))
-                          }
-                          now={now}
-                        />,
-                        ...(opened
-                          ? parts.map((part) => (
-                              <TaskRow
-                                key={part.id}
-                                item={part}
-                                team={teamOf(part.team)}
-                                byTeam={false}
-                                nested
-                                now={now}
-                              />
-                            ))
-                          : []),
-                      ];
-                    })}
-                    {hideOlder ? (
-                      <li>
-                        <button
-                          type="button"
-                          className={styles.showDone}
-                          onClick={() => setShowDone(flip(showDone, group.key))}
-                        >
-                          Show {plural(older, "older task", "older tasks")}
-                        </button>
-                      </li>
-                    ) : null}
-                  </ul>
-                )}
-              </section>
-            );
-          })}
-        </div>
+        {board && !nothing ? (
+          <TaskBoard
+            items={shown}
+            matches={matches}
+            counts={found === undefined ? undefined : counts}
+            tab={filters.tab}
+            onSeeAll={(tab) => {
+              setLayout("list");
+              update({ tab });
+            }}
+            now={now}
+          />
+        ) : null}
 
-        {found?.next === undefined ? null : (
+        {board ? null : (
+          <div className={styles.groups}>
+            {groups.map((group) => {
+              const isFolded = folded.has(group.key);
+              // What is open or waits for review always shows, then the newest finished tasks;
+              // older ones fold away, so the list stays newest first either way.
+              const finished = group.rows.filter(
+                (row) => !OPEN_STATUSES.has(row.item.status) && row.item.status !== "review",
+              );
+              const older = finished.length - SHOWN_FINISHED;
+              const hideOlder =
+                filters.tab === "all" &&
+                filters.query === "" &&
+                by !== "status" &&
+                older > 1 &&
+                !showDone.has(group.key);
+              const olderRows = new Set(finished.slice(SHOWN_FINISHED));
+              const rows = hideOlder ? group.rows.filter((row) => !olderRows.has(row)) : group.rows;
+              return (
+                <section key={group.key} className={styles.group} aria-label={group.key}>
+                  <button
+                    type="button"
+                    className={styles.groupHead}
+                    aria-expanded={!isFolded}
+                    onClick={() => setFolded(flip(folded, group.key))}
+                  >
+                    <ChevronDown
+                      size={14}
+                      className={`${styles.caret} ${isFolded ? styles.folded : ""}`}
+                      aria-hidden
+                    />
+                    {groupHead(group)}
+                    {by === "team" ? <GroupCounts rows={group.rows} /> : null}
+                  </button>
+                  {isFolded ? null : (
+                    <ul className={styles.rows}>
+                      {rows.map(({ item, parts, goalTitle }) => {
+                        const viaParts = parts !== item.parts;
+                        const opened =
+                          viaParts ||
+                          (toggled.has(item.id)
+                            ? !OPEN_STATUSES.has(item.status)
+                            : OPEN_STATUSES.has(item.status));
+                        return [
+                          <TaskRow
+                            key={item.id}
+                            item={item}
+                            team={teamOf(item.team)}
+                            byTeam={by === "team"}
+                            goalTitle={goalTitle}
+                            expanded={opened}
+                            onToggleParts={
+                              parts.length === 0 || viaParts
+                                ? undefined
+                                : () => setToggled(flip(toggled, item.id))
+                            }
+                            now={now}
+                          />,
+                          ...(opened
+                            ? parts.map((part) => (
+                                <TaskRow
+                                  key={part.id}
+                                  item={part}
+                                  team={teamOf(part.team)}
+                                  byTeam={false}
+                                  nested
+                                  now={now}
+                                />
+                              ))
+                            : []),
+                        ];
+                      })}
+                      {hideOlder ? (
+                        <li>
+                          <button
+                            type="button"
+                            className={styles.showDone}
+                            onClick={() => setShowDone(flip(showDone, group.key))}
+                          >
+                            Show {plural(older, "older task", "older tasks")}
+                          </button>
+                        </li>
+                      ) : null}
+                    </ul>
+                  )}
+                </section>
+              );
+            })}
+          </div>
+        )}
+
+        {board || found?.next === undefined ? null : (
           <Button variant="ghost" onClick={loadMore} disabled={loading}>
             {loading ? "Loading" : "Show older tasks"}
           </Button>

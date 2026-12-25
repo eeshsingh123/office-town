@@ -249,7 +249,7 @@ export function ReviewDialog({ agent, open, onOpenChange, onStarted }: ReviewDia
   );
 }
 
-// Opened from a task's menu anywhere: Tasks, the sidebar, the Board or the task's chat.
+// Opened from a task's menu anywhere: Tasks, the sidebar or the task's chat.
 export function ReviewDialogHost() {
   const taskId = useReviewing();
   const agents = useApp((state) => state.agents);
