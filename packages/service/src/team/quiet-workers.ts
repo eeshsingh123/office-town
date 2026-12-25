@@ -1,5 +1,6 @@
 import { QUIET_AFTER_MS } from "@office-town/contract";
 import type { SessionActivity } from "../registry/activity.ts";
+import { guarded } from "../safely.ts";
 import { isOpen, latestSession } from "./lead.ts";
 import type { TeamContext } from "./members.ts";
 
@@ -29,7 +30,10 @@ export class QuietWorkers {
         this.#told.delete(event.sessionId);
       }
     });
-    this.#timer = setInterval(() => this.#sweep(), SWEEP_EVERY_MS);
+    this.#timer = setInterval(
+      guarded("Could not look for quiet workers.", () => this.#sweep()),
+      SWEEP_EVERY_MS,
+    );
     this.#timer.unref();
   }
 

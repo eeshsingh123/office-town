@@ -1,3 +1,4 @@
+import { guarded } from "../safely.ts";
 import type { Store } from "../store/store.ts";
 import type { SessionActivity } from "./activity.ts";
 import type { SessionRegistry } from "./session-registry.ts";
@@ -27,7 +28,10 @@ export function stopIdleAgents(
       });
     }
   };
-  const timer = setInterval(check, Math.min(CHECK_EVERY_MS, idleMs));
+  const timer = setInterval(
+    guarded("Could not look for idle agents.", check),
+    Math.min(CHECK_EVERY_MS, idleMs),
+  );
   timer.unref();
   return () => clearInterval(timer);
 }

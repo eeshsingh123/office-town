@@ -62,6 +62,10 @@ describe("session registry", () => {
   it("stores every event before publishing it, and stores no text fragment", async () => {
     const registry = openRegistry();
     const storedWhenPublished: boolean[] = [];
+    // One listener's failure hides nothing from the next.
+    registry.subscribe(() => {
+      throw new Error("A listener failed.");
+    });
     registry.subscribe(({ position, event }) => {
       if (position === undefined) return;
       const [stored] = store.readEvents({ after: position - 1, limit: 1 });

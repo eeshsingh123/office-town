@@ -12,6 +12,7 @@ import {
 import { accountTitle } from "../accounts/accounts.ts";
 import { isChiefTask } from "../chief/chief.ts";
 import type { SessionRegistry } from "../registry/session-registry.ts";
+import { guarded } from "../safely.ts";
 import type { SendOwner } from "../store/destinations-store.ts";
 import type { Store } from "../store/store.ts";
 import { resultOf, statusOf, topSession } from "../team/task-state.ts";
@@ -195,7 +196,10 @@ export class Notifier {
       return;
     }
     this.#tell(kind, taskId, title, body, places);
-    const timer = setTimeout(() => this.#closeWindow(kind), WINDOW_MS);
+    const timer = setTimeout(
+      guarded("Could not send a notice.", () => this.#closeWindow(kind)),
+      WINDOW_MS,
+    );
     timer.unref();
     this.#windows.set(kind, { extra: 0, timer });
   }
@@ -322,9 +326,12 @@ export class Notifier {
     const want = wantOf(event);
     if (want === undefined || !("requestId" in event.payload)) return;
     const { requestId } = event.payload;
+    const tell = guarded("Could not tell the user that an agent asks.", () => {
+      this.#askStillWaits(event, requestId, want);
+    });
     const timer = setTimeout(() => {
       this.#asks.delete(timer);
-      this.#askStillWaits(event, requestId, want);
+      tell();
     }, ASK_SETTLES_MS);
     timer.unref();
     this.#asks.add(timer);

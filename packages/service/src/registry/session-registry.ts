@@ -940,10 +940,19 @@ ${text}`,
     this.#publishing = true;
     try {
       for (let next = this.#outbox.shift(); next !== undefined; next = this.#outbox.shift()) {
-        for (const listener of this.#listeners) listener(next);
+        for (const listener of this.#listeners) this.#deliver(listener, next);
       }
     } finally {
       this.#publishing = false;
+    }
+  }
+
+  // Already saved, so one failing listener must not hide it from the others.
+  #deliver(listener: RegistryListener, published: PublishedEvent): void {
+    try {
+      listener(published);
+    } catch (error) {
+      console.error(`A listener failed on a "${published.event.type}" event.`, error);
     }
   }
 }

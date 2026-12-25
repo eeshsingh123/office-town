@@ -7,6 +7,8 @@ type ScheduleTrigger = Extract<Trigger, { kind: "schedule" }>;
 export const LATE_MS = 2 * 60_000;
 // setTimeout's longest wait; a later run re-arms on the way.
 const LONGEST_TIMER_MS = 2 ** 31 - 1;
+// How soon runs that could not start, such as while the disk refuses a write, are tried again.
+const RETRY_MS = 60_000;
 // Enough to count missed runs without ever listing years of them.
 const COUNT_UP_TO = 1000;
 
@@ -148,8 +150,16 @@ export class Clock {
   #fire(): void {
     this.#timer = undefined;
     this.#armedFor = undefined;
-    const due = this.#due(Date.now());
-    if (due.length > 0) this.#tick(due);
-    this.arm();
+    try {
+      const due = this.#due(Date.now());
+      if (due.length > 0) this.#tick(due);
+      this.arm();
+    } catch (error) {
+      console.error("A scheduled run could not start.", error);
+      if (this.#stopped) return;
+      clearTimeout(this.#timer);
+      this.#timer = setTimeout(() => this.#fire(), RETRY_MS);
+      this.#timer.unref();
+    }
   }
 }

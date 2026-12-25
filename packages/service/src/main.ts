@@ -1,4 +1,4 @@
-import { randomBytes, randomUUID } from "node:crypto";
+import { randomBytes } from "node:crypto";
 import { parseArgs } from "node:util";
 import type { CoreReady } from "@office-town/contract";
 import {
@@ -10,63 +10,15 @@ import {
   recountUsage,
   stopQueries,
 } from "@office-town/harness";
-import { permissionModeOf } from "./agents/options.ts";
 import { HarnessStatuses } from "./api/harness-statuses.ts";
-import { startApiServer } from "./api/server.ts";
-import { imageSight } from "./attachments/attachments.ts";
-import { startAutomations } from "./automations/automations.ts";
-import { proposeSchedule } from "./automations/propose-schedule.ts";
-import { keepNotes, reportNothingNew } from "./automations/run-tools.ts";
-import { autonomyGuard } from "./autonomy/policy.ts";
-import { messageLead } from "./chief/message-lead.ts";
-import { proposePlan } from "./chief/propose-plan.ts";
-import { Scheduler } from "./chief/scheduler.ts";
-import { appsOf } from "./connectors/access.ts";
-import { ConnectorHub } from "./connectors/hub.ts";
 import { openSecrets } from "./connectors/secrets.ts";
+import { startCore } from "./core.ts";
 import { defaultDataFolder } from "./data-folder.ts";
-import { imageDescriber } from "./drafts/image-description.ts";
-import { titlesFor } from "./drafts/title.ts";
-import { postUpdate } from "./feed/post-update.ts";
-import { ProgressMarks, postProgress } from "./feed/progress.ts";
-import { FeedProjector } from "./feed/projector.ts";
-import { MilestoneEdits } from "./goal/edits.ts";
-import { goalTools } from "./goal/tools.ts";
-import { referenceOf } from "./library/library.ts";
-import { addToLibrary, changeLibrary } from "./library/library-tools.ts";
-import { followLibraryUses } from "./library/library-uses.ts";
-import { Notifier } from "./notify/notifier.ts";
-import { Outbox } from "./notify/outbox.ts";
-import { TelegramLink } from "./notify/telegram-link.ts";
-import { PreviewServer } from "./outputs/preview-server.ts";
-import { showResult } from "./outputs/show-result.ts";
-import { TaskFiles } from "./outputs/task-files.ts";
 import { PriceList } from "./prices/prices.ts";
-import { SessionActivity } from "./registry/activity.ts";
-import { stopIdleAgents } from "./registry/idle-stop.ts";
 import { followRecounts } from "./registry/recount.ts";
-import { SessionRegistry } from "./registry/session-registry.ts";
+import { safely } from "./safely.ts";
 import { openStore } from "./store/sqlite-store.ts";
-import { clearEmptyScratchFolders } from "./task-folders.ts";
 import { cachedCatalogs } from "./team/catalogs.ts";
-import { changeWorker } from "./team/change-worker.ts";
-import { removeAllSandboxes } from "./team/check-sandbox.ts";
-import { Checks } from "./team/checks.ts";
-import { delegate, teamStatus } from "./team/delegate.ts";
-import { Handovers } from "./team/handover.ts";
-import { StoppedLeads } from "./team/lead-stopped.ts";
-import { proposeChange } from "./team/propose-change.ts";
-import { proposeTeam } from "./team/propose-team.ts";
-import { QuietWorkers } from "./team/quiet-workers.ts";
-import { recoverLeads, reportResults, wakeAfterSubAgents } from "./team/results.ts";
-import { SharedFiles } from "./team/shared-files.ts";
-import { resumeWork, stopWork } from "./team/stop-work.ts";
-import { StoppedTasks } from "./team/stopped-tasks.ts";
-import { TaskStates } from "./team/task-state.ts";
-import { UsagePauses } from "./team/usage-pause.ts";
-import { cleanUpWorktrees } from "./team/worktrees.ts";
-import { askUser } from "./tools/ask-user.ts";
-import { startToolServer } from "./tools/tool-server.ts";
 
 const { values } = parseArgs({
   options: {
@@ -79,6 +31,8 @@ const { values } = parseArgs({
     "idle-after": { type: "string" },
   },
 });
+
+const CLOSE_WITHIN_MS = 5_000;
 
 // Agents must not inherit Electron's Node mode, or an Electron app they start would run as plain Node.
 delete process.env.ELECTRON_RUN_AS_NODE;
@@ -103,162 +57,55 @@ if (!Number.isInteger(port) || port < 0 || port > 65535) {
 
 const dataFolder = values["data-folder"] ?? defaultDataFolder(development);
 const store = openStore(dataFolder);
-const taskStates = new TaskStates(store);
-// Files picked but never sent are kept a day, in case the message is still being written.
-await store.deleteUnsentAttachments(new Date(Date.now() - 24 * 60 * 60 * 1000));
-await store.deleteUnstartedTasks();
-const toolServer = await startToolServer(store);
 const readCatalog = cachedCatalogs();
-const registry = new SessionRegistry(store, {
-  createSession,
-  tools: toolServer,
-  guard: autonomyGuard(store),
-  permissionModeOf: (agentId) => permissionModeOf(store, agentId),
-  seesImages: imageSight(readCatalog),
-  describeImages: imageDescriber({ store, readCatalog, dataFolder, createSession }),
-  referenceOf: referenceOf(store),
-  appsOf: appsOf(store),
-  appGuard: (session, request) => connectors.providerApps.decide(session, request),
-});
-followLibraryUses(registry, store);
-const team = { store, registry, readCatalog, dataFolder, createSession };
-const activity = new SessionActivity(registry);
-void followRecounts(
-  registry,
-  store,
-  listHarnesses()
-    .map((one) => one.harness)
-    .filter(canRecount),
-  ({ options, harnessSessionId }) =>
-    harnessSessionId === undefined
-      ? Promise.resolve(undefined)
-      : recountUsage(options.harness, options.environment, options.accountFolder, harnessSessionId),
-);
-const stopIdle = stopIdleAgents(
-  registry,
-  store,
-  activity,
-  ...(idleAfter === undefined ? [] : [idleAfter * 1000]),
-);
-const handovers = new Handovers(team, activity, handOverAt === undefined ? {} : { handOverAt });
-const secrets = openSecrets(dataFolder);
-const connectors = new ConnectorHub(store, registry, secrets, (sessionId) =>
-  handovers.allow(sessionId),
-);
-toolServer.offerApps({
-  hub: connectors.gateway.hubTools(),
-  endpointOf: (slug) => connectors.gateway.endpointOf(slug),
-});
-reportResults(team, activity, (sessionId) => handovers.isHandingOver(sessionId));
-wakeAfterSubAgents(team, activity, (sessionId) => handovers.isHandingOver(sessionId));
-const outbox = new Outbox(store, secrets);
-const notifier = new Notifier(store, registry, outbox);
-const feed = new FeedProjector(store, registry);
-// What earns each task its next progress update (D-141).
-new ProgressMarks(store, registry);
-const stoppedLeads = new StoppedLeads(team);
-recoverLeads(team, activity, stoppedLeads);
-const quiet = new QuietWorkers(team, activity);
-const sharedFiles = new SharedFiles(team);
-taskStates.follow(registry, (sessionId) => (activity.of(sessionId)?.subAgents.size ?? 0) > 0);
-const pauses = new UsagePauses(team);
-cleanUpWorktrees(team);
-clearEmptyScratchFolders(store);
-const checks = new Checks(team);
-const milestones = new MilestoneEdits(team);
-// No checker survives a restart, and neither does its sandbox (D-73).
-store.stopOpenChecks();
-await removeAllSandboxes(store, dataFolder);
-const scheduler = new Scheduler(team);
-const nameTask = titlesFor(team);
-const {
-  runner,
-  queue,
-  watch,
-  checks: agentChecks,
-  suggestions,
-} = startAutomations(team, notifier, stoppedLeads, nameTask, randomUUID(), {
-  shared: sharedFiles,
-  keysOf: (id) => connectors.keysOf(id),
-});
-toolServer.offer([
-  askUser(registry),
-  proposeTeam(team),
-  delegate(team),
-  teamStatus(team, activity, quiet),
-  stopWork(team, activity),
-  resumeWork(team),
-  changeWorker(team),
-  proposeChange(team),
-  ...goalTools(team),
-  handovers.tool(),
-  checks.writeChecklistTool(),
-  checks.proposeChecksTool(),
-  checks.reportCheckTool(),
-  proposePlan(team, scheduler),
-  messageLead(team),
-  addToLibrary(team),
-  changeLibrary(team),
-  connectors.asks.tool(),
-  showResult(team),
-  proposeSchedule(team, runner, suggestions),
-  agentChecks.tool(),
-  reportNothingNew(store),
-  keepNotes(store),
-  postUpdate(store),
-  postProgress(store),
-]);
-// After a restart, queued work may be free to start.
-void scheduler.advance();
-feed.start();
-const stoppedTasks = new StoppedTasks(team, queue);
-stoppedTasks.announce(notifier);
-const telegram = new TelegramLink(store, outbox);
-outbox.start();
 const token = randomBytes(32).toString("base64url");
-const preview = await PreviewServer.start();
-const ownPorts = new Set([preview.port, Number(new URL(toolServer.url).port)]);
 const prices = new PriceList();
 const statuses = new HarnessStatuses(store, readCatalog);
-const server = await startApiServer({
-  team,
-  connectors,
-  pauses,
-  checks,
-  milestones,
-  outputs: { preview, files: new TaskFiles(store), ownPorts },
-  prices,
-  statuses,
-  unattended: {
-    stoppedLeads,
-    stoppedTasks,
-    runner,
-    checks: agentChecks,
-    suggestions,
-    delivery: { outbox, telegram },
-  },
-  nameTask,
+const core = await startCore({
+  store,
+  dataFolder,
+  secrets: openSecrets(dataFolder),
+  createSession,
+  readCatalog,
   token,
   port,
+  prices,
+  statuses,
+  ...(handOverAt === undefined ? {} : { handOverAt }),
+  ...(idleAfter === undefined ? {} : { idleAfterMs: idleAfter * 1000 }),
 });
-ownPorts.add(Number(new URL(server.url).port));
+void safely("Could not follow what agents really used.", () =>
+  followRecounts(
+    core.team.registry,
+    store,
+    listHarnesses()
+      .map((one) => one.harness)
+      .filter(canRecount),
+    ({ options, harnessSessionId }) =>
+      harnessSessionId === undefined
+        ? Promise.resolve(undefined)
+        : recountUsage(
+            options.harness,
+            options.environment,
+            options.accountFolder,
+            harnessSessionId,
+          ),
+  ),
+);
 // Claude apps connected on claude.ai since the last run show up without a click.
-void connectors.providerApps.refresh();
+void safely("Could not read the providers' apps.", () => core.connectors.providerApps.refresh());
 // Each provider's status and models, ready before a page asks; the reads take their turn with the
 // other CLI queries (D-92).
-void statuses.checkAll();
+void safely("Could not check the providers.", () => statuses.checkAll());
 // Offline, the copy from the last run prices the usage estimate.
-prices.load(dataFolder).catch((error: unknown) => {
-  process.stderr.write(`Could not read API prices: ${String(error)}\n`);
-});
+void safely("Could not read API prices.", () => prices.load(dataFolder));
 // What the hourly prunes free goes back to the disk while the app stays open for days.
-const freeSpace = setInterval(() => {
-  store.returnFreeSpace().catch((error: unknown) => {
-    console.error("Could not return free space to the disk.", error);
-  });
-}, 60 * 60_000);
+const freeSpace = setInterval(
+  () => void safely("Could not return free space to the disk.", () => store.returnFreeSpace()),
+  60 * 60_000,
+);
 freeSpace.unref();
-const ready: CoreReady = { url: server.url, token };
+const ready: CoreReady = { url: core.server.url, token };
 // Stdout carries only this line, for whoever started the core; logs go to stderr.
 process.stdout.write(`${JSON.stringify(ready)}\n`);
 
@@ -267,27 +114,19 @@ async function shutdown(): Promise<void> {
   if (closing) return;
   closing = true;
   clearInterval(freeSpace);
-  statuses.stop();
   stopQueries();
-  stopIdle();
-  quiet.stop();
-  notifier.stop();
-  feed.stop();
-  telegram.stop();
-  outbox.stop();
-  queue.stop();
-  watch.stop();
-  runner.stop();
-  await server.close();
-  await preview.close();
-  try {
-    await registry.close();
-  } finally {
-    await toolServer.close();
-    await connectors.close();
-    store.close();
-  }
+  await core.close();
 }
+// What broke is unknown after an error nobody caught, so the core records its agents as cut off
+// and ends; the app starts it again (electron/main.ts, onCrash).
+async function endAfter(error: unknown): Promise<void> {
+  console.error("The core has to restart after an error nobody caught.", error);
+  if (closing) process.exit(1);
+  setTimeout(() => process.exit(1), CLOSE_WITHIN_MS);
+  await safely("Could not close after the error.", shutdown);
+  process.exit(1);
+}
+process.on("uncaughtException", (error) => void endAfter(error));
 process.on("SIGTERM", shutdown);
 // Ctrl+C in a Windows console reaches the core as well; a core with a parent stops when it says so.
 process.on("SIGINT", values["stop-when-stdin-closes"] ? () => undefined : shutdown);

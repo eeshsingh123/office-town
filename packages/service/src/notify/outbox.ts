@@ -130,7 +130,8 @@ export class Outbox {
       .finally(() => {
         this.#draining = undefined;
         this.#arm();
-      });
+      })
+      .catch((error: unknown) => console.error("Could not plan the next send.", error));
   }
 
   async #sendDue(): Promise<void> {

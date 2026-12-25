@@ -1,6 +1,7 @@
 import { setTimeout as delay } from "node:timers/promises";
 import type { QueuedStart, QueueEntry } from "@office-town/contract";
 import type { SessionRegistry } from "../registry/session-registry.ts";
+import { guarded } from "../safely.ts";
 import type { Store } from "../store/store.ts";
 import { type Wait, waitFor } from "./admission.ts";
 
@@ -50,7 +51,10 @@ export class AdmissionQueue {
       const taskId = store.getSession(event.sessionId)?.taskId;
       if (taskId !== undefined) this.cancel({ kind: "resume", taskId }, "You resumed it yourself.");
     });
-    this.#timer = setInterval(() => this.#wake(), TICK_MS);
+    this.#timer = setInterval(
+      guarded("Could not look at the work waiting to start.", () => this.#wake()),
+      TICK_MS,
+    );
     this.#timer.unref();
   }
 
@@ -141,7 +145,8 @@ export class AdmissionQueue {
         .finally(() => {
           this.#starting.delete(entry.id);
           this.#wake();
-        });
+        })
+        .catch((error: unknown) => console.error("Could not record a waiting start.", error));
       await delay(START_GAP_MS, undefined, { ref: false });
     }
   }

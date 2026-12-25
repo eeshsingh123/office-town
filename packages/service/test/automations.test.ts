@@ -167,9 +167,27 @@ describe("the runner", () => {
     const fresh = core.store.automations.get(automation.id);
     if (fresh === undefined) throw new Error("It is still there.");
     expect(core.runner.fire(fresh, slot, "schedule", 0)).toBeUndefined();
+    // Ones that can't start, for a schedule or a folder that can't be read, pause and say why; the
+    // app opens and the others keep their times.
+    const { enabled, name: _, task, rules } = automation;
+    const unread = [
+      { ...daily("09:00"), timeZone: "Mars/Base" },
+      {
+        kind: "event" as const,
+        source: { kind: "folder" as const, path: join(directory, "gone"), subfolders: false },
+      },
+    ].map((trigger) =>
+      core.store.automations.create({ enabled, name: "Unread", task, rules, trigger }, []),
+    );
     await core.close();
     core = await startCore(join(directory, "data"));
-    await settle();
+    const pausedOf = (one: { id: string }) => core.store.automations.get(one.id)?.paused?.reason;
+    await eventually(() => unread.every((one) => pausedOf(one) !== undefined));
+    expect(unread.map(pausedOf)).toEqual([
+      expect.stringContaining("schedule can't be read"),
+      expect.stringContaining("is gone"),
+    ]);
+    expect(core.store.automations.get(automation.id)?.nextRunAt).toBeDefined();
     expect(core.store.automations.runs(automation.id, {}).runs).toHaveLength(1);
 
     // Events: a burst is one run, a key seen before never runs again, and what arrives while a run
