@@ -77,12 +77,12 @@ The 50 decisions that shape the work, at most 50 (owner). Code cites them as `D-
 
 ## Feed
 
-- **D-137, D-138, D-139, D-140, D-141** Feed is the office's story in moments (results, asks, stops, runs), written by the core from what it already records, never per step. A task is one card. Agent posts are capped; progress updates are opt-in and refused when too soon or with nothing new. Suggestions never start anything.
+- **D-137, D-138, D-139, D-140, D-141** Feed is the office's story in moments (results, questions, stops, runs; an approval only waits in Needs you), written by the core from what it already records, never per step. A task is one card. Agent posts are capped; progress updates are opt-in and refused when too soon or with nothing new. Suggestions never start anything.
 
 ## Interface
 
 - **D-37, D-53, D-169** React, Radix, CSS Modules with one tokens file, `react-markdown` (never raw HTML). The Dusk palette: warm greys, slate blue for actions, amber only for what needs the user; text keeps 4.5:1 on every surface; reduced motion respected.
 - **D-55, D-59, D-66, D-114, D-160** One name per thing, plain words, labels and short hints only. No internal terms (session, harness, turn, core): "Provider" for a harness, models by display name, "Free" only for a free model. No dot chains ("a · b"): say it in words.
-- **D-35, D-48, D-52, D-60, D-62, D-63, D-150** Home is the first screen: a dashboard under the Describe box, with numbers the core already records. The office floor is a view, a room per department. One side panel shape for an agent, a department and the chief. Tasks are grouped by team, open work on top.
+- **D-35, D-48, D-52, D-60, D-62, D-63, D-150** Home is the first screen: the Describe box, what waits on the user and what to do next; first jobs to pick from until the user has a few tasks. The office floor is a view, a room per department. One side panel shape for an agent, a department and the chief. Tasks are grouped by team, open work on top.
 - **D-38, D-58, D-80, D-81, D-90, D-110, D-111, D-112** One way to do each thing: one composer and the New task page start every task; one model picker, ordered by cost; a department is made only through New department. Typed text survives a restart. App-wide choices live on Settings, saved at once; a task's own on its run card.
 - **D-162, D-165, D-167** Improve rewrites a field's text as a suggestion the user takes or leaves; a field never changes on its own. A long text is one field (`LongTextField`), formatted until clicked, with Improve inside it.

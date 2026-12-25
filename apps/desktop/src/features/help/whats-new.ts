@@ -1,10 +1,10 @@
 import {
   AtSign,
   DatabaseBackup,
+  LayoutDashboard,
   LayoutGrid,
   type LucideIcon,
   MessageCircle,
-  Sparkles,
 } from "lucide-react";
 
 export interface Release {
@@ -16,6 +16,18 @@ export interface Release {
 }
 
 export const RELEASES: Release[] = [
+  {
+    date: "2026-12-25",
+    title: "New setup, Home and task page",
+    icon: LayoutDashboard,
+    changes: [
+      "Setup has four steps and ends by starting your first task. New task and Home offer 12 jobs to start from: pick one, fill in the marked blanks and press Start",
+      "File edits show removed lines in red and added lines in green, in a task and on the approval that asks for them. Finished steps fold into one line",
+      "Allow or Deny a short request on its row in Needs you and on Home. Press 1 to 9 to answer a question. Approvals no longer show in Feed",
+      "When a task is ready to review, the bar above the message box opens its result and its list of things to check. File names in replies open the file, and the last reply has Copy",
+      "Departments sit under the main pages in the sidebar, and Organise and Setup fold. Fixed: New automation overlapped in a small window, and closing a dialog lost your place on the keyboard",
+    ],
+  },
   {
     date: "2026-12-25",
     title: "Backups and crash fixes",
@@ -62,18 +74,6 @@ export const RELEASES: Release[] = [
       "Fixed: the arrow keys now scroll the @, # and / lists to the highlighted item",
       "A person's panel in the Office lists app, model, effort and permissions one per row, with time and tokens as in a task's Details. Long times read in days, such as 15d 6h",
       "Changing the model in a task's Details now changes only that person. To change several people at once, tick them on the department's People tab",
-    ],
-  },
-  {
-    date: "2026-12-21",
-    title: "Agent names, colours and Improve",
-    icon: Sparkles,
-    changes: [
-      "New people get a unique first and last name, such as Maya Patel. Rename someone from their panel in the Office",
-      "Twelve person colours. A new person gets the colour least used in their department",
-      "An Improve button in every long text box: describe boxes, New task, instructions, team rules and automation tasks. It rewrites your text and lists what it added. Pick its model from the logo beside the button",
-      "Office desks show each person's name, role and status. Task chat shows how long each step has taken",
-      "Usage now counts drafting and Improve, under Drafting. Fixed: Apply on a department's People tab reloaded the app",
     ],
   },
 ];
