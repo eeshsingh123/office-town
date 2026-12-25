@@ -109,7 +109,8 @@ export class ConnectorHub {
   // A provider app is removed in its provider; here it can only be turned off.
   async remove(id: string): Promise<void> {
     const connector = this.#require(id);
-    if (isProviderApp(connector)) {
+    // One its provider no longer lists has nowhere else to be removed.
+    if (isProviderApp(connector) && connector.status !== "signed_out") {
       throw new ConnectError(
         connector.setup.name,
         "remove it in its provider, or turn it off here",

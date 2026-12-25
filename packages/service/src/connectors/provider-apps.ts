@@ -217,7 +217,8 @@ export class ProviderApps {
       );
   }
 
-  // A new app goes to everyone; one gone from the provider goes with its settings.
+  // A new app goes to everyone. One missing from the list is signed out and keeps its settings and
+  // history, since a list can be incomplete; only the user removes it.
   #sync(account: Account, apps: VendorApp[], permission: ConnectorPermission): void {
     const kind = kindOf(account.harness);
     const maker = kind === undefined ? undefined : MAKERS[kind];
@@ -265,8 +266,9 @@ export class ProviderApps {
     // An empty list may be a fetch that did not finish, so it removes nothing.
     if (apps.length === 0) return;
     const listed = new Set(apps.map(({ id, name }) => id ?? name));
-    for (const gone of known.filter(({ setup }) => !listed.has(setup.app ?? ""))) {
-      this.#store.deleteConnector(gone.id);
+    for (const { id, setup, enabled, status } of known) {
+      if (listed.has(setup.app ?? "") || !enabled || status === "signed_out") continue;
+      this.#store.updateConnector(id, { status: "signed_out" });
     }
   }
 

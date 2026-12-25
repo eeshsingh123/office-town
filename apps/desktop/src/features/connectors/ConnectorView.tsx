@@ -393,6 +393,10 @@ export function ConnectorView({ connectorId }: { connectorId: string }) {
     );
   }
   const shared = routes.filter((route) => !isProviderApp(route));
+  // An app its provider signed out, or no longer lists, is removed here as well.
+  const removable = routes.filter(
+    (route) => !isProviderApp(route) || route.status === "signed_out",
+  );
   const enabled = routes.some((route) => route.enabled);
   const state = stateOf(routes);
   const offer = state === "offer";
@@ -463,11 +467,11 @@ export function ConnectorView({ connectorId }: { connectorId: string }) {
                           },
                         },
                       ]),
-                  ...(shared.length === 0
+                  ...(removable.length === 0
                     ? []
                     : [
                         {
-                          label: "Disconnect",
+                          label: shared.length === 0 ? "Remove from Office Town" : "Disconnect",
                           icon: Unplug,
                           danger: true,
                           run: () => setConfirming(true),
@@ -618,11 +622,15 @@ export function ConnectorView({ connectorId }: { connectorId: string }) {
       <ConfirmDialog
         open={confirming}
         onOpenChange={setConfirming}
-        title={`Disconnect ${group.name}?`}
-        description="Agents can't use it through Office Town any more, and its key is deleted from this computer."
-        confirmLabel="Disconnect"
+        title={shared.length === 0 ? `Remove ${group.name}?` : `Disconnect ${group.name}?`}
+        description={
+          shared.length === 0
+            ? "Its settings and history here are deleted. If it is still connected in its provider, it comes back with new settings."
+            : "Agents can't use it through Office Town any more, and its key is deleted from this computer."
+        }
+        confirmLabel={shared.length === 0 ? "Remove" : "Disconnect"}
         onConfirm={async () => {
-          await Promise.all(shared.map(({ id }) => api.removeConnector(id)));
+          await Promise.all(removable.map(({ id }) => api.removeConnector(id)));
           navigate({ name: "connectors" });
         }}
       />
