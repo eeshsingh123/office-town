@@ -38,6 +38,7 @@ const START_OVER =
   "Send a message to start a new one: it gets the task, what you said and this chat as a file, but may miss details.";
 
 type PromptCommand = Extract<SessionCommand, { type: "prompt" }>;
+type StopCommand = Extract<SessionCommand, { type: "stop" }>;
 
 type SessionState = "created" | "starting" | "active" | "stopping" | "failing" | "ended";
 
@@ -130,6 +131,8 @@ export class HarnessSession implements Session {
   #plan: PlanStep[] = [];
   // Set when the core stops an agent left idle, which is recorded as finished, not stopped.
   #idle = false;
+  // Set when the core stops an agent that never began on its message, which is a failure.
+  #unanswered = false;
   // An agent closed for being idle after a failed turn did not finish its work.
   #lastTurnFailed = false;
   readonly #tokens: string[];
@@ -193,7 +196,7 @@ export class HarnessSession implements Session {
         this.#apply(this.#translator.interrupt());
         return;
       case "stop":
-        return this.#stop(command.idle === true);
+        return this.#stop(command);
     }
   }
 
@@ -363,8 +366,9 @@ export class HarnessSession implements Session {
     });
   }
 
-  async #stop(idle: boolean): Promise<void> {
-    this.#idle = idle;
+  async #stop({ idle, unanswered }: StopCommand): Promise<void> {
+    this.#idle = idle === true;
+    this.#unanswered = unanswered === true;
     if (this.#state === "created") this.#end("stopped", null);
     // A launch cannot be abandoned halfway, so a stop during startup waits for it to settle.
     if (this.#state === "starting") await this.#launched.promise;
@@ -558,14 +562,20 @@ export class HarnessSession implements Session {
     this.#end("failed", exit.code);
   }
 
-  #end(reason: "stopped" | "exited" | "failed", exitCode: number | null): void {
+  #end(given: "stopped" | "exited" | "failed", exitCode: number | null): void {
+    const unanswered = this.#unanswered && given === "stopped";
+    if (unanswered) {
+      const message = `${this.#adapter.name} did not answer, so it was stopped.`;
+      this.#emit({ type: "error", payload: { message, fatal: true } });
+    }
+    const reason = unanswered ? "failed" : given;
     this.#state = "ended";
     const idle = this.#idle && reason === "stopped";
     this.#emit({
       type: "session.ended",
       payload: idle
         ? { reason: this.#lastTurnFailed ? "failed" : "exited", exitCode, idle }
-        : { reason, exitCode },
+        : { reason, exitCode, ...(unanswered ? { unanswered } : {}) },
     });
     this.#ended.resolve();
   }

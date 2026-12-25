@@ -145,6 +145,8 @@ const payloadSchemas = {
     exitCode: z.number().int().nullable(),
     // Stopped while idle; it resumes when next needed.
     idle: z.literal(true).optional(),
+    // Failed because it was sent a message and never began on it.
+    unanswered: z.literal(true).optional(),
     // Stopped by its lead rather than the user.
     stoppedBy: stoppedBySchema.optional(),
   }),

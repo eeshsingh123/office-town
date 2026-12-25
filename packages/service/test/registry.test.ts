@@ -168,6 +168,16 @@ describe("session registry", () => {
     expect(store.getSession(done.id)?.status).toBe("exited");
     expect(store.getSession(midTurn.id)?.status).toBe("failed");
 
+    // One that never answered failed, and its next start gets what it was sent and what came after.
+    const mute = await start(registry, "Check the links");
+    await registry.stopUnanswered(mute.id);
+    expect(store.getSession(mute.id)?.status).toBe("failed");
+    registry.keepUnsent(mute.id, { text: "You approved: Send" });
+    await registry.resume(mute.id, { text: "Go on" });
+    expect(sessions.at(-1)?.sent.at(-1)).toMatchObject({
+      text: expect.stringMatching(/Check the links[^]*You approved: Send[^]*Go on/),
+    });
+
     await registry.close();
     expect(sessions[2]?.sent.at(-1)).toEqual({ type: "stop" });
     expect(store.getSession(resumed.id)?.status).toBe("interrupted");

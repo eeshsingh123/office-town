@@ -59,6 +59,7 @@ function Paused({ paused, now }: { paused: PausedAccount; now: number }) {
       setBusy(false);
     }
   };
+  const problems = [...new Set(tasks.flatMap(({ paused: own }) => own?.problem ?? []))];
   const names = tasks.map((task) => taskName(task)).join(", ");
   return (
     <li className={styles.stop}>
@@ -74,6 +75,9 @@ function Paused({ paused, now }: { paused: PausedAccount; now: number }) {
             ? ""
             : ` It resets at ${clock(resetsAt, now)}, ${inTime(resetsAt, now)}.`}
         </span>
+        {problems.map((problem) => (
+          <span key={problem}>Could not resume: {problem}</span>
+        ))}
       </div>
       <div className={styles.stopActions}>
         {resumeAt !== undefined ? (

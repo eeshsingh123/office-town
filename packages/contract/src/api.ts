@@ -32,6 +32,8 @@ const taskPauseSchema = z.object({
   resetsAt: z.iso.datetime().optional(),
   // When the user chose to resume it at the reset.
   resumeAt: z.iso.datetime().optional(),
+  // Why it could not be resumed; it stays paused until the user tries again.
+  problem: z.string().min(1).optional(),
 });
 export type TaskPause = z.infer<typeof taskPauseSchema>;
 

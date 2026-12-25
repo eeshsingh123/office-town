@@ -90,6 +90,11 @@ const sessionCommandSchema = z.discriminatedUnion("type", [
   answerQuestionSchema.extend({ answeredBy: answeredBySchema.optional() }),
   interruptSchema,
   // `idle` ends the session as finished rather than stopped by the user.
-  z.object({ type: z.literal("stop"), idle: z.literal(true).optional() }),
+  // `unanswered` ends it as failed: it was sent a message and never began on it.
+  z.object({
+    type: z.literal("stop"),
+    idle: z.literal(true).optional(),
+    unanswered: z.literal(true).optional(),
+  }),
 ]);
 export type SessionCommand = z.infer<typeof sessionCommandSchema>;

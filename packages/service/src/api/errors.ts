@@ -6,6 +6,7 @@ import {
   UnknownHarnessError,
 } from "@office-town/harness";
 import { ZodError, z } from "zod";
+import { PictureNotFoundError } from "../attachments/attachments.ts";
 import { ChiefBusyError, NoChiefError } from "../chief/chief.ts";
 import { ConnectError } from "../connectors/links.ts";
 import { DraftError } from "../drafts/run.ts";
@@ -58,6 +59,7 @@ const knownErrors: [new (...args: never[]) => Error, number, ErrorCode][] = [
   [TeamError, 400, "invalid_request"],
   [UnknownHarnessError, 400, "invalid_request"],
   [FolderNotFoundError, 400, "invalid_request"],
+  [PictureNotFoundError, 400, "invalid_request"],
   [FolderNotOpenError, 400, "invalid_request"],
   [ConnectError, 400, "invalid_request"],
   // A malformed percent-encoding in the path.

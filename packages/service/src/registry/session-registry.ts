@@ -30,7 +30,7 @@ import {
   handoverToApp,
   sessionAccountId,
 } from "../accounts/accounts.ts";
-import { forPrompt, hasAccess, withAccess } from "../attachments/attachments.ts";
+import { forPrompt, hasAccess, requirePictures, withAccess } from "../attachments/attachments.ts";
 import { conversationLost, conversationOf, unreadMessages } from "../store/session-events.ts";
 import {
   type NewSession,
@@ -322,6 +322,7 @@ export class SessionRegistry {
   }
 
   async start({ taskId, agentId, options: given, message: sent }: Launch): Promise<SessionRecord> {
+    requirePictures(sent.attachments);
     const { message, apps } = this.#firstMessage(taskId, agentId, sent, given);
     const options = withAccess({ ...given, ...apps }, filesOf(message));
     const session = this.#launch(options);
@@ -369,6 +370,7 @@ ${text}`,
     if (this.#atWork(earlier, conversation)) {
       throw new SessionNotResumableError("it is already working.");
     }
+    requirePictures(given.attachments);
     const message = withUnread(this.#store, earlier, given);
     requireSessionFolders(this.#store, earlier.options, true);
     const permissionMode =
@@ -524,6 +526,7 @@ ${text}`,
   // An agent that has ended cannot take it; the caller may resume it.
   async tell(sessionId: string, message: Message): Promise<void> {
     const live = this.#running(sessionId);
+    requirePictures(message.attachments);
     const held = this.#held.get(sessionId);
     if (held !== undefined) {
       held.push(message);
@@ -616,6 +619,13 @@ ${text}`,
     await live.session.send({ type: "stop", ...(idle ? { idle } : {}) });
   }
 
+  // It never began on its message, so it ends as failed.
+  async stopUnanswered(sessionId: string): Promise<void> {
+    const live = this.#running(sessionId);
+    live.stopping = true;
+    await live.session.send({ type: "stop", unanswered: true });
+  }
+
   // Bounded: a harness that does not end its turn in time is stopped all the same.
   async #interrupt(live: LiveSession, turn: PromiseWithResolvers<void>): Promise<void> {
     try {
@@ -705,8 +715,12 @@ ${text}`,
           : { given: message, sees: false };
         await session.send(this.#prompt(record, given, sees));
       } else {
-        this.#keepUnsent(record, message);
+        this.keepUnsent(record.id, message);
       }
+    } catch (error) {
+      // Without its message it would wait, open, for work that never comes.
+      await this.stop(session.id).catch(() => undefined);
+      throw error;
     } finally {
       live.firstMessage = undefined;
       ready.resolve();
@@ -716,9 +730,9 @@ ${text}`,
     return stored;
   }
 
-  // The AI app never started, so the message stays in the chat for its next start to pass on.
-  #keepUnsent({ id }: NewSession, { text, origin }: Message): void {
-    this.appendToEnded(id, {
+  // The agent has ended, so the message stays in the chat for its next start to pass on.
+  keepUnsent(sessionId: string, { text, origin }: Message): void {
+    this.appendToEnded(sessionId, {
       type: "message",
       payload: { role: "user", text, ...(origin === undefined ? {} : { origin }) },
     });

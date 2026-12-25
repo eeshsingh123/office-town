@@ -529,8 +529,8 @@ export async function continueTeam(
       prompt === undefined
         ? registry.resume(lead.id, message)
         : resumeOrStartOver(context, lead, message);
-    for (const delegation of cut) store.endDelegation(delegation.id, "stopped");
     const record = await resumed;
+    for (const delegation of cut) store.endDelegation(delegation.id, "stopped");
     for (const id of owed.ids) store.recovery.resultDelivered(id);
     return record;
   });

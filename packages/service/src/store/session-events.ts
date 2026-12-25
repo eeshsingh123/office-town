@@ -32,12 +32,18 @@ export function conversationLost(store: Store, session: SessionRecord): boolean 
   );
 }
 
-// The user messages a session never read: the last ones its final waiting count names (D-134), or
-// all of them when it ended before its AI app answered.
+// The user messages a session never read: the last ones its final waiting count names (D-134), those
+// kept once it had ended or that it never answered, or all of them when it ended before its AI app answered.
 export function unreadMessages(store: Store, session: SessionRecord) {
   const events = eventsOf(store, session.id);
   if (session.harnessSessionId === undefined) return userMessages(events);
   const last = events.findLast((event) => event.type === "message.waiting");
   const count = last?.type === "message.waiting" ? last.payload.count : 0;
-  return count === 0 ? [] : userMessages(events).slice(-count);
+  const end = events.findLastIndex(({ type }) => type === "session.ended");
+  const ended = events[end];
+  const unanswered = ended?.type === "session.ended" && ended.payload.unanswered === true;
+  const lastTurn = events.findLastIndex(({ type }) => type.startsWith("turn."));
+  const from = unanswered ? lastTurn : end === -1 ? events.length : end;
+  const unread = Math.max(count, userMessages(events.slice(from + 1)).length);
+  return unread === 0 ? [] : userMessages(events).slice(-unread);
 }

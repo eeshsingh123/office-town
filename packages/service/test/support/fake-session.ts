@@ -76,7 +76,13 @@ export class FakeSession implements Session {
     if (command.type === "interrupt") {
       this.emit({ type: "turn.ended", payload: { turnId: "turn", outcome: "interrupted" } });
     }
-    if (command.type === "stop") {
+    if (command.type === "stop" && command.unanswered) {
+      this.emit({ type: "error", payload: { message: "Fake did not answer.", fatal: true } });
+      this.emit({
+        type: "session.ended",
+        payload: { reason: "failed", exitCode: null, unanswered: true },
+      });
+    } else if (command.type === "stop") {
       this.emit({
         type: "session.ended",
         payload: command.idle

@@ -135,6 +135,8 @@ interface Window {
 interface Seen {
   ended: boolean;
   paused: boolean;
+  // Why its paused work could not resume.
+  problem: string | undefined;
   // Send result was on, so a finish or failure after this is sent; one before it never is.
   sends: boolean;
   finished: boolean;
@@ -367,6 +369,7 @@ export class Notifier {
     const now: Seen = {
       ended: task.state === "ended",
       paused: task.paused !== undefined,
+      problem: task.paused?.problem,
       sends,
       finished: status !== undefined && OVER.has(status),
       failed: status === "failed",
@@ -376,6 +379,9 @@ export class Notifier {
     if (before.sends && now.finished && !before.finished) this.#resultOut(task);
     if (before.sends && now.failed && !before.failed) this.#failedOut(task);
     if (now.paused && !before.paused) this.#paused(task);
+    if (now.problem !== undefined && before.problem === undefined) {
+      this.notify("usage-paused", task.id, "Paused work could not resume", now.problem);
+    }
     if (!now.ended || before.ended || task.parentTaskId !== undefined) return;
     // An automation's check speaks through its automation, not as a task of its own.
     if (task.origin?.kind === "check") return;

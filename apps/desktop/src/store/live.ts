@@ -51,7 +51,18 @@ export function connect(): void {
     // A core restarted meanwhile has marked its agents interrupted without an event.
     if (status === "live" && wasOffline) {
       wasOffline = false;
-      void refresh().catch((error: unknown) => console.error("Could not refresh.", error));
+      void refreshAfterDrop();
+    }
+  };
+  // Tried until it works or the connection drops again, which starts it afresh.
+  const refreshAfterDrop = async (): Promise<void> => {
+    try {
+      await refresh();
+    } catch (error) {
+      console.error("Could not refresh; retrying.", error);
+      setTimeout(() => {
+        if (!wasOffline) void refreshAfterDrop();
+      }, RETRY_MS);
     }
   };
   const follow = (after: number) => {

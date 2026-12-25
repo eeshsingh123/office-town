@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { type AgentRecord, defaultAccountId, shownName } from "@office-town/contract";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { type Core, eventually, playTurn, settle, startCore } from "./support/team-core.ts";
 
 const claude = { harness: "claude", environment: { kind: "native" } };
@@ -540,6 +540,14 @@ Tests pass.`,
     ]);
 
     const accountId = defaultAccountId("claude", { kind: "native" });
+    // One that cannot start again stays paused, with why.
+    const resume = vi
+      .spyOn(core.registry, "resume")
+      .mockRejectedValueOnce(new Error("The folder is gone."));
+    const failed = await core.call("POST", `/accounts/${accountId}/resume-paused`, {});
+    expect(failed.status).toBe(500);
+    resume.mockRestore();
+    expect(core.store.getTask(task.taskId)?.paused?.problem).toBe("The folder is gone.");
     expect((await core.call("POST", `/accounts/${accountId}/resume-paused`, {})).status).toBe(204);
     await eventually(() => core.sessions.length === 3);
     expect(core.store.getTask(task.taskId)?.paused).toBeUndefined();
