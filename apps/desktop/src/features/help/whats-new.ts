@@ -23,7 +23,8 @@ export const RELEASES: Release[] = [
     changes: [
       "Tasks has a List and Board switch at the top. The Board shows a column each for Needs you, In progress, To review and Done, with the same search and filters as the list. It has moved here from the Office",
       "Team has tabs for who needs you, who is working and who is idle. Workspaces has tabs for your folders, Scratch and what is in use now",
-      "Templates can be filtered by provider and by free models at the same time",
+      "Templates can be filtered by provider and by free models at the same time. A workspace's Library, Answered in Needs you and Add an app have the same search and filters as the other pages",
+      "With more than 8 departments, the sidebar keeps the ones that need you, are working or were used last. All departments, below them, opens Team, where you can search the rest",
       "Switches such as Light and Dark, Preview and Code or Used and Left look the same everywhere, and the picked one is blue",
     ],
   },
