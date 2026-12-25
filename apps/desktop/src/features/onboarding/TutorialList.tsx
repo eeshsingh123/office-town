@@ -10,9 +10,6 @@ import { sharedApps, TUTORIALS, type Tutorial, type TutorialId } from "./tutoria
 function useTutorialsDone(): Record<TutorialId, boolean> {
   return useApp(
     useShallow((state) => ({
-      "first-task": Object.values(state.tasks).some(
-        ({ task }) => task.state === "idle" || task.state === "ended",
-      ),
       department: Object.keys(state.departments).length > 0,
       chief: Object.keys(state.pieces).length > 0,
       library: Object.keys(state.library).length > 0,

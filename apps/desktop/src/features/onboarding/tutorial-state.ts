@@ -24,8 +24,7 @@ export const useTutorial = create<TutorialState>(() => ({
   preparing: false,
 }));
 
-// `harness` is the provider picked in setup, for the first task to run on.
-export async function startTutorial(id: TutorialId, harness?: string): Promise<void> {
+export async function startTutorial(id: TutorialId): Promise<void> {
   const state = useApp.getState();
   const { departments, library } = state;
   useTutorial.setState({
@@ -40,7 +39,7 @@ export async function startTutorial(id: TutorialId, harness?: string): Promise<v
       apps: sharedApps(state),
     },
   });
-  const model = await findTutorialModel(harness);
+  const model = await findTutorialModel();
   // Stopped while it was getting ready.
   if (useTutorial.getState().run?.id !== id) return;
   useTutorial.setState({ model, preparing: false });

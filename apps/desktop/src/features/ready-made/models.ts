@@ -11,6 +11,12 @@ const NATIVE = { kind: "native" } as const;
 // Paid plans first, so a strong role uses the user's best subscription.
 const STRONG_ORDER = ["claude", "codex", "copilot", "cursor", "muse"];
 
+const rankOf = (harness: string) => {
+  const at = STRONG_ORDER.indexOf(harness);
+  return at === -1 ? (harness === FREE_PROVIDER ? 99 : 50) : at;
+};
+export const strongestFirst = (a: string, b: string) => rankOf(a) - rankOf(b);
+
 type PowerSettings = Record<Power, RoleSettings>;
 
 // The providers that can run a task now, strongest first; empty while they are still checked.
@@ -20,11 +26,7 @@ export function useReadyHarnesses(): string[] {
   const ready = harnesses
     .map(({ harness }) => harness)
     .filter((harness) => isReady(statuses?.[harness]));
-  const rank = (harness: string) => {
-    const at = STRONG_ORDER.indexOf(harness);
-    return at === -1 ? (harness === FREE_PROVIDER ? 99 : 50) : at;
-  };
-  ready.sort((a, b) => rank(a) - rank(b));
+  ready.sort(strongestFirst);
   // A catalog takes seconds to read, so it starts with the page and a pick finds it ready. Only
   // the ones a pick reads: the strongest, Claude for its apps, and the free provider.
   const used = ready.filter(

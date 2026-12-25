@@ -1,20 +1,13 @@
-import type { Onboarding, RoleSettings, TaskRecord } from "@office-town/contract";
+import type { RoleSettings, TaskRecord } from "@office-town/contract";
 import { type AppState, navigate, useApp } from "../../store/app-store.ts";
 import { writeDraft } from "../../store/drafts.ts";
 import { type Keep, readKept, writeKept } from "../../store/kept.ts";
 import { defaultWorkspace } from "../../store/workspaces.ts";
 import { DRAFTER } from "../drafts/use-drafter.ts";
-import {
-  DEFAULT_CHOICES,
-  loadRemembered,
-  type Remembered,
-  remember,
-  restoreRemembered,
-} from "../new-task/choices.ts";
-import { SOLO } from "../new-task/targets.ts";
+import { loadRemembered } from "../new-task/choices.ts";
 import type { TutorialModel } from "./tutorial-model.ts";
 
-export type TutorialId = "first-task" | "department" | "chief" | "library" | "apps";
+export type TutorialId = "department" | "chief" | "library" | "apps";
 
 // What the app held when the tutorial started, so a step can tell what the user added since.
 export interface TutorialRun {
@@ -51,18 +44,8 @@ export const sharedApps = (state: AppState) =>
     ({ setup }) => setup.kind === "remote" || setup.kind === "local",
   ).length;
 
-// The first task matches what the user said they will use the app for in setup.
-const SAMPLE_TASKS: Record<NonNullable<Onboarding["purpose"]>, string> = {
-  software:
-    "Write a short README for a to-do list app: what it does, how to install it and how to use it. Save it as README.md.",
-  business:
-    "Write a short welcome email for a new team member who starts next Monday and save it as welcome-email.md.",
-  exploring: "Write a one-page plan for a team lunch next Friday and save it as lunch-plan.md.",
-};
-
 // What a tutorial replaced, put back when it ends. Saved, so a restart mid-tutorial puts it back.
 interface Replaced {
-  remembered?: Remembered;
   // Null when the user had not picked a drafting model.
   drafter?: RoleSettings | null;
 }
@@ -83,7 +66,6 @@ function keepBeforeTutorial(change: Replaced) {
 export function restoreChoices(): void {
   const replaced = readKept(REPLACED);
   if (replaced === undefined) return;
-  if (replaced.remembered !== undefined) restoreRemembered(replaced.remembered);
   if (replaced.drafter !== undefined) writeKept(DRAFTER, replaced.drafter ?? undefined);
   writeKept(REPLACED, undefined);
 }
@@ -101,51 +83,6 @@ const chiefGoal = (state: AppState, run: TutorialRun) =>
   );
 
 export const TUTORIALS: Tutorial[] = [
-  {
-    id: "first-task",
-    title: "Your first task",
-    summary: "An assistant writes a short file for you and saves it.",
-    start(model) {
-      const { workspaces = [], onboarding } = useApp.getState();
-      const scratch = workspaces.find((workspace) => workspace.kind === "scratch");
-      if (model !== undefined) {
-        keepBeforeTutorial({ remembered: loadRemembered() });
-        const { harness, environment, model: id, effort } = model.settings;
-        const saved = loadRemembered().byHarness[harness] ?? DEFAULT_CHOICES;
-        remember({
-          harness,
-          choices: {
-            ...saved,
-            environment,
-            ...(id === undefined ? {} : { model: id }),
-            ...(effort === undefined ? {} : { effort }),
-          },
-          target: SOLO,
-          workspaceId: (scratch ?? defaultWorkspace(workspaces, undefined))?.id,
-        });
-      }
-      const prompt = SAMPLE_TASKS[onboarding?.purpose ?? "exploring"];
-      navigate({ name: "new-task", prompt, who: "one" });
-    },
-    steps: [
-      {
-        title: "Start the task",
-        text: "Here is a sample task. Change it if you like, then press Start.",
-        target: "composer",
-        done: (state, run) => newTasks(state, run).length > 0,
-      },
-      {
-        title: "Let it work",
-        text: "The assistant writes the file and saves it. On Manual it asks first: press Allow when it does.",
-        done: (state, run) =>
-          newTasks(state, run).some((task) => task.state === "idle" || task.state === "ended"),
-      },
-      {
-        title: "Open the result",
-        text: "Read its reply in the chat. The folder name under the chat opens the file.",
-      },
-    ],
-  },
   {
     id: "department",
     title: "Your first department",

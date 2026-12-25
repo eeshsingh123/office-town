@@ -1,6 +1,6 @@
-import type { Account, HarnessDescription, Onboarding } from "@office-town/contract";
-import { Check, ChevronDown, LoaderCircle } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import type { HarnessDescription } from "@office-town/contract";
+import { type ReactNode, useEffect, useRef, useState } from "react";
+import { api } from "../../api/client.ts";
 import { useApp } from "../../store/app-store.ts";
 import { clearDrafts, useDraft } from "../../store/drafts.ts";
 import { loadWorkspaces } from "../../store/workspaces.ts";
@@ -10,40 +10,37 @@ import { OptionRows } from "../../ui/Choice.tsx";
 import form from "../../ui/Form.module.css";
 import { LATEST } from "../help/whats-new.ts";
 import { DEFAULT_CHOICES, loadRemembered, remember } from "../new-task/choices.ts";
-import { NO_PROVIDER } from "../new-task/NoProvider.tsx";
 import { SOLO } from "../new-task/targets.ts";
-import { InstallSheet } from "../providers/InstallSheet.tsx";
-import { ProviderCard } from "../providers/ProviderCard.tsx";
-import {
-  checkHarnesses,
-  defaultLogin,
-  FREE_PROVIDER,
-  isReady,
-  useHarnessStatuses,
-} from "../providers/providers.ts";
-import { AddAccountDialog } from "../usage/AddAccountDialog.tsx";
+import { FREE_PROVIDER, isReady, useHarnessStatuses } from "../providers/providers.ts";
+import { strongestFirst } from "../ready-made/models.ts";
+import { openStarter, StarterRows } from "../starters/StarterList.tsx";
+import { PURPOSES, type Purpose, type Starter, startersFor } from "../starters/starters.ts";
+import { useYou } from "../you/you.ts";
 import { saveOnboarding } from "./onboarding.ts";
 import styles from "./Setup.module.css";
+import { SetupProviders } from "./SetupProviders.tsx";
 import { findTutorialModel } from "./tutorial-model.ts";
-import { startTutorial } from "./tutorial-state.ts";
 import { WelcomePicture } from "./WelcomePicture.tsx";
 
-type Purpose = NonNullable<Onboarding["purpose"]>;
-
-const STEPS = ["Welcome", "Provider"];
+const STEPS = ["Welcome", "About you", "Your AI", "First job"];
 
 // Where the user is in setup outlives a restart, as signing in to a provider can need one.
 const DRAFT = "setup";
 
-// The provider setup starts with: the user's pick, else the free one, else the first ready.
+const EXAMPLES: Record<Purpose, string> = {
+  software: "Review changes, fix bugs, explain a project",
+  business: "Write documents, compare options, read through files",
+  exploring: "Answer questions, plan trips, tidy folders",
+};
+
+// The provider setup starts with: the user's pick, else the best one signed in, the free one last.
 function startingProvider(
   ready: HarnessDescription[],
   picked: string | undefined,
 ): HarnessDescription | undefined {
   return (
     ready.find((known) => known.harness === picked) ??
-    ready.find((known) => known.harness === FREE_PROVIDER) ??
-    ready[0]
+    ready.toSorted((a, b) => strongestFirst(a.harness, b.harness))[0]
   );
 }
 
@@ -67,150 +64,24 @@ async function saveDefaults(harness: string | undefined): Promise<void> {
   });
 }
 
-function Welcome(props: { purpose: Purpose | undefined; onPurpose: (purpose: Purpose) => void }) {
+function Head({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <>
-      <div className={styles.head}>
-        <img className={styles.brand} src={appIcon} alt="" />
-        <h1 className={styles.title}>Welcome to Office Town</h1>
-        <p className={styles.lead}>
-          Tell it what you need, and a team of AI agents plans it and does it. Switch a task to
-          Manual to have them ask before each step.
-        </p>
-      </div>
-      <WelcomePicture />
-      <div className={styles.section}>
-        <div className={styles.head}>
-          <h2 className={styles.sectionTitle}>What will you use it for?</h2>
-          <p className={styles.hint}>Your first task will match it.</p>
-        </div>
-        <OptionRows
-          name="purpose"
-          label="What will you use it for?"
-          value={props.purpose}
-          wide
-          options={[
-            { value: "software", title: "Building software" },
-            { value: "business", title: "Running a team or a business" },
-            { value: "exploring", title: "Just trying it out" },
-          ]}
-          onChange={props.onPurpose}
-        />
-      </div>
-    </>
+    <div className={styles.head}>
+      <h1 className={styles.title}>{title}</h1>
+      <p className={styles.lead}>{children}</p>
+    </div>
   );
 }
 
-type Sheet = { kind: "install"; harness: string } | { kind: "sign-in"; account: Account };
-
-interface ProvidersProps {
-  starting: string | undefined;
-  onPick: (harness: string) => void;
-}
-
-// The same cards as Providers (D-76): the ready ones to pick from, the rest to install or sign in.
-function Providers({ starting, onPick }: ProvidersProps) {
-  const harnesses = useApp((state) => state.harnesses);
-  const accounts = useApp((state) => state.accounts);
-  const statuses = useHarnessStatuses({ recheckOnFocus: true });
-  const [sheet, setSheet] = useState<Sheet>();
-  const [more, setMore] = useState(false);
-  const signIn = (harness: string) => {
-    const account = defaultLogin(accounts, harness);
-    setSheet(account === undefined ? undefined : { kind: "sign-in", account });
-  };
-  const ready = harnesses
-    .filter((known) => isReady(statuses?.[known.harness]))
-    .toSorted((a, b) => Number(b.harness === FREE_PROVIDER) - Number(a.harness === FREE_PROVIDER));
-  const others = harnesses.filter((known) => !ready.includes(known));
-  // With nothing ready, the free provider is offered on its own and the rest are folded.
-  const recommended =
-    ready.length === 0 ? others.find((known) => known.harness === FREE_PROVIDER) : undefined;
-  const folded = others.filter((known) => known !== recommended);
-  const card = (description: HarnessDescription) => (
-    <ProviderCard
-      key={description.harness}
-      description={description}
-      status={statuses?.[description.harness]}
-      brief
-      {...(description.harness === FREE_PROVIDER ? { tag: "Free models" } : {})}
-      pick={{
-        checked: description.harness === starting,
-        onPick: () => onPick(description.harness),
-      }}
-      onInstall={() => setSheet({ kind: "install", harness: description.harness })}
-      onSignIn={() => signIn(description.harness)}
-    />
-  );
-  return (
-    <>
-      <div className={styles.head}>
-        <h1 className={styles.title}>Choose a provider</h1>
-        <p className={styles.lead}>
-          A provider is the AI app your agents run on, like Claude Code or Codex. Pick one to start
-          with; you can add more later in Providers.
-        </p>
-      </div>
-      {statuses === undefined ? (
-        <p className={styles.lead} role="status">
-          <LoaderCircle size={14} className="spin" aria-hidden /> Checking this computer
-        </p>
-      ) : (
-        <div className={styles.section} aria-live="polite">
-          {ready.length > 0 ? (
-            <ul className={styles.apps} aria-label="Ready on this computer">
-              {ready.map(card)}
-            </ul>
-          ) : (
-            <p className={styles.lead}>
-              None is ready on this computer yet.
-              {recommended === undefined
-                ? " Install one below."
-                : ` Start free with ${recommended.name}: it needs no account.`}
-            </p>
-          )}
-          {recommended === undefined ? null : <ul className={styles.apps}>{card(recommended)}</ul>}
-          {folded.length === 0 ? null : (
-            <div className={styles.more}>
-              <button
-                type="button"
-                className={styles.moreButton}
-                aria-expanded={more}
-                onClick={() => setMore(!more)}
-              >
-                <ChevronDown size={15} className={more ? undefined : styles.closed} aria-hidden />
-                More providers ({folded.length})
-              </button>
-              <Button
-                variant="ghost"
-                onClick={() => void checkHarnesses({ now: true }).catch(() => {})}
-              >
-                Check again
-              </Button>
-            </div>
-          )}
-          {more ? <ul className={styles.apps}>{folded.map(card)}</ul> : null}
-        </div>
-      )}
-      {sheet?.kind === "install" ? (
-        <InstallSheet
-          harness={sheet.harness}
-          onSignIn={() => signIn(sheet.harness)}
-          onClose={() => setSheet(undefined)}
-        />
-      ) : null}
-      {sheet?.kind === "sign-in" ? (
-        <AddAccountDialog again={sheet.account} onClose={() => setSheet(undefined)} />
-      ) : null}
-    </>
-  );
-}
-
-// First run: what the app does and a provider to run on, then straight into a first real task.
-// Everything else has a safe default the user can change later.
+// First run, one question a screen: who the user is, what AI they have, and a first real job.
 export function SetupView() {
+  const you = useYou();
   const [step, setStep] = useDraft(`${DRAFT}.step`, 0);
-  const [purpose, setPurpose] = useDraft<Purpose | undefined>(`${DRAFT}.purpose`, undefined);
+  const [name, setName] = useDraft(`${DRAFT}.name`, you.name);
+  const [purpose, setPurpose] = useDraft<Purpose | undefined>(
+    `${DRAFT}.purpose`,
+    useApp.getState().onboarding?.purpose,
+  );
   const [picked, setPicked] = useDraft<string | undefined>(`${DRAFT}.provider`, undefined);
   const harnesses = useApp((state) => state.harnesses);
   const statuses = useHarnessStatuses();
@@ -218,7 +89,7 @@ export function SetupView() {
   const [error, setError] = useState<string>();
   const page = useRef<HTMLElement>(null);
 
-  // Drafts from the old four-step setup can hold a step that no longer exists.
+  // A draft from a longer setup can hold a step that no longer exists.
   const shown = Math.min(step, STEPS.length - 1);
   // biome-ignore lint/correctness/useExhaustiveDependencies: each step opens at its top
   useEffect(() => {
@@ -228,12 +99,15 @@ export function SetupView() {
   const ready = harnesses.filter((known) => isReady(statuses?.[known.harness]));
   const starting = startingProvider(ready, picked);
 
-  const finish = async (firstTask: boolean) => {
+  const finish = async (starter?: Starter) => {
     setError(undefined);
     setBusy(true);
     const harness = starting?.harness ?? loadRemembered().harness ?? harnesses[0]?.harness;
     try {
       await saveDefaults(harness);
+      if (name.trim() !== you.name) {
+        useApp.setState({ you: await api.saveYou({ ...you, name: name.trim() }) });
+      }
       await saveOnboarding({
         setupDone: true,
         ...(purpose === undefined ? {} : { purpose }),
@@ -245,27 +119,97 @@ export function SetupView() {
       return;
     }
     clearDrafts(DRAFT);
-    if (firstTask) await startTutorial("first-task", harness);
+    if (starter !== undefined) openStarter(starter);
   };
 
+  const next = () => setStep(shown + 1);
   return (
-    <main ref={page} className={styles.page} aria-labelledby="setup-steps">
-      <ol id="setup-steps" className={styles.steps} aria-label="Setup steps">
+    <main ref={page} className={styles.page}>
+      <div
+        className={styles.progress}
+        role="img"
+        aria-label={`Step ${shown + 1} of ${STEPS.length}: ${STEPS[shown]}`}
+      >
         {STEPS.map((label, index) => (
-          <li
-            key={label}
-            className={styles.step}
-            data-state={index < shown ? "done" : index === shown ? "current" : "next"}
-            aria-current={index === shown ? "step" : undefined}
-          >
-            {index < shown ? <Check size={12} aria-label="Done" /> : null}
-            {label}
-          </li>
+          <i key={label} data-reached={index <= shown} />
         ))}
-      </ol>
-      <div className={styles.column}>
-        {shown === 0 ? <Welcome purpose={purpose} onPurpose={setPurpose} /> : null}
-        {shown === 1 ? <Providers starting={starting?.harness} onPick={setPicked} /> : null}
+      </div>
+      <form
+        key={shown}
+        className={styles.column}
+        onSubmit={(event) => {
+          event.preventDefault();
+          next();
+        }}
+      >
+        {shown === 0 ? (
+          <>
+            <div className={styles.head}>
+              <img className={styles.brand} src={appIcon} alt="" />
+              <h1 className={styles.title}>Welcome to Office Town</h1>
+              <p className={styles.lead}>
+                Describe a job. A team of AI agents plans it, does it and brings you the result.
+              </p>
+            </div>
+            <WelcomePicture />
+          </>
+        ) : null}
+        {shown === 1 ? (
+          <>
+            <Head title="About you">
+              Your agents call you by name, and the first jobs match what you do.
+            </Head>
+            <label className={form.field}>
+              <span className={form.label}>What should we call you?</span>
+              <input
+                className={form.input}
+                value={name}
+                placeholder="Your name"
+                autoComplete="given-name"
+                // biome-ignore lint/a11y/noAutofocus: the first thing this screen asks
+                autoFocus
+                onChange={(event) => setName(event.target.value)}
+              />
+            </label>
+            <div className={styles.section}>
+              <h2 className={styles.sectionTitle}>What will you use it for most?</h2>
+              <OptionRows
+                name="purpose"
+                label="What will you use it for most?"
+                value={purpose}
+                options={PURPOSES.map(({ value, label }) => ({
+                  value,
+                  title: label,
+                  description: EXAMPLES[value],
+                }))}
+                onChange={setPurpose}
+              />
+            </div>
+          </>
+        ) : null}
+        {shown === 2 ? (
+          <>
+            <Head title={ready.length > 0 ? "Choose your AI" : "Connect your AI"}>
+              {ready.length > 0
+                ? "These are ready on this computer. Pick the one to start with; a team can use several."
+                : "Your agents run on an AI app on this computer, with your own account."}
+            </Head>
+            <SetupProviders starting={starting?.harness} onPick={setPicked} />
+          </>
+        ) : null}
+        {shown === 3 ? (
+          <>
+            <Head
+              title={name.trim() === "" ? "Pick a first job" : `Pick a first job, ${name.trim()}`}
+            >
+              It opens ready to go. You can change every word before it starts.
+            </Head>
+            <StarterRows
+              starters={startersFor(purpose ?? "exploring")}
+              onPick={(starter) => void finish(starter)}
+            />
+          </>
+        ) : null}
         {error === undefined ? null : (
           <p className={form.error} role="alert">
             {error}
@@ -273,43 +217,36 @@ export function SetupView() {
         )}
         <div className={styles.actions}>
           {shown === 0 ? (
-            <Button variant="ghost" disabled={busy} onClick={() => void finish(false)}>
+            <Button variant="ghost" disabled={busy} onClick={() => void finish()}>
               Skip setup
             </Button>
           ) : (
-            <Button disabled={busy} onClick={() => setStep(0)}>
+            <Button variant="ghost" disabled={busy} onClick={() => setStep(shown - 1)}>
               Back
             </Button>
           )}
-          {shown === 0 ? (
-            <Button variant="primary" onClick={() => setStep(1)}>
-              Get started
-            </Button>
-          ) : (
-            <span className={styles.end}>
-              {statuses !== undefined && starting === undefined ? (
-                <span className={styles.hint}>{NO_PROVIDER}</span>
-              ) : null}
-              <Button variant="ghost" disabled={busy} onClick={() => void finish(false)}>
+          <span className={styles.end}>
+            {shown === 2 && statuses !== undefined && starting === undefined ? (
+              <>
+                <span className={styles.hint}>Tasks can't start until one is ready.</span>
+                <Button onClick={next}>Do this later</Button>
+              </>
+            ) : shown === 3 ? (
+              <Button busy={busy} onClick={() => void finish()}>
                 Go to Home
               </Button>
+            ) : (
               <Button
+                type="submit"
                 variant="primary"
-                disabled={starting === undefined || busy}
-                onClick={() => void finish(true)}
+                disabled={shown === 2 && starting === undefined}
               >
-                {busy ? (
-                  <>
-                    <LoaderCircle size={14} className="spin" aria-hidden /> Getting ready
-                  </>
-                ) : (
-                  "Start my first task"
-                )}
+                {shown === 0 ? "Get started" : "Continue"}
               </Button>
-            </span>
-          )}
+            )}
+          </span>
         </div>
-      </div>
+      </form>
     </main>
   );
 }
