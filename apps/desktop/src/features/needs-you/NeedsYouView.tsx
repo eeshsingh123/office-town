@@ -16,6 +16,7 @@ import { Button } from "../../ui/Button.tsx";
 import { ChoiceMenu } from "../../ui/ChoiceMenu.tsx";
 import { ClearFilters } from "../../ui/ClearFilters.tsx";
 import { EmptyState, NoMatch } from "../../ui/EmptyState.tsx";
+import { FilterBar } from "../../ui/FilterBar.tsx";
 import page from "../../ui/Page.module.css";
 import { PageHeader } from "../../ui/PageHeader.tsx";
 import { SearchBox } from "../../ui/SearchBox.tsx";
@@ -388,20 +389,21 @@ export function NeedsYouView() {
               <>
                 {asks.length < FILTERS_FROM && !narrowing ? null : (
                   <div className={styles.tools}>
-                    <div className={styles.filters}>
+                    <FilterBar
+                      end={
+                        <ChoiceMenu
+                          label="Group by"
+                          value={by}
+                          choices={GROUP_BY}
+                          onChange={chooseBy}
+                        />
+                      }
+                    >
                       <SearchBox
                         value={filters.query}
                         onChange={(value) => update({ query: value })}
                         label="Search what needs you"
                         placeholder="Search requests, tasks, agents, commands"
-                      />
-                      {/* Search alone can match nothing, so this shows with or without the filters. */}
-                      <ClearFilters
-                        shown={filtering}
-                        onClear={() => {
-                          setFilters({ ...NO_FILTERS, type: filters.type });
-                          setOlderThanHour(false);
-                        }}
                       />
                       <FilterSelect
                         label="Workspace"
@@ -430,14 +432,15 @@ export function NeedsYouView() {
                         ]}
                         onChange={(value) => setOlderThanHour(value === "hour")}
                       />
-                      <span className={styles.spacer} />
-                      <ChoiceMenu
-                        label="Group by"
-                        value={by}
-                        choices={GROUP_BY}
-                        onChange={chooseBy}
+                      {/* Search alone can match nothing, so this shows with or without the filters. */}
+                      <ClearFilters
+                        shown={filtering}
+                        onClear={() => {
+                          setFilters({ ...NO_FILTERS, type: filters.type });
+                          setOlderThanHour(false);
+                        }}
                       />
-                    </div>
+                    </FilterBar>
                     {narrowing && visibleApprovals.length > 0 ? (
                       <div className={styles.filteredBar}>
                         <span>

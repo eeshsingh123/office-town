@@ -14,6 +14,9 @@ import { api } from "../../api/client.ts";
 import { navigate, useApp } from "../../store/app-store.ts";
 import { Button } from "../../ui/Button.tsx";
 import { OptionRows } from "../../ui/Choice.tsx";
+import { ChoiceMenu } from "../../ui/ChoiceMenu.tsx";
+import { ClearFilters } from "../../ui/ClearFilters.tsx";
+import { FilterBar } from "../../ui/FilterBar.tsx";
 import { dateText } from "../../ui/format.ts";
 import page from "../../ui/Page.module.css";
 import { Pill } from "../../ui/Pill.tsx";
@@ -479,27 +482,26 @@ export function AddApps({
       </button>
       {!open ? null : (
         <div className={styles.addBody}>
-          <div className={styles.addTools}>
+          <FilterBar>
             <SearchBox value={query} onChange={setQuery} label="Search apps" autoFocus={focus} />
-            <fieldset className={styles.categories}>
-              <legend className="visually-hidden">Kind of app</legend>
-              {[
+            <ChoiceMenu
+              label="Kind"
+              value={category}
+              choices={[
                 { value: "", label: "All" },
                 ...CATEGORIES,
                 { value: UPDATES, label: "Updates" },
-              ].map(({ value, label }) => (
-                <button
-                  key={value}
-                  type="button"
-                  className={`${styles.toggleChip} ${category === value ? styles.toggleOn : ""}`}
-                  aria-pressed={category === value}
-                  onClick={() => setCategory(value)}
-                >
-                  {label}
-                </button>
-              ))}
-            </fieldset>
-          </div>
+              ]}
+              onChange={setCategory}
+            />
+            <ClearFilters
+              shown={query !== "" || category !== ""}
+              onClear={() => {
+                setQuery("");
+                setCategory("");
+              }}
+            />
+          </FilterBar>
           <ul className={styles.appGrid} aria-label="Apps to add">
             {category === UPDATES ? null : (
               <AppTile

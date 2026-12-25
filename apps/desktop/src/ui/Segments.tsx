@@ -6,8 +6,8 @@ export interface Segment<T extends string> {
   value: T;
   label: string;
   icon?: LucideIcon;
-  // Left out at zero.
-  count?: number;
+  // Left out at zero, and until it is known.
+  count?: number | undefined;
   // Shown on hover.
   title?: string;
 }
@@ -49,7 +49,9 @@ export function Segments<T extends string>({
         >
           {Icon === undefined ? null : <Icon size={small ? 14 : 15} aria-hidden />}
           {text}
-          {count === 0 ? null : <Count value={count} tone="accent" />}
+          {count === 0 ? null : (
+            <Count value={count} tone={value === option ? "accent" : "plain"} />
+          )}
         </button>
       ))}
     </div>

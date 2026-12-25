@@ -1,6 +1,5 @@
 import type { AttachmentKind, LibraryAudience, LibraryItem } from "@office-town/contract";
-import { Check, ChevronDown, FileText, FolderOpen, Plus, RefreshCw, Trash2 } from "lucide-react";
-import { DropdownMenu } from "radix-ui";
+import { FileText, FolderOpen, Plus, RefreshCw, Trash2 } from "lucide-react";
 import { useRef, useState } from "react";
 import { api } from "../../api/client.ts";
 import { shell } from "../../shell.ts";
@@ -8,11 +7,14 @@ import { nameOf } from "../../store/agent-names.ts";
 import { useApp } from "../../store/app-store.ts";
 import { ContextMenu, type MenuContent, MoreMenu } from "../../ui/ActionMenu.tsx";
 import { Button } from "../../ui/Button.tsx";
+import { ChoiceMenu } from "../../ui/ChoiceMenu.tsx";
+import { ClearFilters } from "../../ui/ClearFilters.tsx";
 import { EmptyState, NoMatch } from "../../ui/EmptyState.tsx";
+import { FilterBar } from "../../ui/FilterBar.tsx";
 import form from "../../ui/Form.module.css";
 import { ago } from "../../ui/format.ts";
-import menu from "../../ui/Menu.module.css";
 import { Notice } from "../../ui/Notice.tsx";
+import page from "../../ui/Page.module.css";
 import { SearchBox } from "../../ui/SearchBox.tsx";
 import { showToast } from "../../ui/Toast.tsx";
 import { useFileDrop } from "../../ui/use-file-drop.ts";
@@ -21,6 +23,8 @@ import { sizeText, typeLabel } from "../attachments/kinds.ts";
 import { GivenToMenu, useHolders } from "./GivenToMenu.tsx";
 import styles from "./Library.module.css";
 import { addFiles, addFolder, EVERYONE, replaceFile, usedText, useLibrary } from "./library.ts";
+
+const PAGE = 50;
 
 type Kind = AttachmentKind | "all";
 // "" shows all, "everyone" the items given to everyone, else a department's id.
@@ -123,11 +127,11 @@ function Row({ item }: { item: LibraryItem }) {
 export function LibraryTab({ workspaceId }: { workspaceId: string }) {
   const items = useLibrary(workspaceId);
   const holders = useHolders(workspaceId);
-  const departments = useApp((state) => state.departments);
   const input = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState("");
   const [kind, setKind] = useState<Kind>("all");
   const [audience, setAudience] = useState<Audience>("");
+  const [limit, setLimit] = useState(PAGE);
   const [adding, setAdding] = useState(0);
   const [errors, setErrors] = useState<string[]>([]);
 
@@ -149,12 +153,6 @@ export function LibraryTab({ workspaceId }: { workspaceId: string }) {
     audience === "" || audience === "everyone"
       ? EVERYONE
       : { everyone: false, departmentIds: [audience], agentIds: [] };
-  const audienceLabel =
-    audience === ""
-      ? "All"
-      : audience === "everyone"
-        ? "Everyone"
-        : (departments[audience]?.name ?? "");
 
   const track = async (count: number, work: () => Promise<string[]>) => {
     setAdding((now) => now + count);
@@ -184,8 +182,7 @@ export function LibraryTab({ workspaceId }: { workspaceId: string }) {
     else setErrors((now) => [...now, `Folders can be added in the app only: ${folder.name}`]);
   });
 
-  const counts = (value: Kind) =>
-    value === "all" ? items.length : items.filter((item) => item.file.kind === value).length;
+  const counts = (value: Kind) => items.filter((item) => item.file.kind === value).length;
   // Filters show only once they have something to narrow.
   const kinds = new Set(items.map((item) => item.file.kind)).size;
 
@@ -205,7 +202,22 @@ export function LibraryTab({ workspaceId }: { workspaceId: string }) {
           event.target.value = "";
         }}
       />
-      <div className={styles.tools}>
+      <FilterBar
+        end={
+          <span className={styles.add} data-tour="library-add">
+            {shell === undefined ? null : (
+              <Button onClick={() => void pickFolders()}>
+                <FolderOpen size={14} aria-hidden />
+                Add folders
+              </Button>
+            )}
+            <Button variant="primary" onClick={() => input.current?.click()}>
+              <Plus size={14} aria-hidden />
+              Add files
+            </Button>
+          </span>
+        }
+      >
         {items.length >= 8 || query !== "" ? (
           <SearchBox
             value={query}
@@ -214,68 +226,41 @@ export function LibraryTab({ workspaceId }: { workspaceId: string }) {
           />
         ) : null}
         {items.length === 0 ? null : (
-          <DropdownMenu.Root>
-            <DropdownMenu.Trigger className={`${menu.chip} ${styles.filter}`}>
-              <span className={menu.chipLabel}>Given to</span>
-              {audienceLabel}
-              <ChevronDown size={13} aria-hidden />
-            </DropdownMenu.Trigger>
-            <DropdownMenu.Portal>
-              <DropdownMenu.Content className={menu.surface} align="start" sideOffset={4}>
-                <DropdownMenu.RadioGroup value={audience} onValueChange={setAudience}>
-                  {[
-                    { value: "", label: "All" },
-                    { value: "everyone", label: "Everyone" },
-                    ...holders.map(({ department }) => ({
-                      value: department.id,
-                      label: department.name,
-                    })),
-                  ].map((choice) => (
-                    <DropdownMenu.RadioItem
-                      key={choice.value}
-                      value={choice.value}
-                      className={menu.item}
-                    >
-                      <span className={menu.itemText}>{choice.label}</span>
-                      <DropdownMenu.ItemIndicator>
-                        <Check size={14} className={menu.check} aria-hidden />
-                      </DropdownMenu.ItemIndicator>
-                    </DropdownMenu.RadioItem>
-                  ))}
-                </DropdownMenu.RadioGroup>
-              </DropdownMenu.Content>
-            </DropdownMenu.Portal>
-          </DropdownMenu.Root>
+          <ChoiceMenu
+            label="Given to"
+            value={audience}
+            choices={[
+              { value: "", label: "All" },
+              { value: "everyone", label: "Everyone" },
+              ...holders.map(({ department }) => ({
+                value: department.id,
+                label: department.name,
+              })),
+            ]}
+            onChange={setAudience}
+          />
         )}
         {kinds < 2 && kind === "all" ? null : (
-          <fieldset className={`${form.row} ${form.group}`}>
-            <legend className="visually-hidden">Type</legend>
-            {KINDS.map((choice) => (
-              <button
-                key={choice.value}
-                type="button"
-                className={form.chip}
-                aria-pressed={kind === choice.value}
-                onClick={() => setKind(choice.value)}
-              >
-                {choice.label} {counts(choice.value)}
-              </button>
-            ))}
-          </fieldset>
+          <ChoiceMenu
+            label="Type"
+            value={kind}
+            choices={KINDS.map((choice) =>
+              choice.value === "all"
+                ? choice
+                : { ...choice, label: `${choice.label} (${counts(choice.value)})` },
+            )}
+            onChange={setKind}
+          />
         )}
-        <span className={styles.add} data-tour="library-add">
-          {shell === undefined ? null : (
-            <Button onClick={() => void pickFolders()}>
-              <FolderOpen size={14} aria-hidden />
-              Add folders
-            </Button>
-          )}
-          <Button variant="primary" onClick={() => input.current?.click()}>
-            <Plus size={14} aria-hidden />
-            Add files
-          </Button>
-        </span>
-      </div>
+        <ClearFilters
+          shown={query !== "" || audience !== "" || kind !== "all"}
+          onClear={() => {
+            setQuery("");
+            setAudience("");
+            setKind("all");
+          }}
+        />
+      </FilterBar>
 
       {adding > 0 ? (
         <p className={form.hint} role="status">
@@ -315,10 +300,17 @@ export function LibraryTab({ workspaceId }: { workspaceId: string }) {
             <span />
           </div>
           <ul className={styles.rows} aria-label="Library items">
-            {shown.map((item) => (
+            {shown.slice(0, limit).map((item) => (
               <Row key={item.id} item={item} />
             ))}
           </ul>
+        </div>
+      )}
+      {shown.length <= limit ? null : (
+        <div className={page.row}>
+          <Button variant="ghost" onClick={() => setLimit(limit + PAGE)}>
+            Show more
+          </Button>
         </div>
       )}
     </section>

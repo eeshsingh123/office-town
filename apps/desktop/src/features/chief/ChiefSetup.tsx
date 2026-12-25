@@ -8,9 +8,9 @@ import { keepAgent } from "../../store/live.ts";
 import { Avatar } from "../../ui/Avatar.tsx";
 import { Button } from "../../ui/Button.tsx";
 import { DraftNote } from "../../ui/DraftNote.tsx";
-import form from "../../ui/Form.module.css";
 import page from "../../ui/Page.module.css";
 import { PointsField } from "../../ui/PointsField.tsx";
+import { Segments } from "../../ui/Segments.tsx";
 import { StepRail } from "../../ui/StepRail.tsx";
 import steps from "../../ui/Steps.module.css";
 import { DraftBox, type DraftRequest, type DraftResult } from "../drafts/DraftBox.tsx";
@@ -207,22 +207,15 @@ export function ChiefSetup() {
 
           {step === 0 ? (
             <div className={page.row}>
-              <button
-                type="button"
-                className={form.chip}
-                aria-pressed={describing}
-                onClick={() => setDescribing(true)}
-              >
-                Describe it
-              </button>
-              <button
-                type="button"
-                className={form.chip}
-                aria-pressed={!describing}
-                onClick={() => setDescribing(false)}
-              >
-                Build it manually
-              </button>
+              <Segments
+                label="How to set up the chief"
+                value={describing ? "describe" : "manual"}
+                options={[
+                  { value: "describe", label: "Describe it" },
+                  { value: "manual", label: "Build it manually" },
+                ]}
+                onChange={(next) => setDescribing(next === "describe")}
+              />
             </div>
           ) : null}
 

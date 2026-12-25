@@ -12,6 +12,7 @@ import { DraftNote } from "../../ui/DraftNote.tsx";
 import form from "../../ui/Form.module.css";
 import page from "../../ui/Page.module.css";
 import { PointsField } from "../../ui/PointsField.tsx";
+import { Segments } from "../../ui/Segments.tsx";
 import { StepRail } from "../../ui/StepRail.tsx";
 import steps from "../../ui/Steps.module.css";
 import { DraftBox, type DraftRequest, type DraftResult } from "../drafts/DraftBox.tsx";
@@ -242,17 +243,12 @@ export function NewDepartmentView({ describe, byHand }: { describe?: string; byH
   const switcher =
     forms.length < 2 ? null : (
       <div className={styles.switcher}>
-        {forms.map((one, index) => (
-          <button
-            key={one.key}
-            type="button"
-            className={form.chip}
-            aria-pressed={index === at}
-            onClick={() => setAt(index)}
-          >
-            {nameOf(one, index)}
-          </button>
-        ))}
+        <Segments
+          label="Department"
+          value={String(at)}
+          options={forms.map((one, index) => ({ value: String(index), label: nameOf(one, index) }))}
+          onChange={(index) => setAt(Number(index))}
+        />
       </div>
     );
 

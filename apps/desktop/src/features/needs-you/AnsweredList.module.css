@@ -4,16 +4,6 @@
   gap: 20px;
 }
 
-.tools {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-
-.search {
-  display: flex;
-}
-
 .rows {
   overflow: hidden;
   margin: 0;

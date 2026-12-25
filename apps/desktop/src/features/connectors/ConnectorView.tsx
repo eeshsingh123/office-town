@@ -591,14 +591,15 @@ export function ConnectorView({ connectorId }: { connectorId: string }) {
                           ]}
                           onChange={setTeam}
                         />
-                        <button
-                          type="button"
-                          className={`${styles.toggleChip} ${changesOnly ? styles.toggleOn : ""}`}
-                          aria-pressed={changesOnly}
-                          onClick={() => setChangesOnly(!changesOnly)}
-                        >
-                          Only changes
-                        </button>
+                        <ChoiceMenu
+                          label="Actions"
+                          value={changesOnly ? "changes" : "all"}
+                          choices={[
+                            { value: "all", label: "All" },
+                            { value: "changes", label: "Only changes" },
+                          ]}
+                          onChange={(next) => setChangesOnly(next === "changes")}
+                        />
                         <ClearFilters
                           shown={team !== "" || changesOnly}
                           onClear={() => {

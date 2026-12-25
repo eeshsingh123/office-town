@@ -303,12 +303,6 @@
   gap: 10px;
 }
 
-.statusChip {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-}
-
 .split {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 320px;
@@ -334,14 +328,6 @@
   display: flex;
   flex-direction: column;
   gap: 14px;
-}
-
-.filterRow {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
 }
 
 .textLink {

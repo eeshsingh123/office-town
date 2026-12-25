@@ -5,7 +5,6 @@ import {
   Copy,
   IdCard,
   Plus,
-  Search,
   SwatchBook,
   Trash2,
   UserPlus,
@@ -18,9 +17,13 @@ import { useApp } from "../../store/app-store.ts";
 import { MoreMenu } from "../../ui/ActionMenu.tsx";
 import { Avatar } from "../../ui/Avatar.tsx";
 import { Button } from "../../ui/Button.tsx";
+import { ChoiceMenu } from "../../ui/ChoiceMenu.tsx";
+import { ClearFilters } from "../../ui/ClearFilters.tsx";
 import dialog from "../../ui/Dialog.module.css";
 import { DialogContent } from "../../ui/DialogContent.tsx";
+import { FilterBar } from "../../ui/FilterBar.tsx";
 import form from "../../ui/Form.module.css";
+import { SearchBox } from "../../ui/SearchBox.tsx";
 import { StateTag } from "../../ui/StatusIcon.tsx";
 import { FilesSection } from "../library/FilesSection.tsx";
 import { AgentProfileDialog } from "../office/AgentProfile.tsx";
@@ -177,7 +180,7 @@ export function MemberEditor({
   const agents = useApp((state) => state.agents);
   const [opened, setOpened] = useState<Opened>();
   const [query, setQuery] = useState("");
-  const [role, setRole] = useState<string>();
+  const [role, setRole] = useState("");
   const isLead = selected === team.lead.key;
   const locked = isLead && leadLocked !== undefined;
   const person = isLead ? team.lead : team.members.find((member) => member.key === selected);
@@ -234,7 +237,7 @@ export function MemberEditor({
   const words = query.trim().toLowerCase();
   const shown = team.members.filter(
     (one) =>
-      (role === undefined || baseRole(roleOf(one)) === role) &&
+      (role === "" || baseRole(roleOf(one)) === role) &&
       `${one.role} ${one.purpose} ${memberName(one) ?? ""}`.toLowerCase().includes(words),
   );
   const withState = departmentId !== undefined;
@@ -244,47 +247,34 @@ export function MemberEditor({
     <div className={styles.frame}>
       <div className={styles.editor}>
         <div className={styles.roster}>
-          <div className={styles.toolbar}>
-            {big ? (
-              <label className={styles.search}>
-                <Search size={14} aria-hidden />
-                <input
-                  type="search"
-                  value={query}
-                  placeholder="Search people"
-                  aria-label="Search people"
-                  onChange={(event) => setQuery(event.target.value)}
-                />
-              </label>
+          <FilterBar
+            end={
+              <Button onClick={() => setOpened({ kind: "add" })}>
+                <UserPlus size={14} aria-hidden />
+                Add member
+              </Button>
+            }
+          >
+            {big ? <SearchBox value={query} onChange={setQuery} label="Search people" /> : null}
+            {big && roles.length > 1 ? (
+              <ChoiceMenu
+                label="Role"
+                value={role}
+                choices={[
+                  { value: "", label: "All" },
+                  ...roles.map((one) => ({ value: one, label: one })),
+                ]}
+                onChange={setRole}
+              />
             ) : null}
-            <Button className={styles.addMember} onClick={() => setOpened({ kind: "add" })}>
-              <UserPlus size={14} aria-hidden />
-              Add member
-            </Button>
-          </div>
-          {big && roles.length > 1 ? (
-            <div className={styles.filters}>
-              <button
-                type="button"
-                className={form.chip}
-                aria-pressed={role === undefined}
-                onClick={() => setRole(undefined)}
-              >
-                All
-              </button>
-              {roles.map((one) => (
-                <button
-                  key={one}
-                  type="button"
-                  className={form.chip}
-                  aria-pressed={role === one}
-                  onClick={() => setRole(role === one ? undefined : one)}
-                >
-                  {one}
-                </button>
-              ))}
-            </div>
-          ) : null}
+            <ClearFilters
+              shown={query !== "" || role !== ""}
+              onClear={() => {
+                setQuery("");
+                setRole("");
+              }}
+            />
+          </FilterBar>
 
           <div className={`${styles.list} ${withState ? styles.withState : ""}`}>
             <div className={styles.columns} aria-hidden>
@@ -315,8 +305,8 @@ export function MemberEditor({
               ))}
             </ul>
           </div>
-          {words !== "" && shown.length === 0 ? (
-            <p className={form.hint}>Nobody on the team matches "{query.trim()}".</p>
+          {big && shown.length === 0 ? (
+            <p className={form.hint}>Nobody else on the team matches.</p>
           ) : null}
           {leaving.length === 0 ? null : (
             <p className={form.hint}>

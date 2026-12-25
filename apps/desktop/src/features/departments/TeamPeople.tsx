@@ -5,8 +5,11 @@ import { nameOf as agentName } from "../../store/agent-names.ts";
 import { useApp } from "../../store/app-store.ts";
 import { Avatar } from "../../ui/Avatar.tsx";
 import { Button } from "../../ui/Button.tsx";
+import { NoMatch } from "../../ui/EmptyState.tsx";
+import { FilterBar } from "../../ui/FilterBar.tsx";
 import { Pill } from "../../ui/Pill.tsx";
 import { chipRole, RoleChip } from "../../ui/RoleChip.tsx";
+import { SearchBox } from "../../ui/SearchBox.tsx";
 import { ModelChip } from "../new-task/ModelChip.tsx";
 import { useModels } from "../profiles/model-line.ts";
 import { effortLabel, findModel, modelName } from "../profiles/model-name.ts";
@@ -31,6 +34,9 @@ const MARK: Record<Mark["kind"], { word: string; tone: "ok" | "accent" | "bad" }
   changed: { word: "Changed", tone: "accent" },
   removed: { word: "Removed", tone: "bad" },
 };
+
+// A list this long gets a search box.
+const SEARCH_FROM = 8;
 
 interface TeamPeopleProps {
   team: TeamForm;
@@ -81,6 +87,7 @@ export function TeamPeople({
     ...(saved === undefined ? [] : [saved.lead, ...saved.members].map((one) => one.settings)),
   ]);
   const [ticked, setTicked] = useState<number[]>([]);
+  const [query, setQuery] = useState("");
   const [bulk, setBulk] = useState<RoleSettings>();
   const [editing, setEditing] = useState<{ person: PersonForm; isNew: boolean } | undefined>(() => {
     if (opening === "new") return { person: blankPerson(defaults), isNew: true };
@@ -120,8 +127,20 @@ export function TeamPeople({
     setTicked(ticked.includes(key) ? ticked.filter((one) => one !== key) : [...ticked, key]);
     if (ticked.length === 0) setBulk(undefined);
   };
+  // A kept person shows their own name; a new one the name drafted for them.
+  const ownName = (person: PersonForm) => {
+    const kept = person.agentId === undefined ? undefined : agents[person.agentId];
+    return (kept === undefined ? undefined : agentName(kept)) ?? person.name?.trim();
+  };
+  const words = query.trim().toLowerCase();
+  const matches = (person: PersonForm) =>
+    `${ownName(person) ?? ""} ${person.role} ${person.purpose}`.toLowerCase().includes(words);
+  // Ticking everyone while searching ticks those in sight, and leaves the others as they were.
+  const inSight = everyone.filter(matches).map((one) => one.key);
+  const allTicked = inSight.length > 0 && inSight.every((key) => ticked.includes(key));
   const toggleAll = () => {
-    setTicked(ticked.length === everyone.length ? [] : everyone.map((one) => one.key));
+    const others = ticked.filter((key) => !inSight.includes(key));
+    setTicked(allTicked ? others : [...others, ...inSight]);
     setBulk(undefined);
   };
   const clear = () => {
@@ -152,17 +171,13 @@ export function TeamPeople({
     setEditing(undefined);
   };
 
-  const allTicked = ticked.length === everyone.length;
   const someTicked = ticked.length > 0 && !allTicked;
 
   const row = (person: PersonForm, index: number, gone = false) => {
     const lead = person.key === team.lead.key && !gone;
     const mark: Mark | undefined = gone ? { kind: "removed" } : marks.get(person.key);
     const role = person.role.trim() || (lead ? "Lead" : "New member");
-    // A kept person shows their own name; a new one the name drafted for them, else the role.
-    const kept = person.agentId === undefined ? undefined : agents[person.agentId];
-    const name =
-      (kept === undefined ? undefined : agentName(kept)) ?? (person.name?.trim() || role);
+    const name = ownName(person) || role;
     const colour = colourOf(person, index);
     // The role stands out softly; a name that already says it is not repeated (D-170).
     const own = chipRole(role, name);
@@ -238,7 +253,8 @@ export function TeamPeople({
   };
 
   const indexOf = (person: PersonForm) => team.members.indexOf(person);
-  const sections = sectionsOf([...team.members, ...removed]);
+  const sections = sectionsOf([...team.members, ...removed].filter(matches));
+  const leadShown = matches(team.lead);
 
   return (
     <section className={styles.people} aria-labelledby="team-people">
@@ -251,6 +267,12 @@ export function TeamPeople({
           Add person
         </Button>
       </div>
+
+      {everyone.length < SEARCH_FROM && query === "" ? null : (
+        <FilterBar>
+          <SearchBox value={query} onChange={setQuery} label="Search people" />
+        </FilterBar>
+      )}
 
       {ticked.length === 0 ? null : (
         <div className={styles.bulk} role="toolbar" aria-label="Change selected people">
@@ -300,7 +322,7 @@ export function TeamPeople({
           <span>Model</span>
           <span>Effort</span>
         </div>
-        <ul className={styles.rows}>{row(team.lead, 0)}</ul>
+        {leadShown ? <ul className={styles.rows}>{row(team.lead, 0)}</ul> : null}
         {sections.map((section) => (
           <div key={section.name ?? ""}>
             {section.name === undefined ? null : <h4 className={styles.group}>{section.name}</h4>}
@@ -312,6 +334,9 @@ export function TeamPeople({
           </div>
         ))}
       </div>
+      {leadShown || sections.length > 0 ? null : (
+        <NoMatch title="Nobody matches" hint="Try another name or role." />
+      )}
 
       {editing === undefined ? null : (
         <PersonDialog
