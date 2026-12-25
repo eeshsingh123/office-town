@@ -1783,6 +1783,11 @@ class SqliteStore implements Store {
   }
 
   updateAgent(id: string, change: AgentChange): AgentRecord {
+    this.#saveAgent(id, change);
+    return this.#publishAgent(id);
+  }
+
+  #saveAgent(id: string, change: AgentChange): void {
     const row = this.#agentRow(id);
     const { colour, role, purpose, group, departmentId, autonomy, profileId, settings } = change;
     this.#statements.updateAgent.run(
@@ -1796,7 +1801,6 @@ class SqliteStore implements Store {
       colour ?? null,
       row.ref,
     );
-    return this.#publishAgent(id);
   }
 
   createDepartment(department: NewDepartment): DepartmentRecord {
@@ -1864,9 +1868,10 @@ class SqliteStore implements Store {
     transaction(this.#db, () => {
       this.#statements.removeDepartment.run(Date.now(), row.ref);
       for (const { departmentId: _, group: __, ...member } of members) {
-        this.updateAgent(member.id, member);
+        this.#saveAgent(member.id, member);
       }
     });
+    for (const member of members) this.#publishAgent(member.id);
     this.#publish({ type: "department.removed", departmentId: id });
   }
 

@@ -271,6 +271,9 @@ export const environmentListSchema = z.array(environmentSpecSchema);
 export type EnvironmentList = z.infer<typeof environmentListSchema>;
 
 // Folders: the user's own, used as they are. Scratch: each task gets a new folder inside the first.
+// A Scratch task's own folder: the time it started and an id.
+export const scratchTaskFolder = /^\d{4}-\d{2}-\d{2} \d{2}-\d{2} [0-9a-f]{8}$/;
+
 const workspaceKindSchema = z.enum(["folders", "scratch"]);
 export type WorkspaceKind = z.infer<typeof workspaceKindSchema>;
 

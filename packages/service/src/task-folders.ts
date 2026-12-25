@@ -1,7 +1,11 @@
 import { randomUUID } from "node:crypto";
 import { mkdirSync, opendirSync, readdirSync, rmdirSync, statSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
-import type { SessionOptions, WorkspaceRecord } from "@office-town/contract";
+import {
+  type SessionOptions,
+  scratchTaskFolder,
+  type WorkspaceRecord,
+} from "@office-town/contract";
 import type { Store } from "./store/store.ts";
 
 // Where a task's agents work: the first folder, then the others they may edit, then read only.
@@ -88,7 +92,6 @@ export function requireSessionFolders(
   );
 }
 
-const TASK_FOLDER = /^d{4}-d{2}-d{2} d{2}-d{2} [0-9a-f]{8}$/;
 const EMPTY_KEPT_MS = 24 * 60 * 60 * 1000;
 
 // Every Scratch task gets a folder when it starts, and many end with nothing in it. An empty one
@@ -102,7 +105,7 @@ export function clearEmptyScratchFolders(store: Store, now = Date.now()): void {
       continue;
     }
     for (const name of names) {
-      if (!TASK_FOLDER.test(name)) continue;
+      if (!scratchTaskFolder.test(name)) continue;
       const folder = join(root, name);
       try {
         const info = statSync(folder);

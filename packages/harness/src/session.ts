@@ -415,6 +415,7 @@ export class HarnessSession implements Session {
 
   // Tokens last one launch and are never stored (D-43), so lines are handed on without them.
   #notifyLine(line: HarnessLine): void {
+    if (this.#lineListeners.size === 0) return;
     const text = this.#tokens.reduce(
       (hidden, token) => hidden.replaceAll(token, "[token]"),
       line.text,
