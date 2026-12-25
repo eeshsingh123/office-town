@@ -51,73 +51,16 @@
   color: var(--accent-text);
 }
 
-.tiles {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 16px;
-}
-
-.tile {
+.jobs {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  min-width: 0;
-  padding: 16px 20px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-card);
-  background: var(--surface);
-  color: inherit;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
+  gap: 14px;
 }
 
-.tile:hover {
-  border-color: var(--border-strong);
-}
-
-.tileLabel {
+.jobsHead {
   display: flex;
-  align-items: center;
-  gap: 8px;
-  color: var(--text-2);
-  font-size: var(--size-meta);
-  font-weight: 600;
-}
-
-.dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--accent);
-}
-
-.dot[data-tone="attention"] {
-  background: var(--attention);
-}
-
-.dot[data-tone="review"] {
-  background: var(--review);
-}
-
-.tileValue {
-  font-size: 26px;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  line-height: 1.2;
-}
-
-.tileValue[data-urgent="true"] {
-  color: var(--attention);
-}
-
-.tileLine {
-  overflow: hidden;
-  min-height: 1.4em;
-  color: var(--text-3);
-  font-size: var(--size-meta);
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  align-items: baseline;
+  justify-content: space-between;
 }
 
 /* A wide column of what to act on, a narrow one of what to glance at. */
@@ -136,12 +79,8 @@
   min-width: 0;
 }
 
-/* With nothing to act on yet, the rest takes the full width. */
-.main:empty {
-  display: none;
-}
-
-.main:empty + .side {
+/* The first tasks have the page to themselves. */
+.main:only-child {
   grid-column: 1 / -1;
 }
 
@@ -299,10 +238,6 @@
 @container home (width < 900px) {
   .grid {
     grid-template-columns: minmax(0, 1fr);
-  }
-
-  .tiles {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
