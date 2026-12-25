@@ -21,9 +21,7 @@ function StatusIcon({ status }: { status: ShownStatus }) {
   if (status === "met") return <CircleCheck size={15} className={styles.ok} aria-label="Met" />;
   if (status === "notMet") return <CircleX size={15} className={styles.bad} aria-label="Not met" />;
   if (status === "doing") {
-    return (
-      <LoaderCircle size={15} className={`${styles.running} spin`} aria-label="Being worked on" />
-    );
+    return <LoaderCircle size={15} className={`${styles.running} spin`} aria-label="In progress" />;
   }
   return (
     <CircleDashed

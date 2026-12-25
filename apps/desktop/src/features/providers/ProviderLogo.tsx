@@ -23,7 +23,7 @@ export function ProviderLogo({
       aria-label={name}
     >
       {logo === undefined ? (
-        <span className={styles.letter} aria-hidden>
+        <span className={`${styles.letter} centred`} aria-hidden>
           {name.charAt(0).toUpperCase()}
         </span>
       ) : (

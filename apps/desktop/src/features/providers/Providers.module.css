@@ -460,9 +460,7 @@
 }
 
 .stepNumber {
-  display: grid;
   flex: none;
-  place-items: center;
   width: 18px;
   height: 18px;
   border-radius: var(--radius-chip);

@@ -19,7 +19,7 @@ export function ThingsToCheck({ checklist }: { checklist: NonNullable<TaskRecord
       <Popover.Portal>
         <Popover.Content className={styles.checks} side="top" align="start" sideOffset={10}>
           <strong>Things to check</strong>
-          <p>{writer ?? "The agent"} wrote this list for whoever looks over the work.</p>
+          <p>{writer ?? "The agent"} wrote this list for the person who reviews the work.</p>
           <ol>
             {checklist.items.map((item) => (
               <li key={item.check}>

@@ -79,9 +79,27 @@
   min-width: 0;
 }
 
-/* The first tasks have the page to themselves. */
-.main:only-child {
+/* With nothing to glance at yet, what to act on takes the full width. */
+.side:empty {
+  display: none;
+}
+
+.main:has(+ .side:empty) {
   grid-column: 1 / -1;
+}
+
+.finding {
+  flex: none;
+  color: var(--text-3);
+}
+
+.finding[data-tone="bad"] {
+  color: var(--bad);
+}
+
+.findingLine {
+  color: var(--text-3);
+  font-size: var(--size-meta);
 }
 
 .rowAction {

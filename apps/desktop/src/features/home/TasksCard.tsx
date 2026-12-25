@@ -5,7 +5,6 @@ import { navigate } from "../../store/app-store.ts";
 import { forSession, useKept } from "../../store/kept.ts";
 import card from "../../ui/Card.module.css";
 import { Card } from "../../ui/Card.tsx";
-import { Count } from "../../ui/Count.tsx";
 import { EmptyState } from "../../ui/EmptyState.tsx";
 import { ago } from "../../ui/format.ts";
 import { TaskStatusTag } from "../tasks/TaskStatusIcon.tsx";
@@ -80,7 +79,7 @@ function Row({ item, shown, now }: { item: Item; shown: Shown; now: number }) {
 }
 
 const EMPTY: Record<Exclude<Shown, "recent">, { title: string; icon: typeof Coffee }> = {
-  working: { title: "No task is at work", icon: Coffee },
+  working: { title: "No task is running", icon: Coffee },
   review: { title: "Nothing to review", icon: CircleCheck },
 };
 
@@ -117,11 +116,9 @@ export function TasksCard({
           <Tabs.List className={styles.tabs} aria-label="Tasks">
             <Tabs.Trigger value="working" className={styles.tab}>
               Working
-              <Count value={lists.working.length} tone={shown === "working" ? "accent" : "plain"} />
             </Tabs.Trigger>
             <Tabs.Trigger value="review" className={styles.tab}>
               To review
-              <Count value={toReview} tone={shown === "review" ? "accent" : "plain"} />
             </Tabs.Trigger>
             <Tabs.Trigger value="recent" className={styles.tab}>
               Recent
@@ -132,7 +129,15 @@ export function TasksCard({
       >
         <Tabs.Content value={shown} className={styles.tabPanel}>
           {rows.length === 0 && shown !== "recent" ? (
-            <EmptyState icon={EMPTY[shown].icon} title={EMPTY[shown].title} size="panel" />
+            <EmptyState
+              icon={EMPTY[shown].icon}
+              title={
+                shown === "review" && toReview > 0
+                  ? "Open All in Tasks to review the older ones"
+                  : EMPTY[shown].title
+              }
+              size="panel"
+            />
           ) : (
             <ul className={card.rows}>
               {rows.slice(0, ROWS).map((item) => (

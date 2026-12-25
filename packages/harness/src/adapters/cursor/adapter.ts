@@ -1,75 +1,104 @@
 import { z } from "zod";
 import type {
   AccountSupport,
+  Adapter,
   HarnessCommand,
   InstallSupport,
   LaunchOptions,
 } from "../../adapter.ts";
-import { createAcpAdapter } from "../acp/adapter.ts";
+import { type AcpHarness, createAcpAdapter } from "../acp/adapter.ts";
 import { acpCatalog } from "../acp/catalog.ts";
 
-// Its acp command takes no options: the model is chosen over ACP, and a permission it asks for
-// under Bypass is answered by the core.
-function buildCommand(options: LaunchOptions): HarnessCommand {
-  const args = ["acp"];
-  return options.accountFolder === undefined
-    ? { binary: "cursor-agent", args }
-    : { binary: "cursor-agent", args, env: accounts.env(options.accountFolder) };
-}
+// Cursor became Grok Build on 2026-11-30: its CLI is now `grok`, and an installed `cursor-agent`
+// keeps working. The harness id stays "cursor", as stored agents, tasks and accounts name it.
 
-const statusSchema = z.looseObject({
+// Each CLI reads its own variable, so an account's folder is named to both.
+const env = (folder: string) => ({ GROK_HOME: folder, CURSOR_CONFIG_DIR: folder });
+
+// Neither takes the model or permissions here: the model is chosen over ACP, and a permission it
+// asks for under Bypass is answered by the core.
+const launch =
+  (binary: string, args: string[]) =>
+  (options: LaunchOptions): HarnessCommand => ({
+    binary,
+    args,
+    ...(options.accountFolder === undefined ? {} : { env: env(options.accountFolder) }),
+  });
+
+const EMAIL = /[^\s<>()"]+@[^\s<>()"]+\.[^\s<>()"]+/;
+
+const grokAccounts: AccountSupport = {
+  env,
+  credentials: "auth.json",
+  login: { binary: "grok", args: ["login"] },
+  status: {
+    command: { binary: "grok", args: ["whoami"] },
+    read(output, stderr = "") {
+      const text = [...output, stderr].join("\n");
+      if (/not (logged|signed) in/i.test(text)) return { signedIn: false };
+      const email = EMAIL.exec(output.join("\n"))?.[0];
+      return email === undefined ? undefined : { signedIn: true, email };
+    },
+  },
+  home: ".grok",
+};
+
+const cursorStatusSchema = z.looseObject({
   isAuthenticated: z.boolean(),
-  email: z.string().optional(),
+  userInfo: z.looseObject({ email: z.string().optional() }).nullish(),
 });
 
-// CURSOR_CONFIG_DIR moves its config folder, as its own installer reads it.
-const accounts: AccountSupport = {
-  env: (folder) => ({ CURSOR_CONFIG_DIR: folder }),
+const cursorAccounts: AccountSupport = {
+  env,
   login: { binary: "cursor-agent", args: ["login"] },
   status: {
     command: { binary: "cursor-agent", args: ["status", "--format", "json"] },
     read(output) {
-      const status = statusSchema.parse(JSON.parse(output.join("\n")));
-      return {
-        signedIn: status.isAuthenticated,
-        ...(status.email === undefined ? {} : { email: status.email }),
-      };
+      const status = cursorStatusSchema.parse(JSON.parse(output.join("\n")));
+      const email = status.userInfo?.email;
+      return { signedIn: status.isAuthenticated, ...(email === undefined ? {} : { email }) };
     },
   },
   home: ".cursor",
 };
 
 const install: InstallSupport = {
-  version: { binary: "cursor-agent", args: ["--version"] },
-  windows: "irm 'https://cursor.com/install?win32=true' | iex",
-  unix: "curl https://cursor.com/install -fsS | bash",
-  page: "https://cursor.com/cli",
+  version: { binary: "grok", args: ["--version"] },
+  // An older `grok` is another product with its own sign-in.
+  fromMajor: 2,
+  former: { binary: "cursor-agent", args: ["--version"] },
+  windows: "irm https://x.ai/cli/unified/install.ps1 | iex",
+  unix: "curl -fsSL https://x.ai/cli/unified/install.sh | bash",
+  page: "https://docs.grok.com/build",
   installers: {
     // Its one-line installer run from another app looks like a trojan to Defender (D-75).
     windows: [],
     unix: [
       {
         needs: "curl",
-        command: { binary: "bash", args: ["-c", "curl https://cursor.com/install -fsS | bash"] },
+        command: {
+          binary: "bash",
+          args: ["-c", "curl -fsSL https://x.ai/cli/unified/install.sh | bash"],
+        },
       },
     ],
   },
-  folders: ["AppData/Local/cursor-agent", ".local/bin"],
+  folders: [".grok/bin", "AppData/Local/cursor-agent", ".local/bin"],
 };
 
-export const cursorAdapter = createAcpAdapter({
+const shared = {
   harness: "cursor",
-  name: "Cursor CLI",
-  maker: "Cursor",
-  summary: "Cursor's coding agent, with the models in your Cursor plan.",
-  needs: "Needs a Cursor account",
-  usagePage: "https://cursor.com/dashboard/spending",
-  // Cursor serves other makers' models under their own names.
+  name: "Grok Build",
+  maker: "SpaceX",
+  summary: "The coding agent that was called Cursor, with the models in your plan.",
+  needs: "Needs a Grok Build or Cursor account",
+  usagePage: "https://grok.com/dashboard",
+  // It serves other makers' models under their own names.
   priceLists: ["anthropic", "openai", "google", "xai"],
   capabilities: {
     reasoning: true,
     plan: true,
-    effort: false,
+    effort: true,
     modelList: true,
     resume: true,
     usageLimits: false,
@@ -77,12 +106,42 @@ export const cursorAdapter = createAcpAdapter({
     isolation: "partial",
     subAgents: { steps: false, wakes: false },
   },
-  isolationNote: "Cursor's own rules and settings still load.",
-  // Its tool calls name an MCP tool by its server, in one of these forms.
-  toolPrefixes: (server) => [`${server}-`, `${server}/`, `${server}_`, `mcp_${server}_`],
+  isolationNote: "Your own Grok Build rules and settings still load.",
+  // `grok` names an MCP tool "server__tool"; `cursor-agent` used one of the other forms.
+  toolPrefixes: (server: string) => [
+    `${server}__`,
+    `${server}-`,
+    `${server}/`,
+    `${server}_`,
+    `mcp_${server}_`,
+  ],
   allowOwnToolAsks: true,
-  catalog: acpCatalog({ binary: "cursor-agent", args: ["acp"] }),
-  accounts,
   install,
-  buildCommand,
+  // Chats started on `cursor-agent` cannot be reopened by `grok`, which refuses them. A refusal
+  // over the sign-in is not a lost chat.
+  lostConversation: /refused "session\/(?:resume|load)"(?![\s\S]*auth)/i,
+} satisfies Partial<AcpHarness>;
+
+const cursorAgent = createAcpAdapter({
+  ...shared,
+  catalog: acpCatalog({ binary: "cursor-agent", args: ["acp"] }),
+  accounts: cursorAccounts,
+  buildCommand: launch("cursor-agent", ["acp"]),
 });
+
+const GROK_ACP = ["agent", "stdio"];
+
+const grok = createAcpAdapter({
+  ...shared,
+  catalog: acpCatalog({ binary: "grok", args: GROK_ACP }),
+  accounts: grokAccounts,
+  buildCommand: launch("grok", GROK_ACP),
+});
+
+// `cursor-agent` is versioned by date, such as 2026.10.22.
+const isCursorAgent = (version: string) => Number.parseInt(version, 10) >= 2000;
+
+export const cursorAdapter: Adapter = {
+  ...grok,
+  forVersion: (version) => (isCursorAgent(version) ? cursorAgent : grok),
+};

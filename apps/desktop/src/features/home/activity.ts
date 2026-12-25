@@ -1,5 +1,5 @@
 import type { AccountUsage, TaskRecord } from "@office-town/contract";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { api } from "../../api/client.ts";
 import { useApp } from "../../store/app-store.ts";
 import { dateText } from "../../ui/format.ts";
@@ -65,6 +65,8 @@ export function bucketsOf(span: Span, now: number): Bucket[] {
 export const rangeStart = (now: number) => addDays(weekStart(now), -7 * (WEEKS - 1));
 
 export const dayOf = (at: number) => dayStart(at);
+// The first of the last 7 days, today included.
+export const lastWeek = (today: number) => addDays(today, 1 - DAYS);
 export const nextDay = (at: number) => addDays(at, 1);
 
 interface Kept<T> {
@@ -120,8 +122,16 @@ export interface Started {
   tokens: number;
 }
 
+const sameStarted = (one: readonly Started[], other: readonly Started[]) =>
+  one.length === other.length &&
+  one.every((task, index) => {
+    const its = other[index];
+    return task.at === its?.at && task.team === its.team && task.tokens === its.tokens;
+  });
+
 // Tasks the user started in the calendar's 8 weeks, parts of a chief's goal left out as on Home;
-// tasks started since the read join from the app's own records.
+// tasks started since the read join from the app's own records. The list stays the same object
+// until one is started or uses more, so the charts are not drawn again for every change to a task.
 export function useStarted(now: number): Started[] | "failed" | undefined {
   const from = rangeStart(now);
   const read = useRead(`tasks:${from}`, () => tasksSince(from));
@@ -129,12 +139,13 @@ export function useStarted(now: number): Started[] | "failed" | undefined {
   const agents = useApp((state) => state.agents);
   const departments = useApp((state) => state.departments);
   const chiefId = useApp((state) => state.chiefId);
+  const shown = useRef<Started[]>([]);
   return useMemo(() => {
     if (read === undefined || read === "failed") return read;
     const all = new Map(read.map((task) => [task.id, task]));
     for (const { task } of Object.values(tasks)) all.set(task.id, task);
     const known = { agents, departments, chiefId };
-    return [...all.values()]
+    const started = [...all.values()]
       .filter((task) => task.parentTaskId === undefined && Date.parse(task.createdAt) >= from)
       .map((task) => ({
         at: Date.parse(task.createdAt),
@@ -144,14 +155,18 @@ export function useStarted(now: number): Started[] | "failed" | undefined {
           0,
         ),
       }));
+    if (!sameStarted(started, shown.current)) shown.current = started;
+    return shown.current;
   }, [read, tasks, agents, departments, chiefId, from]);
 }
 
 export interface Tokens {
   // Per bucket, oldest first.
   totals: number[];
-  // Over the whole span, by account.
+  // Over the whole span, by account and agent.
   rows: AccountUsage[];
+  // The total of the same time before the span.
+  earlier: number;
 }
 
 // The core sums turns ended since a time; a day's or week's tokens are the difference between
@@ -159,14 +174,18 @@ export interface Tokens {
 export function useTokens(span: Span, now: number): Tokens | "failed" | undefined {
   const buckets = bucketsOf(span, now);
   const first = buckets[0]?.start ?? now;
+  const before = addDays(first, -buckets.length * (span === "day" ? 1 : 7));
   return useRead(`tokens:${span}:${first}`, async () => {
-    const sums = await Promise.all(
-      buckets.map((bucket) => api.listAccountUsage(new Date(bucket.start).toISOString())),
+    const [longer = [], ...sums] = await Promise.all(
+      [before, ...buckets.map((bucket) => bucket.start)].map((start) =>
+        api.listAccountUsage(new Date(start).toISOString()),
+      ),
     );
     const totals = sums.map(tokensOf);
     return {
       totals: totals.map((total, index) => Math.max(0, total - (totals[index + 1] ?? 0))),
       rows: sums[0] ?? [],
+      earlier: Math.max(0, tokensOf(longer) - (totals[0] ?? 0)),
     };
   });
 }

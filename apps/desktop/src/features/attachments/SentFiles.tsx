@@ -46,7 +46,7 @@ export function SentFiles({ uses }: { uses: readonly FileUse[] | undefined }) {
         return (
           <ContextMenu key={attachment.id} menu={() => fileMenu(attachment.path, attachment.kind)}>
             <li className={styles.sentRow} title={attachment.path}>
-              <span className={styles.tile} aria-hidden>
+              <span className={`${styles.tile} centred`} aria-hidden>
                 {typeLabel(attachment.name, attachment.kind)}
               </span>
               <span className={styles.sentName}>

@@ -1,8 +1,8 @@
 import {
+  ChartNoAxesColumn,
   Columns3,
   DatabaseBackup,
   LayoutDashboard,
-  LayoutGrid,
   type LucideIcon,
   MessageCircle,
 } from "lucide-react";
@@ -16,6 +16,18 @@ export interface Release {
 }
 
 export const RELEASES: Release[] = [
+  {
+    date: "2026-12-25",
+    title: "Home numbers and Grok Build",
+    icon: ChartNoAxesColumn,
+    changes: [
+      "Home shows four numbers under the task box again: what needs you, what is working, what to review and the tokens used in the last 7 days. Click one to open its page. The Activity charts are back from your first task",
+      "Home has a Worth checking card: tasks that failed or stopped in the last 7 days, automations whose last run failed, and a department that used half or more of your tokens. It shows only when there is something to check",
+      "Cursor is now called Grok Build, the name its maker gave it. If you have cursor-agent installed, it keeps working. A new install from Providers uses the new grok program, which can't open chats started in cursor-agent",
+      "Your profile shows your picture beside your name and colour, and it changes as you edit. Answer length is one switch, with No preference",
+      "In the task box, More is now More options, with an icon. On Team, a closed department shows its name and number of people, without the lead's model. Fixed: numbers and letters sat too high in round badges and faces",
+    ],
+  },
   {
     date: "2026-12-25",
     title: "Tasks as a board",
@@ -63,18 +75,6 @@ export const RELEASES: Release[] = [
       "A long message you send folds after about ten lines, with Show more",
       "Scroll up in a task or a chat and Jump to latest shows above the message box to take you back down",
       "A task's page has the same background as the rest of the app, in light and dark mode",
-    ],
-  },
-  {
-    date: "2026-12-21",
-    title: "Office layout and any colour",
-    icon: LayoutGrid,
-    changes: [
-      "The Office reads as an org chart: departments in even, centred rows under the chief, and each lead alone at the top of their room with the team below. Arrange rooms at the top of the Office puts rooms you dragged back in place",
-      "Pick any colour for a person, a template or yourself: the last swatch opens a picker with a shade area, a hue bar and a hex box. Faces show the exact colour picked",
-      "The Talk to pop-up on the Office floor is light in light mode",
-      "Fixed: names agents write show in colour in bold text, headings, tables, briefs and results, and after a bracket",
-      "Fixed: letters sit in the middle of every face, and faces in the middle of each row of a department's member list in the Office",
     ],
   },
 ];

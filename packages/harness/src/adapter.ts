@@ -168,6 +168,10 @@ export interface Installer {
 export interface InstallSupport {
   // Exits 0 when the CLI is installed.
   version: HarnessCommand;
+  // The first major version the app runs; an older one counts as not installed.
+  fromMajor?: number;
+  // The same for the CLI under an earlier name, asked only when the current one is not here.
+  former?: HarnessCommand;
   // What setup shows the user to run, and the vendor's page.
   windows: string;
   unix: string;

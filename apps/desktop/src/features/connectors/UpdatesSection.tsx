@@ -40,7 +40,7 @@ function UpdatesRow({ place, pointed }: { place: DestinationRecord; pointed: boo
         tag={<span className={styles.connName}>{place.name}</span>}
         detail={
           linkable && code !== undefined && expired ? (
-            "This code ran out. Get a new one."
+            "This code expired. Get a new one."
           ) : linkable && code !== undefined ? (
             <>
               Send <strong>{code.code}</strong> to your bot within 10 minutes.{" "}

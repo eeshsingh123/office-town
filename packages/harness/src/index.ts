@@ -191,9 +191,9 @@ export async function startAccountSignIn(
   folder: string | undefined,
   onLine: (line: string) => void,
 ): Promise<AccountSignIn | undefined> {
-  const { accounts } = findAdapter(harness);
-  if (accounts?.login === undefined) return undefined;
   const environment = environmentFor(environmentSpecSchema.parse(spec));
+  const { accounts } = await installedAdapter(findAdapter(harness), spec, environment);
+  if (accounts?.login === undefined) return undefined;
   const exited = Promise.withResolvers<number | null>();
   const running = await runProcess(
     environment,
@@ -325,16 +325,23 @@ export async function readHarnessStatus(
   harness: string,
   spec: EnvironmentSpec = { kind: "native" },
 ): Promise<HarnessStatus> {
-  const { install } = findAdapter(harness);
+  const { install, forVersion } = findAdapter(harness);
   const native = spec.kind === "native";
   const environment = environmentFor(environmentSpecSchema.parse(spec));
-  // Asked together: the first two each start the CLI, which takes most of a second.
+  const reading = readVersion(environment, install).then((version) => {
+    rememberVersion(harness, spec, version);
+    return version;
+  });
+  const readSignIn = () => readAccountStatus(harness, spec, undefined).catch(() => undefined);
+  // Asked together: the first two each start the CLI, which takes most of a second. Where the
+  // version picks the command, the sign-in waits for it instead of reading the version again.
   const [version, signIn, installer] = await Promise.all([
-    readVersion(environment, install),
-    readAccountStatus(harness, spec, undefined).catch(() => undefined),
+    reading,
+    forVersion === undefined
+      ? readSignIn()
+      : reading.then((version) => (version === undefined ? undefined : readSignIn())),
     native ? installerHere(install) : Promise.resolve({ found: undefined, missing: undefined }),
   ]);
-  rememberVersion(harness, spec, version);
   const installed = version !== undefined;
   const status = installed ? signIn : undefined;
   return {
@@ -362,9 +369,11 @@ export async function readAccountStatus(
   spec: EnvironmentSpec,
   folder: string | undefined,
 ): Promise<AccountStatus | undefined> {
-  const { accounts } = findAdapter(harness);
-  if (accounts?.status === undefined) return undefined;
+  const adapter = findAdapter(harness);
+  if (adapter.accounts?.status === undefined) return undefined;
   const environment = environmentFor(environmentSpecSchema.parse(spec));
+  const { accounts } = await installedAdapter(adapter, spec, environment);
+  if (accounts?.status === undefined) return undefined;
   return runQuery(environment, accounts.status, {
     env: loginEnv(harness, environment, folder),
     timeoutMs: STATUS_TIMEOUT_MS,

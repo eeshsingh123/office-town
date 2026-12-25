@@ -178,9 +178,7 @@
 
 /* The key that picks this answer. */
 .number {
-  display: grid;
   flex: none;
-  place-items: center;
   width: 20px;
   height: 20px;
   border-radius: var(--radius-small);

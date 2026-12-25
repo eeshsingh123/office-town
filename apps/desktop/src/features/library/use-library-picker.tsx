@@ -84,7 +84,7 @@ export function useLibraryPicker({ items, text, setText, field, onPick }: Picker
             onMouseDown={(event) => event.preventDefault()}
             onClick={() => pick(item)}
           >
-            <span className={styles.tile} aria-hidden>
+            <span className={`${styles.tile} centred`} aria-hidden>
               {typeLabel(item.file.name, item.file.kind)}
             </span>
             <span className={styles.nameText}>

@@ -30,7 +30,7 @@ const SHOWN_NAME = 80;
 
 const MORE: Record<NoticeKind, (count: number) => { title: string; body: string }> = {
   "needs-you": (count) => ({
-    title: `${count} more ${count === 1 ? "ask needs" : "asks need"} you`,
+    title: `${count} more ${count === 1 ? "request needs" : "requests need"} you`,
     body: "",
   }),
   finished: (count) => ({ title: `${count} more ${tasks(count)} finished`, body: "" }),

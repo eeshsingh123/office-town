@@ -104,7 +104,7 @@ function ChiefEntry() {
       onClick={() => navigate({ name: "chief" })}
     >
       <span
-        className={styles.mark}
+        className={`${styles.mark} centred`}
         style={{ "--colour": chief.colour } as CSSProperties}
         aria-hidden
       >
@@ -196,7 +196,7 @@ const DepartmentList = memo(function DepartmentList({ activity }: { activity: Ac
                 onClick={() => selectRoom(department.id)}
               >
                 <span
-                  className={styles.mark}
+                  className={`${styles.mark} centred`}
                   style={{ "--colour": lead?.colour ?? "#8f897f" } as CSSProperties}
                   aria-hidden
                 >

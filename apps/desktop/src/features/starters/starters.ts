@@ -95,7 +95,7 @@ export const STARTERS: Starter[] = [
     purpose: "business",
     icon: FileText,
     title: "Turn notes into a document",
-    youGet: "A finished page you can send, with nothing made up",
+    youGet: "A finished page you can send, written only from your notes",
     job: {
       kind: "task",
       team: "content-team",
@@ -108,7 +108,7 @@ export const STARTERS: Starter[] = [
     purpose: "business",
     icon: Scale,
     title: "Compare options before I decide",
-    youGet: "A recommendation, one table, and a link behind every claim",
+    youGet: "A recommendation, one table, and a link for every claim",
     job: {
       kind: "task",
       team: "research-desk",
@@ -120,7 +120,7 @@ export const STARTERS: Starter[] = [
     id: "search-folder",
     purpose: "business",
     icon: FolderSearch,
-    title: "Find what matters in a folder",
+    title: "List dates, amounts and to-dos in a folder",
     youGet: "Every date, amount and thing to do, the soonest first",
     job: {
       kind: "task",
@@ -140,7 +140,7 @@ export const STARTERS: Starter[] = [
     id: "answer-question",
     purpose: "exploring",
     icon: Telescope,
-    title: "Get a proper answer to a question",
+    title: "Answer a question with sources",
     youGet: "The answer in two sentences, then the reasons with links",
     job: {
       kind: "task",
@@ -166,7 +166,7 @@ export const STARTERS: Starter[] = [
     purpose: "exploring",
     icon: FolderOpen,
     title: "Tidy a messy folder",
-    youGet: "A plan to approve first, then a folder you can find things in",
+    youGet: "A plan of new folders for you to approve, then the files moved into them",
     job: {
       kind: "task",
       prompt:

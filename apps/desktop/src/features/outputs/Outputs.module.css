@@ -571,8 +571,6 @@
 
 .spot {
   position: absolute;
-  display: grid;
-  place-items: center;
   width: 26px;
   height: 26px;
   margin: -13px 0 0 -13px;
@@ -824,8 +822,6 @@
 }
 
 .spotNumber {
-  display: grid;
-  place-items: center;
   width: 18px;
   height: 18px;
   border-radius: 50%;

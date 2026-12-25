@@ -178,9 +178,7 @@
 
 /* Square, so a department never reads as one person. */
 .mark {
-  display: grid;
   flex: none;
-  place-items: center;
   width: 18px;
   height: 18px;
   border-radius: 5px;

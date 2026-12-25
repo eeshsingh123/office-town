@@ -108,8 +108,6 @@
   color: var(--text-2);
   font-size: var(--size-label);
   font-variant-numeric: tabular-nums;
-  line-height: 24px;
-  text-align: center;
   white-space: nowrap;
 }
 

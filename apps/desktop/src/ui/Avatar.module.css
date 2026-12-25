@@ -1,15 +1,9 @@
 /* The person's colour exactly as picked, so the face matches its swatch. The letter turns black
-   on a light colour and stays white on the rest (OKLCH lightness above 0.7).
-   The letter's line is trimmed to the capital's height, so the circle centres the letter itself
-   rather than the line of text around it. */
+   on a light colour and stays white on the rest (OKLCH lightness above 0.7). */
 .avatar {
-  display: inline-grid;
   flex: none;
-  place-items: center;
   border-radius: 50%;
   background: var(--colour);
   color: oklch(from var(--colour) clamp(0, (0.7 - l) * 1000, 1) 0 0);
   font-weight: 700;
-  line-height: 1;
-  text-box: trim-both cap alphabetic;
 }

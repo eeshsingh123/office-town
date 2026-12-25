@@ -61,7 +61,13 @@ import {
   tabCounts,
 } from "./task-list.ts";
 import { useTaskItems } from "./use-items.ts";
-import { useLiveTasks, useTaskMoves, useTaskSearch, useToReview } from "./use-task-search.ts";
+import {
+  useLiveTasks,
+  useMoves,
+  useTaskCount,
+  useTaskMoves,
+  useTaskSearch,
+} from "./use-task-search.ts";
 
 // An empty tab with nothing filtered is good news, not a failed search.
 const EMPTY_TAB: Record<Tab, { icon: LucideIcon; title: string; tone?: "good" }> = {
@@ -117,9 +123,9 @@ const LAYOUT: Keep<Layout> = {
 const NONE: ReadonlySet<string> = new Set();
 const FILTERS = forSession("tasks.filters", NO_FILTERS);
 
-// Tasks on one tab, with no other filter, such as from Home's status line.
-export function showTasksTab(tab: Tab): void {
-  writeKept(FILTERS, { ...NO_FILTERS, tab });
+// Tasks on one tab, with no filter but when they started, such as from Home's tiles.
+export function showTasksTab(tab: Tab, started: Started = "any"): void {
+  writeKept(FILTERS, { ...NO_FILTERS, tab, started });
   navigate({ name: "tasks" });
 }
 
@@ -386,11 +392,10 @@ export function TasksView({ startedBy }: { startedBy?: string }) {
     taskItems.filter((item) => item.status === status).length;
   const working = count("working");
   const needYou = count("needs");
-  const toReview = useToReview(count("review"));
+  const toReview = useTaskCount("review", useMoves()) ?? count("review");
   const doneToday = taskItems.filter(
     (item) => item.status === "done" && Date.parse(item.activityAt) >= midnight,
   ).length;
-  // Counted and worded as Home's status line.
   const summary =
     working + needYou + toReview + doneToday === 0 ? undefined : (
       <Facts>
@@ -475,7 +480,7 @@ export function TasksView({ startedBy }: { startedBy?: string }) {
         <PageHeader
           id="tasks-title"
           title="Tasks"
-          lead={taskItems.length === 0 ? undefined : (summary ?? "Nothing is working.")}
+          lead={taskItems.length === 0 ? undefined : (summary ?? "No task is running.")}
           actions={
             <>
               {taskItems.length === 0 ? null : (

@@ -18,7 +18,7 @@ export const PROVIDER_NAME: Record<ProviderId, string> = {
   codex: "Codex",
   opencode: "OpenCode",
   copilot: "GitHub Copilot",
-  cursor: "Cursor",
+  cursor: "Grok Build",
   muse: "Muse",
 };
 
@@ -27,7 +27,7 @@ export const PROVIDERS: { id: ProviderId; by: string; url: string; free?: true }
   { id: "codex", by: "OpenAI", url: "https://developers.openai.com/codex/cli" },
   { id: "opencode", by: "Free models included", url: "https://opencode.ai", free: true },
   { id: "copilot", by: "GitHub", url: "https://github.com/github/copilot-cli" },
-  { id: "cursor", by: "Anysphere", url: "https://cursor.com/cli" },
+  { id: "cursor", by: "SpaceX, formerly Cursor", url: "https://docs.grok.com/build" },
   { id: "muse", by: "Meta", url: "https://dev.meta.ai/docs/muse-code" },
 ];
 
@@ -457,7 +457,7 @@ export const FAQ: [question: string, answer: string][] = [
   ],
   [
     "What do I need installed?",
-    "At least one provider: Claude Code, Codex, OpenCode, GitHub Copilot, Cursor or Muse. If you have none, the app offers to install one the first time you open it.",
+    "At least one provider: Claude Code, Codex, OpenCode, GitHub Copilot, Grok Build (formerly Cursor) or Muse. If you have none, the app offers to install one the first time you open it.",
   ],
   [
     "Is it only for code?",

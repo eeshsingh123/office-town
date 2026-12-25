@@ -53,7 +53,7 @@ export function StepRail({
                 disabled={index > reached}
                 onClick={() => onGo(index)}
               >
-                <span className={`${styles.stepDot} ${done ? styles.stepDone : ""}`}>
+                <span className={`${styles.stepDot} ${done ? styles.stepDone : ""} centred`}>
                   {done ? <Check size={13} aria-label="Done" /> : index + 1}
                 </span>
                 <span className={styles.stepTitle}>{item}</span>
