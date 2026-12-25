@@ -132,6 +132,7 @@ function SoloTaskView({ taskId }: { taskId: string }) {
                     chat={chat}
                     sessions={agent.sessions}
                     settled={settled}
+                    onDrawn={follow.drawn}
                   />
                 </OpensFiles.Provider>
                 <DeliveryLine delivery={agent.task.delivery} inChat />

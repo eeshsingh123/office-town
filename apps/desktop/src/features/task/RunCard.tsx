@@ -6,7 +6,7 @@ import { api } from "../../api/client.ts";
 import { shell } from "../../shell.ts";
 import { nameAndKind } from "../../store/agent-names.ts";
 import { type Agent, stateOf, useWaitingSessions } from "../../store/agents.ts";
-import { navigate, useApp } from "../../store/app-store.ts";
+import { navigate, useApp, useHarnessName } from "../../store/app-store.ts";
 import { useWorkspaces } from "../../store/workspaces.ts";
 import { isBusy } from "../../trace/progress.ts";
 import { Avatar } from "../../ui/Avatar.tsx";
@@ -27,7 +27,7 @@ import { SendResultRow } from "../updates/SendResultRow.tsx";
 import { accountLabel, useIdentities } from "../usage/identity.ts";
 import { sessionAccountId } from "../usage/limits.ts";
 import styles from "./RunCard.module.css";
-import { type RunFacts, useRunFacts } from "./run-facts.ts";
+import { type RunFacts, useRunFacts, useRunModel } from "./run-facts.ts";
 import { optionsOf, setTaskOption, TASK_OPTIONS } from "./task-options.ts";
 
 // Who the shown chat belongs to and what it runs on, with the task's switches: a popover from
@@ -39,7 +39,7 @@ interface RunDetailsButtonProps {
 }
 
 export function RunDetailsButton({ agent, open, onOpenChange }: RunDetailsButtonProps) {
-  const facts = useRunFacts(agent);
+  const facts = useRunFacts(agent, open);
   return (
     <Popover.Root open={open} onOpenChange={onOpenChange}>
       <Popover.Trigger asChild>
@@ -64,8 +64,9 @@ export function RunDetailsButton({ agent, open, onOpenChange }: RunDetailsButton
 
 // What the shown chat runs on, beside its permissions under the message box; Details has the rest.
 export function ModelLine({ agent, onOpen }: { agent: Agent; onOpen: () => void }) {
-  const { model, harness } = useRunFacts(agent);
   const { options } = agent.latest;
+  const model = useRunModel(agent);
+  const harness = useHarnessName(options.harness);
   return (
     <button
       type="button"

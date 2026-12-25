@@ -93,9 +93,13 @@ function useUpdateTaken(action: TraceAction, sessionId: string): boolean {
       const name = delegatedTo(action.input);
       const worker = findNamed(Object.values(state.agents), name);
       const taskId = state.sessions[sessionId]?.taskId;
-      return Object.values(state.sessions)
-        .filter((session) => session.agentId === worker?.id && session.taskId === taskId)
-        .map((session) => session.id);
+      return (
+        Object.values(state.sessions)
+          .filter((session) => session.agentId === worker?.id && session.taskId === taskId)
+          // One that ended before the update was sent cannot have read it.
+          .filter((session) => session.endedAt === undefined || session.endedAt >= action.startedAt)
+          .map((session) => session.id)
+      );
     }),
   );
   useTraces(workerSessions);

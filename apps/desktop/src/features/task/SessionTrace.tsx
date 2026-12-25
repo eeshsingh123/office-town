@@ -1,6 +1,6 @@
 import type { SessionRecord } from "@office-town/contract";
 import { Check, CircleDashed, CircleMinus, Copy, LoaderCircle, X } from "lucide-react";
-import { Fragment, useEffect, useMemo, useState } from "react";
+import { Fragment, useEffect, useLayoutEffect, useMemo, useState } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { nameOf } from "../../store/agent-names.ts";
 import { useApp } from "../../store/app-store.ts";
@@ -74,9 +74,13 @@ function SessionEnd({ session, trace }: { session: SessionRecord; trace: Trace }
   }
 }
 
-// A long run opens on its latest work; each "Show earlier" draws this many more blocks.
-const FIRST_BLOCKS = 60;
-const MORE_BLOCKS = 100;
+// A long chat opens on its latest work; each "Show earlier" draws this many more blocks. A block
+// can fold a hundred steps, so these are fewer than they look.
+const FIRST_BLOCKS = 30;
+const MORE_BLOCKS = 50;
+
+// Runs asked for before it is known they are needed, so loading does not stop between them.
+const AHEAD = 2;
 
 // Where the drawn part of a run starts: a session, and how many of its first blocks are left out.
 interface Start {
@@ -84,8 +88,8 @@ interface Start {
   skip: number;
 }
 
-// Steps back `count` blocks from `from`, or from the end. A trace not in yet stops it: that
-// session shows whole while it loads, and the start is not settled.
+// Steps back `count` blocks from `from`, or from the end. A trace not in yet stops it there, and
+// the start is not settled.
 function stepBack(
   lengths: readonly (number | undefined)[],
   from: Start | undefined,
@@ -105,38 +109,72 @@ function stepBack(
 }
 
 // Where each chat was drawn from, so one left partway draws the same blocks again.
-const drawnFrom = new Map<string, { anchor: Start; extra: number }>();
+const drawnFrom = new Map<string, Start>();
 
-// An agent's sessions in a task, oldest first, drawn from its latest work on.
+// An agent's sessions in a task, oldest first, drawn from its latest work on. Its runs load one by
+// one, so nothing is drawn until all that will show is in: then it appears once, in place.
 export function AgentTrace({
   chat,
   sessions,
   settled,
+  onDrawn,
 }: {
   // The name its scroll place is kept under (useFollow).
   chat: string;
   sessions: readonly SessionRecord[];
   // Nothing is being written, so the last reply is the final one.
   settled: boolean;
+  onDrawn: () => void;
 }) {
-  // Fixed once the latest work is in, so new steps of a live run never push the top away.
+  // Fixed once drawn, so new steps of a live run never push the top away.
+  const [start, setStart] = useState<Start>();
+  // What to draw from next: where the reader left the chat, or more of it on "Show earlier".
   const [left] = useState(() => (isLeftPartway(chat) ? drawnFrom.get(chat) : undefined));
-  const [anchor, setAnchor] = useState(left?.anchor);
-  const [extra, setExtra] = useState(left?.extra ?? 0);
+  const [wanted, setWanted] = useState<{ from: Start | undefined; more: number } | undefined>(
+    left === undefined ? { from: undefined, more: FIRST_BLOCKS } : { from: left, more: 0 },
+  );
+  // A run that could not be loaded says so in its place, and holds up nothing.
+  const lengths = useApp(
+    useShallow((state) =>
+      sessions.map(({ id }) => {
+        const trace = state.traces[id];
+        if (trace !== undefined) return toBlocks(trace).length;
+        return state.traceErrors[id] === undefined ? undefined : 0;
+      }),
+    ),
+  );
+  const next = wanted === undefined ? undefined : stepBack(lengths, wanted.from, wanted.more);
+  // Only what is still to be drawn: a session that starts later loads in the drawn chat.
+  const until = start === undefined ? sessions.length : start.index;
+  const firstAsked =
+    next === undefined ? 0 : Math.max(0, next.start.index - (next.settled ? 0 : AHEAD));
+  const coming = next === undefined ? [] : sessions.slice(firstAsked, until);
+  // Newest first, as that one is always shown.
+  useTraces(coming.map((session) => session.id).reverse());
+  const ready =
+    next?.settled === true && !lengths.slice(next.start.index, until).includes(undefined);
+  if (ready) {
+    setStart(next.start);
+    setWanted(undefined);
+  }
   useEffect(() => {
-    if (anchor !== undefined) drawnFrom.set(chat, { anchor, extra });
-  }, [chat, anchor, extra]);
-  const traces = useApp(useShallow((state) => sessions.map((session) => state.traces[session.id])));
-  const lengths = traces.map((trace) => (trace === undefined ? undefined : toBlocks(trace).length));
-  const latest = stepBack(lengths, undefined, FIRST_BLOCKS);
-  if (anchor === undefined && latest.settled) setAnchor(latest.start);
-  const { start } = anchor === undefined ? latest : stepBack(lengths, anchor, extra);
-  const earlier = anchor !== undefined && (start.index > 0 || start.skip > 0);
+    if (start !== undefined) drawnFrom.set(chat, start);
+  }, [chat, start]);
+  const drawn = start !== undefined;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: once, in the commit that draws the chat
+  useLayoutEffect(() => {
+    if (drawn) onDrawn();
+  }, [drawn]);
+  if (start === undefined) return <p className={styles.loading}>Loading</p>;
   return (
     <>
-      {earlier ? (
+      {start.index > 0 || start.skip > 0 ? (
         <div className={styles.earlier}>
-          <Button variant="ghost" onClick={() => setExtra(extra + MORE_BLOCKS)}>
+          <Button
+            variant="ghost"
+            disabled={wanted !== undefined}
+            onClick={() => setWanted({ from: start, more: MORE_BLOCKS })}
+          >
             Show earlier
           </Button>
         </div>

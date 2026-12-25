@@ -11,17 +11,25 @@ export function keepChecks(checks: readonly CheckRecord[]): void {
   }));
 }
 
+// Several parts of a task's page show its checks, so one read answers them all.
+const reading = new Map<string, Promise<void>>();
+
+function readChecks(taskId: string): void {
+  if (reading.has(taskId)) return;
+  const read = api
+    .listChecks(taskId)
+    .then(keepChecks)
+    .catch(() => {
+      // The card shows no check until the next read works.
+    })
+    .finally(() => reading.delete(taskId));
+  reading.set(taskId, read);
+}
+
 // Read once the task is shown; later rounds come on the live stream.
 export function useChecks(taskId: string): CheckRecord[] {
   const all = useApp((state) => state.checks);
-  useEffect(() => {
-    api
-      .listChecks(taskId)
-      .then(keepChecks)
-      .catch(() => {
-        // The card shows no check until the next read works.
-      });
-  }, [taskId]);
+  useEffect(() => readChecks(taskId), [taskId]);
   return useMemo(
     () =>
       Object.values(all)

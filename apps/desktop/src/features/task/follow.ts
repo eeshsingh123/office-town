@@ -29,8 +29,9 @@ function placeIn(scroller: HTMLElement): Place {
   return { block: undefined, offset: 0, top: scroller.scrollTop };
 }
 
-// Whether the block itself was there to go back to.
-function scrollToPlace(scroller: HTMLElement, place: Place): boolean {
+function scrollToPlace(scroller: HTMLElement, place: Place): void {
+  // Nothing drawn yet: there is no room to scroll, and the place would be lost.
+  if (scroller.querySelector("[data-block]") === null) return;
   const slot =
     place.block === undefined
       ? null
@@ -38,12 +39,11 @@ function scrollToPlace(scroller: HTMLElement, place: Place): boolean {
   const box = slot?.firstElementChild?.getBoundingClientRect();
   if (box === undefined) {
     scroller.scrollTop = place.top;
-    return false;
+    return;
   }
   // A block opened then and folded now is shorter, so never past its end.
   const offset = Math.max(place.offset, -box.height);
   scroller.scrollTop += box.top - scroller.getBoundingClientRect().top - offset;
-  return true;
 }
 
 // How far the agent's text and thinking have come, so a chat follows them as they grow.
@@ -59,7 +59,8 @@ export function useStreamedLength(sessionId: string | undefined): string {
 export function useFollow(chat: string, content: unknown) {
   const [element, setElement] = useState<HTMLDivElement | null>(null);
   const [away, setAway] = useState(false);
-  // A chat's work loads after it opens, so its place is held until the reader does something.
+  // Pictures and fonts still move a chat after it is drawn, so its place is held until the reader
+  // does something.
   const holding = useRef(false);
   useLayoutEffect(() => {
     if (element !== null) keepsOwnScroll.add(element);
@@ -69,14 +70,11 @@ export function useFollow(chat: string, content: unknown) {
     setAway(place !== undefined);
     if (element === null || place === undefined) return;
     holding.current = true;
-    let found = false;
     const hold = () => {
-      if (holding.current) found = scrollToPlace(element, place);
+      if (holding.current) scrollToPlace(element, place);
     };
-    const letGo = (event: Event) => {
-      if (found || (event.target instanceof Node && element.contains(event.target))) {
-        holding.current = false;
-      }
+    const letGo = () => {
+      if (element.querySelector("[data-block]") !== null) holding.current = false;
     };
     hold();
     const observer = new ResizeObserver(hold);
@@ -92,6 +90,13 @@ export function useFollow(chat: string, content: unknown) {
       for (const input of inputs) window.removeEventListener(input, letGo, { capture: true });
     };
   }, [element, chat]);
+  // Called in the commit that draws the chat, so it is never seen anywhere but in its place.
+  const drawn = () => {
+    if (element === null) return;
+    const place = places.get(chat);
+    if (place === undefined) element.scrollTop = element.scrollHeight;
+    else scrollToPlace(element, place);
+  };
   // biome-ignore lint/correctness/useExhaustiveDependencies: runs again whenever the content grows
   useLayoutEffect(() => {
     if (element !== null && !places.has(chat)) element.scrollTop = element.scrollHeight;
@@ -119,5 +124,5 @@ export function useFollow(chat: string, content: unknown) {
     // At once, not smoothly: the scrolls of a glide would count as reading away again.
     if (element !== null) element.scrollTop = element.scrollHeight;
   };
-  return { ref: setElement, onScroll, away, toEnd };
+  return { ref: setElement, onScroll, away, toEnd, drawn };
 }

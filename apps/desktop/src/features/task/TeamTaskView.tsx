@@ -236,6 +236,7 @@ export function TeamTaskView({ taskId }: { taskId: string }) {
                       chat={chat}
                       sessions={shown.sessions}
                       settled={shownSettled}
+                      onDrawn={follow.drawn}
                     />
                   </OpensFiles.Provider>
                   {shown.id === lead.id ? (

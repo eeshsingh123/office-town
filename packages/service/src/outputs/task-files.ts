@@ -1,3 +1,4 @@
+import { setImmediate as nextTurn } from "node:timers/promises";
 import type { ChangedFile, SessionEvent, SessionRecord, SpottedSite } from "@office-town/contract";
 import { canonicalPath } from "../autonomy/policy.ts";
 import type { Store } from "../store/store.ts";
@@ -58,13 +59,17 @@ export class TaskFiles {
     });
   }
 
-  read(taskId: string): TaskFileFacts {
+  async read(taskId: string): Promise<TaskFileFacts> {
     let task = this.#tasks.get(taskId);
     if (task === undefined) {
       task = { sessionIds: new Set(), changed: new Map(), seen: new Map(), commands: new Map() };
       this.#tasks.set(taskId, task);
     }
-    for (const session of this.#store.listSessions(taskId)) this.#scan(session, task);
+    for (const session of this.#store.listSessions(taskId)) {
+      this.#scan(session, task);
+      // A long task takes a while, and the chat being opened must not wait for it.
+      await nextTurn();
+    }
     return {
       changed: [...task.changed.values()],
       seen: [...task.seen.values()],

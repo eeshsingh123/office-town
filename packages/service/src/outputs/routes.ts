@@ -141,7 +141,7 @@ export function outputRoutes(context: TeamContext, services: OutputServices): Ro
         const taskId = param("id");
         const results = store.listOutputs(taskId);
         const roots = taskRoots(store, taskId);
-        const { changed, seen } = files.read(taskId);
+        const { changed, seen } = await files.read(taskId);
         const movedTo: Record<string, string> = {};
         const shown = new Set<string>();
         for (const { id, target } of results) {
@@ -319,9 +319,9 @@ export function outputRoutes(context: TeamContext, services: OutputServices): Ro
         if (output.target.kind !== "site") {
           throw new RequestError(409, "conflict", "Only a site can be started again.");
         }
-        const command = files
-          .read(output.taskId)
-          .commands.get(`${new URL(output.target.url).origin}/`);
+        const command = (await files.read(output.taskId)).commands.get(
+          `${new URL(output.target.url).origin}/`,
+        );
         await restartSite(context, output, fresh, command);
         return { status: 204 };
       },

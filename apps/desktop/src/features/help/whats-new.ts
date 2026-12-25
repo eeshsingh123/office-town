@@ -22,6 +22,7 @@ export const RELEASES: Release[] = [
     icon: MessageCircle,
     changes: [
       "In a task, each person's chat opens where you left it when you come back, also after new work has arrived. Before, it could jump to the top or the bottom",
+      "A long chat now appears all at once when you open it, instead of piece by piece. Going back to a chat you had open is instant",
       "A line of steps too long to fit shows in full when you hover over it. Click it to open the steps, and the whole line stays readable",
     ],
   },
