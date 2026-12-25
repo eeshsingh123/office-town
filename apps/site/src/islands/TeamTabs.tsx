@@ -182,10 +182,10 @@ export function TeamTabs() {
         <span className="kick">
           <b>06</b>Mixed teams
         </span>
-        <h2>The right model for each job.</h2>
+        <h2>Pick a model for each agent.</h2>
         <p className="lede">
-          Each agent gets its own provider, model and effort. These four teams ran our showcase.
-          Pick one to see who was on it and what they made.
+          Put strong and low-cost models on the same team. Here are four real teams, the models they
+          used and what they made.
         </p>
       </div>
 

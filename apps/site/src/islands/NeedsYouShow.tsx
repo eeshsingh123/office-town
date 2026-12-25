@@ -13,25 +13,25 @@ const CHAPTERS: Chapter[] = [
   {
     icon: "check",
     title: "Approve the plan",
-    text: "Work starts only after you say yes.",
+    text: "Work starts after you approve.",
     beats: 4,
   },
   {
     icon: "note",
     title: "Send it back with a note",
-    text: "The team plans again from what you wrote.",
+    text: "Write what to change and the chief plans again.",
     beats: 5,
   },
   {
     icon: "shield",
-    title: "Set what each department may do",
-    text: "Ask first, or carry on. Anything beyond that waits for you.",
+    title: "Set permissions for each department",
+    text: "Let it work freely, or have it ask you first.",
     beats: 4,
   },
   {
     icon: "stop",
-    title: "Stopping an agent asks you",
-    text: "No agent cuts off another without your yes.",
+    title: "Decide who gets stopped",
+    text: "An agent needs your approval to stop another.",
     beats: 4,
   },
 ];

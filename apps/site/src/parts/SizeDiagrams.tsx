@@ -531,24 +531,20 @@ function SizeCard({
 export function SizeDiagrams() {
   return (
     <div className="sizes body">
-      <SizeCard
-        delay={1}
-        title="Just an assistant"
-        text="One agent does a quick job while you watch each step."
-      >
+      <SizeCard delay={1} title="An assistant" text="One agent for a quick job.">
         <Assistant />
       </SizeCard>
       <SizeCard
         delay={2}
         title="A department"
-        text="A lead shares out the work, checks what comes back and hands you the result."
+        text="A lead splits the work, checks it and gives you the result."
       >
         <Department />
       </SizeCard>
       <SizeCard
         delay={3}
         title="A chief with departments"
-        text="For big jobs, a chief plans the task. Once you approve, each part goes to the right department."
+        text="A chief plans a big job. You approve the plan, then each department does its part."
       >
         <Chief />
       </SizeCard>
@@ -570,7 +566,7 @@ export function ReadyTeams() {
     <div className="ready rv">
       <div className="ready-h">
         <h3>Or start from a ready-made team</h3>
-        <p>One click sets up the roles, models and instructions. Change anything after.</p>
+        <p>Roles, models and instructions are filled in. Change anything you like.</p>
       </div>
       <div className="rts">
         {READY_TEAMS.map((team) => (
