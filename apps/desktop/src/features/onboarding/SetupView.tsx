@@ -13,6 +13,7 @@ import { DEFAULT_CHOICES, loadRemembered, remember } from "../new-task/choices.t
 import { SOLO } from "../new-task/targets.ts";
 import { FREE_PROVIDER, isReady, useHarnessStatuses } from "../providers/providers.ts";
 import { strongestFirst } from "../ready-made/models.ts";
+import { foldForNewUser } from "../sidebar/sidebar-state.ts";
 import { openStarter, StarterRows } from "../starters/StarterList.tsx";
 import { PURPOSES, type Purpose, type Starter, startersFor } from "../starters/starters.ts";
 import { useYou } from "../you/you.ts";
@@ -119,6 +120,7 @@ export function SetupView() {
       return;
     }
     clearDrafts(DRAFT);
+    foldForNewUser();
     if (starter !== undefined) openStarter(starter);
   };
 

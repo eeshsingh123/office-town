@@ -3,7 +3,6 @@ import { DropdownMenu } from "radix-ui";
 import { type CSSProperties, memo, useMemo, useState } from "react";
 import { navigate, useApp } from "../../store/app-store.ts";
 import { ContextMenu } from "../../ui/ActionMenu.tsx";
-import { Avatar } from "../../ui/Avatar.tsx";
 import menu from "../../ui/Menu.module.css";
 import { useNow } from "../../ui/use-now.ts";
 import { departmentMenu } from "../departments/department-menu.tsx";
@@ -74,12 +73,12 @@ function ChiefEntry() {
   return (
     <button
       type="button"
-      className={`${styles.nav} ${styles.chief}`}
+      className={styles.nav}
       aria-current={current ? "page" : undefined}
       onClick={() => navigate({ name: "chief" })}
     >
       <span
-        className={styles.chiefIcon}
+        className={styles.mark}
         style={{ "--colour": chief.colour } as CSSProperties}
         aria-hidden
       >
@@ -158,11 +157,11 @@ const DepartmentList = memo(function DepartmentList({
   const shown = matching.slice(0, SHOWN);
   return (
     <>
-      <ChiefEntry />
       <div className={`${styles.label} ${styles.labelRow}`}>
         Departments
         <AddMenu withChief={all.length > 0 && !hasChief} />
       </div>
+      <ChiefEntry />
       {all.length === 0 && !hasChief ? (
         <span className={styles.none}>No departments yet</span>
       ) : null}
@@ -187,7 +186,13 @@ const DepartmentList = memo(function DepartmentList({
                 aria-current={room === department.id ? "page" : undefined}
                 onClick={() => selectRoom(department.id)}
               >
-                <Avatar name={department.name} colour={lead?.colour ?? "#8f897f"} size={18} />
+                <span
+                  className={styles.mark}
+                  style={{ "--colour": lead?.colour ?? "#8f897f" } as CSSProperties}
+                  aria-hidden
+                >
+                  {/\p{L}/u.exec(department.name)?.[0]?.toUpperCase()}
+                </span>
                 <span className={styles.text}>{department.name}</span>
                 <StateMark state={states.get(department.id)} />
               </button>
