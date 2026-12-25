@@ -38,6 +38,7 @@ export const RELEASES: Release[] = [
       "Allow or Deny a short request on its row in Needs you and on Home. Press 1 to 9 to answer a question. Approvals no longer show in Feed",
       "When a task is ready to review, the bar above the message box opens its result and its list of things to check. File names in replies open the file, and the last reply has Copy. The person whose chat is open is highlighted, and a one-off task names its agent, such as Hugo Russo (Assistant)",
       "Departments sit under the main pages in the sidebar, and Organise and Setup fold. Fixed: New automation overlapped in a small window, and closing a dialog lost your place on the keyboard",
+      "Add a chief works like New department: describe it or build it manually, then check it in a Review step. A drawn example there and in Help shows how a chief works. When you set up several departments at once, each has its own tile",
     ],
   },
   {
