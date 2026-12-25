@@ -160,14 +160,13 @@ const WEEKDAYS = ["Mon", "", "Wed", "", "Fri", "", ""];
 // tokens on the day each started (cheap: from the tasks already read).
 function Calendar(props: {
   started: readonly Started[];
-  now: number;
+  today: number;
   title: string;
   amount: (task: Started) => number;
   describe: (value: number) => string;
 }) {
-  const { started, now, amount, describe } = props;
-  const first = rangeStart(now);
-  const today = dayOf(now);
+  const { started, today, amount, describe } = props;
+  const first = rangeStart(today);
   const counts = new Map<number, number>();
   for (const task of started) {
     const day = dayOf(task.at);
@@ -224,12 +223,12 @@ function Calendar(props: {
   );
 }
 
-export const ActivityCard = memo(function ActivityCard({ now }: { now: number }) {
+export const ActivityCard = memo(function ActivityCard({ today }: { today: number }) {
   const [span, setSpan] = useKept(SPAN);
-  const started = useStarted(now);
-  const tokens = useTokens(span, now);
-  const buckets = bucketsOf(span, now);
-  const from = buckets[0]?.start ?? now;
+  const started = useStarted(today);
+  const tokens = useTokens(span, today);
+  const buckets = bucketsOf(span, today);
+  const from = buckets[0]?.start ?? today;
   const inSpan = Array.isArray(started) ? started.filter((task) => task.at >= from) : [];
   const legend = useLegend(inSpan);
   const tokenTotal =
@@ -251,9 +250,10 @@ export const ActivityCard = memo(function ActivityCard({ now }: { now: number })
           <Facts>
             <Fact count={inSpan.length}>
               {inSpan.length === 1 ? "task" : "tasks"}{" "}
-              {span === "day" ? "in the past week" : "in the past 2 months"}
+              {span === "day" ? "started in the last 7 days" : "started in the last 8 weeks"}
             </Fact>
-            {tokenTotal === undefined ? null : (
+            {/* The tile above already gives the last 7 days. */}
+            {tokenTotal === undefined || span === "day" ? null : (
               <Fact count={compactCount(tokenTotal)}>tokens used</Fact>
             )}
           </Facts>
@@ -280,14 +280,14 @@ export const ActivityCard = memo(function ActivityCard({ now }: { now: number })
             <div className={styles.calendars}>
               <Calendar
                 started={started}
-                now={now}
+                today={today}
                 title="Tasks per day"
                 amount={() => 1}
                 describe={plural}
               />
               <Calendar
                 started={started}
-                now={now}
+                today={today}
                 title="Tokens per day"
                 amount={(task) => task.tokens}
                 describe={(tokens) => `${compactCount(tokens)} tokens`}

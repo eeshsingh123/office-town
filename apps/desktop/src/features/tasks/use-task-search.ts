@@ -206,23 +206,29 @@ export function useTaskSearch(
   return { found, failed, retry: () => setTries((count) => count + 1), showOlder };
 }
 
-// How many tasks wait for review, older ones the app has not loaded included.
-export function useToReview(loaded: number): number {
+// Counts the moves of the tasks the app holds, for a page that shows counts of every task.
+export function useMoves(): number {
   const tasks = useApp((state) => state.tasks);
   const sessions = useApp((state) => state.sessions);
-  const moves = useTaskMoves(tasks, useLiveTasks(tasks, sessions));
+  return useTaskMoves(tasks, useLiveTasks(tasks, sessions));
+}
+
+// How many tasks are on a tab, older ones the app has not loaded included; read again when a task
+// moves. Undefined until read.
+export function useTaskCount(tab: TaskTab, moves: number, from?: number): number | undefined {
   const [count, setCount] = useState<number>();
   // biome-ignore lint/correctness/useExhaustiveDependencies: read again when a task moves
   useEffect(() => {
     let current = true;
-    searchTasks({ tab: "review", limit: 1 })
+    const since = from === undefined ? {} : { from: new Date(from).toISOString() };
+    searchTasks({ tab, limit: 1, ...since })
       .then((result) => {
-        if (current) setCount(result.counts.review);
+        if (current) setCount(result.counts[tab]);
       })
-      .catch((failure: unknown) => console.error("Could not count the tasks to review.", failure));
+      .catch((failure: unknown) => console.error("Could not count the tasks.", failure));
     return () => {
       current = false;
     };
-  }, [moves]);
-  return count ?? loaded;
+  }, [tab, from, moves]);
+  return count;
 }
