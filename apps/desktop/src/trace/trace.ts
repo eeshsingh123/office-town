@@ -9,7 +9,7 @@ import type {
   TokenUsage,
   UserRequestEvent,
 } from "@office-town/contract";
-import { queuedDelegation, teamToolServer } from "@office-town/contract";
+import { PROGRESS_NUDGE, queuedDelegation, teamToolServer } from "@office-town/contract";
 import type { StreamedEvent } from "../api/event-stream.ts";
 import { type StepWords, stepWords } from "./step-words.ts";
 import {
@@ -346,7 +346,7 @@ function apply(trace: Trace, event: SessionEvent): void {
         kind: "message",
         id: event.id,
         role,
-        text,
+        text: origin === undefined ? text : text.replace(PROGRESS_NUDGE, ""),
         at: event.timestamp,
         ...(origin === undefined ? {} : { origin }),
         ...(attachments === undefined ? {} : { attachments }),
