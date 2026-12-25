@@ -45,6 +45,7 @@ import { ago, byteSize, clockTime, compactCount } from "../../ui/format.ts";
 import { Markdown } from "../../ui/Markdown.tsx";
 import { showInFolder } from "../../ui/system.ts";
 import { showToast } from "../../ui/Toast.tsx";
+import { PatchLines } from "../steps/FileDiff.tsx";
 import { CodeView } from "./CodeView.tsx";
 import {
   extensionOf,
@@ -954,7 +955,7 @@ function TextBody({
           ) : kind === "table" ? (
             <TableBody text={text.body} tabs={extensionOf(path) === "tsv"} />
           ) : (
-            <Diff text={changes ?? ""} />
+            <PatchLines patch={changes ?? ""} />
           )}
         </div>
       ) : (
@@ -1006,32 +1007,6 @@ function TableBody({ text, tabs }: { text: string; tabs: boolean }) {
         <p className={styles.cut}>Showing the first {MAX_TABLE_ROWS.toLocaleString()} rows.</p>
       ) : null}
     </>
-  );
-}
-
-function Diff({ text }: { text: string }) {
-  return (
-    <pre className={styles.diff}>
-      {text.split("\n").map((line, index) => {
-        const tone =
-          line.startsWith("+++") || line.startsWith("---")
-            ? styles.diffMeta
-            : line.startsWith("+")
-              ? styles.diffAdd
-              : line.startsWith("-")
-                ? styles.diffDel
-                : line.startsWith("@@") || line.startsWith("diff ") || line.startsWith("index ")
-                  ? styles.diffMeta
-                  : undefined;
-        return (
-          // biome-ignore lint/suspicious/noArrayIndexKey: lines have no other identity
-          <span key={index} className={tone}>
-            {line}
-            {"\n"}
-          </span>
-        );
-      })}
-    </pre>
   );
 }
 

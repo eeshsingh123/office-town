@@ -741,33 +741,6 @@
   box-shadow: inset var(--ring);
 }
 
-.diff {
-  margin: 0;
-  padding: 16px 20px;
-  font-family: var(--font-mono);
-  font-size: var(--size-meta);
-  line-height: 1.6;
-  white-space: pre;
-  tab-size: 2;
-}
-
-.diffAdd {
-  display: block;
-  background: var(--ok-soft);
-  color: var(--ok);
-}
-
-.diffDel {
-  display: block;
-  background: var(--warn-soft);
-  color: var(--bad);
-}
-
-.diffMeta {
-  display: block;
-  color: var(--text-3);
-}
-
 .table {
   border-collapse: collapse;
   font-size: var(--size-meta);

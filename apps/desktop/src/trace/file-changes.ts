@@ -178,6 +178,9 @@ function unified(diff: string): DiffLine[] {
   return lines;
 }
 
+// The lines of a Git diff of one file, as an edit step shows them.
+export const patchLines = (diff: string): DiffLine[] => withChangedParts(unified(diff));
+
 // Codex sends a new or deleted file's text as it is, and an edit as a unified diff.
 function codexChange(change: unknown): FileChange[] {
   if (!isFields(change) || typeof change.path !== "string") return [];

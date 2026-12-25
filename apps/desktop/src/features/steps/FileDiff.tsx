@@ -1,6 +1,6 @@
 import { FilePen, FilePlus, FileX } from "lucide-react";
-import { memo, useState } from "react";
-import type { DiffLine, FileChange } from "../../trace/file-changes.ts";
+import { memo, useMemo, useState } from "react";
+import { type DiffLine, type FileChange, patchLines } from "../../trace/file-changes.ts";
 import { fileName } from "../../trace/step-words.ts";
 import styles from "./FileDiff.module.css";
 
@@ -47,6 +47,19 @@ function Line({ line }: { line: DiffLine }) {
     </div>
   );
 }
+
+// One file's Git diff as lines alone, for a page that already names the file.
+export const PatchLines = memo(function PatchLines({ patch }: { patch: string }) {
+  const lines = useMemo(() => patchLines(patch), [patch]);
+  return (
+    <div className={styles.plain}>
+      {lines.map((line, index) => (
+        // biome-ignore lint/suspicious/noArrayIndexKey: a line's place is its identity
+        <Line key={index} line={line} />
+      ))}
+    </div>
+  );
+});
 
 // One file's change: lines taken out in red, lines put in in green.
 export const FileDiff = memo(function FileDiff({ change }: { change: FileChange }) {

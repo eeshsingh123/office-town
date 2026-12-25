@@ -68,6 +68,12 @@
   max-height: 460px;
 }
 
+.plain {
+  padding: 8px 0;
+  font-size: var(--size-meta);
+  line-height: 1.6;
+}
+
 .line {
   display: grid;
   grid-template-columns: 30px 1fr;
