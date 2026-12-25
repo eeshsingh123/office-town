@@ -251,12 +251,14 @@ export function HomeView() {
           <div className={styles.main}>
             <NeedsYouCard asks={asks} now={now} />
             {started ? <TasksCard items={items} toReview={toReview} now={now} /> : null}
-            {settled ? null : <FirstJobs />}
+            {started ? null : <FirstJobs />}
             {started ? <WorthCheckingCard failed={failed} today={today} /> : null}
             {started ? <ActivityCard today={today} /> : null}
           </div>
           <div className={styles.side}>
             <FeedCard now={now} />
+            {/* Feed has few posts yet, so the jobs fill its half. */}
+            {started && !settled ? <FirstJobs /> : null}
             <UpcomingRunsCard />
             <PlanUsageCard />
           </div>

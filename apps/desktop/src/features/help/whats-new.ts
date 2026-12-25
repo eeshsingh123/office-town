@@ -25,6 +25,7 @@ export const RELEASES: Release[] = [
       "A long chat now appears all at once when you open it, instead of piece by piece. Going back to a chat you had open is instant",
       "A line of steps too long to fit shows in full when you hover over it. Click it to open the steps, and the whole line stays readable",
       "Adding a milestone to a task takes one sentence: what the finished work should have. The form says who works on it, and a finished agent continues from where it stopped",
+      "The two halves of Home now line up under the number tiles and end at the same height. Latest in Feed shows as many posts as fit",
     ],
   },
   {
