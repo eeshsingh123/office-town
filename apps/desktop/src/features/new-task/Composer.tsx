@@ -4,7 +4,15 @@ import type {
   RoleSettings,
   StartTaskRequest,
 } from "@office-town/contract";
-import { CornerDownLeft, LayoutTemplate, ShieldCheck, X } from "lucide-react";
+import {
+  ChevronLeft,
+  ChevronRight,
+  CornerDownLeft,
+  LayoutTemplate,
+  ShieldCheck,
+  SlidersHorizontal,
+  X,
+} from "lucide-react";
 import {
   Fragment,
   type KeyboardEvent,
@@ -812,10 +820,25 @@ export const Composer = memo(function Composer({ home = false }: ComposerProps) 
               type="button"
               className={`${styles.chip} ${styles.chipOff}`}
               aria-expanded={more}
-              title={more ? "Show fewer choices" : "Where it works, permissions and options"}
+              title={
+                more
+                  ? "Hide the folder, permission and task options"
+                  : "Folder, permission and task options"
+              }
               onClick={() => setMore(!more)}
             >
-              {more ? "Less" : "More"}
+              {more ? (
+                <>
+                  <ChevronLeft size={13} aria-hidden />
+                  Show less
+                </>
+              ) : (
+                <>
+                  <SlidersHorizontal size={14} aria-hidden />
+                  More options
+                  <ChevronRight size={13} aria-hidden />
+                </>
+              )}
             </button>
           </div>
           <div className={styles.ends}>
