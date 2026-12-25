@@ -185,8 +185,8 @@ function Panel({
   );
 }
 
-// The pick carries a tick or a ring and its name shows under the row, so it never rests on colour
-// alone. The last swatch opens a picker for any other colour, with a hex box.
+// The pick carries a tick or a ring, so it never rests on colour alone, and a preset's name shows
+// under the row. The last swatch opens a picker for any other colour, with a hex box.
 export function ColourPicker({ label, value, onChange }: ColourPickerProps) {
   const picked = agentColours.find((colour) => colour.value === value);
   const custom = picked === undefined;
@@ -231,7 +231,7 @@ export function ColourPicker({ label, value, onChange }: ColourPickerProps) {
           </Popover.Portal>
         </Popover.Root>
       </div>
-      <span className={form.hint}>{picked?.label ?? value}</span>
+      {picked ? <span className={form.hint}>{picked.label}</span> : null}
     </div>
   );
 }
