@@ -7,7 +7,10 @@ import { inQueryTurn } from "./query.ts";
 // Such as "1.4.13" from "Muse Code 1.4.13 (1.4.13-R6996.1)" or "2026.10.22-27dcf5f".
 const VERSION = /\d+(?:\.\d+)+(?:-[\w.]+)?/;
 
-// The CLI's version, or undefined when it is not installed here. Read in a query turn, except
+// One stuck CLI would otherwise hold up every start, stop and status check behind it.
+const ANSWERS_WITHIN_MS = 15_000;
+
+// The CLI's version, or undefined when it is not installed here or does not answer. Read in a query turn, except
 // for a session starting, which never waits (D-92).
 export async function readVersion(
   environment: Environment,
@@ -15,7 +18,7 @@ export async function readVersion(
   queued = true,
 ): Promise<string | undefined> {
   if (install === undefined) return "";
-  const read = () => runIn(environment, install.version);
+  const read = () => runIn(environment, install.version, ANSWERS_WITHIN_MS);
   const result = await (queued ? inQueryTurn(read) : read()).catch(() => undefined);
   if (result?.code !== 0) return undefined;
   return VERSION.exec(result.stdout)?.[0] ?? "";
