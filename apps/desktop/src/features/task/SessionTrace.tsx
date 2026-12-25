@@ -10,9 +10,10 @@ import { toBlocks } from "../../trace/blocks.ts";
 import type { Trace } from "../../trace/trace.ts";
 import { Button } from "../../ui/Button.tsx";
 import { clockTime } from "../../ui/format.ts";
+import { Stage } from "./Stage.tsx";
 import task from "./TaskView.module.css";
 import styles from "./Trace.module.css";
-import { ActionGroup, ItemView, type Place, Stage, Streaming } from "./TraceItems.tsx";
+import { ItemView, type Place, StepRun, Streaming } from "./TraceItems.tsx";
 
 function StepHeading({ trace, stepId }: { trace: Trace; stepId: string }) {
   const index = trace.plan.findIndex((step) => step.id === stepId);
@@ -165,7 +166,7 @@ function SessionTrace({ session, skip }: { session: SessionRecord; skip: number 
             {(block.showsStep || (index === 0 && skip > 0)) && block.stepId !== undefined ? (
               <StepHeading trace={trace} stepId={block.stepId} />
             ) : null}
-            <ActionGroup ids={block.ids} place={place} />
+            <StepRun ids={block.ids} alone={block.alone} place={place} />
           </div>
         ),
       )}

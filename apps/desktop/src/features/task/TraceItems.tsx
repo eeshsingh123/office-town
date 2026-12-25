@@ -1,11 +1,9 @@
-import { findNamed, QUIET_AFTER_MS } from "@office-town/contract";
+import { type AgentRecord, findNamed } from "@office-town/contract";
 import {
   Bot,
-  Check,
   ChevronDown,
   ChevronRight,
   CircleAlert,
-  CircleMinus,
   Clock,
   FileText,
   Globe,
@@ -18,27 +16,19 @@ import {
   SquareTerminal,
   Trash2,
   Wrench,
-  X,
 } from "lucide-react";
-import { memo, type ReactNode, useLayoutEffect, useRef, useState } from "react";
+import { memo, type ReactNode, useState } from "react";
 import { useShallow } from "zustand/react/shallow";
-import { api } from "../../api/client.ts";
 import { nameOf } from "../../store/agent-names.ts";
 import { useApp } from "../../store/app-store.ts";
 import { useTraces } from "../../store/live.ts";
 import { CONTINUED_LINE } from "../../trace/activity.ts";
 import { describeActions, settledByLevel } from "../../trace/blocks.ts";
-import { agentState, progressOf, stageOf } from "../../trace/progress.ts";
+import { fileChanges } from "../../trace/file-changes.ts";
 import { delegatedTo } from "../../trace/team-tools.ts";
-import {
-  latestNews,
-  type TraceAction,
-  type TraceItem,
-  type TraceMessage,
-  type TraceRequest,
-} from "../../trace/trace.ts";
+import type { TraceAction, TraceItem, TraceMessage, TraceRequest } from "../../trace/trace.ts";
 import { Avatar } from "../../ui/Avatar.tsx";
-import { byteSize, elapsed } from "../../ui/format.ts";
+import { elapsed } from "../../ui/format.ts";
 import { Markdown, StreamedMarkdown } from "../../ui/Markdown.tsx";
 import { Ticking } from "../../ui/Ticking.tsx";
 import { SentFiles, useFileUses } from "../attachments/SentFiles.tsx";
@@ -47,8 +37,10 @@ import { SentText } from "../chat/SentText.tsx";
 import { PeopleMarkdown } from "../chat/Tags.tsx";
 import { AppLogo } from "../connectors/AppLogo.tsx";
 import { ShownResult } from "../outputs/OutputCards.tsx";
-import { RequestCard, useMinutesSince } from "../requests/RequestCard.tsx";
+import { RequestCard } from "../requests/RequestCard.tsx";
 import { requestSummary } from "../requests/summary.ts";
+import { ChangeCount } from "../steps/FileDiff.tsx";
+import { StepDetail } from "../steps/StepDetail.tsx";
 import { useYourName, YouAvatar } from "../you/YouAvatar.tsx";
 import { useMemberLinks } from "./members.ts";
 import { SubAgentCard } from "./SubAgentCard.tsx";
@@ -66,7 +58,6 @@ const KIND_ICONS: Record<TraceAction["actionKind"], LucideIcon> = {
   delegate: Bot,
   other: Wrench,
 };
-const INPUT_PREVIEW = 2000;
 
 export interface Place {
   sessionId: string;
@@ -89,87 +80,6 @@ export function Streaming({ place, parent = "" }: { place: Place; parent?: strin
     <div className={styles.text} aria-live="polite">
       <StreamedMarkdown text={text} />
       <span className={styles.caret} aria-hidden />
-    </div>
-  );
-}
-
-// Enough to fill the box many times over; the cut is at a line break, so no shown line re-wraps.
-const THINKING_KEPT = 4000;
-
-function thinkingTail(text: string): string {
-  if (text.length <= THINKING_KEPT) return text;
-  const start = text.indexOf("\n", text.length - THINKING_KEPT);
-  return start === -1 ? text : text.slice(start + 1);
-}
-
-// The thinking as it comes, pinned to its newest line; the whole of it folds into a line once done.
-function Thinking({ text }: { text: string }) {
-  const box = useRef<HTMLDivElement>(null);
-  const shown = useRef<HTMLParagraphElement>(null);
-  // The top fades only once older lines have scrolled out of view.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: measured again whenever the text grows
-  useLayoutEffect(() => {
-    if (box.current === null || shown.current === null) return;
-    const clipped = shown.current.offsetHeight > box.current.clientHeight;
-    box.current.dataset.clipped = String(clipped);
-  }, [text]);
-  return (
-    <div ref={box} className={styles.thinking}>
-      <p ref={shown}>{thinkingTail(text)}</p>
-    </div>
-  );
-}
-
-// "Mira: no news for 30 minutes." An open turn with no event, no sub-agent and nothing asked.
-// Short of that, a turn between visible steps says it is working: the model may be writing a
-// step that some providers, such as OpenCode, send only once it is complete.
-function useTurnLine(place: Place): { quiet?: string; working?: string; since?: string } {
-  const session = useApp((state) => state.sessions[place.sessionId]);
-  const trace = useApp((state) => state.traces[place.sessionId]);
-  const live = useApp((state) => state.liveText[place.sessionId]);
-  const name = useApp((state) =>
-    session === undefined ? undefined : nameOf(state.agents[session.agentId]),
-  );
-  const asking = useApp((state) =>
-    Object.values(state.waiting).some(({ event }) => event.sessionId === place.sessionId),
-  );
-  const latest = trace === undefined ? undefined : latestNews(trace, live);
-  const minutes = useMinutesSince(latest ?? new Date().toISOString());
-  if (session?.status !== "running" || trace?.turnOpen !== true || asking) return {};
-  const progress = progressOf(trace);
-  if (minutes >= QUIET_AFTER_MS / 60_000 && progress.subAgents.length === 0) {
-    return { quiet: `${name ?? "This agent"}: no news for ${minutes} minutes` };
-  }
-  const between =
-    trace.answered &&
-    !trace.thinking &&
-    (live?.streaming[""] ?? "") === "" &&
-    progress.current === undefined;
-  if (!between) return {};
-  // The time since the last update counts up beside it.
-  return { working: "Working", ...(latest === undefined ? {} : { since: latest }) };
-}
-
-export function Stage({ place }: { place: Place }) {
-  const session = useApp((state) => state.sessions[place.sessionId]);
-  const trace = useApp((state) => state.traces[place.sessionId]);
-  const thinking = useApp((state) => state.liveText[place.sessionId]?.thinking);
-  const { quiet, working, since } = useTurnLine(place);
-  const named =
-    quiet ??
-    (session === undefined ? undefined : stageOf(agentState(session, trace, false), trace));
-  const stage = named ?? working;
-  if (stage === undefined) return null;
-  return (
-    <div className={styles.stage} role="status">
-      <div className={styles.stageLine}>
-        <LoaderCircle size={14} className={`${styles.running} spin`} aria-hidden />
-        <span className={`${styles.rowTitle} ${styles.summary}`}>{stage}</span>
-        {named === undefined && since !== undefined ? (
-          <Ticking since={since} className={styles.meta} />
-        ) : null}
-      </div>
-      {thinking === undefined ? null : <Thinking text={thinking} />}
     </div>
   );
 }
@@ -205,72 +115,44 @@ function ActionStatus({
   if (action.queued && !taken) {
     return <Clock size={14} className={styles.quiet} aria-label="Queued" />;
   }
-  if (action.status === "completed")
-    return <Check size={14} className={styles.ok} aria-label="Done" />;
-  // The row's title says "Failed:" in words.
-  if (action.status === "failed") return <X size={14} className={styles.bad} aria-hidden />;
-  if (!live) return <CircleMinus size={14} className={styles.quiet} aria-label="Interrupted" />;
+  if (action.status === "completed") return null;
+  if (action.status === "failed") return <span className={styles.failed}>Failed</span>;
+  if (!live) return <span className={styles.meta}>Stopped</span>;
   return <LoaderCircle size={14} className={`${styles.running} spin`} aria-label="Running" />;
 }
 
-function preview(input: unknown): string | undefined {
-  if (input === undefined || input === null) return undefined;
-  const text = typeof input === "string" ? input : JSON.stringify(input, null, 2);
-  if (text === "{}" || text === "") return undefined;
-  return text.length > INPUT_PREVIEW ? `${text.slice(0, INPUT_PREVIEW)}…` : text;
-}
-
-// The rest of a long result is read from the core on request (D-30).
-function OverflowNote({ action, onReadFull }: { action: TraceAction; onReadFull: () => void }) {
-  const { overflow } = action;
-  if (overflow === undefined) return null;
-  const size = byteSize(overflow.bytes);
-  if (action.resultSequence === undefined) {
-    return <span className={styles.meta}>Showing the end of {size} of output.</span>;
-  }
+// "Edited build.py", with what it is about set apart from the verb.
+function StepTitle({ action }: { action: TraceAction }) {
+  const { words, status, title } = action;
+  if (words === undefined) return title;
+  const verb = status === "completed" ? words.done : words.now;
   return (
-    <button type="button" className={styles.link} onClick={onReadFull}>
-      {overflow.truncated
-        ? `Show the part of ${size} that was kept`
-        : `Show the full result (${size})`}
-    </button>
+    <>
+      {verb} {words.code ? <code className={styles.about}>{words.about}</code> : words.about}
+    </>
   );
 }
 
-function ActionDetail({ action, sessionId }: { action: TraceAction; sessionId: string }) {
-  const [full, setFull] = useState<string>();
-  const [error, setError] = useState<string>();
-  const input = preview(action.input);
-  const shown = full ?? action.result ?? action.output;
-  const { resultSequence } = action;
-  const readFull = async () => {
-    if (resultSequence === undefined) return;
-    try {
-      setFull(await api.readResult(sessionId, resultSequence));
-    } catch (failure) {
-      setError(failure instanceof Error ? failure.message : String(failure));
-    }
-  };
+const editedLines = (action: TraceAction) =>
+  action.status === "completed" && action.actionKind === "edit" ? fileChanges(action.input) : [];
+
+// The lines put in and taken out by the edits of a step or a run.
+function LineCount({ actions }: { actions: readonly TraceAction[] }) {
+  const changes = actions.flatMap(editedLines);
   return (
-    <div className={styles.detail}>
-      {input === undefined ? null : (
-        <>
-          <span className={styles.detailLabel}>Input</span>
-          <pre className={styles.code}>{input}</pre>
-        </>
-      )}
-      {shown === undefined || shown === "" ? null : (
-        <>
-          <span className={styles.detailLabel}>
-            {action.result === undefined ? "Output so far" : "Result"}
-          </span>
-          <pre className={styles.code}>{shown}</pre>
-        </>
-      )}
-      {full === undefined ? <OverflowNote action={action} onReadFull={readFull} /> : null}
-      {error === undefined ? null : <span className={styles.error}>{error}</span>}
-    </div>
+    <ChangeCount
+      added={changes.reduce((sum, change) => sum + change.added, 0)}
+      removed={changes.reduce((sum, change) => sum + change.removed, 0)}
+    />
   );
+}
+
+// A quicker step's time says nothing.
+const LONG_STEP_MS = 5000;
+
+function Took({ from, to }: { from: string; to: string | undefined }) {
+  if (to === undefined || Date.parse(to) - Date.parse(from) < LONG_STEP_MS) return null;
+  return <span className={styles.meta}>{elapsed(from, to)}</span>;
 }
 
 const ActionRow = memo(function ActionRow({
@@ -283,9 +165,21 @@ const ActionRow = memo(function ActionRow({
   const [open, setOpen] = useState(false);
   const taken = useUpdateTaken(action, place.sessionId);
   const Icon = KIND_ICONS[action.actionKind];
+  const asks = useApp((state) =>
+    action.requestIds.some((id) => {
+      const item = state.traces[place.sessionId]?.items.get(id);
+      return item?.kind === "request" && item.event.type === "question.requested";
+    }),
+  );
   // Its steps open in the side panel, so the trace keeps to the agent's own work.
   if (action.subAgent) return <SubAgentCard action={action} place={place} />;
-  const failed = action.status === "failed";
+  if (action.actionKind === "delegate") {
+    return <Delegated action={action} live={place.live} taken={taken} />;
+  }
+  // The question says it all; the step that asked it adds nothing.
+  if (asks) {
+    return action.requestIds.map((id) => <ItemView key={id} id={id} place={place} />);
+  }
   const running = action.status === "running" && place.live && !(action.queued && !taken);
   return (
     <div>
@@ -300,25 +194,16 @@ const ActionRow = memo(function ActionRow({
         ) : (
           <AppLogo app={action.app} size="sm" />
         )}
-        <span className={`${styles.rowTitle} ${failed ? styles.bad : ""}`}>
-          {failed ? "Failed: " : null}
-          <span className={running ? "shimmer" : undefined}>
-            {taken ? `Sent to ${delegatedTo(action.input)}` : action.title}
-          </span>
-        </span>
-        {action.endedAt !== undefined ? (
-          <span className={styles.meta}>{elapsed(action.startedAt, action.endedAt)}</span>
-        ) : running ? (
+        <span className={styles.rowTitle}>{<StepTitle action={action} />}</span>
+        <LineCount actions={[action]} />
+        {running ? (
           <Ticking since={action.startedAt} className={styles.meta} />
-        ) : null}
+        ) : (
+          <Took from={action.startedAt} to={action.endedAt} />
+        )}
         <ActionStatus action={action} live={place.live} taken={taken} />
       </button>
-      {action.actionKind === "delegate" ? (
-        <div className={styles.under}>
-          <WorkerLink input={action.input} />
-        </div>
-      ) : null}
-      {open ? <ActionDetail action={action} sessionId={place.sessionId} /> : null}
+      {open ? <StepDetail action={action} sessionId={place.sessionId} /> : null}
       {action.children.length === 0 && action.requestIds.length === 0 ? null : (
         <div className={styles.nest}>
           {action.children.map((id) => (
@@ -326,7 +211,7 @@ const ActionRow = memo(function ActionRow({
           ))}
           <Streaming place={place} parent={action.id} />
           {action.requestIds.map((id) => (
-            <ItemView key={id} id={id} place={place} />
+            <RequestUnder key={id} id={id} place={place} />
           ))}
         </div>
       )}
@@ -364,8 +249,7 @@ function resolutionText(request: TraceRequest): string | undefined {
       ? "Blocked by the connector's permission"
       : "Denied";
   }
-  if (resolution.outcome !== "answered" || !("answers" in resolution)) return "Not answered";
-  return `Answered: ${(resolution.answers ?? []).flatMap((answer) => answer.selected).join(", ")}`;
+  return resolution.outcome === "answered" ? "Answered" : "Not answered";
 }
 
 const PROPOSAL_OUTCOMES = {
@@ -375,11 +259,31 @@ const PROPOSAL_OUTCOMES = {
   cancelled: "Not answered",
 };
 
-// Once answered it shrinks to one line.
+// Each question with the answer picked, both in full, so the choice can be read back.
+function AnsweredQuestion({ request }: { request: TraceRequest }) {
+  const { event, resolution } = request;
+  if (event.type !== "question.requested") return null;
+  const answers = resolution !== undefined && "answers" in resolution ? resolution.answers : [];
+  return (
+    <dl className={styles.answered} id={request.id}>
+      {event.payload.questions.map((question) => {
+        const picked = answers?.find((answer) => answer.questionId === question.questionId);
+        return (
+          <div key={question.questionId}>
+            <dt>{question.text}</dt>
+            <dd>{picked === undefined ? "Not answered" : picked.selected.join(", ")}</dd>
+          </div>
+        );
+      })}
+    </dl>
+  );
+}
+
 function RequestLine({ request, live }: { request: TraceRequest; live: boolean }) {
   if (settledByLevel(request)) return null;
   const resolved = resolutionText(request);
   if (resolved === undefined && live) return <RequestCard event={request.event} />;
+  if (request.event.type === "question.requested") return <AnsweredQuestion request={request} />;
   return (
     <div className={styles.request} id={request.id}>
       <span className={styles.rowTitle}>{requestSummary(request.event)}</span>
@@ -388,26 +292,108 @@ function RequestLine({ request, live }: { request: TraceRequest; live: boolean }
   );
 }
 
-function WorkerLink({ input }: { input: unknown }) {
-  const show = useMemberLinks();
-  const name = delegatedTo(input);
-  const worker = useApp((state) => findNamed(Object.values(state.agents), name));
-  if (show === undefined || worker === undefined) return null;
+// Under the step it was asked for, which already says what it was about.
+function RequestUnder({ id, place }: { id: string; place: Place }) {
+  const item = useItem(place.sessionId, id);
+  if (item?.kind !== "request" || settledByLevel(item)) return null;
+  const resolved = resolutionText(item);
+  if (resolved === undefined) return <RequestLine request={item} live={place.live} />;
   return (
-    <button type="button" className={styles.link} onClick={() => show(worker.id)}>
-      Open {nameOf(worker)}'s activity
-    </button>
+    <div className={styles.request} id={item.id}>
+      {resolved}
+    </div>
   );
 }
 
-function LeadLink({ agentId }: { agentId: string }) {
+// One line about a teammate, opened to read what was said: work handed over, or their report.
+function Handed({
+  agent,
+  line,
+  text,
+  children,
+  end,
+}: {
+  agent: AgentRecord | undefined;
+  line: ReactNode;
+  // Read as markdown once opened.
+  text: string;
+  // Beside the line while it is shut.
+  children?: ReactNode;
+  end?: ReactNode;
+}) {
+  const [open, setOpen] = useState(false);
   const show = useMemberLinks();
-  const lead = useApp((state) => state.agents[agentId]);
-  if (show === undefined || lead === undefined) return null;
+  const Chevron = open ? ChevronDown : ChevronRight;
   return (
-    <button type="button" className={styles.link} onClick={() => show(lead.id)}>
-      Open {nameOf(lead)}'s activity
-    </button>
+    <div className={styles.handed} data-open={open}>
+      <button
+        type="button"
+        className={styles.handedLine}
+        aria-expanded={open}
+        onClick={() => setOpen(!open)}
+      >
+        {agent === undefined ? null : (
+          <Avatar name={nameOf(agent)} colour={agent.colour} size={22} />
+        )}
+        <span className={styles.handedWho}>{line}</span>
+        <span className={styles.handedFirst}>{open ? "" : children}</span>
+        {end}
+        <Chevron size={14} aria-hidden />
+      </button>
+      {open ? (
+        <div className={styles.handedBody}>
+          <PeopleMarkdown text={text} />
+          {show === undefined || agent === undefined ? null : (
+            <button type="button" className={styles.link} onClick={() => show(agent.id)}>
+              Open {nameOf(agent)}'s activity
+            </button>
+          )}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function briefOf(input: unknown): { title?: string; brief: string } {
+  const fields =
+    input !== null && typeof input === "object" ? (input as Record<string, unknown>) : {};
+  return {
+    ...(typeof fields.title === "string" ? { title: fields.title } : {}),
+    brief: typeof fields.brief === "string" ? fields.brief : "",
+  };
+}
+
+function Delegated({
+  action,
+  live,
+  taken,
+}: {
+  action: TraceAction;
+  live: boolean;
+  taken: boolean;
+}) {
+  const name = delegatedTo(action.input);
+  const worker = useApp((state) => findNamed(Object.values(state.agents), name));
+  const { title, brief } = briefOf(action.input);
+  const who = <strong>{nameOf(worker) ?? name}</strong>;
+  const failed = action.status === "failed";
+  return (
+    <Handed
+      agent={worker}
+      line={
+        failed ? (
+          <>Could not hand work to {who}</>
+        ) : action.queued && !taken ? (
+          <>Waiting for {who} to finish a step</>
+        ) : (
+          <>Gave {who} a part</>
+        )
+      }
+      text={failed ? `${action.result ?? ""}\n\n${brief}` : brief}
+      end={<ActionStatus action={action} live={live} taken={taken} />}
+    >
+      {title ?? firstWords(brief)}
+    </Handed>
   );
 }
 
@@ -469,14 +455,21 @@ function useOpeningPrompt(sessionId: string, text: string): string | undefined {
 
 function Brief({ item, sessionId }: { item: TraceMessage; sessionId: string }) {
   const prompt = useOpeningPrompt(sessionId, item.text);
+  const from = item.origin?.kind === "brief" ? item.origin.from : undefined;
+  const lead = useApp((state) => (from === undefined ? undefined : state.agents[from]));
   if (item.origin?.kind !== "brief") return null;
-  const { from, summary } = item.origin;
+  const { summary } = item.origin;
   if (prompt === undefined) {
     return (
       <>
-        <FromOffice summary={`Task: ${summary}`} text={item.text} />
+        <Handed
+          agent={lead}
+          line={<>{nameOf(lead) ?? "Office Town"} gave this part</>}
+          text={item.text}
+        >
+          {summary}
+        </Handed>
         <MessageFiles item={item} sessionId={sessionId} />
-        {from === undefined ? null : <LeadLink agentId={from} />}
       </>
     );
   }
@@ -490,8 +483,18 @@ function Brief({ item, sessionId }: { item: TraceMessage; sessionId: string }) {
   );
 }
 
+// The first line that says something, without its markdown marks: "Done. My result:" only
+// leads up to it.
+function firstWords(text: string): string {
+  const lines = text
+    .split("\n")
+    .map((line) => line.replaceAll(/[#*`>|]+/g, "").trim())
+    .filter((line) => /[a-z0-9]/i.test(line));
+  return lines.find((line) => line.length > 24 && !line.endsWith(":")) ?? lines[0] ?? "";
+}
+
+// A worker's report to its lead: one line, opened to read it.
 function Result({ item }: { item: TraceMessage }) {
-  const show = useMemberLinks();
   const origin = item.origin?.kind === "result" ? item.origin : undefined;
   const worker = useApp((state) =>
     origin === undefined ? undefined : state.agents[origin.agentId],
@@ -512,39 +515,68 @@ function Result({ item }: { item: TraceMessage }) {
       : origin.outcome === "stopped"
         ? "was stopped"
         : "could not finish";
+  // The line already says who finished; the text's first line says so for the lead.
+  const text = origin.outcome === "done" ? item.text.replace(/^.*\n/, "") : item.text;
   return (
-    <div className={styles.fromOffice}>
-      {worker === undefined ? null : (
-        <Avatar name={nameOf(worker)} colour={worker.colour} size={22} />
-      )}
-      <div className={styles.fromOfficeBody}>
-        <div className={styles.fromOfficeHead}>
-          {show === undefined || worker === undefined ? (
-            <strong>{nameOf(worker) ?? "A worker"}</strong>
-          ) : (
-            <button type="button" className={styles.link} onClick={() => show(worker.id)}>
-              {nameOf(worker)}
-            </button>
-          )}{" "}
-          {how}
-          {accepted === 0 ? null : (
-            <span className={styles.accepted}>
-              {", "}
-              {accepted === 1 ? "its milestone met" : `all ${accepted} milestones met`}
-            </span>
-          )}
-          <span className={styles.meta}>, sent to the lead</span>
-        </div>
-        {/* The head already says who finished; the text's first line says so for the lead. */}
-        <PeopleMarkdown
-          text={origin.outcome === "done" ? item.text.replace(/^.*\n/, "") : item.text}
-        />
-      </div>
-    </div>
+    <Handed
+      agent={worker}
+      line={
+        <>
+          <strong>{nameOf(worker) ?? "A worker"}</strong> {how}
+        </>
+      }
+      text={text}
+      end={
+        accepted === 0 ? null : (
+          <span className={styles.accepted}>
+            {accepted === 1 ? "Milestone met" : `${accepted} milestones met`}
+          </span>
+        )
+      }
+    >
+      {firstWords(text)}
+    </Handed>
   );
 }
 
-// One line, opened on request.
+// A department's result for its piece of the chief's plan.
+function PieceReport({ text, pieceId }: { text: string; pieceId: string }) {
+  const piece = useApp((state) => state.pieces[pieceId]);
+  const department = useApp((state) =>
+    piece?.departmentId === undefined ? undefined : state.departments[piece.departmentId],
+  );
+  return (
+    <Handed
+      agent={undefined}
+      line={
+        <>
+          <strong>{department?.name ?? "A department"}</strong> reported back
+        </>
+      }
+      text={text}
+    >
+      {piece?.title}
+    </Handed>
+  );
+}
+
+function TeammateSaid({ text, from }: { text: string; from: string }) {
+  const agent = useApp((state) => state.agents[from]);
+  return (
+    <Handed
+      agent={agent}
+      line={
+        <>
+          <strong>{nameOf(agent) ?? "A teammate"}</strong> wrote
+        </>
+      }
+      text={text}
+    >
+      {firstWords(text)}
+    </Handed>
+  );
+}
+
 // The people it names, such as a lead's @maya-patel, show as they do in the user's own messages.
 function AgentSaid({ text }: { text: string }) {
   return (
@@ -556,19 +588,20 @@ function AgentSaid({ text }: { text: string }) {
   );
 }
 
+// One line, opened on request.
 function FromOffice({ summary, text }: { summary: string; text: string }) {
   const [open, setOpen] = useState(false);
+  const Chevron = open ? ChevronDown : ChevronRight;
   return (
     <div className={styles.group}>
       <button
         type="button"
-        className={styles.row}
+        className={styles.run}
         aria-expanded={open}
         onClick={() => setOpen(!open)}
       >
-        {open ? <ChevronDown size={14} aria-hidden /> : <ChevronRight size={14} aria-hidden />}
-        <span className={`${styles.rowTitle} ${styles.summary}`}>{summary}</span>
-        <span className={styles.meta}>from Office Town</span>
+        <span className={styles.runTitle}>{summary}</span>
+        <Chevron size={14} aria-hidden />
       </button>
       {open ? (
         <div className={styles.text}>
@@ -579,10 +612,11 @@ function FromOffice({ summary, text }: { summary: string; text: string }) {
   );
 }
 
+// A thought is one quiet line among the steps of a run, opened to read it.
 function Reasoning({ text }: { text: string }) {
   const [open, setOpen] = useState(false);
   return (
-    <div className={styles.group}>
+    <div>
       <button
         type="button"
         className={styles.row}
@@ -590,11 +624,12 @@ function Reasoning({ text }: { text: string }) {
         onClick={() => setOpen(!open)}
       >
         <Lightbulb size={14} aria-hidden />
-        <span className={`${styles.rowTitle} ${styles.summary}`}>Thought</span>
-        {open ? <ChevronDown size={14} aria-hidden /> : <ChevronRight size={14} aria-hidden />}
+        <span className={`${styles.rowTitle} ${styles.quiet}`}>
+          {open ? "Thought" : firstWords(text)}
+        </span>
       </button>
       {open ? (
-        <div className={styles.text}>
+        <div className={styles.thought}>
           <Markdown text={text} />
         </div>
       ) : null}
@@ -631,7 +666,17 @@ export const ItemView = memo(function ItemView({ id, place }: { id: string; plac
     case "message":
       if (item.origin?.kind === "brief") return <Brief item={item} sessionId={place.sessionId} />;
       if (item.origin?.kind === "result") return <Result item={item} />;
-      if (item.origin?.kind === "notice" || item.origin?.kind === "interim") {
+      if (item.origin?.kind === "piece") {
+        return <PieceReport text={item.text} pieceId={item.origin.pieceId} />;
+      }
+      if (item.origin?.kind === "message") {
+        return <TeammateSaid text={item.text} from={item.origin.from} />;
+      }
+      if (
+        item.origin?.kind === "notice" ||
+        item.origin?.kind === "interim" ||
+        item.origin?.kind === "milestones"
+      ) {
         return <FromOffice summary={item.origin.summary} text={item.text} />;
       }
       if (item.origin?.kind === "answer") {
@@ -646,11 +691,6 @@ export const ItemView = memo(function ItemView({ id, place }: { id: string; plac
   }
 });
 
-interface ActionGroupProps {
-  ids: string[];
-  place: Place;
-}
-
 // The card of a result the action showed the user (M8).
 function ResultUnder({ action, place }: { action: TraceAction; place: Place }) {
   if (action.shows === undefined || action.status !== "completed") return null;
@@ -661,49 +701,56 @@ function ResultUnder({ action, place }: { action: TraceAction; place: Place }) {
   );
 }
 
-// Folds into one line once done; while it runs, every action shows.
-export function ActionGroup({ ids, place }: ActionGroupProps) {
-  const actions = useApp(
+// A run of steps and the thoughts between them, as one line that opens. The step running now
+// shows below it, in the one live line, so this line changes only when a step ends.
+export function StepRun({ ids, alone, place }: { ids: string[]; alone: boolean; place: Place }) {
+  const items = useApp(
     useShallow((state) =>
       ids.flatMap((id) => {
         const item = state.traces[place.sessionId]?.items.get(id);
-        return item?.kind === "action" ? [item] : [];
+        return item?.kind === "action" || item?.kind === "reasoning" ? [item] : [];
       }),
     ),
   );
-  const done = actions.every((action) => action.status !== "running");
-  const [open, setOpen] = useState<boolean>();
-  if (actions.length === 1) {
-    const [only] = actions;
-    return only === undefined ? null : (
+  const [open, setOpen] = useState(false);
+  const [only] = items;
+  if (alone && only?.kind === "action") {
+    return (
       <div className={styles.group}>
         <ActionRow action={only} place={place} />
         <ResultUnder action={only} place={place} />
       </div>
     );
   }
-  const expanded = open ?? !done;
-  const first = actions[0];
-  const last = actions.at(-1);
+  const actions = items.filter((item) => item.kind === "action");
+  const ended = actions.filter((action) => action.status !== "running" || !place.live);
+  if (ended.length === 0 && actions.length > 0) return null;
+  const first = ended[0];
+  const Chevron = open ? ChevronDown : ChevronRight;
   return (
     <div className={styles.group}>
       <button
         type="button"
-        className={styles.row}
-        aria-expanded={expanded}
-        onClick={() => setOpen(!expanded)}
+        className={styles.run}
+        aria-expanded={open}
+        onClick={() => setOpen(!open)}
       >
-        {expanded ? <ChevronDown size={14} aria-hidden /> : <ChevronRight size={14} aria-hidden />}
-        <span className={`${styles.rowTitle} ${styles.summary}`}>{describeActions(actions)}</span>
-        {done && first !== undefined && last?.endedAt !== undefined ? (
-          <span className={styles.meta}>{elapsed(first.startedAt, last.endedAt)}</span>
-        ) : null}
+        <span className={styles.runTitle}>
+          {ended.length === 0 ? "Thought about it" : describeActions(ended)}
+        </span>
+        <LineCount actions={ended} />
+        {first === undefined ? null : <Took from={first.startedAt} to={ended.at(-1)?.endedAt} />}
+        <Chevron size={14} aria-hidden />
       </button>
-      {expanded ? (
+      {open ? (
         <div className={styles.nest}>
-          {actions.map((action) => (
-            <ActionRow key={action.id} action={action} place={place} />
-          ))}
+          {items.map((item) =>
+            item.kind === "action" ? (
+              <ActionRow key={item.id} action={item} place={place} />
+            ) : (
+              <Reasoning key={item.id} text={item.text} />
+            ),
+          )}
         </div>
       ) : null}
     </div>

@@ -1,0 +1,38 @@
+.detail {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 2px 0 12px 32px;
+}
+
+.result {
+  max-height: 280px;
+  margin: 0;
+  padding: 2px 0 2px 12px;
+  overflow: auto;
+  color: var(--text-2);
+  font-size: var(--size-meta);
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.result[data-failed="true"],
+.error {
+  color: var(--bad);
+}
+
+.note {
+  font-size: var(--size-meta);
+  color: var(--text-3);
+}
+
+.link {
+  align-self: flex-start;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent-text);
+  font-size: var(--size-meta);
+  cursor: pointer;
+}

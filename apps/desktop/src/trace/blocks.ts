@@ -8,12 +8,28 @@ export function settledByLevel(item: TraceItem | undefined): boolean {
   return "answeredBy" in item.resolution && typeof item.resolution.answeredBy === "object";
 }
 
-// Single items, and runs of actions in the same plan step; a step's heading shows where its work begins.
+// Single items, and runs of actions in the same plan step with the thoughts between them; a
+// step's heading shows where its work begins.
 type TraceBlock =
   | { kind: "item"; id: string }
-  | { kind: "actions"; ids: string[]; stepId: string | undefined; showsStep: boolean };
+  | { kind: "run"; ids: string[]; alone: boolean; stepId: string | undefined; showsStep: boolean };
 
 const cache = new WeakMap<Trace["items"], { order: string[]; blocks: TraceBlock[] }>();
+
+// What the user must see without opening a run: a result shown with its card (M8), a sub-agent,
+// work handed over, and anything asked of them.
+export function standsAlone(trace: Trace, action: TraceAction): boolean {
+  return (
+    (action.shows !== undefined && action.status === "completed") ||
+    action.subAgent === true ||
+    action.actionKind === "delegate" ||
+    action.requestIds.some((id) => {
+      const request = trace.items.get(id);
+      if (request?.kind !== "request" || settledByLevel(request)) return false;
+      return request.resolution === undefined || request.event.type !== "permission.requested";
+    })
+  );
+}
 
 // Items and order are replaced on every change, never edited, so their blocks are worked out once.
 export function toBlocks(trace: Trace): TraceBlock[] {
@@ -21,27 +37,35 @@ export function toBlocks(trace: Trace): TraceBlock[] {
   if (cached !== undefined && cached.order === trace.order) return cached.blocks;
   const blocks: TraceBlock[] = [];
   let shownStep: string | undefined;
-  // A result an agent showed stands alone with its card, never folded into a run (M8), and so
-  // does a sub-agent's.
-  let shut = false;
+  // The run still taking steps, and whether an action has named its plan step yet.
+  let run: Extract<TraceBlock, { kind: "run" }> | undefined;
+  let acted = false;
   for (const id of trace.order) {
     const item = trace.items.get(id);
     if (settledByLevel(item)) continue;
-    if (item?.kind !== "action") {
+    if (item?.kind !== "action" && item?.kind !== "reasoning") {
       blocks.push({ kind: "item", id });
+      run = undefined;
       continue;
     }
-    const alone =
-      (item.shows !== undefined && item.status === "completed") || item.subAgent === true;
-    const last = blocks.at(-1);
-    if (!alone && !shut && last?.kind === "actions" && last.stepId === item.planStepId) {
-      last.ids.push(id);
-      continue;
+    const alone = item.kind === "action" && standsAlone(trace, item);
+    const joins =
+      run !== undefined &&
+      !alone &&
+      (item.kind === "reasoning" || !acted || run.stepId === item.planStepId);
+    if (!joins || run === undefined) {
+      run = { kind: "run", ids: [], alone, stepId: undefined, showsStep: false };
+      acted = false;
+      blocks.push(run);
     }
-    const stepId = item.planStepId;
-    blocks.push({ kind: "actions", ids: [id], stepId, showsStep: stepId !== shownStep });
-    shownStep = stepId ?? shownStep;
-    shut = alone;
+    run.ids.push(id);
+    if (item.kind === "action" && !acted) {
+      acted = true;
+      run.stepId = item.planStepId;
+      run.showsStep = item.planStepId !== shownStep;
+      shownStep = item.planStepId ?? shownStep;
+    }
+    if (alone) run = undefined;
   }
   cache.set(trace.items, { order: trace.order, blocks });
   return blocks;
@@ -54,7 +78,7 @@ const PHRASES: Record<TraceAction["actionKind"], [string, string]> = {
   move: ["moved 1 file", "moved # files"],
   search: ["searched once", "searched # times"],
   execute: ["ran 1 command", "ran # commands"],
-  fetch: ["fetched 1 page", "fetched # pages"],
+  fetch: ["read 1 page", "read # pages"],
   think: ["thought once", "thought # times"],
   delegate: ["delegated 1 task", "delegated # tasks"],
   other: ["used a tool once", "used tools # times"],
@@ -72,7 +96,7 @@ function placesOf(action: TraceAction): string[] {
   return named.map(comparable);
 }
 
-// One line for a run of actions, such as "Read 2 files, ran 1 command". A failed action did
+// One line for a run of actions, such as "Read 2 files, edited build.py". A failed action did
 // not do its work, so it is counted apart.
 export function describeActions(actions: readonly TraceAction[]): string {
   const places = new Map<TraceAction["actionKind"], Set<string>>();
@@ -88,6 +112,13 @@ export function describeActions(actions: readonly TraceAction[]): string {
   }
   const parts = [...places].map(([kind, seen]) => {
     const [one, many] = PHRASES[kind];
+    const first = actions.find((one) => one.actionKind === kind && one.status !== "failed");
+    // Only one says more by its own words than by a count of one.
+    if (seen.size === 1 && first !== undefined && (BY_PLACE.has(kind) || kind === "other")) {
+      const title =
+        first.words === undefined ? first.title : `${first.words.done} ${first.words.about}`;
+      return title.charAt(0).toLowerCase() + title.slice(1);
+    }
     return seen.size === 1 ? one : many.replace("#", String(seen.size));
   });
   if (failed > 0) parts.push(`${failed} failed`);
