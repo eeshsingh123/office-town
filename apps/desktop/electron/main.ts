@@ -19,6 +19,7 @@ import {
 import { setAppMenu } from "./app-menu.ts";
 import { APP_ORIGIN, registerAppScheme, serveApp } from "./app-protocol.ts";
 import { type CoreCommand, type CoreProcess, startCore } from "./core-process.ts";
+import { CrashLimit } from "./crash-limit.ts";
 import {
   becomeDevApp,
   quitWhenDisconnected,
@@ -27,6 +28,7 @@ import {
   startedByDevLoop,
 } from "./dev-mode.ts";
 import { KeepAwake } from "./keep-awake.ts";
+import { LogFile } from "./log-file.ts";
 import { pictureOfPage, sizedPicture } from "./page-picture.ts";
 import {
   canOpenAtLogin,
@@ -72,6 +74,7 @@ let quitting = false;
 let quitAgreed = false;
 let systemEnding = false;
 let askingToQuit: Promise<void> | undefined;
+const coreCrashes = new CrashLimit();
 let preferences = readPreferences();
 const keepAwake = new KeepAwake(
   () => core?.ready,
@@ -80,6 +83,8 @@ const keepAwake = new KeepAwake(
 
 if (!app.isPackaged) becomeDevApp();
 if (startedByDevLoop()) quitWhenDisconnected();
+// After becomeDevApp, which gives the development app its own folders.
+const log = new LogFile(join(app.getPath("logs"), "office-town.log"));
 registerAppScheme();
 if (app.requestSingleInstanceLock()) {
   app.on("second-instance", () => open());
@@ -100,9 +105,7 @@ async function start(): Promise<void> {
     });
     if (app.isPackaged && (await offerMoveToApplications())) return;
   }
-  coreStarting = startCore(coreCommand, { onCrash });
-  core = await coreStarting;
-  coreStarting = undefined;
+  await launchCore();
   if (quitting) return;
   serveApp(UI_FOLDER, () => {
     if (core === undefined) throw new Error("The core is not running.");
@@ -117,6 +120,7 @@ async function start(): Promise<void> {
     closeToTray: () => preferences.closeToTray,
     onHidden: noteTrayOnce,
     onQuit: () => void confirmQuit(),
+    onLog: (text) => log.write(text),
   });
   if (!app.isPackaged) showDevIcon(window, APP_ID, ICON);
   window.on("show", () => void keepAwake.check());
@@ -203,25 +207,42 @@ function failToStart(error: unknown): void {
   app.exit(1);
 }
 
-async function onCrash(log: string): Promise<void> {
-  const { response } = await dialog.showMessageBox({
-    type: "error",
-    message: "Office Town stopped working. Restart it to continue.",
-    detail: log.trim().split("\n").slice(-12).join("\n"),
-    buttons: ["Restart", "Quit"],
-    defaultId: 0,
-    cancelId: 1,
-  });
-  if (response === 1) {
-    core = undefined;
-    app.quit();
-    return;
+async function launchCore(): Promise<void> {
+  coreStarting = startCore(coreCommand, { onCrash, onLog: (text) => log.write(text) });
+  try {
+    const started = await coreStarting;
+    // Quitting meanwhile stops it through `coreStarting`.
+    if (!quitting) core = started;
+  } finally {
+    coreStarting = undefined;
   }
-  // `serveApp` reads `core` on every request, so the page's event stream reconnects by itself.
-  core = await startCore(coreCommand, { onCrash }).catch((error: unknown) => {
-    failToStart(error);
-    return undefined;
-  });
+}
+
+// Started again by itself, a few times at most. Agents it cut off wait for the user on Home, and
+// `serveApp` reads `core` on every request, so the page's event stream reconnects by itself.
+async function onCrash(output: string): Promise<void> {
+  core = undefined;
+  if (quitting) return;
+  if (!coreCrashes.allows()) {
+    const { response } = await dialog.showMessageBox({
+      type: "error",
+      message: "Office Town keeps stopping. Restart it to continue.",
+      detail: `${output.trim().split("\n").slice(-12).join("\n")}\n\nThe full log is in ${log.path}`,
+      buttons: ["Restart", "Quit"],
+      defaultId: 0,
+      cancelId: 1,
+    });
+    if (response === 1) {
+      app.quit();
+      return;
+    }
+    coreCrashes.reset();
+  }
+  try {
+    await launchCore();
+  } catch (error) {
+    await onCrash(error instanceof Error ? error.message : String(error));
+  }
 }
 
 // Includes agents done with their turn and waiting for another message.

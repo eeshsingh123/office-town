@@ -15,7 +15,9 @@ export interface CoreCommand {
 
 interface CoreOptions {
   // With the end of what it logged.
-  onCrash: (log: string) => void;
+  onCrash: (log: string) => Promise<void>;
+  // Each thing it logs, as it comes.
+  onLog?: (text: string) => void;
   stopTimeoutMs?: number;
 }
 
@@ -54,7 +56,7 @@ export function killTree(pid: number): Promise<void> {
 
 export async function startCore(
   command: CoreCommand,
-  { onCrash, stopTimeoutMs = STOP_TIMEOUT_MS }: CoreOptions,
+  { onCrash, onLog, stopTimeoutMs = STOP_TIMEOUT_MS }: CoreOptions,
 ): Promise<CoreProcess> {
   const child = spawn(command.executable, command.args, {
     env: command.env,
@@ -66,13 +68,18 @@ export async function startCore(
   let log = "";
   child.stderr.setEncoding("utf8").on("data", (text: string) => {
     process.stderr.write(text);
+    onLog?.(text);
     log = (log + text).slice(-LOG_TAIL_CHARACTERS);
   });
   const exited = once(child, "exit");
   let state: "starting" | "running" | "stopping" = "starting";
-  exited.then(() => {
-    if (state === "running") onCrash(log);
-  });
+  exited
+    .then(([code, signal]) => {
+      if (state !== "running") return;
+      onLog?.(`The core stopped by itself (${code ?? signal}).`);
+      return onCrash(log);
+    })
+    .catch((error: unknown) => console.error("Could not handle the core stopping.", error));
 
   const lines = createInterface({ input: child.stdout });
   const first = await Promise.race([once(lines, "line"), exited.then(() => undefined)]);

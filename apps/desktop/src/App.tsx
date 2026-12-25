@@ -46,6 +46,7 @@ import { shell } from "./shell.ts";
 import { navigate, useApp, type View } from "./store/app-store.ts";
 import { useDraftRound } from "./store/drafts.ts";
 import { useKeptScroll } from "./ui/kept-scroll.ts";
+import { PageBoundary } from "./ui/PageBoundary.tsx";
 import { Toaster } from "./ui/Toast.tsx";
 
 function Main({ view }: { view: View }) {
@@ -143,10 +144,13 @@ function Main({ view }: { view: View }) {
 // The page on screen, which keeps each page's scroll (RULES.md, Design).
 function ViewArea({ view, round }: { view: View; round: number }) {
   const area = useRef<HTMLDivElement>(null);
-  useKeptScroll(area, JSON.stringify(view));
+  const page = JSON.stringify(view);
+  useKeptScroll(area, page);
   return (
     <div ref={area} className={styles.view}>
-      <Main key={round} view={view} />
+      <PageBoundary page={page}>
+        <Main key={round} view={view} />
+      </PageBoundary>
     </div>
   );
 }
