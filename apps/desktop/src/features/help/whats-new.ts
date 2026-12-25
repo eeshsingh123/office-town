@@ -24,6 +24,7 @@ export const RELEASES: Release[] = [
       "In a task, each person's chat opens where you left it when you come back, also after new work has arrived. Before, it could jump to the top or the bottom",
       "A long chat now appears all at once when you open it, instead of piece by piece. Going back to a chat you had open is instant",
       "A line of steps too long to fit shows in full when you hover over it. Click it to open the steps, and the whole line stays readable",
+      "Adding a milestone to a task takes one sentence: what the finished work should have. The form says who works on it, and a finished agent continues from where it stopped",
     ],
   },
   {

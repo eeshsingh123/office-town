@@ -117,11 +117,6 @@
   overflow-wrap: anywhere;
 }
 
-.see b {
-  font-weight: 600;
-  color: var(--text-3);
-}
-
 .meta {
   display: flex;
   flex-wrap: wrap;

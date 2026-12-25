@@ -40,7 +40,7 @@ function PieceMilestones({
     onChange(value.map((one, at) => (at === index ? { ...one, ...change } : one)));
   return (
     <div className={styles.field}>
-      <span className={styles.fieldLabel}>What you'll get</span>
+      <span className={styles.fieldLabel}>Milestones</span>
       {value.length === 0 ? (
         <p className={styles.hint}>No milestones for this part yet.</p>
       ) : (
@@ -52,15 +52,15 @@ function PieceMilestones({
               <div className={styles.milestoneFields}>
                 <input
                   className={styles.input}
-                  aria-label="What you'll get"
-                  placeholder="What you'll get"
+                  aria-label="What the finished work should have"
+                  placeholder="What the finished work should have"
                   value={milestone.outcome}
                   onChange={(change) => set(index, { outcome: change.target.value })}
                 />
                 <input
                   className={`${styles.input} ${styles.milestoneSee}`}
-                  aria-label="How you'll see it"
-                  placeholder="How you'll see it"
+                  aria-label="How to check it (optional)"
+                  placeholder="How to check it (optional)"
                   value={milestone.see}
                   onChange={(change) => set(index, { see: change.target.value })}
                 />
