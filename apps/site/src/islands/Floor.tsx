@@ -226,21 +226,7 @@ export function Floor({
   return (
     <section className="app" aria-label="A working copy of the app's Office floor during a task">
       <div className="obar" aria-hidden="true">
-        <span className="seg2">
-          <span className="on">
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14" />
-            </svg>
-            Floor
-          </span>
-          <span>
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <rect x="3" y="4" width="18" height="16" rx="2" />
-              <path d="M9 4v16M15 4v16" />
-            </svg>
-            Board
-          </span>
-        </span>
+        <b className="ob-t">Office</b>
         <span className="cnt">{count} working</span>
         <span className="find">
           <svg viewBox="0 0 24 24" aria-hidden="true">

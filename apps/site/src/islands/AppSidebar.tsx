@@ -24,33 +24,33 @@ import { Use } from "../parts/icons.tsx";
 
 export type AppPage = "Home" | "Needs you" | "Office" | "Tasks";
 
-const GROUPS: [string, [LucideIcon, string][]][] = [
+type NavGroup = [name: string, items: [LucideIcon, string][]];
+
+const WORK: NavGroup = [
+  "Work",
   [
-    "Work",
-    [
-      [House, "Home"],
-      [Rss, "Feed"],
-      [Inbox, "Needs you"],
-      [List, "Tasks"],
-      [CalendarClock, "Automations"],
-      [LayoutPanelLeft, "Office"],
-    ],
+    [House, "Home"],
+    [Rss, "Feed"],
+    [Inbox, "Needs you"],
+    [List, "Tasks"],
+    [CalendarClock, "Automations"],
+    [LayoutPanelLeft, "Office"],
   ],
+];
+const ORGANISE: NavGroup = [
+  "Organise",
   [
-    "Organise",
-    [
-      [Users, "Team"],
-      [SwatchBook, "Templates"],
-      [FolderGit2, "Workspaces"],
-    ],
+    [Users, "Team"],
+    [SwatchBook, "Templates"],
+    [FolderGit2, "Workspaces"],
   ],
+];
+const SETUP: NavGroup = [
+  "Setup",
   [
-    "Setup",
-    [
-      [Bot, "Providers"],
-      [Plug, "Connectors"],
-      [Gauge, "Usage"],
-    ],
+    [Bot, "Providers"],
+    [Plug, "Connectors"],
+    [Gauge, "Usage"],
   ],
 ];
 const DEPARTMENTS = [
@@ -61,6 +61,29 @@ const DEPARTMENTS = [
   ["Research", "#2f7565"],
   ["Trip planning", "#007b93"],
 ] as const;
+
+function Group({
+  group: [title, items],
+  page,
+  waiting,
+}: {
+  group: NavGroup;
+  page: AppPage;
+  waiting?: number;
+}) {
+  return (
+    <div className="sd-g">
+      <small>{title}</small>
+      {items.map(([Icon, name]) => (
+        <span className={`sd-i${name === page ? " on" : ""}`} data-page={name} key={name}>
+          <Icon size={14} />
+          {name}
+          {name === "Needs you" && waiting ? <b className="sd-n">{waiting}</b> : null}
+        </span>
+      ))}
+    </div>
+  );
+}
 
 export function AppSidebar({
   page,
@@ -88,27 +111,16 @@ export function AppSidebar({
         Search
         <kbd>Ctrl K</kbd>
       </span>
-      {GROUPS.map(([group, items]) => (
-        <div className="sd-g" key={group}>
-          <small>{group}</small>
-          {items.map(([Icon, name]) => (
-            <span className={`sd-i${name === page ? " on" : ""}`} data-page={name} key={name}>
-              <Icon size={14} />
-              {name}
-              {name === "Needs you" && waiting ? <b className="sd-n">{waiting}</b> : null}
-            </span>
-          ))}
-        </div>
-      ))}
-      <span className="sd-i sd-chief">
-        <i className="sd-f sq">
-          <Network size={10} />
-        </i>
-        Chief
-        {spin("Chief")}
-      </span>
+      <Group group={WORK} page={page} waiting={waiting} />
       <div className="sd-g">
         <small>Departments</small>
+        <span className="sd-i">
+          <i className="sd-f sq">
+            <Network size={10} />
+          </i>
+          Chief
+          {spin("Chief")}
+        </span>
         {DEPARTMENTS.map(([name, colour]) => (
           <span className="sd-i" key={name}>
             <i className="sd-f" style={{ "--c": colour } as CSSProperties}>
@@ -119,6 +131,8 @@ export function AppSidebar({
           </span>
         ))}
       </div>
+      <Group group={ORGANISE} page={page} />
+      <Group group={SETUP} page={page} />
     </div>
   );
 }
