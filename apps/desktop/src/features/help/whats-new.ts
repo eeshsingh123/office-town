@@ -7,6 +7,7 @@ import {
   LayoutDashboard,
   type LucideIcon,
   MessageCircle,
+  Users,
 } from "lucide-react";
 
 export interface Release {
@@ -18,6 +19,15 @@ export interface Release {
 }
 
 export const RELEASES: Release[] = [
+  {
+    date: "2026-12-26",
+    title: "New names for the people in your departments",
+    icon: Users,
+    changes: [
+      "New people get a friendly first name and a nature word as the last name, such as Hazel Harbor or Otto Pebble, so no one looks like a real person",
+      "People you already have keep their names. To rename someone, open their panel in the Office",
+    ],
+  },
   {
     date: "2026-12-26",
     title: "Milestones that are planned and checked",

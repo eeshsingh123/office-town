@@ -6,7 +6,7 @@ import { roleSettingsSchema } from "./team.ts";
 // A team or a chief written from the user's own words; nothing is saved until the user creates it.
 const draftPersonSchema = z.object({
   role: z.string().trim().min(1),
-  // What a new person is called, such as "Maya Patel": picked by the core, or typed (D-170).
+  // What a new person is called, such as "Hazel Harbor": picked by the core, or typed (D-170).
   name: displayNameSchema.optional(),
   purpose: z.string().trim(),
   instructions: z.string(),
