@@ -4,11 +4,9 @@ Last updated: 2026-12-26
 
 ## State
 
-- Merged: M1 to M12, M15 to M19 and the polish rounds since. Released 0.1.0 to 0.1.3 (latest 2026-12-22); `main` is on 0.1.4 betas. Website live at https://eeshsingh123.github.io/office-town/, no custom domain yet.
-- 0.1.3 shipped the department builder, real names and colours, Improve, @ tags and the Office as an org chart (PRs #155 to #158).
-- Website redesign and README refresh are merged (PR #162). The owner still uploads `apps/site/public/og.png` as the social preview.
-- The backend audit's fixes (crash recovery, lost chats, daily backups and restore, agents that never answer, long command output) are merged (PR #163), with the UI audit's changes: setup, starter jobs, Home, Needs you, step and edit display, the task page, the sidebar, the Board in Tasks, one filter bar (`ui/FilterBar`) and one switch (`ui/Segments`).
-- The OpenCode 2 chat length fix, checked milestones, and Milestones and Efficient per department are merged (PR #168, D-94, D-95), with the new agent names (PR #169, D-170). Next is a release, when the owner asks.
+- Merged: M1 to M12, M15 to M19 and the polish rounds since. Released 0.1.0 to 0.1.4 (latest 2026-12-26); `main` is on 0.1.5 betas. Website live at https://eeshsingh123.github.io/office-town/, no custom domain yet.
+- 0.1.4 shipped checked milestones and Efficient per department (D-94, D-95), the Board in Tasks, the new setup and Home, daily backups, crash fixes and the new agent names (D-170): PRs #163, #165 to #169.
+- The website and README examples still use the showcase people's old names, such as Maya Patel.
 - Next: M20 and M21 (MODULES.md). M13 and M14 wait until real users ask.
 - The showcase office (four demos) stays on disk for the video; its kit is in `docs/briefs/release/m17-pr2/`.
 
