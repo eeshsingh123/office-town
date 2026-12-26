@@ -6,7 +6,7 @@ import { ProviderLogo } from "../providers/ProviderLogo.tsx";
 
 const TEAM = [
   {
-    name: "Maya Patel",
+    name: "Hazel Harbor",
     colour: "#3A6EA5",
     harness: "claude",
     does: "Splits the work and checks it",
@@ -14,7 +14,7 @@ const TEAM = [
     takes: 2.8,
   },
   {
-    name: "Leo Martin",
+    name: "Otto Pebble",
     colour: "#B5602B",
     harness: "codex",
     does: "Compares prices and limits",
@@ -22,7 +22,7 @@ const TEAM = [
     takes: 1.4,
   },
   {
-    name: "Nora Quinn",
+    name: "Juno Meadow",
     colour: "#5E7A2F",
     harness: "opencode",
     does: "Reads what shops say about them",

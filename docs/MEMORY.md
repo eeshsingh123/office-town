@@ -8,7 +8,7 @@ Last updated: 2026-12-26
 - 0.1.3 shipped the department builder, real names and colours, Improve, @ tags and the Office as an org chart (PRs #155 to #158).
 - Website redesign and README refresh are merged (PR #162). The owner still uploads `apps/site/public/og.png` as the social preview.
 - The backend audit's fixes (crash recovery, lost chats, daily backups and restore, agents that never answer, long command output) are merged (PR #163), with the UI audit's changes: setup, starter jobs, Home, Needs you, step and edit display, the task page, the sidebar, the Board in Tasks, one filter bar (`ui/FilterBar`) and one switch (`ui/Segments`).
-- Awaiting the owner's merge: PR #168, with the OpenCode 2 chat length fix, checked milestones, and Milestones and Efficient per department (D-94, D-95).
+- Awaiting the owner's merge: PR #168, with the OpenCode 2 chat length fix, checked milestones, and Milestones and Efficient per department (D-94, D-95). Then the new agent names, a PR on top of it (D-170).
 - Next: M20 and M21 (MODULES.md). M13 and M14 wait until real users ask.
 - The showcase office (four demos) stays on disk for the video; its kit is in `docs/briefs/release/m17-pr2/`.
 

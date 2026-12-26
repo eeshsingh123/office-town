@@ -37,29 +37,30 @@ export function identityOf(seed: string): Identity {
   return { name: `@${first.toLowerCase()}-${number}`, colour: colourAt(value >>> 8) };
 }
 
-// New people get a common first and last name that is easy to read (D-170).
+// New people get a warm first name with no strong origin and a nature word as the last name, such
+// as "Hazel Harbor": it reads as a name but not as a real person, or as two cultures mixed (D-170).
 const GIVEN = [
-  "Maya Sam Ben Leo Nina Emma Noah Ava Lucas Sofia Owen Nora Theo Ella Adam Julia",
-  "Daniel Sara David Laura Omar Priya Arjun Ravi Mei Jun Kai Hana Amy Tom Kate Lisa",
-  "Paul Eva Alex Mia Ryan Zoe Luis Elena Diego Rosa Marco Clara Hugo Felix Vera Nadia",
-  "Aisha Ali Leila Tara Nico Rita Ivan Erik Ida Peter Lena Henry Anna Jonah Isaac Chloe",
+  "Hazel Jasper Poppy Otto Juno Clover Robin Wren Olive Basil Rosie Barney Teddy Goldie Pepper Ziggy",
+  "Kit Indigo Ivy Rowan Marigold Daisy Violet Iris Holly Primrose Aspen Birdie Cosmo Casper Freddie Opal",
+  "Amber Briar Lark Posy Tansy Lottie Bonnie Winnie Milo Rufus Toby Gus Archie Percy Monty Remy",
+  "Marlo Rory Bo Nell Tilly Mabel Frankie Bertie Ozzy Elsie Chester Sylvie Sorrel Saffron Alfie Dora",
 ]
   .join(" ")
   .split(" ");
 
-// Family names from many places; none is a word, a product or a job.
+// Plants, places and weather: none is a common surname, a job, or a word agents use for code.
 const FAMILY = [
-  "Patel Shah Mehta Rao Iyer Sharma Khan Haddad Chen Wang Liu Zhang Lin Huang Tanaka Sato",
-  "Kato Mori Kim Choi Nguyen Tran Lee Santos Silva Costa Pereira Alves Ramos Vargas Garcia Lopez",
-  "Torres Diaz Ortiz Romero Navarro Medina Ruiz Herrera Rossi Russo Ricci Bianchi Moreau Girard Dubois Weber",
-  "Becker Keller Wagner Novak Kowalski Petrov Jensen Larsen Nilsen Murphy Kelly Walsh Bennett Harris Mensah Diallo",
+  "Harbor Fern Lantern Pebble Meadow Reef Maple Willow Cove Orchard Thistle Acorn Cedar Dune Glade Lagoon",
+  "Heather Juniper Valley Breeze Canyon Summit Horizon Hollow Lichen Lilac Lotus Nettle Oasis Pine Prairie Quartz",
+  "Raindrop Ripple Seashell Snowdrop Spruce Sunrise Tide Timber Tulip Tundra Twilight Wildwood Windmill Woodland Zephyr Driftwood",
+  "Bluebell Creek Cobble Conifer Evergreen Firefly Foxglove Hillside Larch Lighthouse Magnolia Marble Mulberry Riverbank Birch Bamboo",
 ]
   .join(" ")
   .split(" ");
 
-const pick = (names: readonly string[]): string => names[randomInt(names.length)] ?? "Sam";
+const pick = (names: readonly string[]): string => names[randomInt(names.length)] ?? "Hazel";
 
-// "Maya Patel" is "maya-patel".
+// "Hazel Harbor" is "hazel-harbor".
 export const slugOf = (name: string): string =>
   name
     .toLowerCase()
@@ -79,7 +80,7 @@ export interface PersonName {
 const TRIES = 12;
 const INITIALS = "ABCDEFGHJKLMNPRSTW";
 
-// A random free name; past a few taken ones, a middle initial ("Maya K. Patel") keeps it human.
+// A random free name; past a few taken ones, a middle initial ("Hazel K. Harbor") keeps it a name.
 export function freshName(isFree: (named: PersonName) => boolean): PersonName {
   const of = (first: string, last: string, initial?: string): PersonName => ({
     name: handleOf(slugOf([first, initial, last].filter(Boolean).join(" "))),

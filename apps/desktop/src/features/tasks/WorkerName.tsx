@@ -3,7 +3,7 @@ import type { Agent } from "../../store/agents.ts";
 import { useApp } from "../../store/app-store.ts";
 import { useModelName } from "../profiles/model-line.ts";
 
-// Who works on a task: its department, the chief's chosen name, or "Hugo Russo (Assistant) on
+// Who works on a task: its department, the chief's chosen name, or "Otto Pebble (Assistant) on
 // Haiku 5.5". A narrow place leaves the model out, and a list already headed Assistants the kind.
 export function WorkerName({
   agent,
