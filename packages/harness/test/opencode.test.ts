@@ -125,6 +125,13 @@ describe("opencode adapter", () => {
       q0: "Blue",
     });
 
+    // Its result sums the turn's steps; the conversation's size is what it reports apart.
+    expect(only(features.events, "turn.ended").map(({ payload }) => payload.usage)).toMatchObject([
+      { inputTokens: 38_792, contextTokens: 9_883 },
+      { contextTokens: 10_265 },
+      { contextTokens: 10_768 },
+    ]);
+
     // A background sub-agent's call stays open until it ends, with its steps inside it.
     const sub = await replay(opencodeAdapter, recordings["subagent-2"]);
     const subagent = only(sub.events, "action.started").find((e) => e.payload.kind === "delegate");

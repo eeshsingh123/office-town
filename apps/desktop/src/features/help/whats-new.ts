@@ -19,6 +19,14 @@ export interface Release {
 export const RELEASES: Release[] = [
   {
     date: "2026-12-26",
+    title: "OpenCode chats show their real length",
+    icon: MessageCircle,
+    changes: [
+      "Fixed: with OpenCode 2, the app counted a chat as many times longer than it was. A short chat could be moved to a new one in Efficient mode, or Needs you could ask whether to move it",
+    ],
+  },
+  {
+    date: "2026-12-26",
     title: "The model you pick shows everywhere",
     icon: Cpu,
     changes: [

@@ -119,7 +119,7 @@ function stepsOf(
 
 type ReportedUsage = z.infer<typeof promptResultSchema>["usage"];
 
-function usageOf(usage: ReportedUsage): TokenUsage | undefined {
+function usageOf(usage: ReportedUsage, contextTokens: number | undefined): TokenUsage | undefined {
   if (usage === undefined) return undefined;
   const cached = usage.cachedReadTokens ?? 0;
   const input = (usage.inputTokens ?? 0) + cached + (usage.cachedWriteTokens ?? 0);
@@ -129,8 +129,9 @@ function usageOf(usage: ReportedUsage): TokenUsage | undefined {
     inputTokens: input,
     outputTokens: output,
     cachedInputTokens: cached,
-    // OpenCode reports only the turn's last model step, which is the conversation's length.
-    contextTokens: input + output,
+    // OpenCode 2 reports the sum of the turn's model steps, each of which read the conversation
+    // again, so the sum is its length only where the app reports no length apart.
+    contextTokens: contextTokens ?? input + output,
   };
 }
 
@@ -229,6 +230,8 @@ export class AcpTranslator implements Translator {
   #reportedContext: number | undefined;
   #charsSince = 0;
   #contextWindow: number | undefined;
+  // The size reported during the current turn.
+  #turnContext: number | undefined;
   // Text in progress, by the session it comes from: the conversation's own, or a sub-agent's.
   readonly #streams = new Map<string, TextStream>();
 
@@ -602,7 +605,8 @@ export class AcpTranslator implements Translator {
 
   #turnEnded(result: unknown): Translation {
     const { stopReason, usage } = promptResultSchema.parse(result);
-    const part = usageOf(usage);
+    const part = usageOf(usage, this.#turnContext);
+    this.#turnContext = undefined;
     this.#reported(part?.contextTokens);
     const used = addUsage(this.#carriedUsage, part);
     if (this.#steering === "cancel" && stopReason === "cancelled") {
@@ -695,6 +699,7 @@ export class AcpTranslator implements Translator {
         if (child !== undefined) return [];
         const { used, size } = usageUpdateSchema.parse(update);
         this.#reported(used);
+        if (this.#turnActive) this.#turnContext = used;
         this.#contextWindow = size ?? this.#contextWindow;
         return [];
       }
