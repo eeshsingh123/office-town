@@ -226,9 +226,14 @@ export type NewMilestone = Pick<MilestoneRecord, "taskId" | "outcome" | "origin"
 export type MilestoneChange = {
   [Key in "position" | "outcome" | "checks" | "status" | "rounds"]?: MilestoneRecord[Key];
 } & {
-  [Key in "checking" | "waitForUser" | "proof" | "reportedBy" | "changedBy" | "delivery"]?:
-    | MilestoneRecord[Key]
-    | undefined;
+  [Key in
+    | "checking"
+    | "cutOff"
+    | "waitForUser"
+    | "proof"
+    | "reportedBy"
+    | "changedBy"
+    | "delivery"]?: MilestoneRecord[Key] | undefined;
 };
 
 export type DelegationEnd = Exclude<DelegationRecord["status"], "working">;
@@ -356,6 +361,8 @@ export interface Store {
   // Run at startup; the sessions' delegations are cut off too.
   markInterrupted(): SessionRecord[];
   interruptSessions(sessionIds: string[]): void;
+  // One closed for being idle whose work, such as a check it waited for, was cut off after that.
+  interruptIdle(sessionId: string): void;
   createDelegation(delegation: NewDelegation): DelegationRecord;
   listDelegations(taskId: string): DelegationRecord[];
   workingDelegation(workerSessionId: string): DelegationRecord | undefined;
@@ -375,8 +382,10 @@ export interface Store {
   listChecks(taskId: string): CheckRecord[];
   checkOfSession(checkerSessionId: string): CheckRecord | undefined;
   updateCheck(id: string, change: CheckChange): CheckRecord;
-  // Run at startup: no checker survives a restart.
-  stopOpenChecks(): void;
+  // A task's checks whose checker is gone, as after a restart or a pause.
+  stopOpenChecks(taskId: string): void;
+  // With an open check or a milestone being checked.
+  listTasksUnderCheck(): string[];
   // Every sandbox not yet removed, or a task's.
   checkSandboxes(taskId?: string): { checkId: string; sandbox: CheckSandbox }[];
   sandboxRemoved(checkId: string): void;

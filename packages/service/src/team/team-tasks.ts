@@ -17,6 +17,7 @@ import { pieceResult } from "../chief/briefs.ts";
 import { isChiefTask } from "../chief/chief.ts";
 import { departmentNameOf } from "../chief/piece-folders.ts";
 import { briefMilestones } from "../goal/briefs.ts";
+import { dropChecks } from "../goal/record.ts";
 import { type Message, SessionNotRunningError } from "../registry/session-registry.ts";
 import { RecordNotFoundError, type Store, type TaskPlacement } from "../store/store.ts";
 import { foldersForTask, type TaskFolders } from "../task-folders.ts";
@@ -421,9 +422,7 @@ export async function stopTeam({ store, registry }: TeamContext, taskId: string)
     if (delegation.status === "working") store.endDelegation(delegation.id, "stopped");
   }
   // Its checker goes with the rest, and one in line for a checker leaves the line.
-  for (const milestone of store.listMilestones(taskId)) {
-    if (milestone.checking) store.updateMilestone(milestone.id, { checking: undefined });
-  }
+  dropChecks(store, taskId);
   const stops = await Promise.allSettled(
     open.map(({ session, done }) => registry.stop(session.id, done)),
   );

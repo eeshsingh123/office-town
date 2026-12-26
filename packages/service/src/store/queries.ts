@@ -294,7 +294,6 @@ export const queries = {
       rounds = ?, wait_for_user = ?, proof = ?, reported_by = ?, changed_by = ?, told_agent = ?, delivery = ?, updated_at = ?
     WHERE ref = ?`,
   deleteMilestone: "DELETE FROM milestones WHERE ref = ?",
-  checkingMilestones: `${MILESTONE_SELECT} WHERE m.checking = 1`,
   delegationsOfTask: `${DELEGATION_SELECT} WHERE g.task_ref = ? ORDER BY g.ref`,
   workingDelegations: `${DELEGATION_SELECT} WHERE g.status = 'working'`,
   workingDelegationOf: `${DELEGATION_SELECT} WHERE g.worker_session = ? AND g.status = 'working'`,
@@ -304,6 +303,9 @@ export const queries = {
   interruptDelegations: "UPDATE delegations SET status = 'interrupted' WHERE status = 'working'",
   interruptSession: `
     UPDATE sessions SET status = 'interrupted', interrupted_at = ? WHERE id = ? AND ${UNFINISHED}`,
+  interruptIdle: `
+    UPDATE sessions SET status = 'interrupted', interrupted_at = ?
+    WHERE id = ? AND status = 'exited'`,
   workingDelegationsOfSession: `${DELEGATION_SELECT} WHERE g.status = 'working' AND g.worker_session = ?`,
   interruptDelegationsOfSession:
     "UPDATE delegations SET status = 'interrupted' WHERE status = 'working' AND worker_session = ?",
@@ -334,7 +336,10 @@ export const queries = {
   checkSandboxes: "SELECT id, sandbox FROM checks WHERE sandbox IS NOT NULL",
   checkSandboxesOfTask: "SELECT id, sandbox FROM checks WHERE sandbox IS NOT NULL AND task_ref = ?",
   clearCheckSandbox: "UPDATE checks SET sandbox = NULL WHERE id = ?",
-  openChecks: `${CHECK_SELECT} WHERE c.status IN ('drafting', 'approving', 'running')`,
+  tasksUnderCheck: `
+    SELECT id FROM tasks WHERE ref IN (
+      SELECT task_ref FROM checks WHERE status IN ('drafting', 'approving', 'running')
+      UNION SELECT task_ref FROM milestones WHERE checking = 1)`,
 
   insertPiece: `
     INSERT INTO plan_pieces

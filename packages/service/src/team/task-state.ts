@@ -1,4 +1,5 @@
 import {
+  awaitsUser,
   type RunStatus,
   type SessionEvent,
   type SessionRecord,
@@ -53,6 +54,11 @@ const piecesOut: WorkOut = (store, taskId) => {
 const checkOpen: WorkOut = (store, taskId) =>
   store.listChecks(taskId).some(({ status }) => OPEN_CHECK.has(status));
 
+// Only for an agent cut off by a restart or a pause, which has yet to hear or ask about it.
+const milestonesOut: WorkOut = (store, taskId) =>
+  store.getTask(taskId)?.milestones === true &&
+  store.listMilestones(taskId).some((one) => one.cutOff || awaitsUser(one));
+
 const workOutChecks: WorkOut[] = [delegationsOut, piecesOut, checkOpen];
 
 // Whether a session's own sub-agents still work, from the one tracker (D-99).
@@ -94,6 +100,7 @@ function stateOf(store: Store, task: TaskRecord, subAgentsAt: SubAgentsAt): Task
   // Marked done by the user: nothing left over keeps it open.
   if (task.reviewedAt !== undefined) return "ended";
   if (!finished(store, top)) return "idle";
+  if (top.status === "interrupted" && milestonesOut(store, task.id)) return "idle";
   return workOutChecks.some((check) => check(store, task.id)) ? "idle" : "ended";
 }
 

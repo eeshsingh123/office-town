@@ -419,6 +419,8 @@ export const Composer = memo(function Composer({ home = false }: ComposerProps) 
                 workspaceId: created === undefined ? goalWorkspaceId : workspace?.id,
               },
               ...files,
+              // The new team has no choices of its own yet, so it takes those shown.
+              ...(created === undefined ? {} : modes),
               ...started,
             })
           : workspace === undefined

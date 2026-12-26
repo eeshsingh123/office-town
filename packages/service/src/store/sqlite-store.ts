@@ -11,6 +11,7 @@ import {
   type AgentSettings,
   type Attachment,
   type Audience,
+  awaitsUser,
   type Change,
   type CheckItem,
   type CheckRecord,
@@ -251,6 +252,7 @@ interface MilestoneRow {
   // JSON.
   checks: string;
   status: MilestoneRecord["status"];
+  // 0, 1 while being checked, 2 once cut off.
   checking: number;
   rounds: number;
   waitForUser: number;
@@ -527,6 +529,7 @@ function toMilestone(row: MilestoneRow): MilestoneRecord {
     checks: JSON.parse(row.checks) as MilestoneCheck[],
     status: row.status,
     ...(row.checking === 1 ? { checking: true as const } : {}),
+    ...(row.checking === 2 ? { cutOff: true as const } : {}),
     rounds: row.rounds,
     ...(row.waitForUser === 1 ? { waitForUser: true as const } : {}),
     ...(row.proof === null ? {} : { proof: row.proof }),
@@ -597,6 +600,9 @@ function toCheck(row: CheckRow): CheckRecord {
     ...(row.endedAt === null ? {} : { endedAt: iso(row.endedAt) }),
   };
 }
+
+// Being checked, or with a check or a question for the user that is still to be put.
+const isOut = (one: MilestoneRecord) => one.checking || one.cutOff || awaitsUser(one);
 
 const ENDED_CHECK = new Set<CheckRecord["status"]>(["done", "stopped", "failed"]);
 
@@ -1181,7 +1187,7 @@ class SqliteStore implements Store {
     const pieces = this.listPieces(row.taskId);
     return (
       !this.listDelegations(row.taskId).some(({ status }) => status === "working") &&
-      !this.listMilestones(row.taskId).some(({ checking }) => checking) &&
+      !(this.getTask(row.taskId)?.milestones && this.listMilestones(row.taskId).some(isOut)) &&
       !pieces.some(({ status }) => ["waiting", "queued", "working"].includes(status))
     );
   }
@@ -1248,6 +1254,12 @@ class SqliteStore implements Store {
       });
     }
     for (const taskId of taskIds) this.#publishTask(taskId);
+  }
+
+  interruptIdle(sessionId: string): void {
+    this.#statements.interruptIdle.run(Date.now(), sessionId);
+    const taskId = this.getSession(sessionId)?.taskId;
+    if (taskId !== undefined) this.#publishTask(taskId);
   }
 
   createDelegation(delegation: NewDelegation): DelegationRecord {
@@ -1346,7 +1358,7 @@ class SqliteStore implements Store {
       next.outcome.trim(),
       JSON.stringify(next.checks),
       next.status,
-      next.checking ? 1 : 0,
+      next.checking ? 1 : next.cutOff ? 2 : 0,
       next.rounds,
       next.waitForUser ? 1 : 0,
       textOrNull(next.proof),
@@ -1440,13 +1452,14 @@ class SqliteStore implements Store {
     return record;
   }
 
-  stopOpenChecks(): void {
-    for (const row of all<CheckRow>(this.#statements.openChecks)) {
-      this.updateCheck(row.id, { status: "stopped" });
+  stopOpenChecks(taskId: string): void {
+    for (const check of this.listChecks(taskId)) {
+      if (!ENDED_CHECK.has(check.status)) this.updateCheck(check.id, { status: "stopped" });
     }
-    for (const { id } of all<MilestoneRow>(this.#statements.checkingMilestones)) {
-      this.updateMilestone(id, { checking: undefined });
-    }
+  }
+
+  listTasksUnderCheck(): string[] {
+    return all<{ id: string }>(this.#statements.tasksUnderCheck).map(({ id }) => id);
   }
 
   checkSandboxes(taskId?: string): { checkId: string; sandbox: CheckSandbox }[] {

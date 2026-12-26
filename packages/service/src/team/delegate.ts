@@ -239,6 +239,12 @@ export function delegate(context: TeamContext) {
       const work = milestone === undefined ? brief : partBrief(store, brief, milestone);
       const working = earlier === undefined ? undefined : store.workingDelegation(earlier.id);
       if (earlier !== undefined && working !== undefined) {
+        // It would be worked into the part it is on, so two milestones would become one part.
+        if (milestone !== undefined && working.milestoneId !== milestone.id) {
+          throw new ToolError(
+            `${worker.name} is still on a part of another milestone. Hand it this once that result reaches you, or give it to another worker.`,
+          );
+        }
         return queueForWorker(context, team, earlier, worker, work, attachments);
       }
       const session = await startWork(context, team, caller, worker, work, attachments);

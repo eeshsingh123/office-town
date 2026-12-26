@@ -48,6 +48,17 @@ async function teamAtWork(goal = "Build a bakery site") {
   };
 }
 
+// The lead asks for a check of its one milestone, and a checker starts.
+async function checkUnderWay(taskId: string, lead: Core["sessions"][number] | undefined) {
+  const milestones = [{ outcome: "A menu page", checks: ["The menu shows"] }];
+  await core.callTool(lead, "set_milestones", { milestones });
+  await core.callTool(lead, "check_milestone", { id: "M1", how: "Open it" });
+  playTurn(lead, "Waiting for the check.");
+  const running = () => core.store.listChecks(taskId).find((one) => one.status === "running");
+  await eventually(() => running() !== undefined);
+  return core.sessions.find((one) => one.id === running()?.checkerSessionId);
+}
+
 const lastSent = (index: number) => core.sessions[index]?.sent.at(-1);
 
 beforeEach(async () => {
@@ -558,6 +569,18 @@ Tests pass.`,
       text: expect.stringContaining("so your team was paused"),
     });
     expect(lastSent(2)).toMatchObject({ text: expect.stringContaining("Write the menu") });
+
+    // A paused check never holds its milestone: the lead is told to ask for it again.
+    const checker = await checkUnderWay(task.taskId, core.sessions[2]);
+    const weekly = [{ id: "weekly", label: "Weekly", usedFraction: 0.96 }];
+    checker?.emit({ type: "limits.updated", payload: { limits: weekly } });
+    await eventually(() => core.store.getTask(task.taskId)?.paused !== undefined);
+    await settle();
+    expect(core.store.milestoneByKey(task.taskId, "M1")?.checking).toBeUndefined();
+    expect(core.store.checkSandboxes(task.taskId)).toEqual([]);
+    await core.call("POST", `/accounts/${accountId}/resume-paused`, {});
+    await settle();
+    expect(JSON.stringify(core.sessions.at(-1)?.sent)).toContain("The check of M1 was cut off");
   });
 
   it("stops a worker only once the user approves its lead's ask, resumes it in the same conversation, and moves it to a model picked mid-turn once that turn ends", async () => {
@@ -798,6 +821,16 @@ Testing again.`),
     await settle();
     expect(core.sessions).toHaveLength(1);
     expect((await core.call("GET", "/stopped-tasks")).json.tasks).toEqual([]);
+
+    // A lead closed for being idle while it waited for a check was cut off too, not finished.
+    await checkUnderWay(task.taskId, core.sessions[0]);
+    await core.registry.stop(core.sessions[0]?.id ?? "", true);
+    await core.close();
+    core = await startCore(join(directory, "data"));
+    expect(core.store.getTask(task.taskId)?.state).toBe("idle");
+    expect((await core.call("GET", "/stopped-tasks")).json.tasks).toMatchObject([
+      { taskId: task.taskId },
+    ]);
   });
 
   it("checks finished work in a temporary worktree from the user's approved list, wants steps for a fail, and leaves nothing behind", async () => {

@@ -15,6 +15,15 @@ export function ownsGoal(store: Store, caller: Pick<Caller, "taskId" | "agentId"
   return store.getAgent(caller.agentId)?.guest !== true;
 }
 
+// Their checks end here. The agent hears it when it next starts, so it asks for them again.
+export function dropChecks(store: Store, taskId: string): void {
+  for (const milestone of store.listMilestones(taskId)) {
+    if (milestone.checking) {
+      store.updateMilestone(milestone.id, { checking: undefined, cutOff: true });
+    }
+  }
+}
+
 // What is left to work on. One that did not pass its last round is the user's to decide.
 export const leftToDo = (store: Store, taskId: string) =>
   store.listMilestones(taskId).filter((one) => one.status !== "met" && one.rounds < CHECK_ROUNDS);

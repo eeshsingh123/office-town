@@ -28,6 +28,8 @@ export const milestoneRecordSchema = z.object({
   status: z.enum(["not_started", "met", "not_met"]),
   // A checker has it, or it waits in line for one.
   checking: z.literal(true).optional(),
+  // Its check was cut off, such as by a restart, and its agent has yet to hear that.
+  cutOff: z.literal(true).optional(),
   // How many checks it did not pass.
   rounds: z.number().int().nonnegative(),
   // The user wants to try it before the team goes on.
@@ -66,3 +68,12 @@ export type StepRequest = z.infer<typeof stepRequestSchema>;
 
 // Checks a milestone may fail before the user decides.
 export const CHECK_ROUNDS = 2;
+
+// The user decides next: it failed its last round, or it passed and they want to try it.
+export function awaitsUser(milestone: MilestoneRecord): boolean {
+  const { status, checking, proof, rounds, waitForUser, checks } = milestone;
+  if (status === "met" || checking || proof !== undefined) return false;
+  if (rounds >= CHECK_ROUNDS) return true;
+  const passed = checks.length > 0 && checks.every(({ outcome }) => outcome === "pass");
+  return waitForUser === true && passed;
+}

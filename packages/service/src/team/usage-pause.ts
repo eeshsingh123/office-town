@@ -5,8 +5,11 @@ import {
   type TaskSummary,
   type UsageLimit,
 } from "@office-town/contract";
+import { cutOffChecks } from "../goal/cut-off.ts";
+import { removeSandboxesOf } from "./check-sandbox.ts";
 import { isOpen } from "./lead.ts";
 import type { TeamContext } from "./members.ts";
+import { topSession } from "./task-state.ts";
 import { claimDepartment, continueTeam } from "./team-tasks.ts";
 
 // Past this the plan soon refuses every turn, which would leave work failed mid-step (D-72).
@@ -78,7 +81,7 @@ export class UsagePauses {
   }
 
   async #pause(accountId: string, limit: UsageLimit): Promise<void> {
-    const { store, registry } = this.#context;
+    const { store } = this.#context;
     const pause: TaskPause = {
       accountId,
       window: limit.label,
@@ -93,9 +96,18 @@ export class UsagePauses {
         ),
       );
     for (const task of tasks) store.setTaskPause(task.id, pause);
-    await Promise.all(
-      tasks.map((task) => registry.pause(task.sessions.filter(isOpen).map(({ id }) => id))),
-    );
+    await Promise.all(tasks.map((task) => this.#pauseTask(task)));
+  }
+
+  // A paused checker cannot go on: its check is made again after the pause.
+  async #pauseTask(task: TaskSummary): Promise<void> {
+    const { store, registry } = this.#context;
+    try {
+      await registry.pause(task.sessions.filter(isOpen).map(({ id }) => id));
+    } finally {
+      cutOffChecks(store, task.id);
+      await removeSandboxesOf(store, task.id);
+    }
   }
 
   #wait(accountId: string, at: string): void {
@@ -138,7 +150,7 @@ export class UsagePauses {
       await continueTeam(this.#context, task.id, undefined, [], "pause");
       return;
     }
-    const latest = task.sessions.at(-1);
+    const latest = topSession(task, task.sessions);
     if (latest === undefined) return;
     await claimDepartment(this.#context, task.departmentId, task.id, () =>
       registry.resume(latest.id, {

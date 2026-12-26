@@ -19,6 +19,7 @@ import { type NameTask, titlesFor } from "./drafts/title.ts";
 import { postUpdate } from "./feed/post-update.ts";
 import { ProgressMarks, postProgress } from "./feed/progress.ts";
 import { FeedProjector } from "./feed/projector.ts";
+import { cutOffChecks } from "./goal/cut-off.ts";
 import { MilestoneEdits } from "./goal/edits.ts";
 import { keepGoing } from "./goal/keep-going.ts";
 import { MilestoneChecks } from "./goal/milestone-checks.ts";
@@ -142,7 +143,7 @@ export async function startCore(options: CoreOptions) {
   await safely("Could not clear empty Scratch folders.", () => clearEmptyScratchFolders(store));
   const milestones = new MilestoneEdits(team);
   // No checker survives a restart, and neither does its sandbox (D-73).
-  store.stopOpenChecks();
+  for (const taskId of store.listTasksUnderCheck()) cutOffChecks(store, taskId);
   await safely("Could not clear the folders of old checks.", () =>
     removeAllSandboxes(store, dataFolder),
   );

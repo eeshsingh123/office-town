@@ -154,7 +154,15 @@ export function reportResults(
       if (brief === undefined || session === undefined) return;
       if (store.workingDelegation(sessionId) !== undefined) return;
       const { taskId, agentId } = session;
-      store.createDelegation({ taskId, workerAgentId: agentId, workerSessionId: sessionId, brief });
+      // An update belongs to the milestone of the part it was sent for.
+      const before = store.listDelegations(taskId).findLast((one) => one.workerAgentId === agentId);
+      store.createDelegation({
+        taskId,
+        workerAgentId: agentId,
+        workerSessionId: sessionId,
+        brief,
+        milestoneId: before?.milestoneId,
+      });
     }
   };
 

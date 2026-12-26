@@ -25,8 +25,9 @@ const milestoneInput = z.object({
   checks: z
     .array(z.string().trim().min(1))
     .min(1)
-    .max(MAX_CHECKS)
-    .describe("Each one thing to try and what should happen, exact enough for someone else."),
+    .describe(
+      `Each one thing to try and what should happen, exact enough for someone else. At most ${MAX_CHECKS}.`,
+    ),
 });
 type MilestoneInput = z.infer<typeof milestoneInput>;
 
@@ -47,6 +48,14 @@ function checkReword(known: MilestoneRecord, next: MilestoneInput): void {
       `${known.key} ${users ? "is in the user's own words" : "was checked already"}: you may add checks to it, but not reword or remove any. If it must change, ask the user with ask_user.`,
     );
   }
+}
+
+// A failed check and the user may add more than the agent may, and those stay.
+function checkCount(known: MilestoneRecord | undefined, next: MilestoneInput): void {
+  if (next.checks.length <= Math.max(MAX_CHECKS, known?.checks.length ?? 0)) return;
+  throw new ToolError(
+    `"${next.outcome}" has more than ${MAX_CHECKS} checks. Merge some, or split the milestone.`,
+  );
 }
 
 // Workers at work hear the new plan once; the rest read it in their next part.
@@ -153,7 +162,10 @@ function setMilestones(context: TeamContext) {
         throw new ToolError("Say why the plan changes, in why.");
       }
       const still = given.filter((one) => one.known?.status !== "met");
-      for (const { next, known: one } of still) if (one !== undefined) checkReword(one, next);
+      for (const { next, known: one } of still) {
+        checkCount(one, next);
+        if (one !== undefined) checkReword(one, next);
+      }
       // Those reached come first, then the rest in the order given.
       const reached = known.filter((one) => one.status === "met").length;
       for (const [index, { next, known: one }] of still.entries()) {
