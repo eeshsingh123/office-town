@@ -47,7 +47,7 @@ The 50 decisions that shape the work, at most 50 (owner). Code cites them as `D-
 - **D-44, D-84, D-86, D-88** A worker's result is its last message once nothing waits on it; no time limit, and an agent idle 10 minutes is stopped and resumed when needed. A new task starts every agent fresh. Progress is honest: a stale plan step gives way to the current action.
 - **D-46, D-72** The lead plans, merges and decides; workers build in worktrees from the lead's branch and report briefly, details in a file. The lead's context is what to protect. Past 95% of an account's window its tasks pause.
 - **D-77, D-120** A failed turn gets one stored automatic retry, then the lead hears the real error. A lead never waits by sleeping or polling; a quiet worker is flagged, never stopped. An agent that never began on its message ends as failed at the idle stop. No limit on agents at once (the owner's choice).
-- **D-95** Milestones (opt-in): outcomes the user owns, reported by the agent. They inform and never block; a part goes back at most twice, then the user decides.
+- **D-95** Milestones: the lead reads the ask, then sets an ordered list of outcomes with checks, and works one at a time. It may change the list as it learns; the core caps its length and growth, and only the user removes what they wrote. Every finished milestone is tried by another agent on its own (the model picked in Settings, else the lead's); it goes back at most twice, then the user decides. A mode set on a task wins, then its department's, then the app's; a chief's goal leaves it to each department. On for new departments, off for older ones and single agents.
 - **D-49** One standing chief. A goal goes to it only when the user chooses; its plan is one piece per department, approved by the user with every change. It messages leads, never workers.
 - **D-136** Ready-made teams: a few hand-picked starting points beside each Describe box, never a gallery. A pick fills the existing steps and never replaces the user's work.
 - **D-156, D-157, D-158, D-159** A department is drafted from a description: the newest note applies, the drafter asks only what changes the team, the draft streams live and is never stored, and versions can be undone or restored. Groups are sections only; the lead hands out all work. Removing a department leaves no trace in shared items and never touches files.
@@ -58,12 +58,12 @@ The 50 decisions that shape the work, at most 50 (owner). Code cites them as `D-
 - **D-56, D-127** A workspace is a named list of folders; the first is where agents work. Scratch is only the fallback for a department with no folder. Nothing is locked: the core tells an agent at once when a file it read was changed by another. Removing a workspace never touches files.
 - **D-64, D-85, D-87, D-151** Attachments go with a message; a Library gives read-only items to everyone, departments or agents. No indexed knowledge base: search hands agents fragments, where made-up answers start. Side jobs (titles, image descriptions) use a free or the cheapest model, never a paid plan.
 - **D-74, D-149** An output is a file or a local site. An agent's page is untrusted and loads from a separate port that never sees the app's token. The user can edit an output's text; a save is refused if the file changed since it was read.
-- **D-73** Finished work is checked outside the team, as an offer, never automatically: a fresh checker in a sandbox reports on a list the user approved. The user is the round limit, since tester and developer loop without end.
+- **D-73** Finished work is checked outside the team, as an offer, never automatically (milestones are, D-95): a fresh checker in a sandbox reports on a list the user approved. The user is the round limit, since tester and developer loop without end.
 
 ## Usage and long runs
 
 - **D-61, D-113, D-163** An account is one login on one harness, in its own folder handed to the CLI. Automatic picks the signed-in account with the most room. Amber from 70%, red from 90%. Every token spent is counted, drafting included.
-- **D-94** A handover only when the user asks, or with Efficient on before the CLI's own compaction. The new session gets the brief, the handover and the records word for word.
+- **D-94** A handover only when the user asks, or with Efficient on (its own choice, off by default) before the CLI's own compaction. The new session gets the brief, the handover and the records word for word.
 
 ## Connectors
 
