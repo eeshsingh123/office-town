@@ -1,12 +1,9 @@
 name: Beta
-# A run started by a push is otherwise titled after the commit.
-run-name: Beta
 
-# Every merge to main becomes a beta: a prerelease that only apps following betas take (D-75). No
-# CI runs before it until the public release (D-135).
+# Run only on the owner's word (D-75): `gh workflow run beta.yml`. Makes a beta of main, a
+# prerelease that only apps following betas take. Merging to main builds nothing.
 on:
-  push:
-    branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -18,6 +15,8 @@ jobs:
   # A beta of a version already released sorts below that release, so no app would take it: the
   # version in apps/desktop/package.json is bumped right after every release.
   version:
+    # Apps following betas update to this by themselves, so never from an unmerged branch.
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -26,7 +25,7 @@ jobs:
         run: |
           version=$(node -p "require('./apps/desktop/package.json').version")
           if gh release view "v$version" --repo "$GITHUB_REPOSITORY" --json isPrerelease -q .isPrerelease | grep -qx false; then
-            echo "::error::$version is already released. Bump the version in apps/desktop/package.json, then merge again."
+            echo "::error::$version is already released. Bump the version in apps/desktop/package.json, merge it, then start the beta again."
             exit 1
           fi
 
@@ -118,7 +117,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           SHA: ${{ github.sha }}
         # Published releases are locked (immutable), so a re-run cannot add a file to a beta that is
-        # already out, say one whose Mac build failed. The next merge's beta brings it.
+        # already out, say one whose Mac build failed. The next beta brings it.
         run: |
           version=$(sed -n 's/^version: //p' release/beta.yml)
           tag="v$version"

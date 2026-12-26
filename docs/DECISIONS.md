@@ -31,7 +31,7 @@ The 50 decisions that shape the work, at most 50 (owner). Code cites them as `D-
 ## Shell and packaging
 
 - **D-34, D-123** Closing the window keeps agents running in the tray; quitting with agents running asks first. The core stops when its stdin closes (Windows cannot send a child SIGTERM). While agents work the app is kept from being suspended.
-- **D-75** Windows installer and Linux AppImage via electron-updater. Every merge publishes a beta; a stable release only when the owner asks, approved by the owner on GitHub, with release notes, locked once published. Bump the version after each release. Updates never install under a running agent.
+- **D-75** Windows installer and Linux AppImage via electron-updater. A beta or a stable release only when the owner asks, never on a merge; the stable one is approved by the owner on GitHub, with release notes, locked once published. Bump the version after each release. Updates never install under a running agent.
 - **D-116, D-135** macOS 13+ on Apple silicon from the same code, ad-hoc signed for now. Mac builds run apart from `checks` (Linux), so a Mac failure never holds back the others. Everything works on Windows, Linux and macOS.
 
 ## Human in the loop
