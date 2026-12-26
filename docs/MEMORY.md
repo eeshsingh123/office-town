@@ -7,6 +7,7 @@ Last updated: 2026-12-26
 - Merged: M1 to M12, M15 to M19 and the polish rounds since. Released 0.1.0 to 0.1.4 (latest 2026-12-26); `main` is on 0.1.5 betas. Website live at https://eeshsingh123.github.io/office-town/, no custom domain yet.
 - 0.1.4 shipped checked milestones and Efficient per department (D-94, D-95), the Board in Tasks, the new setup and Home, daily backups, crash fixes and the new agent names (D-170): PRs #163, #165 to #169.
 - The website and README examples still use the showcase people's old names, such as Maya Patel.
+- The owner still uploads `apps/site/public/og.png` as the repo's social preview; GitHub shows the December 10 one.
 - Next: M20 and M21 (MODULES.md). M13 and M14 wait until real users ask.
 - The showcase office (four demos) stays on disk for the video; its kit is in `docs/briefs/release/m17-pr2/`.
 
