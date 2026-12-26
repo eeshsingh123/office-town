@@ -92,8 +92,8 @@ export class ProgressMarks {
       milestone.taskId,
       `milestone:${milestone.id}:${milestone.status}`,
       milestone.status === "met"
-        ? `After ${outcome} was met`
-        : `After ${outcome} was found not met`,
+        ? `After ${outcome} was reached`
+        : `After ${outcome} did not pass its check`,
     );
   }
 

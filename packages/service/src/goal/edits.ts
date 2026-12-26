@@ -1,68 +1,37 @@
 import type {
-  DelegationRecord,
+  MilestoneEdit,
   MilestoneRecord,
-  MilestoneText,
   SessionEvent,
   StepRequest,
 } from "@office-town/contract";
 import { isChiefTask } from "../chief/chief.ts";
 import type { Message } from "../registry/session-registry.ts";
 import { RecordNotFoundError, type Store } from "../store/store.ts";
-import { deliver, noteLead } from "../team/direct-message.ts";
+import { deliver } from "../team/direct-message.ts";
 import { latestSession } from "../team/lead.ts";
 import { type TeamContext, TeamError } from "../team/members.ts";
 import { LEAD_CHECKS, leadMilestones, SOLO_MILESTONES } from "./briefs.ts";
-import { goalMilestones, milestoneLines, milestonesOn, ownsGoal } from "./record.ts";
+import { milestoneMap, milestonesOn, ownsGoal } from "./record.ts";
+import { tellWorkers } from "./tools.ts";
 
 type Edit = "added" | "changed" | "removed";
 
-interface Owner {
-  agentId: string;
-  // The worker of the part at work, which has the change itself.
-  worker: boolean;
-  // The milestone's part, at work or ended.
-  part: DelegationRecord | undefined;
+// Whoever keeps the plan acts on a change: the lead or solo agent.
+function ownerOf({ store }: TeamContext, taskId: string): string | undefined {
+  if (isChiefTask(store, taskId)) return undefined;
+  return store.getTask(taskId)?.leadAgentId ?? store.listSessions(taskId)[0]?.agentId;
 }
 
-// Who acts on a change: the worker while its part is at work, else whoever owns the goal.
-function ownerOf(
-  { store }: TeamContext,
-  milestone: Pick<MilestoneRecord, "taskId" | "delegationId" | "pieceId">,
-): Owner | undefined {
-  const task = store.getTask(milestone.taskId);
-  if (task === undefined) return undefined;
-  const part =
-    milestone.delegationId === undefined
-      ? undefined
-      : store.listDelegations(task.id).find((one) => one.id === milestone.delegationId);
-  if (part?.status === "working") return { agentId: part.workerAgentId, worker: true, part };
-  // A chief's piece not started yet: its department's lead reads them in its brief.
-  if (isChiefTask(store, task.id)) return undefined;
-  const top = task.leadAgentId ?? store.listSessions(task.id)[0]?.agentId;
-  return top === undefined ? undefined : { agentId: top, worker: false, part };
-}
-
-function partName(store: Store, part: DelegationRecord): string {
-  const worker = store.getAgent(part.workerAgentId)?.name ?? "a worker";
-  return part.title === undefined ? `${worker}'s part` : `${worker}'s part "${part.title}"`;
-}
-
-// Only a part's worker reports its milestones, so a lead told of an ended part may send it back.
-function editText(store: Store, edit: Edit, milestone: MilestoneRecord, owner: Owner): string {
-  const ended = !owner.worker && owner.part !== undefined;
-  const where = owner.worker
-    ? "your part"
-    : owner.part === undefined
-      ? "the goal"
-      : partName(store, owner.part);
+function editText(store: Store, edit: Edit, { key, outcome, taskId }: MilestoneRecord): string {
+  const map = `The plan now:\n${milestoneMap(store, taskId)}`;
   if (edit === "removed") {
-    return `The user removed milestone ${milestone.key} from ${where}: "${milestone.outcome}". It no longer counts.`;
+    return `The user removed milestone ${key}, "${outcome}". It no longer counts.\n\n${map}`;
   }
-  const verb = edit === "added" ? "added a milestone to" : `changed milestone ${milestone.key} of`;
-  const next = ended
-    ? `That part has ended. If this matters, send it back with send_back, naming ${milestone.key}; otherwise carry on.`
-    : "Work it into what you do; report it with report_milestone like the others.";
-  return `The user ${verb} ${where}. In their words:\n${milestoneLines([milestone])}\n${next}`;
+  const next =
+    edit === "added"
+      ? `The user added milestone ${key}: "${outcome}". Work out what it needs, then call set_milestones with its checks and put it where it fits best in the order.`
+      : `The user changed milestone ${key}. Work it as it reads now; anything already checked on it is checked again.`;
+  return `${next}\n\n${map}`;
 }
 
 // Stored at once; the agent gets the exact words at its next tool end (D-77, D-83).
@@ -70,41 +39,67 @@ export class MilestoneEdits {
   readonly #context: TeamContext;
   // Sessions told a change that they have yet to take.
   readonly #told = new Set<string>();
+  // Tasks turned on while their agent was at work, which has yet to hear how to plan.
+  readonly #turnedOn = new Set<string>();
 
   constructor(context: TeamContext) {
     this.#context = context;
     context.registry.subscribe(({ event }) => this.#follow(event));
   }
 
-  async add(taskId: string, text: MilestoneText, delegationId?: string): Promise<MilestoneRecord> {
+  setOn(taskId: string, on: boolean): void {
+    const { store } = this.#context;
+    const pieces = store.listPieces(taskId).flatMap((piece) => piece.pieceTaskId ?? []);
+    for (const id of [taskId, ...pieces]) {
+      if (on && !milestonesOn(store, id) && store.listSessions(id).length > 0)
+        this.#turnedOn.add(id);
+      else if (!on) this.#turnedOn.delete(id);
+      store.setTaskMilestones(id, on);
+    }
+  }
+
+  async add(taskId: string, outcome: string): Promise<MilestoneRecord> {
     const { store } = this.#context;
     if (store.getTask(taskId) === undefined) throw new RecordNotFoundError("task");
-    const owner = ownerOf(this.#context, { taskId, delegationId });
+    const owner = ownerOf(this.#context, taskId);
     const milestone = store.createMilestone({
       taskId,
-      ...text,
+      outcome,
       origin: "user",
-      delegationId,
-      ...(owner === undefined ? {} : { delivery: { agentId: owner.agentId, state: "telling" } }),
+      ...(owner === undefined ? {} : { delivery: { agentId: owner, state: "telling" } }),
     });
     await this.#tell(milestone, "added");
     return store.getMilestone(milestone.id) ?? milestone;
   }
 
-  async change(id: string, text: MilestoneText): Promise<MilestoneRecord> {
+  async change(id: string, edit: MilestoneEdit): Promise<MilestoneRecord> {
     const { store } = this.#context;
     const before = store.getMilestone(id);
     if (before === undefined) throw new RecordNotFoundError("milestone");
-    if (before.outcome === text.outcome && before.see === text.see) return before;
-    const owner = ownerOf(this.#context, before);
+    const waitForUser = (edit.waitForUser ?? before.waitForUser === true) ? true : undefined;
+    const outcome = edit.outcome ?? before.outcome;
+    const checks = edit.checks ?? before.checks.map((check) => check.text);
+    const reworded =
+      outcome !== before.outcome ||
+      checks.join("\n") !== before.checks.map((check) => check.text).join("\n");
+    if (!reworded) {
+      return waitForUser === before.waitForUser
+        ? before
+        : store.updateMilestone(id, { waitForUser });
+    }
+    const owner = ownerOf(this.#context, before.taskId);
     // What the user wants now is new, so an earlier check no longer holds.
     const milestone = store.updateMilestone(id, {
-      ...text,
+      outcome,
+      checks: checks.map((text) => ({ text })),
+      waitForUser,
       status: "not_started",
+      checking: undefined,
+      rounds: 0,
       proof: undefined,
       reportedBy: undefined,
       changedBy: "user",
-      delivery: owner === undefined ? undefined : { agentId: owner.agentId, state: "telling" },
+      delivery: owner === undefined ? undefined : { agentId: owner, state: "telling" },
     });
     await this.#tell(milestone, "changed");
     return store.getMilestone(id) ?? milestone;
@@ -137,22 +132,13 @@ export class MilestoneEdits {
 
   async #tell(milestone: MilestoneRecord, edit: Edit): Promise<void> {
     const { store } = this.#context;
-    const owner = ownerOf(this.#context, milestone);
+    const owner = ownerOf(this.#context, milestone.taskId);
     if (owner === undefined) return;
-    await this.#send(milestone.taskId, owner.agentId, {
-      text: editText(store, edit, milestone, owner),
+    tellWorkers(this.#context, milestone.taskId);
+    await this.#send(milestone.taskId, owner, {
+      text: editText(store, edit, milestone),
       origin: { kind: "milestones", summary: `The user ${edit} a milestone` },
     });
-    const worker = owner.worker ? store.getAgent(owner.agentId) : undefined;
-    if (worker === undefined) return;
-    // The worker is told the change itself, so the lead only reads one line.
-    await noteLead(
-      this.#context,
-      worker,
-      milestone.taskId,
-      `The user ${edit} milestone ${milestone.key} of ${worker.name}'s part: "${milestone.outcome}". ${worker.name} is told.`,
-      `The user changed ${worker.name}'s part`,
-    );
   }
 
   async #send(taskId: string, agentId: string, message: Message): Promise<void> {
@@ -166,15 +152,12 @@ export class MilestoneEdits {
   #onStart(sessionId: string): void {
     const { store, registry } = this.#context;
     const session = store.getSession(sessionId);
-    if (session === undefined || !milestonesOn(store, session.taskId)) return;
-    const caller = { sessionId, agentId: session.agentId, taskId: session.taskId };
-    if (!ownsGoal(store, caller) || goalMilestones(store, session.taskId).length > 0) return;
-    const earlier = store
-      .listSessions(session.taskId)
-      .some((one) => one.agentId === session.agentId && one.id !== sessionId);
-    if (!earlier) return;
+    if (session === undefined || !ownsGoal(store, session)) return;
+    if (!this.#turnedOn.delete(session.taskId)) return;
     const lead = store.getTask(session.taskId)?.leadAgentId === session.agentId;
-    const text = lead ? `${leadMilestones([])}\n\n${LEAD_CHECKS}` : SOLO_MILESTONES;
+    const text = lead
+      ? `${leadMilestones(store, session.taskId)}\n\n${LEAD_CHECKS}`
+      : SOLO_MILESTONES;
     registry
       .tell(sessionId, { text, origin: { kind: "notice", summary: "Milestones are on now" } })
       .catch((error: unknown) => {

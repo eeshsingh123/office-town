@@ -14,7 +14,7 @@ const TASK_SELECT = `
 const CHECK_SELECT = `
   SELECT c.ref, c.id, t.id AS taskId, c.round, c.status, a.id AS checkerAgentId,
          c.checker_session AS checkerSessionId, o.id AS ownerAgentId,
-         c.sandbox_kind AS sandboxKind, c.items, c.results,
+         c.milestone_id AS milestoneId, c.sandbox_kind AS sandboxKind, c.items, c.results,
          c.notes, c.created_at AS createdAt, c.ended_at AS endedAt
   FROM checks c
   JOIN tasks t ON t.ref = c.task_ref
@@ -60,29 +60,29 @@ const DEPARTMENT_SELECT = `
             json_array(dw.position, (SELECT id FROM workspaces WHERE ref = dw.workspace_ref)))
           FROM department_workspaces dw WHERE dw.department_ref = d.ref) AS moreWorkspaceIds,
          d.autonomy, l.id AS leadAgentId,
-         d.branch_per_worker AS branchPerWorker, d.code_flow AS codeFlow, d.rules,
+         d.branch_per_worker AS branchPerWorker, d.code_flow AS codeFlow,
+         d.milestones, d.efficient, d.rules,
          d.purpose, d.removed_at AS removedAt, d.created_at AS createdAt
   FROM departments d
   JOIN agents l ON l.ref = d.lead_ref`;
 
 const DELEGATION_SELECT = `
   SELECT g.ref, g.id, t.id AS taskId, a.id AS workerAgentId, g.worker_session AS workerSessionId,
-         g.brief, g.status, g.result, g.title, g.send_backs AS sendBacks,
-         g.send_back_limit AS sendBackLimit, g.accepted, g.created_at AS createdAt,
-         g.ended_at AS endedAt
+         g.brief, g.status, g.result, g.title,
+         (SELECT id FROM milestones WHERE id = g.milestone_id) AS milestoneId,
+         g.created_at AS createdAt, g.ended_at AS endedAt
   FROM delegations g
   JOIN tasks t ON t.ref = g.task_ref
   JOIN agents a ON a.ref = g.worker_ref`;
 
 const MILESTONE_SELECT = `
-  SELECT m.ref, m.id, t.id AS taskId, m.number, g.id AS delegationId, pp.id AS pieceId,
-         m.outcome, m.see, m.status, m.proof, m.reported_by AS reportedBy, m.origin,
+  SELECT m.ref, m.id, t.id AS taskId, m.number, m.position, m.outcome, m.checks,
+         m.status, m.checking, m.rounds, m.wait_for_user AS waitForUser, m.proof,
+         m.reported_by AS reportedBy, m.origin,
          m.changed_by AS changedBy, m.told_agent AS toldAgent, m.delivery,
          m.created_at AS createdAt, m.updated_at AS updatedAt
   FROM milestones m
-  JOIN tasks t ON t.ref = m.task_ref
-  LEFT JOIN delegations g ON g.ref = m.delegation_ref
-  LEFT JOIN plan_pieces pp ON pp.ref = m.piece_ref`;
+  JOIN tasks t ON t.ref = m.task_ref`;
 
 const PIECE_SELECT = `
   SELECT pp.ref, pp.id, t.id AS taskId, pp.key, pp.title, d.id AS departmentId,
@@ -275,46 +275,26 @@ export const queries = {
 
   insertDelegation: `
     INSERT INTO delegations
-      (id, task_ref, worker_ref, worker_session, brief, status, created_at, title)
-    VALUES (?, ?, ?, ?, ?, 'working', ?, ?)`,
-  reopenDelegation: `
-    UPDATE delegations SET status = 'working', result = NULL, ended_at = NULL,
-      worker_session = ?, send_backs = ?, accepted = NULL
-    WHERE ref = ?`,
-  setPart: "UPDATE delegations SET title = ?, send_backs = ?, send_back_limit = ? WHERE ref = ?",
-  setDelegationAccepted: "UPDATE delegations SET accepted = ? WHERE ref = ?",
+      (id, task_ref, worker_ref, worker_session, brief, status, created_at, title, milestone_id)
+    VALUES (?, ?, ?, ?, ?, 'working', ?, ?, ?)`,
 
   insertMilestone: `
     INSERT INTO milestones
-      (id, task_ref, number, delegation_ref, piece_ref, outcome, see, status, origin, changed_by,
+      (id, task_ref, number, position, outcome, see, checks, status, origin, changed_by,
        told_agent, delivery, created_at, updated_at)
-    VALUES (?, ?, ?, ?, ?, ?, ?, 'not_started', ?, ?, ?, ?, ?, ?)`,
-  nextMilestoneNumber:
-    "SELECT COALESCE(MAX(number), 0) + 1 AS next FROM milestones WHERE task_ref = ?",
-  milestonesOfTask: `${MILESTONE_SELECT} WHERE m.task_ref = ? ORDER BY m.ref`,
+    VALUES (?, ?, ?, ?, ?, '', ?, 'not_started', ?, ?, ?, ?, ?, ?)`,
+  nextMilestone: `
+    SELECT coalesce(max(number), 0) + 1 AS number, coalesce(max(position), 0) + 1 AS position
+    FROM milestones WHERE task_ref = ?`,
+  milestonesOfTask: `${MILESTONE_SELECT} WHERE m.task_ref = ?`,
   milestoneById: `${MILESTONE_SELECT} WHERE m.id = ?`,
   milestoneByNumber: `${MILESTONE_SELECT} WHERE m.task_ref = ? AND m.number = ?`,
-  milestonesOfPiece: `${MILESTONE_SELECT} WHERE m.piece_ref = ? ORDER BY m.ref`,
-  milestonesOfDelegation: `${MILESTONE_SELECT} WHERE m.delegation_ref = ? ORDER BY m.ref`,
   updateMilestone: `
-    UPDATE milestones SET outcome = ?, see = ?, status = ?, proof = ?, reported_by = ?,
-      changed_by = ?, told_agent = ?, delivery = ?, updated_at = ?
+    UPDATE milestones SET position = ?, outcome = ?, checks = ?, status = ?, checking = ?,
+      rounds = ?, wait_for_user = ?, proof = ?, reported_by = ?, changed_by = ?, told_agent = ?, delivery = ?, updated_at = ?
     WHERE ref = ?`,
   deleteMilestone: "DELETE FROM milestones WHERE ref = ?",
-  // A piece's milestones on a task being deleted, such as one whose start failed.
-  pieceMilestonesOnTask: `
-    SELECT m.id, m.ref, p.task_ref AS goalRef FROM milestones m
-    JOIN plan_pieces p ON p.ref = m.piece_ref
-    WHERE m.task_ref = ?1 AND p.task_ref <> ?1`,
-  // Back to the goal, under a new number only if the goal took its number meanwhile.
-  returnMilestone: `
-    UPDATE milestones SET task_ref = ?1, delegation_ref = NULL, number = CASE
-      WHEN EXISTS (SELECT 1 FROM milestones o WHERE o.task_ref = ?1 AND o.number = milestones.number)
-      THEN (SELECT MAX(o.number) + 1 FROM milestones o WHERE o.task_ref = ?1) ELSE number END
-    WHERE ref = ?2`,
-  assignMilestone: "UPDATE milestones SET delegation_ref = ? WHERE id = ?",
-  moveMilestonesOfPiece: "UPDATE milestones SET task_ref = ? WHERE piece_ref = ?",
-  moveMilestonesOfDelegation: "UPDATE milestones SET delegation_ref = ? WHERE delegation_ref = ?",
+  checkingMilestones: `${MILESTONE_SELECT} WHERE m.checking = 1`,
   delegationsOfTask: `${DELEGATION_SELECT} WHERE g.task_ref = ? ORDER BY g.ref`,
   workingDelegations: `${DELEGATION_SELECT} WHERE g.status = 'working'`,
   workingDelegationOf: `${DELEGATION_SELECT} WHERE g.worker_session = ? AND g.status = 'working'`,
@@ -344,8 +324,8 @@ export const queries = {
 
   insertCheck: `
     INSERT INTO checks (id, task_ref, round, status, checker_ref, checker_session, owner_ref, items,
-                        sandbox_kind, sandbox, created_at)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+                        sandbox_kind, sandbox, created_at, milestone_id)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   checksOfTask: `${CHECK_SELECT} WHERE c.task_ref = ? ORDER BY c.ref`,
   checkById: `${CHECK_SELECT} WHERE c.id = ?`,
   checkOfSession: `${CHECK_SELECT} WHERE c.checker_session = ?`,
@@ -373,15 +353,16 @@ export const queries = {
 
   insertDepartment: `
     INSERT INTO departments
-      (id, name, workspace_ref, autonomy, lead_ref, branch_per_worker, code_flow, rules, purpose,
-       created_at)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      (id, name, workspace_ref, autonomy, lead_ref, branch_per_worker, code_flow, milestones,
+       efficient, rules, purpose, created_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   departmentById: `${DEPARTMENT_SELECT} WHERE d.id = ?`,
   // Reads the whole table on purpose: one row per department the user keeps.
   allDepartments: `${DEPARTMENT_SELECT} WHERE d.removed_at IS NULL ORDER BY d.name`,
   updateDepartment: `
     UPDATE departments
-    SET name = ?, autonomy = ?, branch_per_worker = ?, code_flow = ?, rules = ?, purpose = ?
+    SET name = ?, autonomy = ?, branch_per_worker = ?, code_flow = ?, milestones = ?,
+      efficient = ?, rules = ?, purpose = ?
     WHERE ref = ?`,
   setDepartmentWorkspace: "UPDATE departments SET workspace_ref = ? WHERE ref = ?",
   clearDepartmentWorkspaces: "DELETE FROM department_workspaces WHERE department_ref = ?",

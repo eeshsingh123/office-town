@@ -5,6 +5,7 @@ import {
   agentProfileRequestSchema,
   answeredQuerySchema,
   answerPermissionsRequestSchema,
+  checkerRequestSchema,
   checkRequestSchema,
   chiefDraftRequestSchema,
   chiefRequestSchema,
@@ -51,7 +52,6 @@ import { stopDraft } from "../drafts/progress.ts";
 import type { NameTask } from "../drafts/title.ts";
 import { feedRoutes } from "../feed/routes.ts";
 import type { MilestoneEdits } from "../goal/edits.ts";
-import { setMilestonesOn } from "../goal/record.ts";
 import { goalRoutes } from "../goal/routes.ts";
 import { libraryRoutes } from "../library/routes.ts";
 import { destinationRoutes } from "../notify/destination-routes.ts";
@@ -141,7 +141,7 @@ export interface ApiServices {
 }
 
 export function apiRoutes(services: ApiServices): Route[] {
-  const { team, connectors, pauses, checks, milestones, outputs, prices } = services;
+  const { team, connectors, pauses, checks, milestones: edits, outputs, prices } = services;
   const { statuses, unattended, backups, nameTask } = services;
   const { registry, store, readCatalog } = team;
   return [
@@ -161,7 +161,7 @@ export function apiRoutes(services: ApiServices): Route[] {
       },
     },
     ...libraryRoutes(store),
-    ...goalRoutes(store, milestones),
+    ...goalRoutes(store, edits),
     ...feedRoutes(store),
     ...outputRoutes(team, outputs),
     ...connectorRoutes(store, connectors),
@@ -327,7 +327,7 @@ export function apiRoutes(services: ApiServices): Route[] {
         const task = store.getTask(taskId);
         if (task === undefined) throw new RecordNotFoundError("task");
         if (efficient !== undefined) setEfficient(store, taskId, efficient);
-        if (milestones !== undefined) setMilestonesOn(store, taskId, milestones);
+        if (milestones !== undefined) edits.setOn(taskId, milestones);
         if (updates !== undefined) store.setTaskUpdates(task.parentTaskId ?? taskId, updates);
         if (sendResult !== undefined) {
           if (task.origin !== undefined || task.parentTaskId !== undefined) {
@@ -761,6 +761,16 @@ export function apiRoutes(services: ApiServices): Route[] {
         const display = displaySchema.parse(await body());
         store.saveSettings({ display });
         return { status: 200, json: display };
+      },
+    },
+    {
+      method: "PUT",
+      path: "/checker",
+      reply: async ({ body }) => {
+        const { settings } = checkerRequestSchema.parse(await body());
+        if (settings === undefined) store.clearSetting("checker");
+        else store.saveSettings({ checker: settings });
+        return { status: 204 };
       },
     },
     {

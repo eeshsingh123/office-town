@@ -8,6 +8,7 @@ import { deliverySchema } from "./destinations.ts";
 import { userRequestEventSchema } from "./events.ts";
 import { suggestionRuleSchema } from "./feed.ts";
 import { absolutePathSchema, environmentSpecSchema, sessionOptionsSchema } from "./options.ts";
+import { roleSettingsSchema } from "./team.ts";
 import { notificationsSchema, updateRoutesSchema } from "./unattended.ts";
 
 // idle: none of the others, such as a team cut off by a restart. queued: a chief's goal behind another.
@@ -370,9 +371,11 @@ export const settingsSchema = z.object({
   display: displaySchema.optional(),
   // Accounts the app saw sign in, on a harness that cannot say whether it is signed in (D-76).
   signedInAccounts: z.array(z.string().min(1)).optional(),
-  // New tasks start with these unless the user picks otherwise (D-94).
+  // Tasks without a department start with these unless the user picks otherwise (D-94).
   efficientByDefault: z.boolean().optional(),
   milestonesByDefault: z.boolean().optional(),
+  // What checks milestones; unset is the lead's own model.
+  checker: roleSettingsSchema.optional(),
   // A task in Efficient mode starts with updates off all the same (D-141).
   updatesByDefault: z.boolean().optional(),
   // The level new tasks, teams and departments start at; unset is Auto (D-111).
@@ -435,6 +438,9 @@ export const taskDefaultsRequestSchema = z
     "Nothing to change",
   );
 export type TaskDefaultsRequest = z.infer<typeof taskDefaultsRequestSchema>;
+
+// Without settings, milestones are checked on the lead's own model.
+export const checkerRequestSchema = z.object({ settings: roleSettingsSchema.optional() });
 
 export const resumeSessionRequestSchema = z.object({
   prompt: z.string().min(1),

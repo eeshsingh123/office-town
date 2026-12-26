@@ -158,7 +158,6 @@ describe("tool server", () => {
     const milestone = store.createMilestone({
       taskId: task.id,
       outcome: "Blue everywhere",
-      see: "Every page is blue",
       origin: "agent",
     });
     store.updateMilestone(milestone.id, { status: "met" });
@@ -167,7 +166,7 @@ describe("tool server", () => {
     if (card === undefined) throw new Error("The card is gone.");
     expect(card.update).toMatchObject({
       title: "Blue is in",
-      after: 'After "Blue everywhere" was met',
+      after: 'After "Blue everywhere" was reached',
     });
     expect(card.updates).toBe(1);
     expect(store.feed.page({ show: "all" }).posts[0]?.id).toBe(card.id);

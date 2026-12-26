@@ -452,6 +452,44 @@ function addMilestones(db: DatabaseSync): void {
   `);
 }
 
+// One ordered list per task, checked by another agent; the modes move to each department (D-95).
+function orderMilestones(db: DatabaseSync): void {
+  if (hasColumn(db, "departments", "milestones")) return;
+  db.exec(`
+  ALTER TABLE departments ADD COLUMN milestones INTEGER NOT NULL DEFAULT 0;
+  ALTER TABLE departments ADD COLUMN efficient INTEGER NOT NULL DEFAULT 0;
+  -- What each department ran with until now was the app's own default.
+  UPDATE departments SET
+    milestones = coalesce((SELECT value = 'true' FROM settings WHERE key = 'milestonesByDefault'), 0),
+    efficient = coalesce((SELECT value = 'true' FROM settings WHERE key = 'efficientByDefault'), 0);
+
+  ALTER TABLE milestones ADD COLUMN position REAL NOT NULL DEFAULT 0;
+  -- JSON: the checks as the contract has them.
+  ALTER TABLE milestones ADD COLUMN checks TEXT NOT NULL DEFAULT '[]';
+  ALTER TABLE milestones ADD COLUMN checking INTEGER NOT NULL DEFAULT 0;
+  ALTER TABLE milestones ADD COLUMN rounds INTEGER NOT NULL DEFAULT 0;
+  ALTER TABLE milestones ADD COLUMN wait_for_user INTEGER NOT NULL DEFAULT 0;
+  UPDATE milestones SET position = number, delegation_ref = NULL,
+    checks = CASE WHEN trim(see) = '' THEN '[]'
+      ELSE json_array(json_object('text', trim(see))) END;
+
+  CREATE INDEX milestones_checking ON milestones (ref) WHERE checking = 1;
+
+  ALTER TABLE delegations ADD COLUMN milestone_id TEXT;
+  ALTER TABLE checks ADD COLUMN milestone_id TEXT;
+
+  -- A piece not started yet keeps what the user approved for it, in its brief.
+  UPDATE plan_pieces SET brief = brief || char(10) || char(10) || 'It must deliver:' || (
+      SELECT group_concat(char(10) || '- ' || outcome, '') FROM milestones
+      WHERE piece_ref = plan_pieces.ref)
+    WHERE piece_task_ref IS NULL
+      AND EXISTS (SELECT 1 FROM milestones WHERE piece_ref = plan_pieces.ref);
+  DELETE FROM milestones WHERE piece_ref IN
+    (SELECT ref FROM plan_pieces WHERE piece_task_ref IS NULL);
+  UPDATE milestones SET piece_ref = NULL;
+  `);
+}
+
 // A lead's checklist on its task, and the rounds of checking it (D-73).
 function addChecks(db: DatabaseSync): void {
   const has = db.prepare("SELECT 1 FROM pragma_table_info('tasks') WHERE name = 'checklist'");
@@ -1436,4 +1474,5 @@ export const migrations: readonly Migration[] = [
   addTeamGroup,
   addDisplayName,
   nameClashingPeople,
+  orderMilestones,
 ];

@@ -30,16 +30,16 @@ export function goalRoutes(store: Store, edits: MilestoneEdits): Route[] {
       method: "POST",
       path: "/tasks/:id/milestones",
       reply: async ({ param, body }) => {
-        const { delegationId, ...text } = newMilestoneRequestSchema.parse(await body());
-        return { status: 201, json: await edits.add(param("id"), text, delegationId) };
+        const { outcome } = newMilestoneRequestSchema.parse(await body());
+        return { status: 201, json: await edits.add(param("id"), outcome) };
       },
     },
     {
       method: "PUT",
       path: "/milestones/:id",
       reply: async ({ param, body }) => {
-        const text = milestoneEditRequestSchema.parse(await body());
-        return { status: 200, json: await edits.change(param("id"), text) };
+        const edit = milestoneEditRequestSchema.parse(await body());
+        return { status: 200, json: await edits.change(param("id"), edit) };
       },
     },
     {
@@ -57,14 +57,6 @@ export function goalRoutes(store: Store, edits: MilestoneEdits): Route[] {
         await edits.askStep(param("id"), stepRequestSchema.parse(await body()));
         return NO_CONTENT;
       },
-    },
-    {
-      method: "POST",
-      path: "/delegations/:id/seen",
-      reply: ({ param }) => ({
-        status: 200,
-        json: store.setDelegationAccepted(param("id"), "seen"),
-      }),
     },
   ];
 }

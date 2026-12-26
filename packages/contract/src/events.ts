@@ -3,6 +3,7 @@ import { sentAttachmentSchema } from "./attachments.ts";
 import { answeredBySchema } from "./autonomy.ts";
 import { subAgentSupportSchema } from "./capabilities.ts";
 import { checkItemSchema } from "./checks.ts";
+import { milestoneCheckSchema } from "./milestones.ts";
 import { approvedPieceSchema, proposedPieceSchema } from "./plans.ts";
 import { proposalPlaceSchema, teamSchema } from "./team.ts";
 
@@ -100,6 +101,15 @@ export const messageOriginSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("message"), from: z.string().min(1) }),
   // The user's change to a list of milestones or steps, word for word.
   z.object({ kind: z.literal("milestones"), summary: z.string().min(1) }),
+  // What a checker found on a milestone, as it was then.
+  z.object({
+    kind: z.literal("check"),
+    milestoneId: z.string().min(1),
+    title: z.string().min(1),
+    outcome: z.enum(["reached", "back", "undecided"]),
+    checkerId: z.string().min(1),
+    checks: z.array(milestoneCheckSchema),
+  }),
   // The first message of a session that carries on from `fromSessionId` with a handover (D-94).
   z.object({ kind: z.literal("handover"), fromSessionId: z.string().min(1) }),
 ]);

@@ -73,7 +73,6 @@ async function startChief(
           instructions: instructionsFor(store, chief),
           departments: departmentViews(store),
           choices: await harnessChoices(context, options.environment),
-          milestones: task.milestones === true,
           updates: task.updates === true,
         }),
         attachments: store.taskAttachments(taskId),

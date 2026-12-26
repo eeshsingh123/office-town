@@ -2,7 +2,6 @@ import { z } from "zod";
 import { agentSettingsSchema } from "./agents.ts";
 import { attachmentIdsSchema } from "./attachments.ts";
 import { autonomySchema } from "./autonomy.ts";
-import { milestoneTextSchema } from "./milestones.ts";
 import { roleSettingsSchema } from "./team.ts";
 
 // Its lead proposes the team once the piece starts.
@@ -30,8 +29,6 @@ const pieceFieldsShape = {
 export const proposedPieceSchema = z.object({
   ...pieceFieldsShape,
   waitsOn: z.array(z.string().min(1)),
-  // With Milestones on: what the department's part gives the user, as the plan card shows it.
-  milestones: z.array(milestoneTextSchema).optional(),
   department: z.union([
     // Without a workspace, the department's default.
     z.object({ departmentId: z.string().min(1), workspaceId: z.string().min(1).optional() }),

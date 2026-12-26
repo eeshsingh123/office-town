@@ -1,6 +1,6 @@
 import type { DelegationRecord, SessionEvent, SessionRecord } from "@office-town/contract";
 import { progressNudge } from "../feed/progress.ts";
-import { acceptIfMet, resultLine } from "../goal/record.ts";
+import { resultLine } from "../goal/record.ts";
 import type { SessionActivity } from "../registry/activity.ts";
 import type { Message } from "../registry/session-registry.ts";
 import { conversationLost } from "../store/session-events.ts";
@@ -67,8 +67,7 @@ export function reportResults(
     waiting.delete(delegation.id);
     const worker = store.getAgent(delegation.workerAgentId);
     const name = worker?.name ?? "A worker";
-    const part = outcome === "done" ? acceptIfMet(store, delegation) : delegation;
-    const line = resultLine(store, part, name);
+    const line = resultLine(store, delegation);
     // Owed until the lead's session records it; a lead stopped or cut off hears it when it resumes.
     recovery.oweResult(delegation.id);
     // Told before the delegation ends, so the lead owes a turn and its goal never reads finished in between.
@@ -107,16 +106,16 @@ export function reportResults(
       finish(delegation, "failed", failure);
       return;
     }
-    const { taskId, workerAgentId, brief } = delegation;
+    const { taskId, workerAgentId, brief, title, milestoneId } = delegation;
     const moved = store.createDelegation({
       taskId,
       workerAgentId,
       workerSessionId: resumed.id,
       brief,
+      title,
+      milestoneId,
     });
     recovery.markDelegationRetried(moved.id);
-    // A retry is not a send-back: the part goes on as it was (D-77).
-    store.carryPart(delegation.id, moved.id);
     store.endDelegation(delegation.id, "failed", "Tried again in a new session.");
   };
 

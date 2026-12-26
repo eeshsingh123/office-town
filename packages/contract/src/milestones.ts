@@ -1,14 +1,13 @@
 import { z } from "zod";
 
-// "Being worked on" is shown, not stored: a part's milestones while its part is at work.
-const milestoneStatusSchema = z.enum(["not_started", "met", "not_met"]);
-
-// The words the user reads: one outcome, and how they would see it for themselves.
-export const milestoneTextSchema = z.object({
-  outcome: z.string().trim().min(1),
-  see: z.string().trim(),
+// One thing to try, with what the checker found the last time it was tried.
+export const milestoneCheckSchema = z.object({
+  text: z.string().trim().min(1),
+  outcome: z.enum(["pass", "fail", "not_run"]).optional(),
+  // What the checker did and saw.
+  note: z.string().optional(),
 });
-export type MilestoneText = z.infer<typeof milestoneTextSchema>;
+export type MilestoneCheck = z.infer<typeof milestoneCheckSchema>;
 
 // A change the user made, on its way to the agent that owns the list (D-77, D-83).
 const milestoneDeliverySchema = z.object({
@@ -17,19 +16,25 @@ const milestoneDeliverySchema = z.object({
 });
 export type MilestoneDelivery = z.infer<typeof milestoneDeliverySchema>;
 
-// Without a delegation, it is one of its task's goal milestones. A chief's piece names its
-// milestones until the piece starts; then they are its department task's goal milestones.
+// A point where something real can be tried. The list is the task's one plan, in order.
 export const milestoneRecordSchema = z.object({
   id: z.string().min(1),
   taskId: z.string().min(1),
-  // What agents call it, such as "M3": unique in its task.
+  // What agents call it, such as "M3": unique in its task, and it stays when the order changes.
   key: z.string().min(1),
-  delegationId: z.string().min(1).optional(),
-  pieceId: z.string().min(1).optional(),
-  ...milestoneTextSchema.shape,
-  status: milestoneStatusSchema,
-  // What the agent that reported it did and saw.
+  position: z.number(),
+  outcome: z.string().trim().min(1),
+  checks: z.array(milestoneCheckSchema),
+  status: z.enum(["not_started", "met", "not_met"]),
+  // A checker has it, or it waits in line for one.
+  checking: z.literal(true).optional(),
+  // How many checks it did not pass.
+  rounds: z.number().int().nonnegative(),
+  // The user wants to try it before the team goes on.
+  waitForUser: z.literal(true).optional(),
+  // Why it was accepted without passing, or an older report.
   proof: z.string().optional(),
+  // The agent that checked it, or "user".
   reportedBy: z.string().min(1).optional(),
   origin: z.enum(["agent", "user"]),
   // An agent's id, or "user", for the last change after it was written.
@@ -40,12 +45,16 @@ export const milestoneRecordSchema = z.object({
 });
 export type MilestoneRecord = z.infer<typeof milestoneRecordSchema>;
 
-// The user's own: on the goal, or on one part.
-export const newMilestoneRequestSchema = milestoneTextSchema.extend({
-  delegationId: z.string().min(1).optional(),
-});
+export const newMilestoneRequestSchema = z.object({ outcome: z.string().trim().min(1) });
 
-export const milestoneEditRequestSchema = milestoneTextSchema;
+export const milestoneEditRequestSchema = z
+  .object({
+    outcome: z.string().trim().min(1),
+    checks: z.array(z.string().trim().min(1)),
+    waitForUser: z.boolean(),
+  })
+  .partial();
+export type MilestoneEdit = z.infer<typeof milestoneEditRequestSchema>;
 
 // Steps are the agent's own list, kept in its AI app, so the user asks for a change.
 export const stepRequestSchema = z.object({
@@ -55,15 +64,5 @@ export const stepRequestSchema = z.object({
 });
 export type StepRequest = z.infer<typeof stepRequestSchema>;
 
-// A lead may send a part back this many times; the user may allow more.
-export const SEND_BACK_LIMIT = 2;
-
-export const sendBackSchema = z.object({
-  note: z.string().min(1),
-  // Milestone keys that were not met.
-  milestones: z.array(z.string().min(1)).min(1),
-  // What the worker reported for them before it was sent back.
-  proofs: z.array(z.string()),
-  at: z.iso.datetime(),
-});
-export type SendBack = z.infer<typeof sendBackSchema>;
+// Checks a milestone may fail before the user decides.
+export const CHECK_ROUNDS = 2;

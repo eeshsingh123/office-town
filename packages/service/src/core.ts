@@ -20,6 +20,8 @@ import { postUpdate } from "./feed/post-update.ts";
 import { ProgressMarks, postProgress } from "./feed/progress.ts";
 import { FeedProjector } from "./feed/projector.ts";
 import { MilestoneEdits } from "./goal/edits.ts";
+import { keepGoing } from "./goal/keep-going.ts";
+import { MilestoneChecks } from "./goal/milestone-checks.ts";
 import { goalTools } from "./goal/tools.ts";
 import { referenceOf } from "./library/library.ts";
 import { addToLibrary, changeLibrary } from "./library/library-tools.ts";
@@ -128,6 +130,9 @@ export async function startCore(options: CoreOptions) {
   new ProgressMarks(store, registry);
   const stoppedLeads = new StoppedLeads(team);
   recoverLeads(team, activity, stoppedLeads);
+  const checks = new Checks(team);
+  const milestoneChecks = new MilestoneChecks(team, checks);
+  keepGoing(team, activity, (sessionId) => handovers.isHandingOver(sessionId));
   applyModelsAfterTurns(team, activity, (sessionId) => handovers.isHandingOver(sessionId));
   const quiet = new QuietWorkers(team, activity);
   const sharedFiles = new SharedFiles(team);
@@ -135,7 +140,6 @@ export async function startCore(options: CoreOptions) {
   const pauses = new UsagePauses(team);
   cleanUpWorktrees(team);
   await safely("Could not clear empty Scratch folders.", () => clearEmptyScratchFolders(store));
-  const checks = new Checks(team);
   const milestones = new MilestoneEdits(team);
   // No checker survives a restart, and neither does its sandbox (D-73).
   store.stopOpenChecks();
@@ -163,7 +167,7 @@ export async function startCore(options: CoreOptions) {
     resumeWork(team),
     changeWorker(team),
     proposeChange(team),
-    ...goalTools(team),
+    ...goalTools(team, milestoneChecks),
     handovers.tool(),
     checks.writeChecklistTool(),
     checks.proposeChecksTool(),

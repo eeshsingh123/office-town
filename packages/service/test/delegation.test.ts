@@ -184,11 +184,11 @@ describe("delegation", () => {
     ]);
   });
 
-  it("hands an idle lead every result that comes at once, in order; with Milestones on, a part with every milestone met is done at once, and a lead sends a part back at most twice before the user decides", async () => {
+  it("hands an idle lead every result that comes at once, in order; with Milestones on, another agent checks each one, a fail comes back once before the user decides, and the lead goes on until every one is reached", async () => {
     const { writer, tester, task } = await teamAtWork();
     const lead = core.sessions[0];
-    // Milestones off: the brief reads as before.
-    expect(JSON.stringify(lead?.sent)).not.toContain("milestone");
+    // On for a new department.
+    expect(JSON.stringify(lead?.sent)).toContain("set_milestones");
     await core.callTool(lead, "delegate", { agent: writer, brief: "Write the menu" });
     await core.callTool(lead, "delegate", { agent: tester, brief: "Test the page" });
     await core.registry.stop(lead?.id ?? "", true);
@@ -206,79 +206,81 @@ Menu done.`,
 Tests pass.`,
     ]);
 
-    // Turned on mid-task: the lead keeps the goal's list; a worker reports its part's.
-    await core.call("PUT", `/tasks/${task.taskId}/options`, { milestones: true });
-    const resumed = core.sessions.at(-1);
-    const goal = { outcome: "A menu page", see: "Open menu.html" };
-    expect((await core.callTool(resumed, "set_milestones", { milestones: [goal] })).text).toContain(
-      "M1. A menu page",
-    );
-    const part = (outcome: string) => [{ outcome, see: "Open the page" }];
-    const bare = await core.callTool(resumed, "delegate", { agent: writer, brief: "Prices" });
-    expect(bare.isError).toBe(true);
-    await core.callTool(resumed, "delegate", {
-      agent: writer,
-      brief: "Add prices",
-      title: "Prices",
-      milestones: part("Prices show"),
-    });
-    expect(JSON.stringify(core.sessions[1]?.sent.at(-1))).toContain("M2. Prices show");
-    await core.callTool(core.sessions[1], "report_milestone", {
-      id: "M2",
-      met: true,
-      proof: "Opened it.",
-    });
+    // The lead keeps one list; a worker's part names its milestone and brings the whole plan along.
+    const owner = core.sessions.at(-1);
+    const call = (name: string, input: object) => core.callTool(owner, name, input);
+    const menu = { outcome: "A menu page", checks: ["Open menu.html: the menu shows"] };
+    const shop = { outcome: "Orders work", checks: ["Order a cake: it is in the list"] };
+    await call("set_milestones", { milestones: [menu, shop] });
+    const bare = await call("delegate", { agent: writer, brief: "Add prices" });
+    expect(bare).toMatchObject({ isError: true, text: expect.stringContaining("M1, M2") });
+    await call("delegate", { agent: writer, brief: "Add prices", milestone: "M1" });
+    expect(JSON.stringify(core.sessions[1]?.sent.at(-1))).toContain("Orders work");
+    const early = await call("check_milestone", { id: "M1", how: "Open it" });
+    expect(early.text).toContain("still works on M1");
     playTurn(core.sessions[1], "Prices are in.");
     await settle();
-    const done = core.store.listDelegations(task.taskId).at(-1);
-    expect(done?.accepted).toBe("new");
-    expect(resumed?.sent.at(-1)).toMatchObject({
-      text: expect.stringContaining('"Prices": its milestone is met, so it is done'),
+    // None is lost without the user, and a change says why.
+    const lost = await call("set_milestones", { milestones: [{ ...shop, id: "M2" }], why: "x" });
+    expect(lost).toMatchObject({
+      isError: true,
+      text: expect.stringContaining("M1 is still open"),
     });
 
-    // Not met: sent back twice, then the user decides.
-    await core.callTool(resumed, "delegate", {
-      agent: tester,
-      brief: "Test prices",
-      title: "Price tests",
-      milestones: part("Tests pass"),
-    });
-    await core.callTool(core.sessions[2], "report_milestone", {
-      id: "M3",
-      met: false,
-      proof: "Two fail.",
-    });
-    playTurn(core.sessions[2], "Two tests fail.");
-    await settle();
-    const sendBack = { agent: tester, milestones: ["M3"], note: "Fix the failing tests" };
-    for (const round of [1, 2]) {
-      const sent = await core.callTool(resumed, "send_back", sendBack);
-      expect(sent.text).toContain(`(${round} of 2)`);
-      expect(JSON.stringify(core.sessions[2]?.sent.at(-1))).toContain("sent your part back");
-      playTurn(core.sessions[2], "Still failing.");
+    // Another agent checks it in a copy. A fail comes back; the second time the user decides.
+    const checkOnce = async (id: string, outcome: "pass" | "fail") => {
+      await call("check_milestone", { id, how: "Open it" });
+      const known = core.store.milestoneByKey(task.taskId, id)?.id;
+      const running = () =>
+        core.store
+          .listChecks(task.taskId)
+          .find((one) => one.milestoneId === known && one.status === "running");
+      await eventually(() => running() !== undefined);
+      const check = running();
+      if (check === undefined) throw new Error("No checker started.");
+      const checker = core.sessions.find((one) => one.id === check.checkerSessionId);
+      expect(core.store.getTask(task.taskId)?.state).toBe("working");
+      const fail = outcome === "fail" ? { steps: "Open it", got: "A blank page" } : {};
+      await core.callTool(checker, "report_check", {
+        results: check.items.map((item) => ({ id: item.id, outcome, evidence: "Tried", ...fail })),
+      });
       await settle();
-    }
-    const third = await core.callTool(resumed, "send_back", sendBack);
-    expect(third.text).toContain("with the user");
-    const asked = core.store
-      .listPendingRequests()
-      .requests.find(({ event }) => event.sessionId === resumed?.id);
-    expect(JSON.stringify(asked?.event)).toContain("was sent back twice");
-    await core.call("POST", `/sessions/${resumed?.id}/commands`, {
+      playTurn(checker, "Done.");
+      await settle();
+      return check;
+    };
+    const first = await checkOnce("M1", "fail");
+    expect(owner?.sent.at(-1)).toMatchObject({
+      text: expect.stringContaining("A blank page"),
+      origin: { kind: "check", outcome: "back" },
+    });
+    const second = await checkOnce("M1", "fail");
+    expect(second.checkerAgentId).toBe(first.checkerAgentId);
+    const asked = core.store.listPendingRequests().requests.at(-1)?.event;
+    expect(JSON.stringify(asked)).toContain("did not pass its check twice");
+    await core.call("POST", `/sessions/${owner?.id}/commands`, {
       type: "answerQuestion",
-      requestId: asked?.event.payload.requestId,
-      answers: [{ questionId: "1", selected: ["Accept as is"] }],
+      requestId: asked?.payload.requestId,
+      answers: [{ questionId: "1", selected: ["Accept it as it is"] }],
     });
     await settle();
-    expect(resumed?.sent.at(-1)).toMatchObject({
-      text: expect.stringContaining("accepted"),
-    });
+    expect(core.store.milestoneByKey(task.taskId, "M1")?.status).toBe("met");
 
-    // A part sent back after it was accepted is no longer accepted.
-    await core.callTool(resumed, "send_back", { agent: writer, milestones: ["M2"], note: "Wrong" });
-    const reopened = core.store.listDelegations(task.taskId).find((one) => one.id === done?.id);
-    expect(reopened).toMatchObject({ status: "working", sendBacks: [{ note: "Wrong" }] });
-    expect(reopened?.accepted).toBeUndefined();
+    // Ending with one open is asked about; the last one is also checked against the request.
+    playTurn(owner, "That is it.");
+    await settle();
+    expect(owner?.sent.at(-1)).toMatchObject({ text: expect.stringContaining("Still open: M2") });
+    const last = await checkOnce("M2", "pass");
+    expect(last.items.map((item) => item.check)).toContain(
+      "The whole result has everything the user asked for",
+    );
+    expect(owner?.sent.at(-1)).toMatchObject({
+      text: expect.stringContaining("Every milestone is reached"),
+      origin: { kind: "check", outcome: "reached" },
+    });
+    playTurn(owner, "The site is ready.");
+    await settle();
+    expect(core.store.getTask(task.taskId)?.state).toBe("ended");
   });
 
   it("carries a lead and a worker on in a new session with a complete handover: One place suggests it, Efficient asks mid-turn, the piece and its result stay whole, and an agent's own ask waits for the user", async () => {

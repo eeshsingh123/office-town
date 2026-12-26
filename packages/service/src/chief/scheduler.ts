@@ -5,6 +5,7 @@ import type {
   TaskRecord,
 } from "@office-town/contract";
 import { progressNudge } from "../feed/progress.ts";
+import { progressLine } from "../goal/record.ts";
 import { earlierRun } from "../queue/admission.ts";
 import { RecordNotFoundError, type Store } from "../store/store.ts";
 import { latestSession, tellLead } from "../team/lead.ts";
@@ -14,6 +15,7 @@ import { handOff, type PieceEnding, pieceResult } from "./briefs.ts";
 import { isChiefTask } from "./chief.ts";
 import { startQueuedGoal } from "./goals.ts";
 import { departmentNameOf, readOnlyFolders, workspaceOf } from "./piece-folders.ts";
+import { pieceLines } from "./piece-lines.ts";
 
 const OPEN = new Set<PlanPiece["status"]>(["waiting", "queued", "working"]);
 
@@ -119,10 +121,13 @@ export class Scheduler {
       ending === "done" &&
       !store.listPieces(piece.taskId).some((each) => each.id !== piece.id && OPEN.has(each.status));
     const summary = last
-      ? "\n\nNo piece of the plan is left open. Give the user a short account of the whole goal."
+      ? "\n\nNo piece of the plan is left open. Compare the results with the goal, part by part. If something is missing, propose a changed plan with propose_plan; else give the user a short account of the whole goal."
       : "";
+    const progress =
+      piece.pieceTaskId === undefined ? undefined : progressLine(store, piece.pieceTaskId);
+    const reached = progress === undefined ? "" : `\n\n${progress}.`;
     const told = tellLead(this.#context, piece.taskId, {
-      text: `${pieceResult(departmentNameOf(store, piece), piece.title, ending, result)}${summary}${ending === "done" ? progressNudge(store, piece.taskId) : ""}`,
+      text: `${pieceResult(departmentNameOf(store, piece), piece.title, ending, result)}${reached}${summary}${ending === "done" ? progressNudge(store, piece.taskId) : ""}`,
       origin: { kind: "piece", pieceId: piece.id, outcome: ending },
     });
     store.updatePiece(piece.id, { status: ending, result });
@@ -178,6 +183,10 @@ export class Scheduler {
         title: each.title,
         result: each.result ?? "",
       })),
+      others: pieceLines(
+        store,
+        pieces.filter((each) => each.id !== piece.id),
+      ),
       readOnly: readOnlyPaths,
     });
     store.updatePiece(piece.id, { status: "working" });
@@ -192,8 +201,6 @@ export class Scheduler {
           readOnlyPaths,
           onTaskCreated: (taskId) => {
             store.updatePiece(piece.id, { pieceTaskId: taskId });
-            // The same rows, not a copy: the user's edits on the plan card carry on (D-95).
-            store.moveMilestonesOfPiece(piece.id, taskId);
           },
           stillWanted: () => store.getPiece(piece.id)?.status === "working",
         },

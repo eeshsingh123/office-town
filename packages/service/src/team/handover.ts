@@ -14,9 +14,11 @@ import { CORE_ASKS, type TeamContext } from "./members.ts";
 // One place: the lead's suggestion, past this, with work still out (D-94).
 const SUGGEST_AT_TOKENS = 300_000;
 // Efficient: past this, or earlier than the AI app's own compaction, whichever comes first.
-const HAND_OVER_AT_TOKENS = 350_000;
+const HAND_OVER_AT_TOKENS = 150_000;
 // OpenCode compacts at 85% of the window by default and Claude Code near all of it.
 const WINDOW_SHARE = 0.8;
+// A milestone just reached is the best moment to start fresh, so it comes at this much of either.
+const AT_MILESTONE = 2 / 3;
 // An agent that let a request pass is asked once more after this much growth, then left alone.
 const ASK_AGAIN_AFTER_TOKENS = 50_000;
 const MAX_ASKS = 2;
@@ -106,6 +108,8 @@ export class Handovers {
   readonly #failed = new Set<string>();
   readonly #activity: SessionActivity;
   readonly #turnOpen = new Set<string>();
+  // Sessions in the turn that began with a milestone reached.
+  readonly #atMilestone = new Set<string>();
   // Each session's step list as it last reported it, for a handover from the record (D-95).
   readonly #plans = new Map<string, PlanStep[]>();
   // Carrying over now: a turn's end and a sub-agent's end may both try at once.
@@ -212,8 +216,13 @@ export class Handovers {
       case "plan.updated":
         this.#plans.set(sessionId, event.payload.steps);
         return;
+      case "message":
+        if (event.payload.origin?.kind === "check" && event.payload.origin.outcome === "reached")
+          this.#atMilestone.add(sessionId);
+        return;
       case "turn.ended": {
         this.#turnOpen.delete(sessionId);
+        this.#atMilestone.delete(sessionId);
         if (this.#pending.has(sessionId)) {
           await this.#carryOver(sessionId);
           return;
@@ -247,10 +256,11 @@ export class Handovers {
     const task = session === undefined ? undefined : store.getTask(session.taskId);
     if (session === undefined || task === undefined || task.paused !== undefined) return;
     if (reported !== undefined) this.#windows.set(windowKey(session), reported);
-    const window =
-      task.efficient === true ? (reported ?? (await this.#knownWindow(session))) : undefined;
+    // The chief's own chat, on a goal where each department's setting counts, follows the app's.
+    const efficient = task.efficient ?? store.readSettings().efficientByDefault === true;
+    const window = efficient ? (reported ?? (await this.#knownWindow(session))) : undefined;
     if (this.#pending.has(sessionId) || this.#asking.has(sessionId)) return;
-    if (task.efficient === true) this.#askToHandOver(session, tokens, window, turnEnded);
+    if (efficient) this.#askToHandOver(session, tokens, window, turnEnded);
     else if (turnEnded) this.#suggest(session, tokens);
   }
 
@@ -285,10 +295,11 @@ export class Handovers {
       ...(this.#carried.has(session.id) ? { startedAt: tokens } : {}),
     };
     this.#watches.set(session.id, watch);
-    const limit = Math.min(
+    const full = Math.min(
       this.#handOverAt,
       window === undefined ? Number.POSITIVE_INFINITY : window * WINDOW_SHARE,
     );
+    const limit = this.#atMilestone.has(session.id) ? full * AT_MILESTONE : full;
     if (tokens < limit) return;
     if (watch.startedAt !== undefined && tokens < watch.startedAt + NEW_WORK_TOKENS) return;
     if (watch.asks > 0 && tokens < watch.askedAt + ASK_AGAIN_AFTER_TOKENS) return;
@@ -401,6 +412,7 @@ export class Handovers {
     this.#watches.delete(sessionId);
     this.#carried.delete(sessionId);
     this.#turnOpen.delete(sessionId);
+    this.#atMilestone.delete(sessionId);
     // Cut off before its turn ended, as by a crash: what waited for it cannot reach it.
     if (pending) {
       await this.#context.registry.release(sessionId).catch((error: unknown) => {

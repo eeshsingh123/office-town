@@ -3,6 +3,7 @@ import {
   type Attachment,
   type DepartmentRecord,
   findNamed,
+  type MilestoneRecord,
   queuedDelegation,
   type SessionRecord,
 } from "@office-town/contract";
@@ -11,11 +12,13 @@ import { z } from "zod";
 import { instructionsFor } from "../agents/briefs.ts";
 import { sessionOptionsFor } from "../agents/options.ts";
 import { readOnlyFoldersOfTask } from "../chief/piece-folders.ts";
+import { otherPieces } from "../chief/piece-lines.ts";
 import { partBrief } from "../goal/briefs.ts";
-import { goalMilestones, milestonesOn } from "../goal/record.ts";
+import { milestoneMap, milestonesOn } from "../goal/record.ts";
 import type { SessionActivity } from "../registry/activity.ts";
 import { ConversationLostError, SessionNotRunningError } from "../registry/session-registry.ts";
 import { conversationOf } from "../store/session-events.ts";
+import type { Store } from "../store/store.ts";
 import { FolderNotFoundError } from "../task-folders.ts";
 import { type Caller, defineTool, ToolError } from "../tools/tools.ts";
 import { nextWork, pieceUpdate, workerBrief } from "./briefs.ts";
@@ -167,6 +170,25 @@ function filesToPass(context: TeamContext, caller: Caller, wanted: string[]): At
   });
 }
 
+// Which milestone a part belongs to. A lead that started before they were on may have none yet.
+function milestoneFor(
+  store: Store,
+  taskId: string,
+  key: string | undefined,
+): MilestoneRecord | undefined {
+  if (!milestonesOn(store, taskId)) return undefined;
+  const open = store.listMilestones(taskId).filter((one) => one.status !== "met");
+  if (open.length === 0) return undefined;
+  const named =
+    key === undefined ? undefined : open.find((one) => one.key === key.trim().toUpperCase());
+  if (named === undefined) {
+    throw new ToolError(
+      `Name the open milestone this part belongs to: ${open.map((one) => one.key).join(", ")}.`,
+    );
+  }
+  return named;
+}
+
 // Only to the lead's own workers; workers cannot hire.
 export function delegate(context: TeamContext) {
   const { store } = context;
@@ -191,28 +213,19 @@ export function delegate(context: TeamContext) {
         .trim()
         .min(1)
         .optional()
-        .describe("With milestones on: the part's name in a few plain words."),
-      milestones: z
-        .array(
-          z.object({
-            outcome: z.string().trim().min(1).describe("What the user gets, in plain words."),
-            see: z.string().trim().min(1).describe("How the user would see it."),
-          }),
-        )
+        .describe("The part's name in a few plain words, which the user sees."),
+      milestone: z
+        .string()
+        .min(1)
         .optional()
-        .describe("With milestones on: what this part gives the user, at least one."),
+        .describe("With milestones on: the one this part belongs to, such as M2."),
     }),
     offeredTo: isLead(context),
-    async call({ agent, brief, files = [], title, milestones: asked = [] }, caller) {
+    async call({ agent, brief, files = [], title, milestone: key }, caller) {
       const team = teamOf(context, caller);
       if (team === undefined) throw new ToolError(NOT_YET);
       const attachments = filesToPass(context, caller, files);
-      const on = milestonesOn(store, caller.taskId);
-      const milestones = on ? asked : [];
-      // Only once the lead keeps milestones: a lead that started before they were on has no word of them.
-      if (on && milestones.length === 0 && goalMilestones(store, caller.taskId).length > 0) {
-        throw new ToolError("Milestones are on: give the part at least one milestone.");
-      }
+      const milestone = milestoneFor(store, caller.taskId, key);
       const worker = findNamed(team.workers, agent);
       if (worker === undefined) {
         const names = team.workers.map((member) => member.name).join(", ") || "none yet";
@@ -223,50 +236,23 @@ export function delegate(context: TeamContext) {
       if (!here && busyAgents(store, [worker.id]).length > 0) {
         throw new ToolError(`${worker.name} is busy on another task. Try again once it is free.`);
       }
-      // Written first, so the worker reads them by the names it reports them with.
-      const written = milestones.map((text) =>
-        store.createMilestone({ taskId: caller.taskId, ...text, origin: "agent" }),
-      );
-      const work = partBrief(brief, written);
-      // Work that never reached the worker leaves no milestones behind.
-      const unwrite = () => {
-        for (const one of written) store.removeMilestone(one.id);
-      };
+      const work = milestone === undefined ? brief : partBrief(store, brief, milestone);
       const working = earlier === undefined ? undefined : store.workingDelegation(earlier.id);
       if (earlier !== undefined && working !== undefined) {
-        store.assignMilestones(
-          written.map((one) => one.id),
-          working.id,
-        );
-        try {
-          return await queueForWorker(context, team, earlier, worker, work, attachments);
-        } catch (error) {
-          unwrite();
-          throw error;
-        }
+        return queueForWorker(context, team, earlier, worker, work, attachments);
       }
-      let session: SessionRecord;
-      try {
-        session = await startWork(context, team, caller, worker, work, attachments);
-      } catch (error) {
-        unwrite();
-        throw error;
-      }
+      const session = await startWork(context, team, caller, worker, work, attachments);
       if (!isOpen(session)) {
-        unwrite();
         throw new ToolError(`${worker.name} could not start. Its trace says why.`);
       }
-      const part = store.createDelegation({
+      store.createDelegation({
         taskId: caller.taskId,
         workerAgentId: worker.id,
         workerSessionId: session.id,
         brief,
         title,
+        milestoneId: milestone?.id,
       });
-      store.assignMilestones(
-        written.map((one) => one.id),
-        part.id,
-      );
       return `Delegated to ${worker.name} (${worker.role ?? "worker"}). Its result will reach you as a message when it finishes.`;
     },
   });
@@ -336,7 +322,11 @@ export function teamStatus(context: TeamContext, activity: SessionActivity, quie
         return `- ${worker.name}, ${worker.role ?? "worker"} (${runs}): ${stateOf(context, activity, quiet, caller, worker, waiting)}`;
       });
       const open = store.listDelegations(caller.taskId).filter((one) => one.status === "working");
-      return `${team.name}:\n${lines.join("\n") || "No workers yet."}\n\nWork still out: ${open.length}.`;
+      const map = milestonesOn(store, caller.taskId) ? milestoneMap(store, caller.taskId) : "";
+      const plan = map === "" ? "" : `\n\nThe milestones:\n${map}`;
+      const others = otherPieces(store, caller.taskId);
+      const goal = others === "" ? "" : `\n\nThe other departments on the chief's goal:\n${others}`;
+      return `${team.name}:\n${lines.join("\n") || "No workers yet."}\n\nWork still out: ${open.length}.${plan}${goal}`;
     },
   });
 }

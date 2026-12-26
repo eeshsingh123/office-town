@@ -16,7 +16,7 @@ import { resolveAttachments } from "../attachments/attachments.ts";
 import { pieceResult } from "../chief/briefs.ts";
 import { isChiefTask } from "../chief/chief.ts";
 import { departmentNameOf } from "../chief/piece-folders.ts";
-import { briefMilestones } from "../goal/record.ts";
+import { briefMilestones } from "../goal/briefs.ts";
 import { type Message, SessionNotRunningError } from "../registry/session-registry.ts";
 import { RecordNotFoundError, type Store, type TaskPlacement } from "../store/store.ts";
 import { foldersForTask, type TaskFolders } from "../task-folders.ts";
@@ -388,7 +388,8 @@ function stopsAsDone(store: Store, session: SessionRecord, waiting: Set<string>)
   const leadId = store.getTask(session.taskId)?.leadAgentId;
   const awaitsTeam =
     session.agentId === leadId &&
-    store.listDelegations(session.taskId).some((delegation) => delegation.status === "working");
+    (store.listDelegations(session.taskId).some((part) => part.status === "working") ||
+      store.listMilestones(session.taskId).some(({ checking }) => checking));
   return !awaitsTeam && finishedWork(store, session, waiting);
 }
 
@@ -418,6 +419,10 @@ export async function stopTeam({ store, registry }: TeamContext, taskId: string)
     .map((session) => ({ session, done: stopsAsDone(store, session, waiting) }));
   for (const delegation of delegations) {
     if (delegation.status === "working") store.endDelegation(delegation.id, "stopped");
+  }
+  // Its checker goes with the rest, and one in line for a checker leaves the line.
+  for (const milestone of store.listMilestones(taskId)) {
+    if (milestone.checking) store.updateMilestone(milestone.id, { checking: undefined });
   }
   const stops = await Promise.allSettled(
     open.map(({ session, done }) => registry.stop(session.id, done)),

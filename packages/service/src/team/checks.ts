@@ -1,13 +1,13 @@
 import { randomUUID } from "node:crypto";
 import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import { isDeepStrictEqual } from "node:util";
 import {
   type AgentRecord,
   type CheckItem,
   type CheckRecord,
   type CheckRequest,
   type CheckResult,
-  type EnvironmentSpec,
   lowerAutonomy,
   type MilestoneRecord,
   type TaskChecklist,
@@ -19,14 +19,13 @@ import { instructionsFor } from "../agents/briefs.ts";
 import { sessionOptionsFor } from "../agents/options.ts";
 import { levelOf } from "../autonomy/policy.ts";
 import { isChiefTask } from "../chief/chief.ts";
-import { goalMilestones, milestoneLines } from "../goal/record.ts";
 import {
   AnswerError,
   type CoreRequestHandler,
   type Message,
 } from "../registry/session-registry.ts";
 import { eventsOf, userMessages } from "../store/session-events.ts";
-import { RecordNotFoundError, type Store } from "../store/store.ts";
+import { type NewCheck, RecordNotFoundError, type Store } from "../store/store.ts";
 import { type Caller, defineTool, ToolError } from "../tools/tools.ts";
 import { transcriptOf } from "./carry-over.ts";
 import { type MadeSandbox, makeSandbox, removeSandbox } from "./check-sandbox.ts";
@@ -56,9 +55,13 @@ function ownerOf(store: Store, taskId: string, agentId: string | undefined): str
   return owner;
 }
 
+// The checks the user asked for; a milestone's are the core's own.
+const usersChecks = (store: Store, taskId: string) =>
+  store.listChecks(taskId).filter((check) => check.milestoneId === undefined);
+
 // From round 2 on the list stays as approved, unless the owner wrote a newer checklist since.
 function approvedBefore(store: Store, taskId: string): CheckRecord | undefined {
-  const last = store.listChecks(taskId).findLast((check) => check.items.length > 0);
+  const last = usersChecks(store, taskId).findLast((check) => check.items.length > 0);
   const written = store.getTask(taskId)?.checklist?.writtenAt;
   if (last === undefined || (written !== undefined && written > last.createdAt)) return undefined;
   return last;
@@ -113,7 +116,7 @@ function backgroundOf(store: Store, taskId: string, owner: AgentRecord): Backgro
   ].join("");
   const milestones =
     task.milestones === true && topAgentOf(store, taskId) === owner.id
-      ? goalMilestones(store, taskId)
+      ? store.listMilestones(taskId)
       : [];
   return { owner, checklist, milestones, text, transcript: transcriptOf(events, owner.name) };
 }
@@ -123,20 +126,80 @@ interface Place {
   seen: (path: string) => string;
 }
 
-function opening({ made, seen }: Place, background: Background, transcriptFile: string): string {
-  const { owner } = background;
-  const where =
+type Launch = Omit<NewCheck, "checkerAgentId" | "checkerSessionId" | "sandbox"> & {
+  brief: (place: Place) => Message | Promise<Message>;
+};
+
+function whereIs({ made, seen }: Place, owner: AgentRecord): string {
+  const folder =
     made.kind === "worktree"
       ? `${seen(made.workPath)}: a temporary git worktree of ${owner.name}'s folder, with its uncommitted changes. Install, build and run whatever you need there. Never commit, push or change branches.`
       : `${seen(made.workPath)}: a temporary copy of ${owner.name}'s folder, without .git and node_modules. Install what you need there; if an item still cannot run, mark it not_run and say why.`;
+  return `The work is in ${folder} It is removed when you finish, and changing it changes nothing else.`;
+}
+
+function opening(place: Place, background: Background, transcriptFile: string): string {
+  const { owner } = background;
   return `You check finished work in Office Town, an app where AI agents work for the user. You did not build it, and that is the point: check it fresh and honestly. Your answer goes to the user, not to the team.
 
-The work is in ${where} It is removed when you finish, and changing it changes nothing else.${background.text}
+${whereIs(place, owner)}${background.text}
 
-${owner.name}'s whole conversation is in ${seen(transcriptFile)}. Search it for a detail you need; do not read it whole.`;
+${owner.name}'s whole conversation is in ${place.seen(transcriptFile)}. Search it for a detail you need; do not read it whole.`;
 }
 
 const RUN = `Run every item. For each, record pass, fail or not_run, with evidence: what you ran or did and the key output. A fail also needs the steps to reproduce it and what happened instead. Something you notice that is not on the list goes into notes; it does not fail the check. Keep command output short: quiet flags, and long output into a file you search. When every item has a result, call report_check, then end your turn with one line.`;
+
+// The milestone's own checks, and once it is the last one, the whole result against the request.
+function milestoneItems(store: Store, milestone: MilestoneRecord): CheckItem[] {
+  const others = store.listMilestones(milestone.taskId).filter((one) => one.id !== milestone.id);
+  const checks = milestone.checks.map(({ text }) => ({
+    check: text,
+    expected: `What the check says, as part of: ${milestone.outcome}`,
+    from: "lead" as const,
+  }));
+  const whole = [
+    {
+      check: "The whole result has everything the user asked for",
+      expected: "Going through the request part by part, nothing is missing or different.",
+      from: "checker" as const,
+    },
+    ...(others.length === 0
+      ? []
+      : [
+          {
+            check: "What worked before still works",
+            expected: `One quick try each: ${others.map((one) => one.outcome).join("; ")}`,
+            from: "checker" as const,
+          },
+        ]),
+  ].filter(({ check }) => !checks.some((one) => one.check === check));
+  const last = others.every((one) => one.status === "met");
+  return [...checks, ...(last ? whole : [])].map((item, index) => ({
+    id: `c${index + 1}`,
+    ...item,
+  }));
+}
+
+// It knows the request and how to run the work, never the builder's own account of it (D-95).
+function milestoneBrief(
+  store: Store,
+  place: Place,
+  owner: AgentRecord,
+  milestone: MilestoneRecord,
+  how: string,
+  items: CheckItem[],
+): Message {
+  const request = store.getTask(milestone.taskId)?.prompt;
+  const text = `You check one step of the work in Office Town, an app where AI agents work for the user. You did not build it, and that is the point: try it fresh and honestly, the way the user would. The team fixes what you find, so be exact.
+
+${whereIs(place, owner)}${section("The user's request, in their words", request)}${section("What should work now", milestone.outcome)}${section("How to set it up and run it", how)}
+
+The checks:
+${numbered(items)}
+
+Read the code only when running the work cannot answer a check. ${RUN}`;
+  return { text, origin: { kind: "brief", summary: `Check "${milestone.outcome}"` } };
+}
 
 function draftBrief(place: Place, background: Background, file: string, ask: string | undefined) {
   const { owner, checklist, milestones } = background;
@@ -149,7 +212,7 @@ function draftBrief(place: Place, background: Background, file: string, ask: str
   const goal =
     milestones.length === 0
       ? ""
-      : `The milestones the user set for this work. Start your list from them: one check each, expecting what the user will see, marked as from the lead.\n${milestoneLines(milestones)}\n\n`;
+      : `The milestones the user set for this work. Start your list from them: one check each, expecting what the user will see, marked as from the lead.\n${milestones.map((one) => `- ${one.outcome}`).join("\n")}\n\n`;
   const text = `${opening(place, background, file)}
 
 ${goal}${given}${section("The user also asks", ask)}
@@ -246,8 +309,8 @@ export class Checks {
   }
 
   async #start(taskId: string, request: CheckRequest): Promise<CheckRecord> {
-    const { store, dataFolder } = this.#context;
-    if (store.listChecks(taskId).some((check) => OPEN_CHECK.has(check.status))) {
+    const { store } = this.#context;
+    if (usersChecks(store, taskId).some((check) => OPEN_CHECK.has(check.status))) {
       throw new TeamError("A check of this work is already under way.");
     }
     const ownerAgentId = ownerOf(store, taskId, request.agentId);
@@ -263,50 +326,87 @@ export class Checks {
       autonomy,
       guest: true,
     });
-    const { environment } = checker.settings;
-    let made: MadeSandbox;
+    return this.#launch(main, checker, {
+      taskId,
+      round: (earlier?.round ?? 0) + 1,
+      status: earlier === undefined ? "drafting" : "running",
+      ownerAgentId: owner.id,
+      items: earlier?.items ?? [],
+      brief: async (place) => {
+        const background = backgroundOf(store, taskId, owner);
+        const file = join(place.made.contextPath, "conversation.md");
+        await writeFile(file, background.transcript);
+        return earlier === undefined
+          ? draftBrief(place, background, file, request.ask)
+          : againBrief(place, background, file, earlier, request.ask);
+      },
+    });
+  }
+
+  // Nothing to approve: the checks are on the milestone, where the user can change them (D-95).
+  async startMilestone(milestone: MilestoneRecord, how: string): Promise<CheckRecord> {
+    const { store } = this.#context;
+    const { taskId } = milestone;
+    const owner = store.getAgent(ownerOf(store, taskId, undefined));
+    if (owner === undefined) throw new RecordNotFoundError("agent");
+    const main = latestSession(this.#context, taskId, owner.id)?.options.workspacePath;
+    if (main === undefined) throw new TeamError("This work has no folder to check.");
+    const items = milestoneItems(store, milestone);
+    return this.#launch(main, this.#milestoneChecker(taskId, owner), {
+      taskId,
+      milestoneId: milestone.id,
+      round: milestone.rounds + 1,
+      status: "running",
+      ownerAgentId: owner.id,
+      items,
+      brief: (place) => milestoneBrief(store, place, owner, milestone, how, items),
+    });
+  }
+
+  // One checker per task on the model in Settings, or the lead's own; each check is a new chat.
+  #milestoneChecker(taskId: string, owner: AgentRecord): AgentRecord {
+    const { store } = this.#context;
+    const { instructions: _, autonomy: __, ...own } = owner.settings;
+    const settings = store.readSettings().checker ?? own;
+    const before = store.listChecks(taskId).findLast((check) => check.milestoneId !== undefined);
+    const known = before === undefined ? undefined : store.getAgent(before.checkerAgentId);
+    if (known !== undefined && isDeepStrictEqual(known.settings, settings)) return known;
+    const autonomy = lowerAutonomy(levelOf(store, owner.id), "full");
+    return createAgent(store, { settings }, { role: "Checker", autonomy, guest: true });
+  }
+
+  async #launch(main: string, checker: AgentRecord, given: Launch): Promise<CheckRecord> {
+    const { store, dataFolder } = this.#context;
+    let made: MadeSandbox | undefined;
     try {
-      made = await makeSandbox(dataFolder, main, environment);
+      made = await makeSandbox(dataFolder, main, checker.settings.environment);
+      return await this.#startIn(made, checker, given);
     } catch (error) {
-      store.deleteAgentIfUnused(checker.id);
-      throw error;
-    }
-    try {
-      return await this.#launch({ taskId, owner, checker, environment, made, earlier, request });
-    } catch (error) {
-      await removeSandbox(made.record);
+      if (made !== undefined) await removeSandbox(made.record);
       store.deleteAgentIfUnused(checker.id);
       throw error;
     }
   }
 
-  async #launch(given: {
-    taskId: string;
-    owner: AgentRecord;
-    checker: AgentRecord;
-    environment: EnvironmentSpec;
-    made: MadeSandbox;
-    earlier: CheckRecord | undefined;
-    request: CheckRequest;
-  }): Promise<CheckRecord> {
+  async #startIn(
+    made: MadeSandbox,
+    checker: AgentRecord,
+    { brief: write, ...check }: Launch,
+  ): Promise<CheckRecord> {
     const { store, registry } = this.#context;
-    const { taskId, owner, checker, made, earlier, request } = given;
-    const background = backgroundOf(store, taskId, owner);
-    const file = join(made.contextPath, "conversation.md");
-    await writeFile(file, background.transcript);
-    const place = { made, seen: (path: string) => environmentPath(given.environment, path) };
+    const { environment } = checker.settings;
+    const brief = await write({
+      made,
+      seen: (path: string) => environmentPath(environment, path),
+    });
     const instructions = instructionsFor(store, checker);
-    const brief =
-      earlier === undefined
-        ? draftBrief(place, background, file, request.ask)
-        : againBrief(place, background, file, earlier, request.ask);
     const message: Message = {
       ...brief,
       text: instructions === undefined ? brief.text : `${instructions}\n\n${brief.text}`,
     };
     const record = registry
       .start({
-        taskId,
+        taskId: check.taskId,
         agentId: checker.id,
         options: {
           ...sessionOptionsFor(store, checker, {
@@ -320,25 +420,21 @@ export class Checks {
       .then((session) =>
         store.createCheck(
           {
-            taskId,
-            round: (earlier?.round ?? 0) + 1,
-            status: earlier === undefined ? "drafting" : "running",
+            ...check,
             checkerAgentId: checker.id,
             checkerSessionId: session.id,
-            ownerAgentId: owner.id,
             sandbox: made.kind,
-            items: earlier?.items ?? [],
           },
           made.record,
         ),
       );
     this.#starting.set(checker.id, record);
     try {
-      const check = await record;
+      const started = await record;
       // A checker that could not start has already ended, before its record existed.
-      const session = store.getSession(check.checkerSessionId);
+      const session = store.getSession(started.checkerSessionId);
       if (session !== undefined && !isOpen(session)) await this.#ended(session.id, "failed");
-      return store.getCheck(check.id) ?? check;
+      return store.getCheck(started.id) ?? started;
     } finally {
       this.#starting.delete(checker.id);
     }
@@ -420,7 +516,7 @@ export class Checks {
         const task = store.getTask(check.taskId);
         const given =
           task?.checklist?.agentId === check.ownerAgentId ||
-          (task?.milestones === true && goalMilestones(store, check.taskId).length > 0);
+          (task?.milestones === true && store.listMilestones(check.taskId).length > 0);
         const proposed: CheckItem[] = items.map(({ check: text, expected, fromLead }, index) => ({
           id: `c${index + 1}`,
           check: text,

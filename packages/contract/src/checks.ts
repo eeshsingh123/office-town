@@ -53,6 +53,8 @@ export const checkRecordSchema = z.object({
   checkerSessionId: z.string().min(1),
   // The agent whose work is checked: the lead or the solo agent.
   ownerAgentId: z.string().min(1),
+  // Set when the core sent a milestone for a check; without it, the user asked for the check.
+  milestoneId: z.string().min(1).optional(),
   sandbox: z.enum(["worktree", "copy"]),
   items: z.array(checkItemSchema),
   results: z.array(checkResultSchema).optional(),

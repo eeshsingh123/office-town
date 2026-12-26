@@ -85,6 +85,8 @@ function stateOf(store: Store, task: TaskRecord, subAgentsAt: SubAgentsAt): Task
   const asking = store.listPendingRequests().requests.some(({ taskId }) => taskId === task.id);
   if (asking) return "waiting";
   if (sessions.some((session) => isWorking(store, session, subAgentsAt))) return "working";
+  // A milestone with its checker, or in line for one; none is left so after a restart.
+  if (store.listMilestones(task.id).some(({ checking }) => checking)) return "working";
   const top = topSession(task, sessions);
   if (top === undefined) return "idle";
   // A prompt or answer it has yet to act on: its next turn is about to start.
@@ -108,6 +110,7 @@ export class TaskStates {
       if (change.type === "delegation") this.#update(change.delegation.taskId);
       if (change.type === "piece") this.#update(change.piece.taskId);
       if (change.type === "check") this.#update(change.check.taskId);
+      if (change.type === "milestone") this.#update(change.milestone.taskId);
     });
   }
 

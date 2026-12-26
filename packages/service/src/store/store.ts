@@ -25,6 +25,7 @@ import type {
   LibraryAudience,
   LibraryItem,
   LibraryItemChange,
+  MilestoneCheck,
   MilestoneDelivery,
   MilestoneRecord,
   OutputRecord,
@@ -37,7 +38,6 @@ import type {
   RenameAgentRequest,
   ReviewerRecord,
   ReviewerRequest,
-  SendBack,
   SessionEvent,
   SessionOptions,
   SessionPage,
@@ -202,25 +202,33 @@ export type PieceChange = Partial<
 >;
 
 // The first of `workspaceIds` is the default.
-export type NewDepartment = Omit<DepartmentRecord, "id" | "createdAt" | "workspaceId">;
+// Without them, Milestones on and Efficient mode off.
+export type NewDepartment = Omit<
+  DepartmentRecord,
+  "id" | "createdAt" | "workspaceId" | "milestones" | "efficient"
+> &
+  Partial<Pick<DepartmentRecord, "milestones" | "efficient">>;
 
 export type NewDelegation = Pick<
   DelegationRecord,
   "taskId" | "workerAgentId" | "workerSessionId" | "brief"
-> & { title?: string | undefined };
+> & { title?: string | undefined; milestoneId?: string | undefined };
 
-export type NewMilestone = Pick<MilestoneRecord, "taskId" | "outcome" | "see" | "origin"> & {
-  delegationId?: string | undefined;
-  pieceId?: string | undefined;
+export type NewMilestone = Pick<MilestoneRecord, "taskId" | "outcome" | "origin"> & {
+  checks?: MilestoneCheck[];
+  // The end of the list without it.
+  position?: number;
   changedBy?: string | undefined;
   delivery?: MilestoneDelivery | undefined;
 };
 
 // Every field given is written; one given as undefined is cleared.
 export type MilestoneChange = {
-  [Key in "outcome" | "see" | "status"]?: MilestoneRecord[Key];
+  [Key in "position" | "outcome" | "checks" | "status" | "rounds"]?: MilestoneRecord[Key];
 } & {
-  [Key in "proof" | "reportedBy" | "changedBy" | "delivery"]?: MilestoneRecord[Key] | undefined;
+  [Key in "checking" | "waitForUser" | "proof" | "reportedBy" | "changedBy" | "delivery"]?:
+    | MilestoneRecord[Key]
+    | undefined;
 };
 
 export type DelegationEnd = Exclude<DelegationRecord["status"], "working">;
@@ -354,23 +362,13 @@ export interface Store {
   endDelegation(id: string, status: DelegationEnd, result?: string): void;
   // The same piece, carried on by the worker's new session (D-94).
   moveDelegation(id: string, workerSessionId: string): DelegationRecord;
-  // The same part at work again, after its lead sent it back; it is no longer accepted.
-  reopenDelegation(id: string, workerSessionId: string, sendBack: SendBack): DelegationRecord;
-  raiseSendBackLimit(id: string): DelegationRecord;
-  setDelegationAccepted(id: string, accepted: "new" | "seen"): DelegationRecord;
-  // A retry in a new session goes on with the same part: its name, send-backs and milestones.
-  carryPart(fromId: string, toId: string): void;
   createMilestone(milestone: NewMilestone): MilestoneRecord;
   getMilestone(id: string): MilestoneRecord | undefined;
   milestoneByKey(taskId: string, key: string): MilestoneRecord | undefined;
-  // The goal's and its parts', oldest first.
+  // In order.
   listMilestones(taskId: string): MilestoneRecord[];
   updateMilestone(id: string, change: MilestoneChange): MilestoneRecord;
   removeMilestone(id: string): void;
-  // Written before their part, so the worker's brief can name them.
-  assignMilestones(milestoneIds: string[], delegationId: string): void;
-  // A chief's piece starts: its milestones become its department task's goal milestones.
-  moveMilestonesOfPiece(pieceId: string, taskId: string): void;
   createCheck(check: NewCheck, sandbox: CheckSandbox): CheckRecord;
   getCheck(id: string): CheckRecord | undefined;
   // Oldest first.
