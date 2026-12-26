@@ -31,7 +31,6 @@ import { SettingsView } from "./features/settings/SettingsView.tsx";
 import { HistoryRow, useHistoryKeys } from "./features/sidebar/HistoryButtons.tsx";
 import { Sidebar } from "./features/sidebar/Sidebar.tsx";
 import { toggleSidebar } from "./features/sidebar/sidebar-state.ts";
-import { usePartNotices } from "./features/task/part-notices.ts";
 import { ReviewDialogHost } from "./features/task/ReviewDialog.tsx";
 import { TaskView } from "./features/task/TaskView.tsx";
 import { adoptRememberedLevel } from "./features/task/task-options.ts";
@@ -168,7 +167,6 @@ export function App() {
   useDisplay();
   useWaitingKeys();
   useHistoryKeys();
-  usePartNotices();
   const settingsRead = useApp((state) => state.onboarding !== undefined);
   useEffect(() => {
     if (settingsRead) adoptRememberedLevel();

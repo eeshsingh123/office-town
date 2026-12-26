@@ -11,6 +11,7 @@ import {
   type AgentSettings,
   type Attachment,
   type Audience,
+  awaitsUser,
   type Change,
   type CheckItem,
   type CheckRecord,
@@ -33,6 +34,7 @@ import {
   type LibraryAudience,
   type LibraryItem,
   type LibraryItemChange,
+  type MilestoneCheck,
   type MilestoneRecord,
   type OutputRecord,
   type OutputTarget,
@@ -45,8 +47,6 @@ import {
   type RenameAgentRequest,
   type ReviewerRecord,
   type ReviewerRequest,
-  SEND_BACK_LIMIT,
-  type SendBack,
   type SessionEvent,
   type SessionOptions,
   type SessionPage,
@@ -219,6 +219,8 @@ interface DepartmentRow {
   leadAgentId: string;
   branchPerWorker: number;
   codeFlow: number;
+  milestones: number;
+  efficient: number;
   rules: string | null;
   purpose: string | null;
   removedAt: number | null;
@@ -235,9 +237,7 @@ interface DelegationRow {
   status: DelegationRecord["status"];
   result: string | null;
   title: string | null;
-  sendBacks: string | null;
-  sendBackLimit: number | null;
-  accepted: DelegationRecord["accepted"] | null;
+  milestoneId: string | null;
   createdAt: number;
   endedAt: number | null;
 }
@@ -247,11 +247,15 @@ interface MilestoneRow {
   id: string;
   taskId: string;
   number: number;
-  delegationId: string | null;
-  pieceId: string | null;
+  position: number;
   outcome: string;
-  see: string;
+  // JSON.
+  checks: string;
   status: MilestoneRecord["status"];
+  // 0, 1 while being checked, 2 once cut off.
+  checking: number;
+  rounds: number;
+  waitForUser: number;
   proof: string | null;
   reportedBy: string | null;
   origin: MilestoneRecord["origin"];
@@ -271,6 +275,7 @@ interface CheckRow {
   checkerAgentId: string;
   checkerSessionId: string;
   ownerAgentId: string;
+  milestoneId: string | null;
   sandboxKind: CheckRecord["sandbox"];
   // JSON.
   items: string;
@@ -482,11 +487,17 @@ function toDepartment(row: DepartmentRow): DepartmentRecord {
     leadAgentId: row.leadAgentId,
     branchPerWorker: row.branchPerWorker === 1,
     codeFlow: row.codeFlow === 1,
+    milestones: row.milestones === 1,
+    efficient: row.efficient === 1,
     ...(row.rules === null ? {} : { rules: row.rules }),
     ...(row.purpose === null ? {} : { purpose: row.purpose }),
     createdAt: iso(row.createdAt),
   };
 }
+
+type Modes = Pick<TaskRow | DepartmentRow, "efficient" | "milestones">;
+
+const bitOrNull = (on: boolean | undefined) => (on === undefined ? null : on ? 1 : 0);
 
 const textOrNull = (text: string | undefined) => (text?.trim() ? text.trim() : null);
 
@@ -500,9 +511,7 @@ function toDelegation(row: DelegationRow): DelegationRecord {
     status: row.status,
     ...(row.result === null ? {} : { result: row.result }),
     ...(row.title === null ? {} : { title: row.title }),
-    ...(row.sendBacks === null ? {} : { sendBacks: JSON.parse(row.sendBacks) as SendBack[] }),
-    ...(row.sendBackLimit === null ? {} : { sendBackLimit: row.sendBackLimit }),
-    ...(row.accepted === null ? {} : { accepted: row.accepted }),
+    ...(row.milestoneId === null ? {} : { milestoneId: row.milestoneId }),
     createdAt: iso(row.createdAt),
     ...(row.endedAt === null ? {} : { endedAt: iso(row.endedAt) }),
   };
@@ -515,11 +524,14 @@ function toMilestone(row: MilestoneRow): MilestoneRecord {
     id: row.id,
     taskId: row.taskId,
     key: `M${row.number}`,
-    ...(row.delegationId === null ? {} : { delegationId: row.delegationId }),
-    ...(row.pieceId === null ? {} : { pieceId: row.pieceId }),
+    position: row.position,
     outcome: row.outcome,
-    see: row.see,
+    checks: JSON.parse(row.checks) as MilestoneCheck[],
     status: row.status,
+    ...(row.checking === 1 ? { checking: true as const } : {}),
+    ...(row.checking === 2 ? { cutOff: true as const } : {}),
+    rounds: row.rounds,
+    ...(row.waitForUser === 1 ? { waitForUser: true as const } : {}),
     ...(row.proof === null ? {} : { proof: row.proof }),
     ...(row.reportedBy === null ? {} : { reportedBy: row.reportedBy }),
     origin: row.origin,
@@ -579,6 +591,7 @@ function toCheck(row: CheckRow): CheckRecord {
     checkerAgentId: row.checkerAgentId,
     checkerSessionId: row.checkerSessionId,
     ownerAgentId: row.ownerAgentId,
+    ...(row.milestoneId === null ? {} : { milestoneId: row.milestoneId }),
     sandbox: row.sandboxKind,
     items: JSON.parse(row.items) as CheckItem[],
     ...(row.results === null ? {} : { results: JSON.parse(row.results) as CheckResult[] }),
@@ -587,6 +600,9 @@ function toCheck(row: CheckRow): CheckRecord {
     ...(row.endedAt === null ? {} : { endedAt: iso(row.endedAt) }),
   };
 }
+
+// Being checked, or with a check or a question for the user that is still to be put.
+const isOut = (one: MilestoneRecord) => one.checking || one.cutOff || awaitsUser(one);
 
 const ENDED_CHECK = new Set<CheckRecord["status"]>(["done", "stopped", "failed"]);
 
@@ -850,21 +866,27 @@ class SqliteStore implements Store {
       placement.parentTaskId === undefined ? undefined : this.#taskRow(placement.parentTaskId);
     const workspace =
       placement.workspaceId === undefined ? undefined : this.#workspaceRow(placement.workspaceId);
+    const settings = this.readSettings();
+    // The user's pick, the goal's, the department's own, then the app's.
+    const modeOf = (picked: boolean | undefined, of: (row: Modes) => number | null) => {
+      if (picked !== undefined) return picked;
+      if (parent !== undefined && of(parent) !== null) return of(parent) === 1;
+      return department === undefined ? undefined : of(department) === 1;
+    };
+    // A goal for the chief left as it is follows each department, so nothing is stored for it.
+    const forChief = lead !== undefined && lead.id === settings.chiefAgentId;
     const efficient =
-      placement.efficient ??
-      (parent === undefined ? undefined : parent.efficient === 1) ??
-      this.readSettings().efficientByDefault ??
-      false;
+      modeOf(placement.efficient, (row) => row.efficient) ??
+      (forChief ? undefined : (settings.efficientByDefault ?? false));
+    // A team being set up becomes a department, and new ones start with Milestones on.
     const milestones =
-      placement.milestones ??
-      (parent === undefined ? undefined : parent.milestones === 1) ??
-      this.readSettings().milestonesByDefault ??
-      false;
+      modeOf(placement.milestones, (row) => row.milestones) ??
+      (forChief ? undefined : setup !== null || (settings.milestonesByDefault ?? false));
     // Efficient mode saves usage, so it starts without updates unless the user picks them (D-141).
     const updates =
       placement.updates ??
       (parent === undefined ? undefined : parent.updates === 1) ??
-      (!efficient && this.readSettings().updatesByDefault === true);
+      (efficient !== true && settings.updatesByDefault === true);
     const workers =
       team !== undefined && "workerAgentIds" in team
         ? team.workerAgentIds.map((agentId) => this.#agentRow(agentId))
@@ -880,8 +902,8 @@ class SqliteStore implements Store {
         placement.queued ? "queued" : "working",
         parent?.ref ?? null,
         workspace?.ref ?? null,
-        efficient ? 1 : 0,
-        milestones ? 1 : 0,
+        bitOrNull(efficient),
+        bitOrNull(milestones),
         updates ? 1 : 0,
         placement.origin === undefined ? null : JSON.stringify(placement.origin),
         placement.sendResult === true ? 1 : null,
@@ -1059,12 +1081,7 @@ class SqliteStore implements Store {
       const children = all<{ id: string }>(this.#statements.childTasks, task.ref);
       const attachments = all<AttachmentRef>(this.#statements.attachmentsOnlyOfTask, task.ref);
       const outputs = all<{ id: string }>(this.#statements.outputIdsOfTask, task.ref);
-      const returning = all<{ id: string; ref: number; goalRef: number }>(
-        this.#statements.pieceMilestonesOnTask,
-        task.ref,
-      );
       transaction(this.#db, () => {
-        for (const row of returning) this.#statements.returnMilestone.run(row.goalRef, row.ref);
         this.#statements.deleteTask.run(task.ref);
         for (const attachment of attachments) {
           this.#statements.deleteAttachment.run(attachment.ref);
@@ -1076,7 +1093,6 @@ class SqliteStore implements Store {
       // Agents deleted with the task worked on nothing else, so the task's notice covers them.
       this.#publish({ type: "task.deleted", taskId: id });
       for (const child of children) this.#publishTask(child.id);
-      for (const row of returning) this.#publishMilestone(row.id);
       await Promise.all(sessions.map((session) => this.#results.remove(session.id)));
       await this.#removeCopies(attachments);
       await Promise.all(
@@ -1171,6 +1187,7 @@ class SqliteStore implements Store {
     const pieces = this.listPieces(row.taskId);
     return (
       !this.listDelegations(row.taskId).some(({ status }) => status === "working") &&
+      !(this.getTask(row.taskId)?.milestones && this.listMilestones(row.taskId).some(isOut)) &&
       !pieces.some(({ status }) => ["waiting", "queued", "working"].includes(status))
     );
   }
@@ -1239,6 +1256,12 @@ class SqliteStore implements Store {
     for (const taskId of taskIds) this.#publishTask(taskId);
   }
 
+  interruptIdle(sessionId: string): void {
+    this.#statements.interruptIdle.run(Date.now(), sessionId);
+    const taskId = this.getSession(sessionId)?.taskId;
+    if (taskId !== undefined) this.#publishTask(taskId);
+  }
+
   createDelegation(delegation: NewDelegation): DelegationRecord {
     const id = randomUUID();
     const createdAt = Date.now();
@@ -1250,6 +1273,7 @@ class SqliteStore implements Store {
       delegation.brief,
       createdAt,
       textOrNull(delegation.title),
+      delegation.milestoneId ?? null,
     );
     return this.#publishDelegation(id);
   }
@@ -1280,50 +1304,21 @@ class SqliteStore implements Store {
     return moved;
   }
 
-  reopenDelegation(id: string, workerSessionId: string, sendBack: SendBack): DelegationRecord {
-    const row = this.#delegationRow(id);
-    const sendBacks = [...(toDelegation(row).sendBacks ?? []), sendBack];
-    this.#statements.reopenDelegation.run(workerSessionId, JSON.stringify(sendBacks), row.ref);
-    return this.#publishDelegation(id);
-  }
-
-  raiseSendBackLimit(id: string): DelegationRecord {
-    const row = this.#delegationRow(id);
-    const limit = (row.sendBackLimit ?? SEND_BACK_LIMIT) + 1;
-    this.#statements.setPart.run(row.title, row.sendBacks, limit, row.ref);
-    return this.#publishDelegation(id);
-  }
-
-  setDelegationAccepted(id: string, accepted: "new" | "seen"): DelegationRecord {
-    this.#statements.setDelegationAccepted.run(accepted, this.#delegationRow(id).ref);
-    return this.#publishDelegation(id);
-  }
-
-  carryPart(fromId: string, toId: string): void {
-    const from = this.#delegationRow(fromId);
-    const to = this.#delegationRow(toId);
-    const moved = all<MilestoneRow>(this.#statements.milestonesOfDelegation, from.ref);
-    transaction(this.#db, () => {
-      this.#statements.setPart.run(from.title, from.sendBacks, from.sendBackLimit, to.ref);
-      this.#statements.moveMilestonesOfDelegation.run(to.ref, from.ref);
-    });
-    this.#publishDelegation(toId);
-    for (const row of moved) this.#publishMilestone(row.id);
-  }
-
   createMilestone(milestone: NewMilestone): MilestoneRecord {
     const id = randomUUID();
     const now = Date.now();
     const task = this.#taskRow(milestone.taskId);
-    const next = one<{ next: number }>(this.#statements.nextMilestoneNumber, task.ref)?.next ?? 1;
+    const next = one<{ number: number; position: number }>(
+      this.#statements.nextMilestone,
+      task.ref,
+    ) ?? { number: 1, position: 1 };
     this.#statements.insertMilestone.run(
       id,
       task.ref,
-      next,
-      milestone.delegationId === undefined ? null : this.#delegationRow(milestone.delegationId).ref,
-      milestone.pieceId === undefined ? null : this.#pieceRow(milestone.pieceId).ref,
+      next.number,
+      milestone.position ?? next.position,
       milestone.outcome.trim(),
-      milestone.see.trim(),
+      JSON.stringify(milestone.checks ?? []),
       milestone.origin,
       milestone.changedBy ?? null,
       milestone.delivery?.agentId ?? null,
@@ -1349,7 +1344,9 @@ class SqliteStore implements Store {
 
   listMilestones(taskId: string): MilestoneRecord[] {
     const ref = this.#taskRow(taskId).ref;
-    return all<MilestoneRow>(this.#statements.milestonesOfTask, ref).map(toMilestone);
+    return all<MilestoneRow>(this.#statements.milestonesOfTask, ref)
+      .map(toMilestone)
+      .sort((a, b) => a.position - b.position);
   }
 
   updateMilestone(id: string, change: MilestoneChange): MilestoneRecord {
@@ -1357,9 +1354,13 @@ class SqliteStore implements Store {
     if (row === undefined) throw new RecordNotFoundError("milestone");
     const next = { ...toMilestone(row), ...change };
     this.#statements.updateMilestone.run(
+      next.position,
       next.outcome.trim(),
-      next.see.trim(),
+      JSON.stringify(next.checks),
       next.status,
+      next.checking ? 1 : next.cutOff ? 2 : 0,
+      next.rounds,
+      next.waitForUser ? 1 : 0,
       textOrNull(next.proof),
       next.reportedBy ?? null,
       next.changedBy ?? null,
@@ -1376,22 +1377,6 @@ class SqliteStore implements Store {
     if (row === undefined) throw new RecordNotFoundError("milestone");
     this.#statements.deleteMilestone.run(row.ref);
     this.#publish({ type: "milestone.removed", milestoneId: id, taskId: row.taskId });
-  }
-
-  assignMilestones(milestoneIds: string[], delegationId: string): void {
-    const { ref } = this.#delegationRow(delegationId);
-    transaction(this.#db, () => {
-      for (const id of milestoneIds) this.#statements.assignMilestone.run(ref, id);
-    });
-    for (const id of milestoneIds) this.#publishMilestone(id);
-  }
-
-  moveMilestonesOfPiece(pieceId: string, taskId: string): void {
-    const piece = this.#pieceRow(pieceId);
-    this.#statements.moveMilestonesOfPiece.run(this.#taskRow(taskId).ref, piece.ref);
-    for (const row of all<MilestoneRow>(this.#statements.milestonesOfPiece, piece.ref)) {
-      this.#publishMilestone(row.id);
-    }
   }
 
   #publishDelegation(id: string): DelegationRecord {
@@ -1423,6 +1408,7 @@ class SqliteStore implements Store {
       check.sandbox,
       JSON.stringify(sandbox),
       createdAt,
+      check.milestoneId ?? null,
     );
     const record = { ...check, id, createdAt: iso(createdAt) };
     this.#publish({ type: "check", check: record });
@@ -1466,10 +1452,14 @@ class SqliteStore implements Store {
     return record;
   }
 
-  stopOpenChecks(): void {
-    for (const row of all<CheckRow>(this.#statements.openChecks)) {
-      this.updateCheck(row.id, { status: "stopped" });
+  stopOpenChecks(taskId: string): void {
+    for (const check of this.listChecks(taskId)) {
+      if (!ENDED_CHECK.has(check.status)) this.updateCheck(check.id, { status: "stopped" });
     }
+  }
+
+  listTasksUnderCheck(): string[] {
+    return all<{ id: string }>(this.#statements.tasksUnderCheck).map(({ id }) => id);
   }
 
   checkSandboxes(taskId?: string): { checkId: string; sandbox: CheckSandbox }[] {
@@ -1815,6 +1805,8 @@ class SqliteStore implements Store {
         this.#agentRow(department.leadAgentId).ref,
         department.branchPerWorker ? 1 : 0,
         department.codeFlow ? 1 : 0,
+        (department.milestones ?? true) ? 1 : 0,
+        department.efficient ? 1 : 0,
         textOrNull(department.rules),
         textOrNull(department.purpose),
         Date.now(),
@@ -1837,6 +1829,7 @@ class SqliteStore implements Store {
   updateDepartment(id: string, settings: DepartmentSettings): DepartmentRecord {
     const row = this.#departmentRow(id);
     const { name, workspaceIds, autonomy, branchPerWorker, codeFlow, rules, purpose } = settings;
+    const { milestones, efficient } = settings;
     const [first, ...more] = workspaceIds;
     transaction(this.#db, () => {
       this.#statements.updateDepartment.run(
@@ -1844,6 +1837,8 @@ class SqliteStore implements Store {
         autonomy,
         branchPerWorker ? 1 : 0,
         codeFlow ? 1 : 0,
+        milestones ? 1 : 0,
+        efficient ? 1 : 0,
         textOrNull(rules),
         textOrNull(purpose),
         row.ref,

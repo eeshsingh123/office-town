@@ -192,6 +192,16 @@ export function departmentStateOf(
   return working ? "working" : "idle";
 }
 
+// Its current task, or else its last one.
+export const latestTaskOf = (state: Pick<AppState, "tasks">, departmentId: string) =>
+  Object.values(state.tasks)
+    .filter(({ task }) => task.departmentId === departmentId)
+    .reduce<AppState["tasks"][string] | undefined>(
+      (latest, entry) =>
+        latest === undefined || entry.task.createdAt > latest.task.createdAt ? entry : latest,
+      undefined,
+    );
+
 export function useDepartmentState(departmentId: string): LiveState {
   return useApp((state) => departmentStateOf(state, departmentId));
 }

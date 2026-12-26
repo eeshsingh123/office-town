@@ -1,5 +1,5 @@
-import type { Display, EverydayAutonomy } from "@office-town/contract";
-import { Monitor, Moon, Sun } from "lucide-react";
+import type { Display, EverydayAutonomy, RoleSettings } from "@office-town/contract";
+import { Monitor, Moon, Sun, X } from "lucide-react";
 import { type ReactNode, useEffect, useState } from "react";
 import { api } from "../../api/client.ts";
 import { type DesktopPreferences, shell, type UpdateStatus } from "../../shell.ts";
@@ -14,11 +14,13 @@ import { SettingRow, SwitchRow } from "../../ui/Switch.tsx";
 import { trayName } from "../../ui/system.ts";
 import { showToast } from "../../ui/Toast.tsx";
 import { chooseTheme, type ThemeChoice, useThemeChoice } from "../../ui/theme.ts";
+import chip from "../new-task/Composer.module.css";
+import { ModelChip } from "../new-task/ModelChip.tsx";
 import { saveDisplay } from "../onboarding/onboarding.ts";
+import { ModeRows } from "../task/ModeRows.tsx";
 import {
   saveDefaultLevel,
   saveTaskDefault,
-  TASK_OPTIONS,
   useDefaultLevel,
   useTaskDefaults,
 } from "../task/task-options.ts";
@@ -36,7 +38,11 @@ export const SETTINGS_SECTIONS = [
     keywords: ["notifications", "alerts", "slack", "telegram", "discord", "email", "webhook"],
   },
   { id: "feed", title: "Feed", keywords: ["suggestions", "posts"] },
-  { id: "new-tasks", title: "New tasks", keywords: ["permission", "manual", "auto", "efficient"] },
+  {
+    id: "new-tasks",
+    title: "New tasks",
+    keywords: ["permission", "manual", "auto", "efficient", "milestones", "checker"],
+  },
   {
     id: "accessibility",
     title: "Accessibility",
@@ -126,16 +132,50 @@ function NewTasks() {
       >
         <Segments label="Permissions" value={level} options={LEVELS} onChange={saveDefaultLevel} />
       </SettingRow>
-      {TASK_OPTIONS.filter((option) => option.key !== "updates").map((option) => (
-        <SwitchRow
-          key={option.key}
-          label={option.label}
-          hint={option.hint}
-          on={defaults[option.key]}
-          onChange={(on) => saveTaskDefault(option.key, on)}
-        />
-      ))}
+      {/* Each department has its own, on its page. */}
+      <div className={styles.pair}>
+        <h3>Tasks without a department</h3>
+        <ModeRows value={defaults} onChange={saveTaskDefault} />
+      </div>
+      <CheckerRow />
     </Group>
+  );
+}
+
+// Saved at once; put back with a note if the core refuses it.
+function CheckerRow() {
+  const checker = useApp((state) => state.checker);
+  const harness = useApp((state) => state.harnesses[0]?.harness ?? "claude");
+  const choose = (next: RoleSettings | undefined) => {
+    useApp.setState({ checker: next });
+    api.saveChecker(next).catch(() => {
+      useApp.setState({ checker });
+      showToast("The choice could not be saved.");
+    });
+  };
+  return (
+    <SettingRow label="Milestone checker" hint="The model that tries each finished milestone.">
+      <span className={styles.controls}>
+        <ModelChip
+          value={checker ?? { harness, environment: { kind: "native" } }}
+          recent={[]}
+          onChange={choose}
+          placeholder={checker === undefined ? "Same as the lead" : undefined}
+          triggerClassName={`${chip.chip} ${styles.picker}`}
+        />
+        {checker === undefined ? null : (
+          <Button
+            variant="ghost"
+            icon
+            aria-label="Use the lead's model again"
+            title="Use the lead's model again"
+            onClick={() => choose(undefined)}
+          >
+            <X size={14} aria-hidden />
+          </Button>
+        )}
+      </span>
+    </SettingRow>
   );
 }
 

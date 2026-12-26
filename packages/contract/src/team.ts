@@ -2,7 +2,6 @@ import { z } from "zod";
 import { agentSettingsSchema, displayNameSchema, newAgentSchema } from "./agents.ts";
 import { attachmentIdsSchema } from "./attachments.ts";
 import { autonomySchema } from "./autonomy.ts";
-import { sendBackSchema } from "./milestones.ts";
 import { absolutePathSchema } from "./options.ts";
 
 // Its level is its department's.
@@ -63,6 +62,9 @@ export const departmentRecordSchema = z.object({
   branchPerWorker: z.boolean(),
   // The lead commits, pushes and opens pull requests through the user's own git and gh logins.
   codeFlow: z.boolean(),
+  // How its tasks run, unless one picks for itself.
+  milestones: z.boolean(),
+  efficient: z.boolean(),
   // Every member reads these before each task.
   rules: z.string().optional(),
   // What it is for, in one line; the chief reads it when it plans.
@@ -85,6 +87,8 @@ export const departmentSettingsSchema = departmentRecordSchema.pick({
   autonomy: true,
   branchPerWorker: true,
   codeFlow: true,
+  milestones: true,
+  efficient: true,
   rules: true,
   purpose: true,
 });
@@ -106,7 +110,7 @@ export type NewDepartmentRequest = z.infer<typeof newDepartmentRequestSchema>;
 export const startTeamTaskRequestSchema = z.object({
   goal: z.string().min(1),
   attachments: attachmentIdsSchema.optional(),
-  // Without them, the app's defaults.
+  // Without them, the department's own, then the app's defaults.
   efficient: z.boolean().optional(),
   milestones: z.boolean().optional(),
   updates: z.boolean().optional(),
@@ -134,12 +138,8 @@ export const delegationRecordSchema = z.object({
   result: z.string().optional(),
   // A few words the lead named the part with.
   title: z.string().min(1).optional(),
-  // Each time the lead sent it back with milestones not met, oldest first.
-  sendBacks: z.array(sendBackSchema).optional(),
-  // Raised when the user allows another send-back; SEND_BACK_LIMIT without it.
-  sendBackLimit: z.number().int().positive().optional(),
-  // Done with every milestone met, so no one had to accept it: a notice until the user has seen it.
-  accepted: z.enum(["new", "seen"]).optional(),
+  // The milestone it works towards.
+  milestoneId: z.string().min(1).optional(),
   createdAt: z.iso.datetime(),
   endedAt: z.iso.datetime().optional(),
 });

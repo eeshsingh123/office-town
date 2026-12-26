@@ -20,6 +20,7 @@ import type {
   OutputRecord,
   PlanPiece,
   ProfileRecord,
+  RoleSettings,
   RoomPosition,
   Updates,
   UserProfile,
@@ -144,6 +145,8 @@ export interface AppState extends Records {
   // New tasks start in Efficient mode (D-94), and with Milestones (D-95).
   efficientByDefault: boolean;
   milestonesByDefault: boolean;
+  // What tries each milestone; unset is the lead's own model.
+  checker: RoleSettings | undefined;
   // And with progress updates, unless in Efficient mode (D-141).
   updatesByDefault: boolean;
   // The level new work starts at (D-111); undefined until the user picks one, which reads as Auto.
@@ -194,6 +197,7 @@ export const useApp = create<AppState>(() => ({
   updates: { routes: {}, resultPlaces: [] },
   efficientByDefault: false,
   milestonesByDefault: false,
+  checker: undefined,
   updatesByDefault: false,
   autonomyByDefault: undefined,
   milestones: {},

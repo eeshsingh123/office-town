@@ -38,17 +38,8 @@ const TEAM_TOOLS: Record<string, { kind: ActionKind; title: (input: Input) => st
     kind: "other",
     title: (input) => `Messaged the lead of ${words(input.department)}`,
   },
-  set_milestones: {
-    kind: "other",
-    title: (input) =>
-      count(input.milestones) === 1
-        ? "Wrote a milestone"
-        : `Wrote ${count(input.milestones)} milestones`,
-  },
-  report_milestone: {
-    kind: "other",
-    title: (input) => `Reported ${words(input.id)} as ${input.met === true ? "met" : "not met"}`,
-  },
+  set_milestones: { kind: "other", title: () => "Planned the milestones" },
+  check_milestone: { kind: "other", title: () => "Asked for a milestone to be checked" },
   resume_work: { kind: "other", title: (input) => `Let ${words(input.agent)} go on` },
   stop_work: { kind: "other", title: () => "Asked to stop part of the team" },
   hand_over: { kind: "other", title: () => "Wrote down where the work stands" },
@@ -62,7 +53,6 @@ const TEAM_TOOLS: Record<string, { kind: ActionKind; title: (input: Input) => st
     title: (input) => `Asked to change ${words(input.item)} in the Library`,
   },
   request_app: { kind: "other", title: (input) => `Asked for ${words(input.app)}` },
-  send_back: { kind: "other", title: (input) => `Sent ${words(input.agent)}'s part back` },
   // Feed posts (D-138, D-141).
   post_update: { kind: "other", title: (input) => `Heads-up: ${words(input.title)}` },
   post_progress: {

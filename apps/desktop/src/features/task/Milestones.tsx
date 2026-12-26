@@ -1,239 +1,280 @@
-import type { MilestoneRecord, MilestoneText } from "@office-town/contract";
 import {
-  CircleCheck,
-  CircleDashed,
-  CircleX,
+  awaitsUser,
+  type DelegationRecord,
+  type MilestoneCheck,
+  type MilestoneRecord,
+} from "@office-town/contract";
+import {
+  Check,
+  ChevronRight,
+  Circle,
+  CircleMinus,
+  Hand,
   LoaderCircle,
   Pencil,
-  Plus,
   Trash2,
+  X,
 } from "lucide-react";
-import { type FormEvent, useState } from "react";
+import { useState } from "react";
 import { api } from "../../api/client.ts";
 import { nameOf } from "../../store/agent-names.ts";
 import { useApp } from "../../store/app-store.ts";
+import { useParts } from "../../store/milestones.ts";
+import { Avatar } from "../../ui/Avatar.tsx";
 import { Button } from "../../ui/Button.tsx";
+import { MilestoneMark, type MilestoneState } from "../../ui/Marks.tsx";
 import { showToast } from "../../ui/Toast.tsx";
-import type { ShownStatus } from "./goal-progress.ts";
-import styles from "./Progress.module.css";
+import { usePlanOf } from "./agent-plan.ts";
+import { AddMilestone, MilestoneEditor } from "./MilestoneEditor.tsx";
+import styles from "./Milestones.module.css";
+import { StepList } from "./ProgressSteps.tsx";
 
-function StatusIcon({ status }: { status: ShownStatus }) {
-  if (status === "met") return <CircleCheck size={15} className={styles.ok} aria-label="Met" />;
-  if (status === "notMet") return <CircleX size={15} className={styles.bad} aria-label="Not met" />;
-  if (status === "doing") {
-    return <LoaderCircle size={15} className={`${styles.running} spin`} aria-label="In progress" />;
-  }
-  return (
-    <CircleDashed
-      size={15}
-      className={styles.quiet}
-      aria-label={status === "unreported" ? "Not reported" : "Not started"}
-    />
-  );
-}
+// Past this many, the reached ones fold into one row so what is left stays in view.
+const FOLD_PAST = 3;
+const TITLE_LENGTH = 60;
 
-// Who takes a change, and whether their work has ended, so it wakes them to continue.
-interface Taker {
-  owner: string | undefined;
-  ended: boolean;
-}
-
-function Editor({
-  initial,
-  owner,
-  ended,
-  onSave,
-  onCancel,
-}: Taker & {
-  initial?: MilestoneText;
-  onSave: (text: MilestoneText) => Promise<void>;
-  onCancel: () => void;
-}) {
-  const [outcome, setOutcome] = useState(initial?.outcome ?? "");
-  const [see, setSee] = useState(initial?.see ?? "");
-  const [saving, setSaving] = useState(false);
-  const submit = (event: FormEvent) => {
-    event.preventDefault();
-    if (outcome.trim() === "" || saving) return;
-    setSaving(true);
-    onSave({ outcome: outcome.trim(), see: see.trim() })
-      .then(onCancel)
-      .catch(() => {
-        setSaving(false);
-        showToast("The milestone could not be saved.");
-      });
-  };
-  return (
-    <form className={styles.editor} onSubmit={submit}>
-      <textarea
-        className={styles.input}
-        rows={1}
-        value={outcome}
-        aria-label="What should the finished work have?"
-        placeholder="What should the finished work have?"
-        // biome-ignore lint/a11y/noAutofocus: opened to type in
-        autoFocus
-        onChange={(change) => setOutcome(change.target.value)}
-        onKeyDown={(event) => {
-          if (event.key === "Enter" && !event.shiftKey) {
-            event.preventDefault();
-            event.currentTarget.form?.requestSubmit();
-          }
-          if (event.key === "Escape") onCancel();
-        }}
-      />
-      {/* Agents write this one, so the user only corrects it. */}
-      {initial === undefined || initial.see === "" ? null : (
-        <label className={styles.field}>
-          How to check it
-          <textarea
-            className={styles.input}
-            rows={1}
-            value={see}
-            onChange={(change) => setSee(change.target.value)}
-            onKeyDown={(event) => {
-              if (event.key === "Escape") onCancel();
-            }}
-          />
-        </label>
+function CheckRow({ check }: { check: MilestoneCheck }) {
+  const failed = check.outcome === "fail";
+  const [open, setOpen] = useState(failed);
+  const body = (
+    <>
+      {check.outcome === "pass" ? (
+        <Check size={14} className={styles.ok} aria-label="Passed" />
+      ) : failed ? (
+        <X size={14} className={styles.bad} aria-label="Failed" />
+      ) : (
+        <Circle size={9} className={styles.quiet} aria-hidden />
       )}
-      <div className={styles.editorFoot}>
-        {owner === undefined ? null : (
-          <span className={styles.hint}>
-            {ended ? `${owner} continues, keeping what is done.` : `${owner} works on this next.`}
-          </span>
-        )}
-        <Button variant="ghost" className={styles.small} onClick={onCancel}>
-          Cancel
-        </Button>
-        <Button
-          variant="primary"
-          type="submit"
-          className={styles.small}
-          disabled={outcome.trim() === "" || saving}
-        >
-          {initial === undefined ? "Add" : "Save"}
-        </Button>
-      </div>
-    </form>
+      <span>{check.text}</span>
+    </>
   );
-}
-
-function Delivery({ milestone }: { milestone: MilestoneRecord }) {
-  const agents = useApp((state) => state.agents);
-  const { delivery, origin, changedBy } = milestone;
-  if (delivery === undefined) {
-    const by = changedBy === undefined || changedBy === "user" ? undefined : agents[changedBy];
-    return by === undefined ? null : <span>Changed by {nameOf(by)}</span>;
-  }
-  const name = nameOf(agents[delivery.agentId]) ?? "The agent";
-  if (delivery.state === "telling") {
-    return <span>Sending to {name}</span>;
-  }
-  const what = origin === "user" ? "You added this" : "You changed this";
+  if (check.note === undefined) return <li className={styles.check}>{body}</li>;
   return (
-    <span>
-      {what}, {name} got it
-    </span>
+    <li>
+      <button
+        type="button"
+        className={styles.check}
+        aria-expanded={open}
+        title={open ? "Hide what the checker saw" : "Show what the checker saw"}
+        onClick={() => setOpen(!open)}
+      >
+        {body}
+      </button>
+      {open ? <p className={styles.saw}>{check.note}</p> : null}
+    </li>
   );
 }
 
-function Row({
+export function CheckList({ checks }: { checks: readonly MilestoneCheck[] }) {
+  if (checks.length === 0) return null;
+  return (
+    <ul className={styles.checks}>
+      {checks.map((check) => (
+        // A new result opens or closes its row afresh.
+        <CheckRow key={`${check.text} ${check.outcome}`} check={check} />
+      ))}
+    </ul>
+  );
+}
+
+function partTitle(part: DelegationRecord): string {
+  if (part.title !== undefined) return part.title;
+  const first = part.brief.split("\n")[0]?.trim() ?? "";
+  return first.length > TITLE_LENGTH ? `${first.slice(0, TITLE_LENGTH)}…` : first;
+}
+
+function PartIcon({ status }: { status: DelegationRecord["status"] }) {
+  if (status === "working") {
+    return <LoaderCircle size={13} className={`${styles.running} spin`} aria-label="Working" />;
+  }
+  if (status === "done") return <Check size={14} className={styles.ok} aria-label="Done" />;
+  if (status === "failed") return <X size={14} className={styles.bad} aria-label="Failed" />;
+  return <CircleMinus size={13} className={styles.quiet} aria-label="Stopped" />;
+}
+
+// What one worker was given; it opens to that worker's own steps.
+function Part({ part }: { part: DelegationRecord }) {
+  const worker = useApp((state) => state.agents[part.workerAgentId]);
+  const plan = usePlanOf(part.taskId, part.workerAgentId);
+  const [open, setOpen] = useState(false);
+  const title = partTitle(part);
+  const row = (
+    <>
+      {worker === undefined ? (
+        <span />
+      ) : (
+        <Avatar name={nameOf(worker)} colour={worker.colour} size={20} />
+      )}
+      <span className={styles.partText}>
+        <span className={styles.partName}>{nameOf(worker) ?? "A worker"}</span>
+        <span className={styles.partTitle}>{title}</span>
+      </span>
+      <PartIcon status={part.status} />
+    </>
+  );
+  if (plan === undefined || worker === undefined) {
+    return (
+      <li className={styles.part} title={title}>
+        {row}
+      </li>
+    );
+  }
+  return (
+    <li>
+      <button
+        type="button"
+        className={styles.part}
+        aria-expanded={open}
+        title={title}
+        onClick={() => setOpen(!open)}
+      >
+        {row}
+      </button>
+      {open ? (
+        <div className={styles.partSteps}>
+          <StepList
+            taskId={part.taskId}
+            agent={worker}
+            plan={plan.plan}
+            stale={plan.stale}
+            live={plan.live && part.status === "working"}
+          />
+        </div>
+      ) : null}
+    </li>
+  );
+}
+
+function Parts({ parts }: { parts: readonly DelegationRecord[] }) {
+  if (parts.length === 0) return null;
+  return (
+    <ul className={styles.parts}>
+      {parts.map((part) => (
+        <Part key={part.id} part={part} />
+      ))}
+    </ul>
+  );
+}
+
+// Who has it now, or who found it reached.
+function Standing({ milestone }: { milestone: MilestoneRecord }) {
+  const { checking, status, reportedBy, proof, rounds, delivery, origin } = milestone;
+  const checker = useApp((state) => state.agents[reportedBy ?? ""]);
+  const told = useApp((state) => state.agents[delivery?.agentId ?? ""]);
+  if (checking) {
+    return (
+      <p className={styles.standing}>
+        <LoaderCircle size={13} className={`${styles.running} spin`} aria-hidden />
+        Another agent is trying it
+      </p>
+    );
+  }
+  if (status === "met") {
+    const by = checker === undefined ? proof : `Checked by ${nameOf(checker)}`;
+    if (by === undefined) return null;
+    return (
+      <p className={styles.standing}>
+        {checker === undefined ? null : (
+          <Avatar name={nameOf(checker)} colour={checker.colour} size={16} />
+        )}
+        {by}
+      </p>
+    );
+  }
+  if (awaitsUser(milestone)) return <p className={styles.standing}>Waiting for your answer</p>;
+  if (delivery !== undefined) {
+    const name = nameOf(told) ?? "the agent";
+    return (
+      <p className={styles.standing}>
+        {delivery.state === "telling"
+          ? `Sending to ${name}`
+          : `${name} got your ${origin === "user" ? "milestone" : "change"}`}
+      </p>
+    );
+  }
+  if (rounds === 0) return null;
+  return <p className={styles.standing}>Sent back {rounds === 1 ? "once" : `${rounds} times`}</p>;
+}
+
+function Milestone({
   milestone,
-  status,
-  owner,
-  ended,
+  parts,
+  state,
   editable,
-}: Taker & {
+  owner,
+}: {
   milestone: MilestoneRecord;
-  status: ShownStatus;
+  parts: readonly DelegationRecord[];
+  state: MilestoneState;
   editable: boolean;
+  owner: string | undefined;
 }) {
-  const agents = useApp((state) => state.agents);
+  const now = state === "now";
+  const [opened, setOpened] = useState(false);
   const [mode, setMode] = useState<"view" | "edit" | "remove">("view");
-  const [proofOpen, setProofOpen] = useState(false);
   if (mode === "edit") {
     return (
       <li>
-        <Editor
-          initial={milestone}
-          owner={owner}
-          ended={ended}
-          onSave={async (text) => {
-            await api.editMilestone(milestone.id, text);
-          }}
-          onCancel={() => setMode("view")}
+        <MilestoneEditor
+          milestone={milestone}
+          onSave={(edit) => api.editMilestone(milestone.id, edit)}
+          onClose={() => setMode("view")}
         />
       </li>
     );
   }
-  const checker =
-    milestone.reportedBy === undefined ? undefined : nameOf(agents[milestone.reportedBy]);
+  const open = now || opened;
   const remove = () => {
     api.removeMilestone(milestone.id).catch(() => {
       showToast("The milestone could not be removed.");
     });
   };
   return (
-    <li>
-      <div className={styles.row}>
-        <span className={styles.icon}>
-          <StatusIcon status={status} />
-        </span>
-        <div className={styles.text}>
-          <div className={styles.outcome}>{milestone.outcome}</div>
-          {milestone.see === "" ? null : <div className={styles.see}>{milestone.see}</div>}
-          <div className={styles.meta}>
-            {status === "met" ? (
-              <span>Met{checker === undefined ? "" : `, checked by ${checker}`}</span>
-            ) : null}
-            {status === "notMet" ? <span className={styles.metaBad}>Not met</span> : null}
-            {status === "unreported" ? <span>Not reported</span> : null}
-            {milestone.proof === undefined ? null : (
-              <button
-                type="button"
-                className={styles.link}
-                aria-expanded={proofOpen}
-                onClick={() => setProofOpen(!proofOpen)}
-              >
-                {proofOpen ? "Hide proof" : "Proof"}
-              </button>
-            )}
-            {/* Once met, that the agent got it goes without saying. */}
-            {status === "met" ? null : <Delivery milestone={milestone} />}
-          </div>
-          {proofOpen && milestone.proof !== undefined ? (
-            <div className={styles.proof}>{milestone.proof}</div>
-          ) : null}
-        </div>
+    <li
+      className={`${styles.milestone} ${now ? styles.now : ""} ${state === "met" ? styles.met : ""}`}
+    >
+      <div className={styles.head}>
+        <button
+          type="button"
+          className={styles.title}
+          aria-expanded={open}
+          disabled={now}
+          onClick={() => setOpened(!opened)}
+        >
+          <MilestoneMark state={state} size={now ? 18 : 16} />
+          <span>{milestone.outcome}</span>
+        </button>
+        {milestone.waitForUser && state !== "met" ? (
+          <span className={styles.hand} title="Asks you before going on">
+            <Hand size={14} aria-label="Asks you before going on" />
+          </span>
+        ) : null}
         {editable ? (
           <span className={styles.tools}>
-            <button
-              type="button"
-              className={styles.iconButton}
-              aria-label="Edit milestone"
-              title="Edit"
-              onClick={() => setMode("edit")}
-            >
+            <button type="button" aria-label="Edit" title="Edit" onClick={() => setMode("edit")}>
               <Pencil size={14} aria-hidden />
             </button>
             <button
               type="button"
-              className={styles.iconButton}
-              aria-label="Remove milestone"
+              aria-label="Remove"
               title="Remove"
               onClick={() => setMode("remove")}
             >
               <Trash2 size={14} aria-hidden />
             </button>
           </span>
-        ) : (
-          <span />
-        )}
+        ) : null}
       </div>
+      {open ? (
+        <div className={styles.details}>
+          <CheckList checks={milestone.checks} />
+          <Parts parts={parts} />
+          <Standing milestone={milestone} />
+        </div>
+      ) : null}
       {mode === "remove" ? (
         <div className={styles.confirm} role="alert">
-          <span>Remove this milestone?{owner === undefined ? "" : ` ${owner} will be told.`}</span>
+          <span>Remove it?{owner === undefined ? "" : ` ${owner} will be told.`}</span>
           <Button variant="ghost" className={styles.small} onClick={() => setMode("view")}>
             Keep
           </Button>
@@ -246,76 +287,81 @@ function Row({
   );
 }
 
-export function AddMilestone({
-  label,
-  owner,
-  ended,
-  onAdd,
-}: Taker & {
-  label: string;
-  onAdd: (text: MilestoneText) => Promise<void>;
-}) {
-  const [adding, setAdding] = useState(false);
-  if (adding) {
-    return <Editor owner={owner} ended={ended} onSave={onAdd} onCancel={() => setAdding(false)} />;
-  }
-  return (
-    <button type="button" className={styles.add} onClick={() => setAdding(true)}>
-      <Plus size={15} aria-hidden />
-      {label}
-    </button>
-  );
-}
-
+// The task's one plan: what is reached, what is worked on and by whom, and what comes next (D-95).
 export function MilestoneList({
+  taskId,
   milestones,
-  statusOf,
   owner,
-  ended,
   editable,
-}: Taker & {
+  finished,
+}: {
+  taskId: string;
   milestones: readonly MilestoneRecord[];
-  statusOf: (milestone: MilestoneRecord) => ShownStatus;
+  owner: string | undefined;
   editable: boolean;
+  finished: boolean;
 }) {
-  return (
-    <ul className={styles.list}>
-      {milestones.map((milestone) => (
-        <Row
-          key={milestone.id}
-          milestone={milestone}
-          status={statusOf(milestone)}
-          owner={owner}
-          ended={ended}
-          editable={editable}
-        />
-      ))}
-    </ul>
+  const parts = useParts(taskId);
+  const [unfolded, setUnfolded] = useState(false);
+  const partsOf = (id: string | undefined) => parts.filter((part) => part.milestoneId === id);
+  const open = milestones.filter((one) => one.status !== "met");
+  const busy = new Set(
+    finished
+      ? []
+      : open
+          .filter(
+            (one) => one.checking || partsOf(one.id).some((part) => part.status === "working"),
+          )
+          .map((one) => one.id),
   );
-}
-
-// One segment per milestone, so the bar reads as the list does.
-export function Segments({ statuses }: { statuses: readonly ShownStatus[] }) {
-  return (
-    <div className={styles.segments} aria-hidden>
-      {statuses.map((status, index) => (
-        <i
-          // biome-ignore lint/suspicious/noArrayIndexKey: one bar segment per place in the list
-          key={index}
-          className={styles[status === "unreported" ? "todo" : status]}
-        />
-      ))}
-    </div>
+  if (busy.size === 0 && !finished && open[0] !== undefined) busy.add(open[0].id);
+  const met = milestones.filter((one) => one.status === "met");
+  const folds = met.length > FOLD_PAST;
+  const row = (milestone: MilestoneRecord, state: MilestoneState) => (
+    <Milestone
+      key={milestone.id}
+      milestone={milestone}
+      parts={partsOf(milestone.id)}
+      state={state}
+      editable={editable}
+      owner={owner}
+    />
   );
-}
-
-export function MiniBar({ statuses }: { statuses: readonly ShownStatus[] }) {
+  const known = new Set(milestones.map((one) => one.id));
+  // Handed out for no milestone, or for one removed since.
+  const other = parts.filter((part) => !known.has(part.milestoneId ?? ""));
   return (
-    <span className={styles.mini} aria-hidden>
-      {statuses.map((status, index) => (
-        // biome-ignore lint/suspicious/noArrayIndexKey: one bar segment per place in the list
-        <i key={index} className={styles[status === "unreported" ? "todo" : status]} />
-      ))}
-    </span>
+    <>
+      <ol className={styles.list}>
+        {folds ? (
+          <li>
+            <button
+              type="button"
+              className={styles.fold}
+              aria-expanded={unfolded}
+              onClick={() => setUnfolded(!unfolded)}
+            >
+              <MilestoneMark state="met" />
+              {met.length} reached
+              <ChevronRight size={14} className={styles.chevron} aria-hidden />
+            </button>
+          </li>
+        ) : null}
+        {folds && !unfolded ? null : met.map((one) => row(one, "met"))}
+        {open.map((one) =>
+          row(one, busy.has(one.id) ? "now" : one.status === "not_met" ? "bad" : "todo"),
+        )}
+        {milestones.length === 0 && !finished ? (
+          <li className={styles.none}>{owner ?? "The agent"} is planning them</li>
+        ) : null}
+      </ol>
+      {editable ? <AddMilestone onAdd={(outcome) => api.addMilestone(taskId, outcome)} /> : null}
+      {other.length === 0 ? null : (
+        <section className={styles.other}>
+          <h3>Other work</h3>
+          <Parts parts={other} />
+        </section>
+      )}
+    </>
   );
 }

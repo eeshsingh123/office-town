@@ -404,11 +404,6 @@
   font-weight: 600;
 }
 
-.tallyMet {
-  background: var(--ok-soft);
-  color: var(--ok);
-}
-
 .step {
   min-width: 0;
   height: 5px;

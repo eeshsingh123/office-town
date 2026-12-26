@@ -1,4 +1,4 @@
-import type { HarnessDescription, HarnessModel, MilestoneRecord } from "@office-town/contract";
+import type { HarnessDescription, HarnessModel } from "@office-town/contract";
 import {
   HANDOVER_ASK,
   PLAN_ASK,
@@ -7,7 +7,7 @@ import {
   postAsk,
   SHOW_ASK,
 } from "../agents/briefs.ts";
-import { LEAD_CHECKS, leadMilestones } from "../goal/briefs.ts";
+import { LEAD_CHECKS } from "../goal/briefs.ts";
 import type { Message } from "../registry/session-registry.ts";
 import { SCRATCH_ASK, type TaskFolders } from "../task-folders.ts";
 
@@ -152,8 +152,8 @@ export function leadBrief(input: {
   codeFlow: boolean;
   // A group the user picked cannot be changed by its lead.
   fixedTeam?: boolean;
-  // With Milestones on: the goal's, which may come from the chief's plan (D-95).
-  milestones?: readonly MilestoneRecord[] | undefined;
+  // With Milestones on: how to plan and check them (D-95).
+  milestones?: string | undefined;
   // Progress updates on, for a task of its own; a piece of a goal reports to the chief.
   updates?: boolean;
 }): Message {
@@ -166,8 +166,7 @@ export function leadBrief(input: {
   const change = input.fixedTeam
     ? "The user picked this team for this task, so it cannot change."
     : "If the team needs to change, propose the whole new team with propose_team.";
-  const milestones =
-    input.milestones === undefined ? "" : `${leadMilestones(input.milestones)}\n\n`;
+  const milestones = input.milestones === undefined ? "" : `${input.milestones}\n\n`;
   const checks =
     input.milestones === undefined
       ? "Each worker checks its own piece: it builds and its own tests pass. You check that the merged work builds and its tests pass. A tester on the team checks a piece once and reports; you decide what must be fixed and hand that out once. Do not run rounds of testing and fixing: the end-to-end check comes after, outside the team."

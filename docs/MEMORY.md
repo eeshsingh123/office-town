@@ -1,6 +1,6 @@
 # Memory
 
-Last updated: 2026-12-25
+Last updated: 2026-12-26
 
 ## State
 
@@ -8,6 +8,7 @@ Last updated: 2026-12-25
 - 0.1.3 shipped the department builder, real names and colours, Improve, @ tags and the Office as an org chart (PRs #155 to #158).
 - Website redesign and README refresh are merged (PR #162). The owner still uploads `apps/site/public/og.png` as the social preview.
 - The backend audit's fixes (crash recovery, lost chats, daily backups and restore, agents that never answer, long command output) are merged (PR #163), with the UI audit's changes: setup, starter jobs, Home, Needs you, step and edit display, the task page, the sidebar, the Board in Tasks, one filter bar (`ui/FilterBar`) and one switch (`ui/Segments`).
+- Awaiting the owner's merge: PR #168, with the OpenCode 2 chat length fix, checked milestones, and Milestones and Efficient per department (D-94, D-95).
 - Next: M20 and M21 (MODULES.md). M13 and M14 wait until real users ask.
 - The showcase office (four demos) stays on disk for the video; its kit is in `docs/briefs/release/m17-pr2/`.
 
@@ -50,7 +51,7 @@ Last updated: 2026-12-25
 Facts the fixtures do not show at a glance.
 
 - Claude Code (2.1.287): a message sent mid-turn folds in at the next tool end. MCP tools sit behind `ToolSearch`, so a tool an agent must use needs a brief line. Background sub-agents outlive the turn, then the CLI starts a turn of its own. It refuses a standalone `sleep`. `AskUserQuestion` comes as a permission request. `CLAUDE_CONFIG_DIR` moves the login.
-- OpenCode 1 (1.18) and 2 (2.4) over ACP (D-97). 2.4 lists models empty at first and adds free ones a second later, so the list is asked until it stops changing. A tool call gets its input only once fully written; tokens come only at turn end. 2.x commands share a background service unless `--standalone`; Code Mode wraps MCP calls unless `codemode: false`. 1.x: an `ask` rule on an MCP tool arrives with empty input. Both wait for every MCP server in the user's global config.
+- OpenCode 1 (1.18) and 2 (2.4) over ACP (D-97). 2.4 lists models empty at first and adds free ones a second later, so the list is asked until it stops changing. A tool call gets its input only once fully written; tokens come only at turn end, where 2.x sums every step, so a chat's size is read from `usage_update`. 2.x commands share a background service unless `--standalone`; Code Mode wraps MCP calls unless `codemode: false`. 1.x: an `ask` rule on an MCP tool arrives with empty input. Both wait for every MCP server in the user's global config.
 - Codex 0.179 (`codex app-server`): asks before every MCP call as an elicitation, ignoring `auto`. A sub-agent runs in its own thread on the same connection and never wakes the parent. `codex app-server generate-json-schema --out <dir>` prints the protocol.
 - Copilot (`copilot --acp`), Muse (`muse serve`): sub-agents unverified.
 - Grok Build (Cursor until 2026-11-30; harness id still `cursor`): `grok agent stdio` from 2.x, else an installed `cursor-agent acp`. `grok` sign-in, model choice and a real task are untested here; the wire details come from its open source (1.x) and a third-party port run on 2.0.21. Chats started on `cursor-agent` do not reopen in `grok`.

@@ -1,0 +1,41 @@
+.milestone {
+  flex: none;
+  color: var(--text-3);
+}
+
+.now {
+  color: var(--accent);
+}
+
+.met {
+  color: var(--ok);
+}
+
+.bad {
+  color: var(--bad);
+}
+
+.tick {
+  stroke: var(--surface);
+}
+
+.marks {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+  color: var(--text-3);
+  font-size: var(--size-meta);
+  font-variant-numeric: tabular-nums;
+}
+
+.mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.leaf {
+  flex: none;
+  color: var(--ok);
+}

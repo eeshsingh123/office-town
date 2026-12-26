@@ -408,15 +408,14 @@ export class FeedProjector {
     if (task === undefined) return;
     const owner = task.parentTaskId === undefined ? task : this.#store.getTask(task.parentTaskId);
     if (owner === undefined) return;
-    const agentId =
-      milestone.reportedBy ?? topSession(task, this.#store.listSessions(task.id))?.agentId;
+    const agentId = topSession(task, this.#store.listSessions(task.id))?.agentId;
     this.#fold(`milestones:${owner.id}`, FOLD_MS, (count) => ({
       kind: "milestone",
       by: agentId === undefined ? { kind: "app" } : { kind: "agent", agentId },
       title: clip(
         count === 1
-          ? `Milestone met: ${milestone.outcome}`
-          : `${count} milestones met in "${taskName(owner)}"`,
+          ? `Milestone reached: ${milestone.outcome}`
+          : `${count} milestones reached in "${taskName(owner)}"`,
         FEED_TITLE_CHARS,
       ),
       taskId: owner.id,

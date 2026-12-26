@@ -180,6 +180,7 @@ async function readAll(openStream: ((after: number) => void) | undefined): Promi
     updates: { routes: settings.updateRoutes ?? {}, resultPlaces: settings.resultPlaces ?? [] },
     efficientByDefault: settings.efficientByDefault === true,
     milestonesByDefault: settings.milestonesByDefault === true,
+    checker: settings.checker,
     updatesByDefault: settings.updatesByDefault === true,
     autonomyByDefault: settings.autonomyByDefault,
     feedSeenAt: settings.feedSeenAt,

@@ -54,11 +54,34 @@ export async function tellLead(
   message: Message,
   startOver?: (session: SessionRecord) => Promise<SessionRecord>,
 ): Promise<boolean> {
-  const task = context.store.getTask(taskId);
-  if (task?.leadAgentId === undefined) throw new RecordNotFoundError("task");
-  // A second look, for a lead that was being stopped for being idle when the message came.
+  const leadId = context.store.getTask(taskId)?.leadAgentId;
+  if (leadId === undefined) throw new RecordNotFoundError("task");
+  return tellAgent(context, taskId, leadId, message, startOver);
+}
+
+// The same for whoever the task's work is with: its lead, or its solo agent.
+export async function tellOwner(
+  context: TeamContext,
+  taskId: string,
+  message: Message,
+  startOver?: (session: SessionRecord) => Promise<SessionRecord>,
+): Promise<boolean> {
+  const { store } = context;
+  const ownerId = store.getTask(taskId)?.leadAgentId ?? store.listSessions(taskId)[0]?.agentId;
+  if (ownerId === undefined) return false;
+  return tellAgent(context, taskId, ownerId, message, startOver);
+}
+
+async function tellAgent(
+  context: TeamContext,
+  taskId: string,
+  agentId: string,
+  message: Message,
+  startOver: ((session: SessionRecord) => Promise<SessionRecord>) | undefined,
+): Promise<boolean> {
+  // A second look, for one that was being stopped for being idle when the message came.
   for (let look = 0; look < 2; look += 1) {
-    const session = latestSession(context, taskId, task.leadAgentId);
+    const session = latestSession(context, taskId, agentId);
     if (session === undefined) return false;
     if (!isOpen(session)) {
       if (session.status !== "exited" && session.status !== "failed") return false;

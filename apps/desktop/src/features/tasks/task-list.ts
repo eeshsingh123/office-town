@@ -13,6 +13,7 @@ import { progressOf, stageOf } from "../../trace/progress.ts";
 import type { Trace } from "../../trace/trace.ts";
 import { taskName } from "../../ui/format.ts";
 import { requestSummary } from "../requests/summary.ts";
+import { goalCount } from "../task/goal-progress.ts";
 
 export type RowStatus = TaskStatus;
 export type Tab = TaskTab;
@@ -58,7 +59,7 @@ export interface Item {
   team: TeamKey;
   agents: Agent[];
   line: Line | undefined;
-  progress: { done: number; total: number; unit: "steps" | "parts" } | undefined;
+  progress: { done: number; total: number; unit: "steps" | "parts" | "milestones" } | undefined;
   createdAt: string;
   activityAt: string;
   stuck: boolean;
@@ -73,7 +74,15 @@ export interface Item {
 
 type Known = Pick<
   AppState,
-  "tasks" | "sessions" | "agents" | "departments" | "pieces" | "waiting" | "traces" | "chiefId"
+  | "tasks"
+  | "sessions"
+  | "agents"
+  | "departments"
+  | "pieces"
+  | "waiting"
+  | "traces"
+  | "chiefId"
+  | "milestones"
 >;
 
 const OPEN_PIECE = new Set<PlanPiece["status"]>(["waiting", "queued", "working"]);
@@ -157,7 +166,9 @@ function workLine(agents: Agent[], known: Known): Line | undefined {
   return undefined;
 }
 
-function stepsOf(agents: Agent[], known: Known): Item["progress"] {
+function progressFor(taskId: string, agents: Agent[], known: Known): Item["progress"] {
+  const count = goalCount(known.milestones, taskId);
+  if (count !== undefined) return { done: count.done, total: count.all, unit: "milestones" };
   const lead = agents[0];
   const trace = lead === undefined ? undefined : known.traces[lead.latest.id];
   if (trace === undefined || trace.plan.length === 0) return undefined;
@@ -210,7 +221,8 @@ function taskItem(task: TaskRecord, known: Known, waiting: Set<string>, now: num
     team: teamOf(task, known),
     agents,
     line,
-    progress: status === "working" || status === "needs" ? stepsOf(agents, known) : undefined,
+    progress:
+      status === "working" || status === "needs" ? progressFor(task.id, agents, known) : undefined,
     createdAt: task.createdAt,
     activityAt,
     // Without a trace nothing is known about its activity, so it is never called stuck.
@@ -262,7 +274,7 @@ export interface BuiltRows {
 }
 
 // What a task's row reads beyond its own records; when one changes, every row is built again.
-const SHARED = ["agents", "departments", "pieces", "waiting", "chiefId"] as const;
+const SHARED = ["agents", "departments", "pieces", "waiting", "chiefId", "milestones"] as const;
 
 function unchanged(taskId: string, known: Known, now: number, before: BuiltRows): boolean {
   const was = before.known;

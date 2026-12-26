@@ -36,6 +36,7 @@
   overflow: hidden;
   font-size: var(--size-title);
   font-weight: 600;
+  line-height: 1.5;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
@@ -154,6 +155,7 @@
 
 .composerActions {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 4px;
@@ -171,6 +173,7 @@
 
 .composerAction {
   display: inline-flex;
+  flex: none;
   align-items: center;
   gap: 5px;
   padding: 3px 6px;
@@ -190,21 +193,6 @@
 .error {
   margin: 0 0 8px;
   color: var(--bad);
-}
-
-.bar {
-  height: 6px;
-  margin-bottom: 8px;
-  overflow: hidden;
-  border-radius: var(--radius-chip);
-  background: var(--hover);
-}
-
-.bar i {
-  display: block;
-  height: 100%;
-  border-radius: var(--radius-chip);
-  background: var(--accent);
 }
 
 .steps {

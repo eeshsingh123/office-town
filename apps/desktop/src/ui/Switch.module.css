@@ -54,12 +54,17 @@
   flex-direction: column;
   gap: 2px;
   min-width: 0;
-  line-height: 1.45;
 }
 
 .text strong {
   font-size: var(--size-ui);
   font-weight: 600;
+}
+
+.label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 
 .hint {

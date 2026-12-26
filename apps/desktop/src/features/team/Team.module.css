@@ -83,10 +83,76 @@ button.chief:hover {
 /* The department's picture sits at --inset, the same left edge as its people's pictures. */
 .departmentHead {
   display: grid;
-  grid-template-columns: 28px minmax(0, 1fr) auto auto;
+  grid-template-columns: 28px minmax(0, 5fr) 116px minmax(0, 4fr) 84px 100px 32px;
   align-items: center;
-  gap: 8px;
+  gap: 12px;
   padding: 12px 12px 12px 8px;
+}
+
+.departmentHead > :nth-last-child(2) {
+  justify-self: end;
+}
+
+.faces {
+  display: flex;
+  align-items: center;
+  color: var(--text-3);
+  font-size: var(--size-meta);
+}
+
+.faces > * + * {
+  margin-left: -6px;
+}
+
+.faces > * {
+  box-shadow: 0 0 0 2px var(--surface);
+}
+
+.faces > span:last-child:not(:first-child):not([class]) {
+  margin-left: 6px;
+  box-shadow: none;
+}
+
+.task {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--text-3);
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+}
+
+button.task {
+  cursor: pointer;
+}
+
+button.task:hover {
+  background: var(--hover);
+}
+
+.task[data-working="true"] {
+  color: var(--text);
+}
+
+.taskName {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.modes > span {
+  display: flex;
+}
+
+/* In line down the page, whether or not a count comes first. */
+.modes [aria-label="Efficient mode"] {
+  margin-left: auto;
 }
 
 .openTeam {
@@ -277,9 +343,29 @@ button.chief:hover {
 }
 
 /* Narrow: the role and its status stay; handle and model step aside. */
+/* Names before faces. */
+@media (max-width: 1160px) {
+  .departmentHead {
+    grid-template-columns: 28px minmax(0, 1fr) minmax(0, 1fr) 84px 100px 32px;
+  }
+
+  .faces {
+    display: none;
+  }
+}
+
 @media (max-width: 760px) {
   .department {
     --inset: 20px;
+  }
+
+  .departmentHead {
+    grid-template-columns: 28px minmax(0, 1fr) auto auto auto;
+  }
+
+  .faces,
+  .task {
+    display: none;
   }
 
   .columns,

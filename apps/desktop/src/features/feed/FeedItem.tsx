@@ -28,13 +28,14 @@ import { ConfirmButton } from "../../ui/ConfirmDialog.tsx";
 import { Count } from "../../ui/Count.tsx";
 import { ago } from "../../ui/format.ts";
 import { Markdown } from "../../ui/Markdown.tsx";
+import { MilestoneCount } from "../../ui/Marks.tsx";
 import { showToast } from "../../ui/Toast.tsx";
 import { useWidth } from "../../ui/use-width.ts";
 import { TARGET_DRAFT } from "../new-task/targets.ts";
 import { Exchange } from "../requests/Exchange.tsx";
 import { RequestCard } from "../requests/RequestCard.tsx";
 import { RequestContext } from "../requests/RequestContext.tsx";
-import { goalStatuses, metCount, pieceStatuses } from "../task/goal-progress.ts";
+import { pieceCount, useGoalCount } from "../task/goal-progress.ts";
 import { statusOfTask } from "../tasks/task-list.ts";
 import styles from "./Feed.module.css";
 import { UpdateBlock } from "./ProgressUpdate.tsx";
@@ -279,28 +280,23 @@ function Tally({ taskId }: { taskId: string }) {
   useLoadProgress(taskId);
   const task = useApp((state) => state.tasks[taskId]?.task);
   const isChief = useApp((state) => task !== undefined && state.chiefId === task.leadAgentId);
-  const milestones = useApp((state) => state.milestones);
+  const count = useGoalCount(taskId);
   const delegations = useApp((state) => state.delegations);
   const pieces = useApp((state) => state.pieces);
-  const met = useMemo(() => goalStatuses(milestones, taskId, false), [milestones, taskId]);
   const parts = useMemo(() => {
-    if (isChief) {
-      const statuses = pieceStatuses(Object.values(pieces).filter((one) => one.taskId === taskId));
-      return { done: metCount(statuses), all: statuses.length };
-    }
+    if (isChief) return pieceCount(pieces, taskId) ?? { done: 0, all: 0 };
     const own = Object.values(delegations).filter((one) => one.taskId === taskId);
     return { done: own.filter((one) => one.status === "done").length, all: own.length };
   }, [isChief, pieces, delegations, taskId]);
   if (task === undefined) return null;
-  const showMet = task.milestones === true && met.length > 0;
-  if (!showMet && parts.all === 0) return null;
+  if (count === undefined && parts.all === 0) return null;
   return (
     <div className={styles.tally}>
-      {showMet ? (
-        <span className={`${styles.tallyPill} ${styles.tallyMet}`}>
-          {metCount(met)} of {met.length} milestones met
+      {count === undefined ? null : (
+        <span className={styles.tallyPill}>
+          <MilestoneCount {...count} size={14} />
         </span>
-      ) : null}
+      )}
       {parts.all === 0 ? null : (
         <span className={styles.tallyPill}>
           {parts.done} of {parts.all} parts done

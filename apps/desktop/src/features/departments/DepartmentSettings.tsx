@@ -13,6 +13,7 @@ import { Count } from "../../ui/Count.tsx";
 import { Crumbs } from "../../ui/Crumbs.tsx";
 import { DraftNote } from "../../ui/DraftNote.tsx";
 import form from "../../ui/Form.module.css";
+import { ModeMarks } from "../../ui/Marks.tsx";
 import page from "../../ui/Page.module.css";
 import tabs from "../../ui/PageTabs.module.css";
 import { PointsField } from "../../ui/PointsField.tsx";
@@ -23,6 +24,7 @@ import { DraftBox, type DraftRequest, type DraftResult } from "../drafts/DraftBo
 import { ImproveButton, ImprovePanel, useImprove } from "../drafts/Improve.tsx";
 import { FilesSection } from "../library/FilesSection.tsx";
 import { useModelNames } from "../profiles/model-line.ts";
+import { ModeRows } from "../task/ModeRows.tsx";
 import styles from "./DepartmentSettings.module.css";
 import { DepartmentWorkspaces } from "./DepartmentWorkspaces.tsx";
 import { RemoveDepartmentDialog } from "./RemoveDepartmentDialog.tsx";
@@ -116,6 +118,10 @@ function Editor({
     department.branchPerWorker,
   );
   const [codeFlow, setCodeFlow] = useDraft(`${draft}.codeFlow`, department.codeFlow);
+  const [modes, setModes] = useDraft(`${draft}.modes`, {
+    milestones: department.milestones,
+    efficient: department.efficient,
+  });
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string>();
   const changed = useHasDraft(draft);
@@ -179,6 +185,7 @@ function Editor({
         autonomy: team.autonomy,
         branchPerWorker,
         codeFlow,
+        ...modes,
         rules: team.rules,
         purpose: team.purpose.trim(),
       });
@@ -279,6 +286,10 @@ function Editor({
                 actions={<ImproveButton improve={improve} />}
               />
               <ImprovePanel improve={improve} />
+            </SettingRow>
+
+            <SettingRow title="How it works" hint="For each task, unless you pick for that task.">
+              <ModeRows value={modes} onChange={(mode, on) => setModes({ ...modes, [mode]: on })} />
             </SettingRow>
 
             <SettingRow title="Permissions" hint="What the team may do without asking you.">
@@ -429,7 +440,16 @@ export function DepartmentSettings({
                 <h1 id="department-title" className={page.title}>
                   {department?.name ?? "Department"}
                 </h1>
-                {department === undefined ? null : <StatePill state={state} />}
+                {department === undefined ? null : (
+                  <>
+                    <StatePill state={state} />
+                    <ModeMarks
+                      milestones={department.milestones}
+                      efficient={department.efficient}
+                      size={17}
+                    />
+                  </>
+                )}
               </div>
               {department?.purpose ? <p className={page.lead}>{department.purpose}</p> : null}
             </div>

@@ -9,8 +9,7 @@ import type {
 import { findNamed } from "@office-town/contract";
 import { z } from "zod";
 import { freeName } from "../agents/agents.ts";
-import { LEAD_CHECKS, leadMilestones } from "../goal/briefs.ts";
-import { briefMilestones } from "../goal/record.ts";
+import { briefMilestones, LEAD_CHECKS } from "../goal/briefs.ts";
 import { AnswerError, type CoreRequestHandler } from "../registry/session-registry.ts";
 import { RecordNotFoundError } from "../store/store.ts";
 import { pathsOf } from "../task-folders.ts";
@@ -146,7 +145,7 @@ function answerProposal(
       const next =
         milestones === undefined
           ? "Hand out the work with the delegate tool."
-          : `${leadMilestones(milestones)}\n\n${LEAD_CHECKS}\n\nThen hand out the work with the delegate tool.`;
+          : `${milestones}\n\n${LEAD_CHECKS}\n\nThen hand out the work with the delegate tool.`;
       return {
         resolution: {
           type: "proposal.resolved",

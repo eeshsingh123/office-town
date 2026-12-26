@@ -197,52 +197,6 @@
   color: var(--text-2);
 }
 
-/* The goal's milestones under its name, one segment each (D-95). */
-.roomProgress {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-top: 5px;
-}
-
-.roomProgress > :first-child {
-  flex: 1;
-  max-width: 220px;
-}
-
-.roomCount {
-  flex: none;
-  font-size: var(--size-small);
-  font-variant-numeric: tabular-nums;
-  color: var(--text-3);
-}
-
-/* A part's milestones on its plate, under its name. */
-.deskCount {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 10.5px;
-  font-variant-numeric: tabular-nums;
-  line-height: 1;
-  color: var(--text-2);
-}
-
-.deskBar {
-  width: 40px;
-  height: 4px;
-  overflow: hidden;
-  border-radius: 2px;
-  background: var(--desk-line);
-}
-
-.deskBar i {
-  display: block;
-  height: 100%;
-  border-radius: 2px;
-  background: var(--ok);
-}
-
 .desk {
   position: absolute;
   border: 1px solid var(--desk-line);

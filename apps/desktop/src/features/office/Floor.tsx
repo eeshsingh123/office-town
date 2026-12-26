@@ -19,12 +19,11 @@ import type { AgentState } from "../../trace/progress.ts";
 import { ContextMenu, type MenuAction, type MenuContent } from "../../ui/ActionMenu.tsx";
 import { Button } from "../../ui/Button.tsx";
 import { compactCount } from "../../ui/format.ts";
+import { type Count, ModeMarks } from "../../ui/Marks.tsx";
 import { chipRole, RoleChip } from "../../ui/RoleChip.tsx";
 import { STATE_LABELS } from "../../ui/StatusIcon.tsx";
 import { departmentMenu } from "../departments/department-menu.tsx";
 import { modelName } from "../profiles/model-name.ts";
-import { fraction, metCount, type ShownStatus } from "../task/goal-progress.ts";
-import { Segments } from "../task/Milestones.tsx";
 import { agentMenu } from "./agent-menu.tsx";
 import { Character } from "./Character.tsx";
 import { DoorChips } from "./DoorChips.tsx";
@@ -66,8 +65,6 @@ export interface FloorAgent {
   group: string;
   // "Lead" or its role, for the hover line.
   role?: string;
-  // Its part's milestones, or the goal's at the lead's desk (D-95).
-  part?: ShownStatus[];
   // A department member with nothing to do: it sleeps at its desk. "today" keeps the badge of
   // what it finished today; "before" shows sleep only.
   free?: "today" | "before";
@@ -94,8 +91,8 @@ export interface RoomSign {
   lines: string[];
   // What the room's current or last goal used, in all and per AI app.
   usage?: { apps: { name: string; tokens: number }[]; total: number };
-  // One segment per milestone of its goal, filling as each is met (D-95).
-  progress?: { statuses: ShownStatus[]; label: string };
+  // How it works, and how far its goal is (D-95).
+  modes?: { milestones: boolean; efficient: boolean; count?: Count };
 }
 
 interface Seated {
@@ -107,7 +104,6 @@ interface Seated {
   position: Point;
   bubble?: string;
   posted?: true;
-  part?: ShownStatus[];
   // The session whose request the floor opens when it pans to this agent.
   sessionId?: string;
   // Its model and AI app, one per line, on hover (D-170).
@@ -304,18 +300,7 @@ function seatedOf(
       ? position
       : { x: position.x + move.at.x - move.from.x, y: position.y + move.at.y - move.from.y };
   const seated: Seated[] = agents.map((one) => {
-    const {
-      agent,
-      state,
-      position,
-      harness,
-      bubble,
-      posted,
-      part,
-      role,
-      group,
-      free: asleep,
-    } = one;
+    const { agent, state, position, harness, bubble, posted, role, group, free: asleep } = one;
     // The plate shows the role, so hover adds only where it sits.
     const where = group;
     return {
@@ -329,7 +314,6 @@ function seatedOf(
       detail: detailOf(harness, runsOn(agent)),
       ...(bubble === undefined ? {} : { bubble }),
       ...(posted === undefined ? {} : { posted }),
-      ...(part === undefined ? {} : { part }),
       ...(where === "" ? {} : { where }),
       ...(role === undefined ? {} : { role }),
     };
@@ -654,6 +638,7 @@ export function Floor(props: FloorProps) {
           {sign.title}
         </span>
         {sign.note === undefined ? null : <span>{sign.note}</span>}
+        {sign.modes === undefined ? null : <ModeMarks {...sign.modes} size={14} />}
         {sign.usage === undefined ? null : <SignUsage usage={sign.usage} />}
         <DoorChips chips={chips} />
       </>
@@ -767,18 +752,11 @@ export function Floor(props: FloorProps) {
             ) : (
               <span className={styles.sign}>{label}</span>
             )}
-            {sign === undefined ||
-            (sign.lines.length === 0 && sign.progress === undefined) ? null : (
+            {sign === undefined || sign.lines.length === 0 ? null : (
               <div className={styles.roomLines}>
                 {sign.lines.map((line) => (
                   <span key={line}>{line}</span>
                 ))}
-                {sign.progress === undefined ? null : (
-                  <span className={styles.roomProgress}>
-                    <Segments statuses={sign.progress.statuses} />
-                    <span className={styles.roomCount}>{sign.progress.label}</span>
-                  </span>
-                )}
               </div>
             )}
           </div>
@@ -895,7 +873,7 @@ interface SeatProps extends Seated {
 // One agent at its desk. Memoised, so a floor redraw, such as the player stepping into a room,
 // skips every agent whose own details did not change.
 const Seat = memo(function Seat(props: SeatProps) {
-  const { id, name, colour, state, position, bubble, posted, detail, where, part, asleep } = props;
+  const { id, name, colour, state, position, bubble, posted, detail, where, asleep } = props;
   const { role, selected, near, focused, chief, actions } = props;
   const finished = state !== undefined && FINISHED.includes(state);
   const kind: PanelKind = chief ? "chief" : "agent";
@@ -975,15 +953,6 @@ const Seat = memo(function Seat(props: SeatProps) {
                         <span className={styles.doze}>z</span>
                       </span>
                     ) : null}
-                  </span>
-                )}
-                {part === undefined ? null : (
-                  <span className={styles.deskCount} aria-hidden>
-                    {/* One fill, not a segment each, so any number of milestones fits the plate. */}
-                    <span className={styles.deskBar}>
-                      <i style={{ width: `${(metCount(part) / part.length) * 100}%` }} />
-                    </span>
-                    <span>{fraction(part)}</span>
                   </span>
                 )}
               </span>

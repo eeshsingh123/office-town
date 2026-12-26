@@ -231,11 +231,23 @@ button.stageLine:hover {
   white-space: nowrap;
 }
 
-.accepted {
+.checked {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
   font-size: var(--size-small);
   font-weight: 600;
-  color: var(--ok);
+  color: var(--text-2);
   white-space: nowrap;
+}
+
+.checked[data-outcome="reached"] {
+  color: var(--ok);
+}
+
+.checked[data-outcome="back"] {
+  color: var(--bad);
 }
 
 .nest {

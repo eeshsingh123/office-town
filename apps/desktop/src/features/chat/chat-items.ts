@@ -81,6 +81,15 @@ function itemOf(message: TraceMessage, files: FileUse[] | undefined): ChatItem |
     case "notice":
     case "interim":
       return { kind: "notice", id, text: origin.summary };
+    case "check": {
+      const found =
+        origin.outcome === "reached"
+          ? "is reached"
+          : origin.outcome === "back"
+            ? "did not pass its check"
+            : "could not be checked";
+      return { kind: "notice", id, text: `"${origin.title}" ${found}` };
+    }
     case "handover":
       return { kind: "notice", id, text: CONTINUED_LINE };
     case "piece":

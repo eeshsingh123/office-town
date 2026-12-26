@@ -26,9 +26,10 @@ import { ProviderLogo } from "../providers/ProviderLogo.tsx";
 import { SendResultRow } from "../updates/SendResultRow.tsx";
 import { accountLabel, useIdentities } from "../usage/identity.ts";
 import { sessionAccountId } from "../usage/limits.ts";
+import { ModeRows } from "./ModeRows.tsx";
 import styles from "./RunCard.module.css";
 import { type RunFacts, useRunFacts, useRunModel } from "./run-facts.ts";
-import { optionsOf, setTaskOption, TASK_OPTIONS } from "./task-options.ts";
+import { setTaskOption, UPDATES } from "./task-options.ts";
 
 // Who the shown chat belongs to and what it runs on, with the task's switches: a popover from
 // "Details" in the task's header, so the chat keeps its width.
@@ -153,23 +154,23 @@ function ModelRow({ agent }: { agent: Agent }) {
 function TaskOptionsSection({ taskId }: { taskId: string }) {
   const task = useApp((state) => state.tasks[taskId]?.task);
   if (task === undefined) return null;
-  const options = optionsOf(task);
-  // Only the task with its own Feed card has updates; a piece of a goal follows the goal (D-141).
-  const shown = TASK_OPTIONS.filter(
-    (option) => option.key !== "updates" || task.parentTaskId === undefined,
-  );
   return (
     <section className={styles.options} aria-label="For this task">
       <span className={styles.optionsLabel}>For this task</span>
-      {shown.map((option) => (
+      {/* Unset only on a chief's goal, whose departments go by their own (D-95). */}
+      <ModeRows
+        value={task}
+        onChange={(mode, on) => setTaskOption(taskId, mode, on)}
+        unsetHint="Now as each department is set."
+      />
+      {/* Only the task with its own Feed card has updates; a piece follows its goal (D-141). */}
+      {task.parentTaskId === undefined ? (
         <SwitchRow
-          key={option.key}
-          label={option.label}
-          hint={option.hint}
-          on={options[option.key]}
-          onChange={(on) => setTaskOption(taskId, option.key, on)}
+          {...UPDATES}
+          on={task.updates === true}
+          onChange={(on) => setTaskOption(taskId, "updates", on)}
         />
-      ))}
+      ) : null}
       {task.origin === undefined && task.parentTaskId === undefined ? (
         <SendResultRow
           on={task.sendResult === true}
