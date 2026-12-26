@@ -63,7 +63,12 @@ jobs:
     needs: version
     runs-on: macos-latest
     timeout-minutes: 30
+    outputs:
+      started: ${{ steps.started.outputs.started }}
     steps: &mac-steps
+      # Tells a build that failed from one no Mac ever picked up.
+      - id: started
+        run: echo "started=true" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v5
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: actions/setup-node@v5
@@ -84,11 +89,14 @@ jobs:
             apps/desktop/out/package/installers/beta-mac.yml
           if-no-files-found: error
 
-  # GitHub is short of Mac machines at times and cancels a job none picked up in 15 minutes. One
-  # more try, on the other Mac image; a build that ran and failed is not tried again.
+  # GitHub is short of Mac machines at times and drops a job none picked up in 15 minutes. One
+  # more try, on the other Mac image; a build that ran and failed is not tried again. The drop does
+  # not reach here as `cancelled`, so what counts is that the job never started.
   build-mac-retry:
     needs: [version, build-mac]
-    if: ${{ !cancelled() && needs.build-mac.result == 'cancelled' }}
+    if: >-
+      !cancelled() && needs.build-mac.outputs.started != 'true' &&
+      !contains(fromJSON('["success", "skipped"]'), needs.build-mac.result)
     runs-on: macos-15
     timeout-minutes: 30
     steps: *mac-steps
