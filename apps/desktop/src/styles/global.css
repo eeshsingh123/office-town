@@ -14,7 +14,9 @@ body {
   margin: 0;
   font-family: var(--font-ui);
   font-size: var(--size-ui);
-  line-height: 1.45;
+  /* Lands text level with the icon beside it: the browser rounds its place in the line, and 1.45
+     or 1.5 puts some of our sizes a pixel high. */
+  line-height: 1.47;
   color: var(--text);
   accent-color: var(--accent);
   background: var(--bg);

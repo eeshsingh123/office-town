@@ -69,6 +69,7 @@
   border: 0;
   background: none;
   color: var(--text);
+  line-height: 1.5;
   text-align: left;
   cursor: pointer;
 }
