@@ -1,4 +1,9 @@
-import type { DelegationRecord, MilestoneCheck, MilestoneRecord } from "@office-town/contract";
+import {
+  awaitsUser,
+  type DelegationRecord,
+  type MilestoneCheck,
+  type MilestoneRecord,
+} from "@office-town/contract";
 import {
   Check,
   ChevronRight,
@@ -176,6 +181,7 @@ function Standing({ milestone }: { milestone: MilestoneRecord }) {
       </p>
     );
   }
+  if (awaitsUser(milestone)) return <p className={styles.standing}>Waiting for your answer</p>;
   if (delivery !== undefined) {
     const name = nameOf(told) ?? "the agent";
     return (

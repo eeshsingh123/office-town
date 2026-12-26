@@ -1,4 +1,5 @@
 import {
+  awaitsUser,
   CHECK_ROUNDS,
   type CheckRecord,
   type MilestoneCheck,
@@ -7,11 +8,11 @@ import {
 import { progressNudge } from "../feed/progress.ts";
 import type { Message } from "../registry/session-registry.ts";
 import type { Checks } from "../team/checks.ts";
-import { deliver } from "../team/direct-message.ts";
-import { isOpen, latestSession } from "../team/lead.ts";
+import { isOpen, latestSession, tellOwner } from "../team/lead.ts";
 import type { TeamContext } from "../team/members.ts";
+import { startOver } from "../team/start-over.ts";
 import { AUTO_ANSWER, putQuestion } from "../tools/ask-user.ts";
-import { milestoneMap } from "./record.ts";
+import { dropChecks, milestoneMap, milestonesOn, ownsGoal } from "./record.ts";
 
 // Checkers at work at once, across every task: each builds and runs a copy of a project.
 const AT_ONCE = 3;
@@ -43,6 +44,8 @@ export class MilestoneChecks {
   #line: Request[] = [];
   // By milestone; the check is known once its checker started.
   readonly #under = new Map<string, Request & { check?: CheckRecord }>();
+  // The question last put to the user about each milestone; undefined while it is being put.
+  readonly #asked = new Map<string, string | undefined>();
 
   constructor(context: TeamContext, checks: Checks) {
     this.#context = context;
@@ -54,6 +57,55 @@ export class MilestoneChecks {
         this.#cancel(change.milestone.id);
       }
     });
+    context.registry.subscribe(({ event }) => {
+      if (event.type === "session.started") this.#onStart(event.sessionId);
+      if (event.type === "session.ended" && event.payload.reason === "stopped") {
+        this.#onStopped(event.sessionId);
+      }
+    });
+  }
+
+  // The user stopped the agent waiting for a check, so no result may start it again.
+  #onStopped(sessionId: string): void {
+    const { store } = this.#context;
+    const session = store.getSession(sessionId);
+    if (session !== undefined && ownsGoal(store, session)) dropChecks(store, session.taskId);
+  }
+
+  // What a restart, a pause or a stop cut off: a check is asked for again by the agent, and a
+  // question, which went with its session, is put again.
+  #onStart(sessionId: string): void {
+    const { store, registry } = this.#context;
+    const session = store.getSession(sessionId);
+    if (session === undefined || !ownsGoal(store, session)) return;
+    if (!milestonesOn(store, session.taskId)) return;
+    const all = store.listMilestones(session.taskId).filter((one) => !this.#isAsked(one.id));
+    const cut = all.filter((one) => one.cutOff);
+    for (const { id } of cut) store.updateMilestone(id, { cutOff: undefined });
+    if (cut.length > 0) {
+      registry
+        .tell(sessionId, {
+          text: `The check of ${cut.map((one) => one.key).join(", ")} was cut off before it finished. Once it is ready, call check_milestone for it again.`,
+          origin: { kind: "notice", summary: "A milestone's check was cut off" },
+        })
+        .catch((error: unknown) => {
+          console.error("Could not tell an agent that a check was cut off.", error);
+        });
+    }
+    for (const milestone of all.filter(awaitsUser)) {
+      this.#askToDecide(milestone).catch((error: unknown) => {
+        console.error("Could not ask about a milestone again.", error);
+      });
+    }
+  }
+
+  #isAsked(milestoneId: string): boolean {
+    if (!this.#asked.has(milestoneId)) return false;
+    const requestId = this.#asked.get(milestoneId);
+    if (requestId === undefined) return true;
+    return this.#context.store
+      .listPendingRequests()
+      .requests.some(({ event }) => event.payload.requestId === requestId);
   }
 
   request(milestone: MilestoneRecord, how: string): void {
@@ -95,7 +147,11 @@ export class MilestoneChecks {
 
   async #start(request: Request): Promise<void> {
     const milestone = this.#context.store.getMilestone(request.milestoneId);
-    if (milestone === undefined) return;
+    // Its task was deleted while it was in line.
+    if (milestone === undefined) {
+      this.#cancel(request.milestoneId);
+      return;
+    }
     const check = await this.#checks.startMilestone(milestone, request.how);
     if (this.#under.get(request.milestoneId) !== request) {
       this.#stop(check);
@@ -118,7 +174,7 @@ export class MilestoneChecks {
     const settled = this.#settle(request, check);
     settled.catch((error: unknown) => {
       console.error("Could not act on a milestone's check.", error);
-      this.#clear(request.milestoneId);
+      this.#cutOff(request.milestoneId);
     });
     this.#next();
   }
@@ -130,13 +186,20 @@ export class MilestoneChecks {
     }
   }
 
+  #cutOff(milestoneId: string): void {
+    const { store } = this.#context;
+    if (store.getMilestone(milestoneId) !== undefined) {
+      store.updateMilestone(milestoneId, { checking: undefined, cutOff: true });
+    }
+  }
+
   async #settle(request: Request, check: CheckRecord | undefined): Promise<void> {
     const { store } = this.#context;
     const milestone = store.getMilestone(request.milestoneId);
     const task = milestone === undefined ? undefined : store.getTask(milestone.taskId);
     if (milestone === undefined || task === undefined) return;
     if (task.paused !== undefined) {
-      this.#clear(milestone.id);
+      this.#cutOff(milestone.id);
       return;
     }
     if (check?.status !== "done") {
@@ -161,9 +224,14 @@ export class MilestoneChecks {
 
   // Told while it still counts as being checked, so the task never reads finished in between.
   async #tell(milestone: MilestoneRecord, message: Message): Promise<void> {
-    const session = this.#ownerSession(milestone.taskId);
-    if (session !== undefined) await deliver(this.#context, session, message);
+    await this.#tellOwner(milestone.taskId, message);
     this.#clear(milestone.id);
+  }
+
+  #tellOwner(taskId: string, message: Message): Promise<boolean> {
+    return tellOwner(this.#context, taskId, message, (session) =>
+      startOver(this.#context, session, message),
+    );
   }
 
   #ownerSession(taskId: string) {
@@ -178,32 +246,65 @@ export class MilestoneChecks {
     found: MilestoneCheck[],
   ): Promise<void> {
     const { store } = this.#context;
-    store.updateMilestone(milestone.id, {
-      status: "met",
+    // Reached only once the user says so, when they asked to try it.
+    const passed = store.updateMilestone(milestone.id, {
+      status: milestone.waitForUser ? "not_started" : "met",
       checks: found.filter((one) => milestone.checks.some(({ text }) => text === one.text)),
       reportedBy: check.checkerAgentId,
       proof: undefined,
+      ...(milestone.waitForUser ? { rounds: 0 } : {}),
     });
     const noticed =
       check.notes === undefined
         ? ""
         : `\n\nThe checker also noticed, outside its checks:\n${check.notes.map((note) => `- ${note}`).join("\n")}`;
-    const text = `${milestone.key} passed every check, so it is reached.${noticed}\n\n${this.#whatNext(milestone.taskId)}${progressNudge(store, milestone.taskId)}`;
     if (milestone.waitForUser) {
-      await this.#ask(
-        milestone,
-        {
-          text: `"${milestone.outcome}" is reached. Try it before the work goes on.`,
-          options: [{ label: GO_ON }],
-        },
-        (answer) =>
-          answer === GO_ON || answer === AUTO_ANSWER
-            ? text
-            : `${milestone.key} passed every check. The user tried it and says: ${answer}\nDo what they say before you go on.\n\n${this.#whatNext(milestone.taskId)}`,
-      );
+      await this.#askToTry(passed, noticed);
       return;
     }
-    await this.#tell(milestone, { text, origin: originOf(milestone, check, "reached", found) });
+    await this.#tell(milestone, {
+      text: this.#reached(milestone, noticed),
+      origin: originOf(milestone, check, "reached", found),
+    });
+  }
+
+  #reached({ key, taskId }: MilestoneRecord, noticed: string): string {
+    return `${key} passed every check, so it is reached.${noticed}\n\n${this.#whatNext(taskId)}${progressNudge(this.#context.store, taskId)}`;
+  }
+
+  async #askToDecide(milestone: MilestoneRecord): Promise<void> {
+    if (milestone.rounds >= CHECK_ROUNDS) await this.#askAfterFailing(milestone);
+    else await this.#askToTry(milestone, "");
+  }
+
+  async #askToTry(milestone: MilestoneRecord, noticed: string): Promise<void> {
+    const { store } = this.#context;
+    const { id, key, taskId } = milestone;
+    await this.#ask(
+      milestone,
+      {
+        text: `"${milestone.outcome}" passed every check. Try it before the work goes on.`,
+        options: [{ label: GO_ON }],
+      },
+      (answer) => {
+        const now = store.getMilestone(id);
+        // Changed by the user while they were asked: what passed no longer counts.
+        const checks = now?.checks ?? [];
+        const stands = checks.length > 0 && checks.every(({ outcome }) => outcome === "pass");
+        if (answer === GO_ON || answer === AUTO_ANSWER) {
+          if (!stands) return `${key} has changed since its check.\n\n${this.#whatNext(taskId)}`;
+          store.updateMilestone(id, { status: "met" });
+          return this.#reached(milestone, noticed);
+        }
+        if (now !== undefined) {
+          store.updateMilestone(id, {
+            status: "not_met",
+            checks: now.checks.map(({ text }) => ({ text })),
+          });
+        }
+        return `${key} passed every check, but the user tried it and says: ${answer}\nDo what they say. If no check covers it, add one with set_milestones. Then call check_milestone again.\n\n${this.#whatNext(taskId)}`;
+      },
+    );
   }
 
   // The request comes along each time, so the work stays on what was asked however long it runs.
@@ -224,20 +325,27 @@ export class MilestoneChecks {
   ): Promise<void> {
     const { store } = this.#context;
     const rounds = milestone.rounds + 1;
-    store.updateMilestone(milestone.id, {
+    const failed = store.updateMilestone(milestone.id, {
       status: "not_met",
       checks: found,
+      proof: undefined,
       rounds,
       reportedBy: check.checkerAgentId,
     });
-    const problems = problemLines(found);
     if (rounds < CHECK_ROUNDS) {
       await this.#tell(milestone, {
-        text: `${milestone.key} did not pass its check:\n${problems}\n\nFix what failed, or hand it to the worker who built it, then call check_milestone again.`,
+        text: `${milestone.key} did not pass its check:\n${problemLines(found)}\n\nFix what failed, or hand it to the worker who built it, then call check_milestone again.`,
         origin: originOf(milestone, check, "back", found),
       });
       return;
     }
+    await this.#askAfterFailing(failed);
+  }
+
+  async #askAfterFailing(milestone: MilestoneRecord): Promise<void> {
+    const { store } = this.#context;
+    const { rounds } = milestone;
+    const problems = problemLines(milestone.checks);
     await this.#ask(
       milestone,
       {
@@ -261,6 +369,7 @@ export class MilestoneChecks {
   }
 
   async #askAboutCheck(milestone: MilestoneRecord, how: string, why: string): Promise<void> {
+    const { store } = this.#context;
     await this.#ask(
       milestone,
       {
@@ -270,7 +379,8 @@ export class MilestoneChecks {
       (answer) => {
         if (answer === AS_IS) return this.#accept(milestone);
         if (answer === AUTO_ANSWER) return this.#leave(milestone);
-        const now = this.#context.store.getMilestone(milestone.id);
+        const now = store.getMilestone(milestone.id);
+        if (now !== undefined) store.updateMilestone(milestone.id, { cutOff: undefined });
         if (answer === CHECK_AGAIN && now !== undefined && now.status !== "met") {
           this.request(now, how);
           return `${milestone.key} is being checked again. End your turn; the result reaches you as a message.`;
@@ -278,6 +388,8 @@ export class MilestoneChecks {
         return `${milestone.key} could not be checked. ${why}\n\nThe user says: ${answer}\nDo what they say.`;
       },
     );
+    // If the question is lost with its session, the agent asks for the check again.
+    this.#cutOff(milestone.id);
   }
 
   #accept(milestone: MilestoneRecord): string {
@@ -285,6 +397,7 @@ export class MilestoneChecks {
     if (store.getMilestone(milestone.id) !== undefined) {
       store.updateMilestone(milestone.id, {
         status: "met",
+        cutOff: undefined,
         proof: "You accepted it as it is.",
         reportedBy: "user",
       });
@@ -296,7 +409,12 @@ export class MilestoneChecks {
   #leave(milestone: MilestoneRecord): string {
     const { store } = this.#context;
     if (store.getMilestone(milestone.id) !== undefined) {
-      store.updateMilestone(milestone.id, { status: "not_met", rounds: CHECK_ROUNDS });
+      store.updateMilestone(milestone.id, {
+        status: "not_met",
+        cutOff: undefined,
+        rounds: CHECK_ROUNDS,
+        proof: "No one could be asked in this run.",
+      });
     }
     return `${milestone.key} stays not reached, and no one can be asked in this run. Go on with the rest of the plan where you can, and say in your final message what is missing and why.`;
   }
@@ -308,20 +426,29 @@ export class MilestoneChecks {
     reply: (answer: string) => string,
   ): Promise<void> {
     const { registry } = this.#context;
-    let session = this.#ownerSession(milestone.taskId);
-    if (session !== undefined && !isOpen(session)) {
-      await deliver(this.#context, session, {
-        text: `The user is asked about ${milestone.key}. End your turn; their answer reaches you as a message.`,
-        origin: { kind: "notice", summary: "You are asked about a milestone" },
-      });
-      session = this.#ownerSession(milestone.taskId);
+    const { id, key, taskId } = milestone;
+    this.#asked.set(id, undefined);
+    try {
+      let session = this.#ownerSession(taskId);
+      if (session !== undefined && !isOpen(session)) {
+        await this.#tellOwner(taskId, {
+          text: `The user is asked about ${key}. End your turn; their answer reaches you as a message.`,
+          origin: { kind: "notice", summary: "You are asked about a milestone" },
+        });
+        session = this.#ownerSession(taskId);
+      }
+      if (session !== undefined && isOpen(session)) {
+        const asked = { ...question, multiSelect: false };
+        const requestId = putQuestion(registry, session.id, asked, (selected) =>
+          reply(selected.includes(AUTO_ANSWER) ? AUTO_ANSWER : selected.join(", ")),
+        );
+        this.#asked.set(id, requestId);
+      }
+    } finally {
+      // Not put, so it is asked once the agent is started again.
+      if (this.#asked.get(id) === undefined) this.#asked.delete(id);
     }
-    if (session !== undefined && isOpen(session)) {
-      putQuestion(registry, session.id, { ...question, multiSelect: false }, (selected) =>
-        reply(selected.includes(AUTO_ANSWER) ? AUTO_ANSWER : selected.join(", ")),
-      );
-    }
-    this.#clear(milestone.id);
+    this.#clear(id);
   }
 }
 

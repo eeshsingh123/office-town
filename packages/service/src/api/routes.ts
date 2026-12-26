@@ -327,7 +327,7 @@ export function apiRoutes(services: ApiServices): Route[] {
         const task = store.getTask(taskId);
         if (task === undefined) throw new RecordNotFoundError("task");
         if (efficient !== undefined) setEfficient(store, taskId, efficient);
-        if (milestones !== undefined) edits.setOn(taskId, milestones);
+        if (milestones !== undefined) await edits.setOn(taskId, milestones);
         if (updates !== undefined) store.setTaskUpdates(task.parentTaskId ?? taskId, updates);
         if (sendResult !== undefined) {
           if (task.origin !== undefined || task.parentTaskId !== undefined) {

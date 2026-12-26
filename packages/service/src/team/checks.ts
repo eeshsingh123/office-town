@@ -149,17 +149,22 @@ ${owner.name}'s whole conversation is in ${place.seen(transcriptFile)}. Search i
 
 const RUN = `Run every item. For each, record pass, fail or not_run, with evidence: what you ran or did and the key output. A fail also needs the steps to reproduce it and what happened instead. Something you notice that is not on the list goes into notes; it does not fail the check. Keep command output short: quiet flags, and long output into a file you search. When every item has a result, call report_check, then end your turn with one line.`;
 
+const WHOLE_RESULT = "The whole result has everything the user asked for";
+const STILL_WORKS = "What worked before still works";
+
 // The milestone's own checks, and once it is the last one, the whole result against the request.
 function milestoneItems(store: Store, milestone: MilestoneRecord): CheckItem[] {
   const others = store.listMilestones(milestone.taskId).filter((one) => one.id !== milestone.id);
-  const checks = milestone.checks.map(({ text }) => ({
+  // Kept on the milestone after a failed round, but written in full again below.
+  const own = milestone.checks.filter(({ text }) => text !== WHOLE_RESULT && text !== STILL_WORKS);
+  const checks = own.map(({ text }) => ({
     check: text,
     expected: `What the check says, as part of: ${milestone.outcome}`,
     from: "lead" as const,
   }));
   const whole = [
     {
-      check: "The whole result has everything the user asked for",
+      check: WHOLE_RESULT,
       expected: "Going through the request part by part, nothing is missing or different.",
       from: "checker" as const,
     },
@@ -167,12 +172,12 @@ function milestoneItems(store: Store, milestone: MilestoneRecord): CheckItem[] {
       ? []
       : [
           {
-            check: "What worked before still works",
+            check: STILL_WORKS,
             expected: `One quick try each: ${others.map((one) => one.outcome).join("; ")}`,
             from: "checker" as const,
           },
         ]),
-  ].filter(({ check }) => !checks.some((one) => one.check === check));
+  ];
   const last = others.every((one) => one.status === "met");
   return [...checks, ...(last ? whole : [])].map((item, index) => ({
     id: `c${index + 1}`,
@@ -370,8 +375,13 @@ export class Checks {
     const settings = store.readSettings().checker ?? own;
     const before = store.listChecks(taskId).findLast((check) => check.milestoneId !== undefined);
     const known = before === undefined ? undefined : store.getAgent(before.checkerAgentId);
-    if (known !== undefined && isDeepStrictEqual(known.settings, settings)) return known;
+    // The team's level may have changed since the last check.
     const autonomy = lowerAutonomy(levelOf(store, owner.id), "full");
+    if (known !== undefined && isDeepStrictEqual(known.settings, settings)) {
+      return known.autonomy === autonomy
+        ? known
+        : store.updateAgent(known.id, { ...known, autonomy });
+    }
     return createAgent(store, { settings }, { role: "Checker", autonomy, guest: true });
   }
 

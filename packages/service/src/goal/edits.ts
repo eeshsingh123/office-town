@@ -8,7 +8,7 @@ import { isChiefTask } from "../chief/chief.ts";
 import type { Message } from "../registry/session-registry.ts";
 import { RecordNotFoundError, type Store } from "../store/store.ts";
 import { deliver } from "../team/direct-message.ts";
-import { latestSession } from "../team/lead.ts";
+import { latestSession, tellOwner } from "../team/lead.ts";
 import { type TeamContext, TeamError } from "../team/members.ts";
 import { LEAD_CHECKS, leadMilestones, SOLO_MILESTONES } from "./briefs.ts";
 import { milestoneMap, milestonesOn, ownsGoal } from "./record.ts";
@@ -47,7 +47,7 @@ export class MilestoneEdits {
     context.registry.subscribe(({ event }) => this.#follow(event));
   }
 
-  setOn(taskId: string, on: boolean): void {
+  async setOn(taskId: string, on: boolean): Promise<void> {
     const { store } = this.#context;
     const pieces = store.listPieces(taskId).flatMap((piece) => piece.pieceTaskId ?? []);
     for (const id of [taskId, ...pieces]) {
@@ -55,6 +55,27 @@ export class MilestoneEdits {
         this.#turnedOn.add(id);
       else if (!on) this.#turnedOn.delete(id);
       store.setTaskMilestones(id, on);
+      if (!on) await this.#endChecks(id);
+    }
+  }
+
+  // Told while they still count as being checked, so the task never reads finished in between.
+  async #endChecks(taskId: string): Promise<void> {
+    const { store } = this.#context;
+    const open = store.listMilestones(taskId).filter((one) => one.checking || one.cutOff);
+    try {
+      if (open.some((one) => one.checking)) {
+        await tellOwner(this.#context, taskId, {
+          text: "The user turned milestones off, so the check you wait for is stopped. Carry on with the work without milestones, and check it yourself.",
+          origin: { kind: "notice", summary: "Milestones are off now" },
+        });
+      }
+    } finally {
+      for (const { id } of open) {
+        if (store.getMilestone(id) !== undefined) {
+          store.updateMilestone(id, { checking: undefined, cutOff: undefined });
+        }
+      }
     }
   }
 
@@ -95,6 +116,7 @@ export class MilestoneEdits {
       waitForUser,
       status: "not_started",
       checking: undefined,
+      cutOff: undefined,
       rounds: 0,
       proof: undefined,
       reportedBy: undefined,
