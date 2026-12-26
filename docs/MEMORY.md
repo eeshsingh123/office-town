@@ -31,6 +31,7 @@ Last updated: 2026-12-26
 - `pnpm check`: lint, typecheck, tests, no subscription needed. Read the test count from vitest; the repo sits at the cap of 51.
 - `pnpm dev:app`: "Office Town Dev" beside the installed app, on the `OfficeTown Dev` data folder unless given `--data-folder`. `pnpm dev:web`: browser mode at http://localhost:5173.
 - `pnpm package [--beta n | --stable]`: installers in `apps/desktop/out/package/installers`; install silently with `<setup>.exe /S`.
+- Beta (owner's word only): `gh workflow run beta.yml` on main. Merging to main builds nothing.
 - Release (owner's word only): write `.github/release-notes/<version>.md`, run `gh workflow run release.yml -f publish=true` on main; the owner approves it on GitHub. Without `publish` it is a dry run. Right after, bump the version.
 - `pnpm dev:run "<prompt>" [--harness claude|opencode|codex] [--wsl Ubuntu] [--model m] [--effort e] [--resume id]`; `pnpm dev:catalog` lists models and efforts.
 - `pnpm dev:core [--data-folder path]`: prints `{url, token}`; send `Authorization: Bearer <token>`; the stream is `<url>/events?after=0`. In Git Bash set `MSYS_NO_PATHCONV=1`.
@@ -62,5 +63,5 @@ Facts the fixtures do not show at a glance.
 - WSL path mapping assumes `/mnt/<drive>`. On Windows, children a harness leaves behind are not killed.
 - `node:sqlite` is a release candidate in Node 24.
 - A checker's worktree shares the user's `.git`; its brief forbids commits, pushes and branch changes.
-- GitHub has been short of Mac machines since November 2026: a Mac build may wait 15 minutes, be cancelled and tried once more. The beta then goes out late, or without a Mac file. A release needs the Mac build.
+- GitHub has been short of Mac machines since November 2026: a Mac build may wait 15 minutes, be dropped and tried once more. The beta then goes out late, or without a Mac file. A release needs the Mac build.
 - Builds are unsigned, so Windows and macOS warn on first open.
