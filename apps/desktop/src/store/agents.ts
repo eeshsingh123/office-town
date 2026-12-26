@@ -2,6 +2,7 @@ import {
   type AgentRecord,
   type Autonomy,
   lowerAutonomy,
+  type SessionOptions,
   type SessionRecord,
   type TaskRecord,
 } from "@office-town/contract";
@@ -16,6 +17,7 @@ import {
 import type { Trace } from "../trace/trace.ts";
 import { nameOf } from "./agent-names.ts";
 import { type AppState, useApp } from "./app-store.ts";
+import { isOpen } from "./records.ts";
 
 // Resuming continues the same agent in a new session of the task.
 export interface Agent {
@@ -66,6 +68,27 @@ export function agentsInTask(known: Known, taskId: string): Agent[] {
     (known.tasks[taskId]?.sessionIds ?? []).flatMap((id) => known.sessions[id]?.agentId ?? []),
   );
   return [...ids].flatMap((agentId) => workOf(known, agentId, taskId) ?? []);
+}
+
+export type RunsOn = Pick<
+  SessionOptions,
+  "harness" | "environment" | "model" | "effort" | "accountId"
+>;
+
+// What it runs on now, or once it has stopped, what its next message starts it on: a model picked
+// since its last run applies from then. The core's own rule on resuming, so both say the same.
+export function runsOn({ record, latest }: Pick<Agent, "record" | "latest">): RunsOn {
+  if (isOpen(latest)) return latest.options;
+  const { harness, model, effort, accountId } = record.settings;
+  // The conversation stays on its account, unless it moved to another AI app.
+  const account = harness === latest.options.harness ? latest.options.accountId : accountId;
+  return {
+    harness,
+    environment: latest.options.environment,
+    ...(model === undefined ? {} : { model }),
+    ...(effort === undefined ? {} : { effort }),
+    ...(account === undefined ? {} : { accountId: account }),
+  };
 }
 
 export function stateOf(agent: Agent, traces: Record<string, Trace>, waiting: boolean): AgentState {

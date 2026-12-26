@@ -1,6 +1,7 @@
 import {
   ChartNoAxesColumn,
   Columns3,
+  Cpu,
   DatabaseBackup,
   LayoutDashboard,
   type LucideIcon,
@@ -16,6 +17,15 @@ export interface Release {
 }
 
 export const RELEASES: Release[] = [
+  {
+    date: "2026-12-26",
+    title: "The model you pick shows everywhere",
+    icon: Cpu,
+    changes: [
+      "When you change a person's model in a task's Details, the model under the message box changes too. Before, it kept the old one until you sent a message. The team list in a task and the Office show the new model as well",
+      "If you change it while the person is working, they finish on the model they started with and your next message uses the new one. Before, messages sent soon after they finished still went to the old model",
+    ],
+  },
   {
     date: "2026-12-25",
     title: "Chats keep your place",

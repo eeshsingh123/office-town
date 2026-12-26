@@ -1,8 +1,11 @@
 import { randomUUID } from "node:crypto";
-import type { AgentRecord } from "@office-town/contract";
+import type { AgentRecord, SessionRecord } from "@office-town/contract";
 import { findNamed } from "@office-town/contract";
 import { z } from "zod";
 import { levelOf } from "../autonomy/policy.ts";
+import type { SessionActivity } from "../registry/activity.ts";
+import { SessionNotRunningError } from "../registry/session-registry.ts";
+import type { Store } from "../store/store.ts";
 import { type Caller, defineTool, ToolError } from "../tools/tools.ts";
 import { isLead, NOT_YET, teamOf } from "./delegate.ts";
 import { noteLead } from "./direct-message.ts";
@@ -11,14 +14,54 @@ import { CORE_ASKS, type TeamContext } from "./members.ts";
 import { checkedSettings } from "./propose-team.ts";
 import { finishedWork } from "./team-tasks.ts";
 
+const betweenTurns = (store: Store, session: SessionRecord) =>
+  finishedWork(
+    store,
+    session,
+    new Set(store.listPendingRequests().requests.map(({ event }) => event.sessionId)),
+  );
+
 // An agent between turns closes, so its next message resumes it on the new model. One at work is
-// never cut off: it takes the model at its next start.
+// never cut off: it closes once its turn ends (`applyModelsAfterTurns`).
 async function applyModelChange({ store, registry }: TeamContext, agentId: string) {
   const [latest] = store.listAgentSessions(agentId, { limit: 1 }).sessions;
   if (latest === undefined || !isOpen(latest)) return;
-  const waiting = new Set(store.listPendingRequests().requests.map(({ event }) => event.sessionId));
-  if (!finishedWork(store, latest, waiting)) return;
+  if (!betweenTurns(store, latest)) return;
   await registry.stop(latest.id, true);
+}
+
+// A model picked while its agent worked applies as soon as that work is finished. Left open, the
+// session would take messages on the old one until it is stopped for being idle.
+export function applyModelsAfterTurns(
+  { store, registry }: TeamContext,
+  activity: SessionActivity,
+  handingOver: (sessionId: string) => boolean,
+): void {
+  const apply = async (sessionId: string, failed: boolean) => {
+    const session = store.getSession(sessionId);
+    if (session === undefined || !registry.isRunning(sessionId) || handingOver(sessionId)) return;
+    const picked = store.getAgent(session.agentId)?.settings;
+    const { harness, model, effort } = session.options;
+    const same =
+      picked === undefined ||
+      (picked.harness === harness && picked.model === model && picked.effort === effort);
+    // Stopping the process would end its sub-agents (D-71).
+    if (same || (activity.of(sessionId)?.subAgents.size ?? 0) > 0) return;
+    // A lead's failed turn is tried again in this session (D-120).
+    if (failed && store.getTask(session.taskId)?.leadAgentId === session.agentId) return;
+    if (betweenTurns(store, session)) await registry.stop(sessionId, true);
+  };
+  registry.subscribe(({ event }) => {
+    if (event.type !== "turn.ended") return;
+    const { sessionId, payload } = event;
+    // After every listener has taken in the turn's end, such as a worker's result.
+    queueMicrotask(() => {
+      apply(sessionId, payload.outcome === "failed").catch((error: unknown) => {
+        if (error instanceof SessionNotRunningError) return;
+        console.error("Could not move an agent to its new model.", error);
+      });
+    });
+  });
 }
 
 function changed(worker: AgentRecord, model: string | undefined, effort: string | undefined) {

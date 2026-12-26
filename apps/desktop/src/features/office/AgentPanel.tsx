@@ -1,5 +1,6 @@
 import { ArrowUpRight, Check, Pin, PinOff, X } from "lucide-react";
 import { useState } from "react";
+import { runsOn } from "../../store/agents.ts";
 import { navigate, useApp } from "../../store/app-store.ts";
 import { isOpen } from "../../store/records.ts";
 import { isBusy, progressOf } from "../../trace/progress.ts";
@@ -89,6 +90,7 @@ export function AgentNow({ member }: { member: FloorAgent }) {
   );
   // Loads every session of its task, for its tokens; the latest also gives its step.
   const facts = useRunFacts(agent);
+  const on = runsOn(agent);
   const results = useResults(agent.taskId).filter((output) => output.agentId === agent.id);
   const progress = trace === undefined ? undefined : progressOf(trace);
   // Helper steps, such as a tool search, are no work to show.
@@ -163,17 +165,12 @@ export function AgentNow({ member }: { member: FloorAgent }) {
             [
               "App",
               <>
-                <ProviderLogo harness={agent.latest.options.harness} size="sm" />
+                <ProviderLogo harness={on.harness} size="sm" />
                 {facts.harness}
               </>,
             ],
             ["Model", facts.model],
-            [
-              "Effort",
-              agent.latest.options.effort === undefined
-                ? undefined
-                : effortLabel(agent.latest.options.effort),
-            ],
+            ["Effort", on.effort === undefined ? undefined : effortLabel(on.effort)],
             ["Permissions", facts.permissions.label],
           ]}
         />

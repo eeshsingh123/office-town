@@ -39,7 +39,7 @@ import { DailyBackups } from "./store/daily-backups.ts";
 import type { Store } from "./store/store.ts";
 import { clearEmptyScratchFolders } from "./task-folders.ts";
 import type { CachedCatalogs } from "./team/catalogs.ts";
-import { changeWorker } from "./team/change-worker.ts";
+import { applyModelsAfterTurns, changeWorker } from "./team/change-worker.ts";
 import { removeAllSandboxes } from "./team/check-sandbox.ts";
 import { Checks } from "./team/checks.ts";
 import { delegate, teamStatus } from "./team/delegate.ts";
@@ -128,6 +128,7 @@ export async function startCore(options: CoreOptions) {
   new ProgressMarks(store, registry);
   const stoppedLeads = new StoppedLeads(team);
   recoverLeads(team, activity, stoppedLeads);
+  applyModelsAfterTurns(team, activity, (sessionId) => handovers.isHandingOver(sessionId));
   const quiet = new QuietWorkers(team, activity);
   const sharedFiles = new SharedFiles(team);
   taskStates.follow(registry, (sessionId) => (activity.of(sessionId)?.subAgents.size ?? 0) > 0);

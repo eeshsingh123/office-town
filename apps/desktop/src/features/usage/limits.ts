@@ -93,7 +93,9 @@ function paceOf(limit: UsageLimit, now = Date.now()): Pace | undefined {
 }
 
 // A session from before accounts ran on its harness's default login (D-61).
-export function sessionAccountId(options: SessionOptions): string {
+export function sessionAccountId(
+  options: Pick<SessionOptions, "harness" | "environment" | "accountId">,
+): string {
   return options.accountId ?? defaultAccountId(options.harness, options.environment);
 }
 

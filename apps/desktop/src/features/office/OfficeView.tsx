@@ -1,7 +1,7 @@
 import type { AgentRecord, DepartmentRecord, FeedPost } from "@office-town/contract";
 import { useEffect, useMemo, useState } from "react";
 import { nameOf } from "../../store/agent-names.ts";
-import { type Agent, stateOf, useAgents } from "../../store/agents.ts";
+import { type Agent, runsOn, stateOf, useAgents } from "../../store/agents.ts";
 import { type AppState, navigate, select, useApp } from "../../store/app-store.ts";
 import { useTraces } from "../../store/live.ts";
 import { teamAtWork, type WaitingRequest } from "../../store/records.ts";
@@ -236,7 +236,7 @@ function layOut(layout: Layout) {
     return {
       agent,
       state: agentState,
-      harness: harnessName(agent.latest.options.harness),
+      harness: harnessName(runsOn(agent).harness),
       position: room?.seats[seat]?.agent ?? plan.start,
       group:
         roomId === CHIEF_ROOM
