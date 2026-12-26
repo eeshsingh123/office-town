@@ -1,4 +1,4 @@
-import type { AgentRecord, DepartmentRecord } from "@office-town/contract";
+import type { AgentRecord, DepartmentRecord, TaskRecord } from "@office-town/contract";
 import {
   CheckCheck,
   ChevronDown,
@@ -11,7 +11,12 @@ import {
 } from "lucide-react";
 import { useShallow } from "zustand/react/shallow";
 import { nameOf } from "../../store/agent-names.ts";
-import { departmentStateOf, useDepartmentState, useLiveState } from "../../store/agents.ts";
+import {
+  departmentStateOf,
+  latestTaskOf,
+  useDepartmentState,
+  useLiveState,
+} from "../../store/agents.ts";
 import { type AppState, navigate, useApp } from "../../store/app-store.ts";
 import { forSession, useKept } from "../../store/kept.ts";
 import type { LiveState } from "../../trace/progress.ts";
@@ -20,6 +25,8 @@ import { Button } from "../../ui/Button.tsx";
 import { ClearFilters } from "../../ui/ClearFilters.tsx";
 import { EmptyState, NoMatch } from "../../ui/EmptyState.tsx";
 import { FilterBar } from "../../ui/FilterBar.tsx";
+import { taskName } from "../../ui/format.ts";
+import { ModeMarks } from "../../ui/Marks.tsx";
 import page from "../../ui/Page.module.css";
 import { PageHeader } from "../../ui/PageHeader.tsx";
 import { SearchBox } from "../../ui/SearchBox.tsx";
@@ -29,8 +36,12 @@ import { selectRoom } from "../office/office-state.ts";
 import { ModelTag } from "../profiles/ModelTag.tsx";
 import { useModelName } from "../profiles/model-line.ts";
 import { ProviderLogo } from "../providers/ProviderLogo.tsx";
+import { useGoalCount } from "../task/goal-progress.ts";
 import styles from "./Team.module.css";
 import { useTeamFolds } from "./team-folds.ts";
+
+// Past these, a count, so a big team keeps the row's shape.
+const FACES = 4;
 
 function Person({
   agent,
@@ -71,6 +82,29 @@ function Person({
   );
 }
 
+// What the department is on, or what it last did.
+function TaskLink({ task, working }: { task: TaskRecord | undefined; working: boolean }) {
+  // A part of a chief's goal is named by the plan.
+  const part = useApp((state) =>
+    task?.parentTaskId === undefined
+      ? undefined
+      : Object.values(state.pieces).find((piece) => piece.pieceTaskId === task.id)?.title,
+  );
+  if (task === undefined) return <span className={styles.task} />;
+  const name = part ?? taskName(task);
+  return (
+    <button
+      type="button"
+      className={styles.task}
+      data-working={working}
+      title={working ? name : `Last task: ${name}`}
+      onClick={() => navigate({ name: "task", taskId: task.id })}
+    >
+      <span className={styles.taskName}>{name}</span>
+    </button>
+  );
+}
+
 function DepartmentCard({
   department,
   members,
@@ -83,10 +117,11 @@ function DepartmentCard({
   onFold: () => void;
 }) {
   const state = useDepartmentState(department.id);
+  const task = useApp((state) => latestTaskOf(state, department.id)?.task);
+  const count = useGoalCount(state === "idle" ? undefined : task?.id);
   const lead = members.find((agent) => agent.id === department.leadAgentId);
   const rest = members.filter((agent) => agent.id !== department.leadAgentId);
   const people = members.length === 1 ? "1 person" : `${members.length} people`;
-  const summary = folded ? people : (department.purpose ?? people);
   return (
     <article className={styles.department}>
       <header className={styles.departmentHead}>
@@ -108,9 +143,23 @@ function DepartmentCard({
           <Avatar name={department.name} colour={lead?.colour ?? "#4F5D75"} size={32} />
           <span className={styles.text}>
             <strong>{department.name}</strong>
-            <span title={summary}>{summary}</span>
+            <span title={department.purpose}>{department.purpose ?? people}</span>
           </span>
         </button>
+        <span className={styles.faces} title={people}>
+          {members.slice(0, FACES).map((agent) => (
+            <Avatar key={agent.id} name={nameOf(agent)} colour={agent.colour} size={24} />
+          ))}
+          {members.length > FACES ? <span>+{members.length - FACES}</span> : null}
+        </span>
+        <TaskLink task={task} working={state !== "idle"} />
+        <span className={styles.modes}>
+          <ModeMarks
+            milestones={department.milestones}
+            efficient={department.efficient}
+            count={count}
+          />
+        </span>
         <StatePill state={state} />
         <Button
           variant="ghost"

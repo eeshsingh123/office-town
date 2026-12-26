@@ -26,14 +26,15 @@ function readChecks(taskId: string): void {
   reading.set(taskId, read);
 }
 
-// Read once the task is shown; later rounds come on the live stream.
+// Read once the task is shown; later rounds come on the live stream. A milestone's own check
+// shows on the milestone.
 export function useChecks(taskId: string): CheckRecord[] {
   const all = useApp((state) => state.checks);
   useEffect(() => readChecks(taskId), [taskId]);
   return useMemo(
     () =>
       Object.values(all)
-        .filter((check) => check.taskId === taskId)
+        .filter((check) => check.taskId === taskId && check.milestoneId === undefined)
         .sort((a, b) => a.createdAt.localeCompare(b.createdAt)),
     [all, taskId],
   );

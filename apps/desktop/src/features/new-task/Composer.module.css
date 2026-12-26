@@ -99,13 +99,29 @@
   color: var(--text);
 }
 
+/* A way of working that is on for this task. */
+.chip[data-on="true"] {
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+
+.chip[data-on="false"] {
+  color: var(--text-3);
+}
+
+.chip[data-on="false"]:hover {
+  color: var(--text);
+}
+
 .chip:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 1px;
 }
 
+/* Up by what the text is rounded up when drawn. */
 .chip svg {
   flex: none;
+  transform: translateY(-0.5px);
 }
 
 /* Set elsewhere, such as by the department: shown, not chosen here. */
@@ -533,7 +549,6 @@
   padding: 16px;
 }
 
-/* Both options off reads quieter than a choice that is on. */
 .chipOff {
   color: var(--text-3);
 }

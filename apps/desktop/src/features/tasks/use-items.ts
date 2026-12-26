@@ -12,10 +12,21 @@ export function useTaskItems(now: number): Item[] {
   const waiting = useApp((state) => state.waiting);
   const traces = useApp((state) => state.traces);
   const chiefId = useApp((state) => state.chiefId);
+  const milestones = useApp((state) => state.milestones);
   const built = useRef<BuiltRows>(undefined);
   return useMemo(() => {
-    const known = { tasks, sessions, agents, departments, pieces, waiting, traces, chiefId };
+    const known = {
+      tasks,
+      sessions,
+      agents,
+      departments,
+      pieces,
+      waiting,
+      traces,
+      chiefId,
+      milestones,
+    };
     built.current = buildRows(known, now, built.current);
     return [...built.current.rows.values()];
-  }, [tasks, sessions, agents, departments, pieces, waiting, traces, chiefId, now]);
+  }, [tasks, sessions, agents, departments, pieces, waiting, traces, chiefId, milestones, now]);
 }

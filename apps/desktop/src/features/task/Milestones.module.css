@@ -1,0 +1,355 @@
+/* One row per milestone, the one worked on as a card. */
+.list,
+.checks,
+.parts {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.list {
+  gap: 4px;
+}
+
+.milestone {
+  position: relative;
+  border-radius: var(--radius-card);
+}
+
+.now {
+  margin: 8px 0;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  box-shadow: var(--shadow);
+}
+
+.head {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+}
+
+.title {
+  display: grid;
+  flex: 1;
+  grid-template-columns: 18px minmax(0, 1fr);
+  align-items: start;
+  gap: 10px;
+  min-width: 0;
+  padding: 9px 10px;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  line-height: 20px;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.title svg {
+  justify-self: center;
+  height: 20px;
+}
+
+.title:hover:not(:disabled) {
+  background: var(--hover);
+}
+
+.title:disabled {
+  cursor: default;
+}
+
+.now .title {
+  padding: 14px 14px 8px;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.met .title {
+  color: var(--text-2);
+}
+
+.hand {
+  display: grid;
+  flex: none;
+  place-items: center;
+  height: 38px;
+  padding-right: 10px;
+  color: var(--text-3);
+}
+
+.now .hand {
+  height: 48px;
+  padding-right: 14px;
+}
+
+/* Over the row's corner, so the text keeps the whole width while they are hidden. */
+.tools {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  display: flex;
+  border-radius: var(--radius-small);
+  background: var(--surface);
+  opacity: 0;
+  transition: opacity var(--motion);
+}
+
+.now .tools {
+  top: 10px;
+  right: 10px;
+  background: var(--bg);
+}
+
+.head:hover .tools,
+.head:focus-within .tools {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .tools {
+    position: static;
+    opacity: 1;
+  }
+}
+
+.tools button {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-small);
+  background: transparent;
+  color: var(--text-3);
+  cursor: pointer;
+}
+
+.tools button:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+
+:is(.title, .tools button, .check, .part, .fold):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.details {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 2px 10px 12px 38px;
+}
+
+.now .details {
+  padding: 4px 14px 14px;
+}
+
+.checks {
+  gap: 2px;
+}
+
+.check {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr);
+  align-items: start;
+  gap: 10px;
+  width: 100%;
+  padding: 4px 0;
+  border: 0;
+  border-radius: var(--radius-small);
+  background: transparent;
+  color: var(--text-2);
+  font: inherit;
+  font-size: 13px;
+  line-height: 19px;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+button.check {
+  cursor: pointer;
+}
+
+button.check:hover {
+  color: var(--text);
+}
+
+.check svg {
+  justify-self: center;
+  height: 19px;
+}
+
+.saw {
+  margin: 0 0 6px 28px;
+  color: var(--text-3);
+  font-size: var(--size-meta);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.parts {
+  gap: 2px;
+}
+
+.now .parts:not(:first-child) {
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+
+.part {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr) 16px;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  min-height: 30px;
+  padding: 2px 0;
+  border: 0;
+  border-radius: var(--radius-small);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+}
+
+button.part {
+  cursor: pointer;
+}
+
+button.part:hover {
+  background: var(--hover);
+}
+
+.partText {
+  display: flex;
+  gap: 7px;
+  min-width: 0;
+}
+
+.partName {
+  flex: none;
+  max-width: 50%;
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.partTitle {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text-2);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.partSteps {
+  padding: 2px 0 8px 22px;
+}
+
+.standing {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: var(--text-3);
+  font-size: var(--size-meta);
+}
+
+.fold {
+  display: grid;
+  grid-template-columns: 18px auto minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 38px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--text-2);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.fold > svg:first-child {
+  justify-self: center;
+}
+
+.fold:hover {
+  background: var(--hover);
+}
+
+.chevron {
+  color: var(--text-3);
+  transition: transform var(--motion);
+}
+
+.fold[aria-expanded="true"] .chevron {
+  transform: rotate(90deg);
+}
+
+.none {
+  padding: 9px 10px;
+  color: var(--text-3);
+}
+
+.other {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 0 10px;
+}
+
+.other h3 {
+  margin: 0;
+  color: var(--text-3);
+  font-size: var(--size-meta);
+  font-weight: 600;
+}
+
+.confirm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px 10px 38px;
+  color: var(--bad);
+  font-size: var(--size-meta);
+}
+
+.confirm span {
+  margin-right: auto;
+}
+
+.confirm .small {
+  height: 30px;
+  padding: 0 12px;
+  font-size: var(--size-meta);
+}
+
+.ok {
+  color: var(--ok);
+}
+
+.bad {
+  color: var(--bad);
+}
+
+.running {
+  color: var(--accent);
+}
+
+.quiet {
+  color: var(--text-3);
+}

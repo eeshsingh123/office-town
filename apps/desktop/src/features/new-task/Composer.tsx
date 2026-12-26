@@ -57,7 +57,9 @@ import { openStarter, StarterList } from "../starters/StarterList.tsx";
 import { blanksIn, starterById } from "../starters/starters.ts";
 import { useBlanks } from "../starters/use-blanks.ts";
 import {
-  startingOptions,
+  modesFor,
+  startsUpdates,
+  type TaskOption,
   type TaskOptions,
   useDefaultLevel,
   useTaskDefaults,
@@ -74,6 +76,7 @@ import {
 } from "./choices.ts";
 import { DepartmentWorkspaceChip } from "./DepartmentWorkspaceChip.tsx";
 import { GoesToChip, targetIcon } from "./GoesToChip.tsx";
+import { ModeChips } from "./ModeChips.tsx";
 import { ModelChip } from "./ModelChip.tsx";
 import { NO_PROVIDER, NoProvider, useNoProvider } from "./NoProvider.tsx";
 import { OptionsChip } from "./OptionsChip.tsx";
@@ -190,9 +193,12 @@ export const Composer = memo(function Composer({ home = false }: ComposerProps) 
     {},
   );
   const defaults = useTaskDefaults();
-  const options = startingOptions(defaults, changedOptions);
   const [sendResult, setSendResult] = useDraft(`${TASK_DRAFT}.sendResult`, false);
-  const started = { ...options, ...(sendResult ? { sendResult: true } : {}) };
+  const started = { ...changedOptions, ...(sendResult ? { sendResult: true } : {}) };
+  const pickOption = (key: TaskOption, on: boolean | undefined) => {
+    const { [key]: _, ...rest } = changedOptions;
+    setChangedOptions(on === undefined ? rest : { ...rest, [key]: on });
+  };
   const [mention, setMention] = useState<Mention>();
   const [highlight, setHighlight] = useState(0);
   const [starting, setStarting] = useState(false);
@@ -225,6 +231,12 @@ export const Composer = memo(function Composer({ home = false }: ComposerProps) 
         : SOLO;
   const department = departments[target];
   const proposing = target === PROPOSE;
+  const modes = modesFor(
+    target === CHIEF
+      ? "chief"
+      : (department ?? (proposing || newTeam !== undefined ? "new-team" : "assistant")),
+    defaults,
+  );
   // The user picks the AI of an assistant, or of the lead that proposes a team.
   const picksAgent = target === SOLO || proposing;
   const description = harnesses.find((known) => known.harness === harness) ?? harnesses[0];
@@ -809,10 +821,15 @@ export const Composer = memo(function Composer({ home = false }: ComposerProps) 
                 <span className={styles.chipText}>{AUTONOMY[department.autonomy].label}</span>
               </span>
             ) : null}
-            {more || sendResult || Object.keys(changedOptions).length > 0 ? (
+            <ModeChips base={modes} picked={changedOptions} onPick={pickOption} />
+            {more || sendResult || changedOptions.updates !== undefined ? (
               <OptionsChip
-                value={options}
-                onChange={(key, on) => setChangedOptions({ ...changedOptions, [key]: on })}
+                updates={{
+                  on:
+                    changedOptions.updates ??
+                    startsUpdates(defaults, changedOptions.efficient ?? modes.efficient),
+                  onChange: (on) => pickOption("updates", on),
+                }}
                 sendResult={{ on: sendResult, onChange: setSendResult }}
               />
             ) : null}

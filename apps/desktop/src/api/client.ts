@@ -100,8 +100,8 @@ import {
   type LibraryItem,
   type LibraryItemChange,
   libraryItemSchema,
+  type MilestoneEdit,
   type MilestoneRecord,
-  type MilestoneText,
   milestoneRecordSchema,
   type NewAccountRequest,
   type NewAutomationRequest,
@@ -132,6 +132,7 @@ import {
   type RenameAgentRequest,
   type ReviewerRecord,
   type ReviewerRequest,
+  type RoleSettings,
   type RoomPosition,
   type RunPage,
   type RunPageQuery,
@@ -377,25 +378,14 @@ export const api = {
     write("PUT", `/tasks/${id(taskId)}/options`, options, taskRecordSchema),
   listMilestones: (taskId: string): Promise<MilestoneRecord[]> =>
     read(`/tasks/${id(taskId)}/milestones`, listOf(milestoneRecordSchema)),
-  addMilestone: (
-    taskId: string,
-    text: MilestoneText,
-    delegationId?: string,
-  ): Promise<MilestoneRecord> =>
-    write(
-      "POST",
-      `/tasks/${id(taskId)}/milestones`,
-      { ...text, ...(delegationId === undefined ? {} : { delegationId }) },
-      milestoneRecordSchema,
-    ),
-  editMilestone: (milestoneId: string, text: MilestoneText): Promise<MilestoneRecord> =>
-    write("PUT", `/milestones/${id(milestoneId)}`, text, milestoneRecordSchema),
+  addMilestone: (taskId: string, outcome: string): Promise<MilestoneRecord> =>
+    write("POST", `/tasks/${id(taskId)}/milestones`, { outcome }, milestoneRecordSchema),
+  editMilestone: (milestoneId: string, edit: MilestoneEdit): Promise<MilestoneRecord> =>
+    write("PUT", `/milestones/${id(milestoneId)}`, edit, milestoneRecordSchema),
   removeMilestone: (milestoneId: string): Promise<void> =>
     send("DELETE", `/milestones/${id(milestoneId)}`),
   askStep: (taskId: string, request: StepRequest): Promise<void> =>
     send("POST", `/tasks/${id(taskId)}/steps`, request),
-  markPartSeen: (delegationId: string): Promise<DelegationRecord> =>
-    write("POST", `/delegations/${id(delegationId)}/seen`, undefined, delegationRecordSchema),
   markReviewed: (taskId: string): Promise<TaskRecord> =>
     write("POST", `/tasks/${id(taskId)}/reviewed`, undefined, taskRecordSchema),
   startChiefTask: (
@@ -557,6 +547,9 @@ export const api = {
     write("PUT", "/updates", change, updatesSchema),
   saveTaskDefaults: (defaults: TaskDefaultsRequest): Promise<void> =>
     send("PUT", "/task-defaults", defaults),
+  // Without settings, the lead's own model checks.
+  saveChecker: (settings: RoleSettings | undefined): Promise<void> =>
+    send("PUT", "/checker", { settings }),
   // `fresh` waits for every CLI to answer; otherwise the last result comes at once (D-93).
   readHarnessStatus: (fresh: boolean): Promise<HarnessStatus[]> =>
     read(`/harnesses/status${fresh ? "?fresh=true" : ""}`, listOf(harnessStatusSchema)),

@@ -26,17 +26,23 @@ export function Switch({ label, on, onChange, disabled = false }: SwitchProps) {
 // look on Settings and for every on and off in the app (D-111).
 export function SettingRow({
   label,
+  icon,
   hint,
   children,
 }: {
   label: string;
+  // The mark the setting has elsewhere in the app.
+  icon?: ReactNode;
   hint?: ReactNode;
   children: ReactNode;
 }) {
   return (
     <div className={styles.row}>
       <span className={styles.text}>
-        <strong>{label}</strong>
+        <strong className={styles.label}>
+          {icon}
+          {label}
+        </strong>
         {hint === undefined ? null : <span className={styles.hint}>{hint}</span>}
       </span>
       {children}
@@ -44,9 +50,14 @@ export function SettingRow({
   );
 }
 
-export function SwitchRow({ label, hint, ...props }: SwitchProps & { hint?: string }) {
+export function SwitchRow({
+  label,
+  icon,
+  hint,
+  ...props
+}: SwitchProps & { icon?: ReactNode; hint?: string }) {
   return (
-    <SettingRow label={label} {...(hint === undefined ? {} : { hint })}>
+    <SettingRow label={label} icon={icon} {...(hint === undefined ? {} : { hint })}>
       <Switch label={label} {...props} />
     </SettingRow>
   );

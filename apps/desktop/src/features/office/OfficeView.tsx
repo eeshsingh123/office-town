@@ -1,7 +1,7 @@
 import type { AgentRecord, DepartmentRecord, FeedPost } from "@office-town/contract";
 import { useEffect, useMemo, useState } from "react";
 import { nameOf } from "../../store/agent-names.ts";
-import { type Agent, runsOn, stateOf, useAgents } from "../../store/agents.ts";
+import { type Agent, latestTaskOf, runsOn, stateOf, useAgents } from "../../store/agents.ts";
 import { type AppState, navigate, select, useApp } from "../../store/app-store.ts";
 import { useTraces } from "../../store/live.ts";
 import { teamAtWork, type WaitingRequest } from "../../store/records.ts";
@@ -13,7 +13,7 @@ import { byRole } from "../departments/team-form.ts";
 import { newTokens } from "../departments/usage.ts";
 import { bubbleText, useRecentPosts } from "../feed/recent-posts.ts";
 import { requestLabel } from "../needs-you/request-label.ts";
-import { fraction, goalStatuses, partStatuses, pieceStatuses } from "../task/goal-progress.ts";
+import { goalCount, pieceCount } from "../task/goal-progress.ts";
 import { chiefGoal } from "./doors.ts";
 import {
   Floor,
@@ -113,9 +113,7 @@ type Known = Pick<
 
 // A guest is no member.
 function goalOf(department: DepartmentRecord, state: Known) {
-  const entry = Object.values(state.tasks)
-    .filter(({ task }) => task.departmentId === department.id)
-    .sort((a, b) => b.task.createdAt.localeCompare(a.task.createdAt))[0];
+  const entry = latestTaskOf(state, department.id);
   const sessions = (entry?.sessionIds ?? [])
     .flatMap((id) => state.sessions[id] ?? [])
     .filter((session) => state.agents[session.agentId]?.guest !== true);
@@ -225,14 +223,6 @@ function layOut(layout: Layout) {
     const inDepartment = roomId === agent.record.departmentId;
     const lead = byId[roomId]?.leadAgentId === agent.id;
     const trace = traces[agent.latest.id];
-    // Its part of the department's goal, or the goal itself at the lead's desk (D-95).
-    const goalTask = inDepartment ? goals.get(roomId)?.task : undefined;
-    const part =
-      goalTask === undefined
-        ? []
-        : goalTask.leadAgentId === agent.id
-          ? goalStatuses(state.milestones, goalTask.id, goalTask.state === "ended")
-          : partStatuses(state.milestones, state.delegations, goalTask.id, agent.id);
     return {
       agent,
       state: agentState,
@@ -247,7 +237,6 @@ function layOut(layout: Layout) {
               ? "Reviewers"
               : (byId[roomId]?.name ?? ""),
       ...(inDepartment ? { role: lead ? "Lead" : (agent.record.role ?? "Member") } : {}),
-      ...(part.length === 0 ? {} : { part }),
       // Today's outcome stays on its badge; an older one is no longer news.
       ...(inDepartment && freeAt(agentState)
         ? { free: onTheFloor(agent.latest, false) ? "today" : "before" }
@@ -297,15 +286,18 @@ function layOut(layout: Layout) {
     const apps = (task?.usage ?? [])
       .map((one) => ({ name: harnessName(one.harness), tokens: newTokens(one) }))
       .filter((one) => one.tokens > 0);
-    const statuses =
-      task === undefined ? [] : goalStatuses(state.milestones, task.id, task.state === "ended");
+    const count = task === undefined ? undefined : goalCount(state.milestones, task.id);
     signs[department.id] = {
       title: department.name,
       lines:
         task === undefined
           ? ["No task yet"]
           : [working ? taskName(task) : `Last task: ${taskName(task)}`],
-      ...(statuses.length === 0 ? {} : { progress: { statuses, label: fraction(statuses) } }),
+      modes: {
+        milestones: department.milestones,
+        efficient: department.efficient,
+        ...(count === undefined ? {} : { count }),
+      },
       ...(apps.length === 0
         ? {}
         : { usage: { apps, total: apps.reduce((sum, one) => sum + one.tokens, 0) } }),
@@ -319,14 +311,11 @@ function layOut(layout: Layout) {
           Object.values(state.tasks).map(({ task }) => task),
           chiefId,
         );
-  const pieces = pieceStatuses(
-    Object.values(state.pieces).filter((piece) => piece.taskId === goal?.id),
-  );
-  if (pieces.length > 0) {
+  const pieces = pieceCount(state.pieces, goal?.id);
+  if (pieces !== undefined) {
     signs[CHIEF_ROOM] = {
       title: "Chief",
-      lines: [],
-      progress: { statuses: pieces, label: `${fraction(pieces)} departments` },
+      lines: [`${pieces.done} of ${pieces.all} departments done`],
     };
   }
   return { plan, floorAgents, freeMembers, signs, goalSessions, assistants: solo.length };

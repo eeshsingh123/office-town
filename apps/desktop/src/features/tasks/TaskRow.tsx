@@ -5,6 +5,7 @@ import { ContextMenu, MoreMenu } from "../../ui/ActionMenu.tsx";
 import { Avatar } from "../../ui/Avatar.tsx";
 import { Button } from "../../ui/Button.tsx";
 import { ago } from "../../ui/format.ts";
+import { EfficientMark, MilestoneCount } from "../../ui/Marks.tsx";
 import { TaskStatusIcon } from "./TaskStatusIcon.tsx";
 import styles from "./TasksView.module.css";
 import type { Item } from "./task-list.ts";
@@ -73,7 +74,11 @@ function Progress({ item }: { item: Item }) {
   return (
     <span className={styles.progress}>
       <span>
-        {done} of {total} {unit}
+        {unit === "milestones" ? (
+          <MilestoneCount done={done} all={total} size={14} />
+        ) : (
+          `${done} of ${total} ${unit}`
+        )}
       </span>
       <span className={styles.bar}>
         <span
@@ -146,6 +151,7 @@ function TaskRowView(props: TaskRowProps) {
         <span className={styles.title}>
           {goal && !nested ? <span className={styles.goalTag}>Goal</span> : null}
           <span className={styles.titleText}>{item.title}</span>
+          {task?.efficient ? <EfficientMark /> : null}
         </span>
         {item.line === undefined ? null : (
           <span className={`${styles.line} ${lineClass}`}>{item.line.text}</span>

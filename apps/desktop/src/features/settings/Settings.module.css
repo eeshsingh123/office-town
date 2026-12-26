@@ -6,6 +6,29 @@
   scroll-margin-top: 24px;
 }
 
+.pair {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.pair h3 {
+  margin: 0;
+  color: var(--text-3);
+  font-size: var(--size-meta);
+  font-weight: 600;
+}
+
+.controls {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.picker {
+  border-color: var(--border-strong);
+}
+
 .groupTitle {
   margin: 0;
   font-size: var(--size-title);

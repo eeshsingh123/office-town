@@ -1,47 +1,26 @@
-/* The task's one live progress view: what the user gets, who does what, and the steps (D-95). */
 .body {
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: 22px;
+  gap: 20px;
   min-height: 0;
-  padding: 18px 16px 24px 20px;
+  padding: 12px 12px 24px;
   overflow-y: auto;
 }
 
-.headCount {
-  color: var(--text-3);
-  font-size: var(--size-meta);
-  font-variant-numeric: tabular-nums;
+/* The line under the head fills as the work goes on. */
+.head {
+  position: relative;
 }
 
-/* One segment per milestone, filling as each is met. */
-.segments {
-  display: flex;
-  gap: 3px;
-  height: 6px;
-}
-
-.segments i {
-  flex: 1;
-  border-radius: 3px;
-  background: var(--hover);
-  transition: background 400ms ease-out;
-}
-
-.segments i.met,
-.mini i.met {
+.fill {
+  position: absolute;
+  bottom: -1px;
+  left: 0;
+  height: 2px;
+  border-radius: 1px;
   background: var(--ok);
-}
-
-.segments i.notMet,
-.mini i.notMet {
-  background: color-mix(in srgb, var(--bad) 60%, transparent);
-}
-
-.segments i.doing,
-.mini i.doing {
-  background: color-mix(in srgb, var(--accent) 55%, transparent);
+  transition: width 400ms ease-out;
 }
 
 .group {
@@ -51,18 +30,12 @@
   min-width: 0;
 }
 
-.groupHead {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  min-height: 22px;
-}
-
-.label {
-  font-size: var(--size-small);
-  font-weight: 600;
+.group h3 {
+  margin: 0;
+  padding: 0 6px;
   color: var(--text-3);
+  font-size: var(--size-meta);
+  font-weight: 600;
 }
 
 .note {
@@ -72,78 +45,6 @@
   color: var(--text-3);
 }
 
-.list {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.row {
-  position: relative;
-  display: grid;
-  grid-template-columns: 18px minmax(0, 1fr) auto;
-  align-items: start;
-  gap: 8px;
-  padding: 7px 6px;
-  border-radius: var(--radius-control);
-}
-
-.row:hover {
-  background: var(--hover);
-}
-
-.icon {
-  display: grid;
-  place-items: center;
-  height: 20px;
-}
-
-.text {
-  min-width: 0;
-  line-height: 1.45;
-}
-
-.outcome {
-  font-weight: 500;
-  overflow-wrap: anywhere;
-}
-
-.see {
-  margin-top: 1px;
-  font-size: var(--size-meta);
-  color: var(--text-2);
-  overflow-wrap: anywhere;
-}
-
-.meta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 8px;
-  margin-top: 5px;
-  font-size: var(--size-small);
-  color: var(--text-3);
-}
-
-.metaBad {
-  color: var(--bad);
-}
-
-.proof {
-  margin-top: 6px;
-  padding: 6px 10px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-control);
-  background: var(--bg);
-  font-size: var(--size-meta);
-  line-height: 1.5;
-  color: var(--text-2);
-  white-space: pre-line;
-}
-
 /* Edit and remove show on hover or focus, and always on touch. */
 .tools {
   display: flex;
@@ -151,22 +52,9 @@
   transition: opacity var(--motion);
 }
 
-.row:hover .tools,
-.row:focus-within .tools,
 .step:hover .tools,
 .step:focus-within .tools {
   opacity: 1;
-}
-
-/* Over the row's corner, so the text keeps the whole width while they are hidden. */
-@media (hover: hover) {
-  .row .tools {
-    position: absolute;
-    top: 4px;
-    right: 4px;
-    border-radius: var(--radius-small);
-    background: var(--surface);
-  }
 }
 
 @media (hover: none) {
@@ -194,26 +82,9 @@
 }
 
 .iconButton:focus-visible,
-.link:focus-visible,
-.add:focus-visible,
-.partHead:focus-visible {
+.add:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 1px;
-}
-
-.link {
-  padding: 0;
-  border: 0;
-  background: none;
-  font: inherit;
-  font-size: var(--size-small);
-  font-weight: 600;
-  color: var(--accent-text);
-  cursor: pointer;
-}
-
-.link:hover {
-  text-decoration: underline;
 }
 
 .pill {
@@ -230,31 +101,6 @@
 .pillQuiet {
   background: var(--hover);
   color: var(--text-2);
-}
-
-.pillAccent {
-  background: var(--accent-soft);
-  color: var(--accent-text);
-}
-
-.pillOk {
-  background: var(--ok-soft);
-  color: var(--ok);
-}
-
-.pillWarn {
-  background: var(--warn-soft);
-  color: var(--warn);
-}
-
-.pillBad {
-  background: color-mix(in srgb, var(--bad) 14%, transparent);
-  color: var(--bad);
-}
-
-.pillNew {
-  background: var(--accent);
-  color: var(--on-accent);
 }
 
 /* Lines up with the rows above it: a plus where they have their status. */
@@ -298,15 +144,6 @@
 
 .editor:focus-within {
   border-color: var(--accent);
-}
-
-.field {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  font-size: var(--size-small);
-  font-weight: 600;
-  color: var(--text-3);
 }
 
 .input {
@@ -358,106 +195,6 @@
 
 .confirm span {
   margin-right: auto;
-}
-
-/* Who does what: one card per part. */
-.parts {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.part {
-  border: 1px solid var(--border);
-  border-radius: var(--radius-card);
-  background: var(--bg);
-}
-
-.partNew {
-  border-color: var(--ok);
-}
-
-.partHead {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  padding: 10px 12px;
-  border: 0;
-  border-radius: var(--radius-card);
-  background: transparent;
-  font: inherit;
-  color: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-
-.partHead:hover {
-  background: var(--hover);
-}
-
-.partName {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  line-height: 1.4;
-}
-
-.partName strong {
-  overflow: hidden;
-  font-weight: 600;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.partName span {
-  font-size: var(--size-meta);
-  color: var(--text-3);
-}
-
-.partRight {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 5px;
-}
-
-.fraction {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: var(--size-small);
-  font-variant-numeric: tabular-nums;
-  color: var(--text-3);
-}
-
-.mini {
-  display: flex;
-  gap: 2px;
-}
-
-.mini i {
-  width: 8px;
-  height: 4px;
-  border-radius: 2px;
-  background: var(--hover);
-}
-
-.partBody {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  padding: 2px 12px 12px;
-}
-
-.sentBack {
-  padding: 7px 10px;
-  border-radius: var(--radius-control);
-  background: var(--warn-soft);
-  font-size: var(--size-meta);
-  line-height: 1.5;
-  color: var(--warn);
 }
 
 .steps {
@@ -525,7 +262,7 @@
 }
 
 /* Buttons inside a row stay the row's size. */
-:is(.editor, .confirm, .partBody, .body) .small {
+:is(.editor, .confirm) .small {
   height: 30px;
   padding: 0 12px;
   font-size: var(--size-meta);

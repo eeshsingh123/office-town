@@ -6,6 +6,7 @@ import { ContextMenu, MoreMenu } from "../../ui/ActionMenu.tsx";
 import { Button } from "../../ui/Button.tsx";
 import { Count } from "../../ui/Count.tsx";
 import { ago, taskName } from "../../ui/format.ts";
+import { EfficientMark, MilestoneCount } from "../../ui/Marks.tsx";
 import { ProviderLogo } from "../providers/ProviderLogo.tsx";
 import { asksItself, boardColumns, type Column } from "./board-columns.ts";
 import styles from "./TaskBoard.module.css";
@@ -116,6 +117,7 @@ function Card({ item, known, outputs, now }: CardProps) {
         >
           <span className={styles.titleText}>{item.title}</span>
         </button>
+        {task?.efficient ? <EfficientMark /> : null}
         {task === undefined ? null : (
           <MoreMenu menu={() => taskMenu(task.id)} label={`More for ${item.title}`} />
         )}
@@ -141,7 +143,11 @@ function Card({ item, known, outputs, now }: CardProps) {
             </Button>
           ) : item.progress !== undefined && OPEN.has(item.status) ? (
             <span className={styles.meta}>
-              {item.progress.done} of {item.progress.total} {item.progress.unit}
+              {item.progress.unit === "milestones" ? (
+                <MilestoneCount done={item.progress.done} all={item.progress.total} size={14} />
+              ) : (
+                `${item.progress.done} of ${item.progress.total} ${item.progress.unit}`
+              )}
             </span>
           ) : outputs > 0 && FINISHED.has(item.status) ? (
             <button

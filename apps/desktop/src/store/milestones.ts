@@ -29,15 +29,15 @@ export function useLoadProgress(taskId: string): void {
   }, [taskId]);
 }
 
+// In the order they are worked.
+export const milestonesOf = (all: Record<string, MilestoneRecord>, taskId: string) =>
+  Object.values(all)
+    .filter((milestone) => milestone.taskId === taskId)
+    .sort((a, b) => a.position - b.position);
+
 export function useMilestones(taskId: string): MilestoneRecord[] {
   const all = useApp((state) => state.milestones);
-  return useMemo(
-    () =>
-      Object.values(all)
-        .filter((milestone) => milestone.taskId === taskId)
-        .sort((a, b) => Number(a.key.slice(1)) - Number(b.key.slice(1))),
-    [all, taskId],
-  );
+  return useMemo(() => milestonesOf(all, taskId), [all, taskId]);
 }
 
 export function useParts(taskId: string): DelegationRecord[] {

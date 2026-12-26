@@ -8,7 +8,7 @@ import type {
 } from "@office-town/contract";
 import { defaultWorkspace } from "../../store/workspaces.ts";
 import { DEFAULT_CHOICES, type HarnessChoices, loadRemembered } from "../new-task/choices.ts";
-import { startingOptions, type TaskOptions } from "../task/task-options.ts";
+import type { TaskOptions } from "../task/task-options.ts";
 
 export type WhoKind = AutomationTask["kind"];
 
@@ -111,7 +111,6 @@ interface TaskContext {
   workspaces: readonly WorkspaceRecord[];
   harnesses: readonly HarnessDescription[];
   attachments: readonly string[];
-  defaults: TaskOptions;
   defaultLevel: Autonomy;
 }
 
@@ -132,11 +131,10 @@ export function buildTask(
 ): { task: AutomationTask } | { missing: string } {
   const goal = form.prompt.trim();
   if (goal === "") return { missing: "Write what each run does." };
-  const options = startingOptions(context.defaults, form.options);
   const files = context.attachments.length === 0 ? {} : { attachments: [...context.attachments] };
   if (form.who === "chief") {
     if (!context.hasChief) return { missing: "Add a chief first." };
-    return { task: { kind: "chief", request: { goal, ...files, ...options } } };
+    return { task: { kind: "chief", request: { goal, ...files, ...form.options } } };
   }
   if (form.who === "department") {
     const department =
@@ -146,7 +144,7 @@ export function buildTask(
       departmentId: department.id,
       workspaceId: departmentWorkspaceOf(department, form.departmentWorkspaceId),
     };
-    return { task: { kind: "department", request: { goal, team, ...files, ...options } } };
+    return { task: { kind: "department", request: { goal, team, ...files, ...form.options } } };
   }
   const settings = settingsOf(form, context.harnesses);
   if (settings === undefined) return { missing: "Set up a provider first." };
@@ -164,7 +162,7 @@ export function buildTask(
         autonomy: form.level ?? context.defaultLevel,
         workspaceId: workspace.id,
         ...files,
-        ...options,
+        ...form.options,
       },
     },
   };

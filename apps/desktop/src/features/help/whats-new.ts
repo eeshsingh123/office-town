@@ -3,6 +3,7 @@ import {
   Columns3,
   Cpu,
   DatabaseBackup,
+  Diamond,
   LayoutDashboard,
   type LucideIcon,
   MessageCircle,
@@ -17,6 +18,18 @@ export interface Release {
 }
 
 export const RELEASES: Release[] = [
+  {
+    date: "2026-12-26",
+    title: "Milestones that are planned and checked",
+    icon: Diamond,
+    changes: [
+      "With Milestones on, the lead plans the work as a list of milestones, each with what to check, and does them one at a time. It can change the list as it learns more. You can add, edit or remove milestones on the task page",
+      "Another agent tries each finished milestone before the next one starts, and sends it back with what failed, at most twice. Pick its model in Settings, under New tasks",
+      "Each department has its own Milestones and Efficient switches, in its settings. Milestones is on for new departments. For one task, change them under the message box. A goal for the chief uses each department's own switches",
+      "Team shows each department's people, its task, its progress, and whether Milestones and Efficient are on. The same icons show in the Office, in Tasks and on the task page",
+      "Fixed: icons sat lower than the text beside them, most visibly under the message box",
+    ],
+  },
   {
     date: "2026-12-26",
     title: "OpenCode chats show their real length",

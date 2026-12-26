@@ -1,4 +1,4 @@
-import { type AgentRecord, findNamed } from "@office-town/contract";
+import { type AgentRecord, findNamed, type MessageOrigin } from "@office-town/contract";
 import {
   Bot,
   ChevronDown,
@@ -31,6 +31,7 @@ import { Avatar } from "../../ui/Avatar.tsx";
 import { showWhole } from "../../ui/cut-off.ts";
 import { elapsed } from "../../ui/format.ts";
 import { Markdown, StreamedMarkdown } from "../../ui/Markdown.tsx";
+import { MilestoneMark } from "../../ui/Marks.tsx";
 import { Ticking } from "../../ui/Ticking.tsx";
 import { SentFiles, useFileUses } from "../attachments/SentFiles.tsx";
 import { MessageMenu } from "../chat/MessageMenu.tsx";
@@ -43,6 +44,7 @@ import { requestSummary } from "../requests/summary.ts";
 import { ChangeCount } from "../steps/FileDiff.tsx";
 import { StepDetail } from "../steps/StepDetail.tsx";
 import { useYourName, YouAvatar } from "../you/YouAvatar.tsx";
+import { CheckList } from "./Milestones.tsx";
 import { useMemberLinks } from "./members.ts";
 import { SubAgentCard } from "./SubAgentCard.tsx";
 import styles from "./Trace.module.css";
@@ -316,13 +318,15 @@ function Handed({
   agent,
   line,
   text,
+  body,
   children,
   end,
 }: {
   agent: AgentRecord | undefined;
   line: ReactNode;
   // Read as markdown once opened.
-  text: string;
+  text?: string;
+  body?: ReactNode;
   // Beside the line while it is shut.
   children?: ReactNode;
   end?: ReactNode;
@@ -348,7 +352,7 @@ function Handed({
       </button>
       {open ? (
         <div className={styles.handedBody}>
-          <PeopleMarkdown text={text} />
+          {text === undefined ? body : <PeopleMarkdown text={text} />}
           {show === undefined || agent === undefined ? null : (
             <button type="button" className={styles.link} onClick={() => show(agent.id)}>
               Open {nameOf(agent)}'s activity
@@ -502,15 +506,6 @@ function Result({ item }: { item: TraceMessage }) {
   const worker = useApp((state) =>
     origin === undefined ? undefined : state.agents[origin.agentId],
   );
-  // Every milestone met: done at once, with no check by the lead (D-95).
-  const accepted = useApp((state) => {
-    if (origin === undefined || state.delegations[origin.delegationId]?.accepted === undefined) {
-      return 0;
-    }
-    return Object.values(state.milestones).filter(
-      (milestone) => milestone.delegationId === origin.delegationId,
-    ).length;
-  });
   if (origin === undefined) return null;
   const how =
     origin.outcome === "done"
@@ -529,15 +524,40 @@ function Result({ item }: { item: TraceMessage }) {
         </>
       }
       text={text}
-      end={
-        accepted === 0 ? null : (
-          <span className={styles.accepted}>
-            {accepted === 1 ? "Milestone met" : `${accepted} milestones met`}
-          </span>
-        )
-      }
     >
       {firstWords(text)}
+    </Handed>
+  );
+}
+
+const CHECK_ENDS = { reached: "Reached", back: "Sent back", undecided: "Not checked" } as const;
+const CHECK_MARKS = { reached: "met", back: "bad", undecided: "todo" } as const;
+
+// What the checker of a milestone found (D-95).
+function Checked({ origin }: { origin: Extract<MessageOrigin, { kind: "check" }> }) {
+  const checker = useApp((state) => state.agents[origin.checkerId]);
+  return (
+    <Handed
+      agent={checker}
+      line={
+        <>
+          <strong>{nameOf(checker) ?? "The checker"}</strong> tried
+        </>
+      }
+      body={
+        <>
+          <strong>{origin.title}</strong>
+          <CheckList checks={origin.checks} />
+        </>
+      }
+      end={
+        <span className={styles.checked} data-outcome={origin.outcome}>
+          <MilestoneMark state={CHECK_MARKS[origin.outcome]} size={14} />
+          {CHECK_ENDS[origin.outcome]}
+        </span>
+      }
+    >
+      {origin.title}
     </Handed>
   );
 }
@@ -671,6 +691,7 @@ export const ItemView = memo(function ItemView({ id, place }: { id: string; plac
     case "message":
       if (item.origin?.kind === "brief") return <Brief item={item} sessionId={place.sessionId} />;
       if (item.origin?.kind === "result") return <Result item={item} />;
+      if (item.origin?.kind === "check") return <Checked origin={item.origin} />;
       if (item.origin?.kind === "piece") {
         return <PieceReport text={item.text} pieceId={item.origin.pieceId} />;
       }

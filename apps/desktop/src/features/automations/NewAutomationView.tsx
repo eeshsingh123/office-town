@@ -40,13 +40,20 @@ import { ProviderTags } from "../connectors/ProviderTags.tsx";
 import { DraftBox, type DraftRequest, type DraftResult } from "../drafts/DraftBox.tsx";
 import { fieldChanges } from "../drafts/field-changes.ts";
 import { LongTextField } from "../drafts/LongTextField.tsx";
+import { ModeChips } from "../new-task/ModeChips.tsx";
 import { NoProvider, useNoProvider } from "../new-task/NoProvider.tsx";
 import { OptionsChip } from "../new-task/OptionsChip.tsx";
 import { isReady, useHarnessStatuses } from "../providers/providers.ts";
 import { powerSettings, useReadyHarnesses } from "../ready-made/models.ts";
 import { ReadyCards } from "../ready-made/ReadyCards.tsx";
 import { RECIPES } from "../ready-made/recipes.ts";
-import { startingOptions, useDefaultLevel, useTaskDefaults } from "../task/task-options.ts";
+import {
+  modesFor,
+  startsUpdates,
+  type TaskOption,
+  useDefaultLevel,
+  useTaskDefaults,
+} from "../task/task-options.ts";
 import { AppWatch, type TrialState } from "./AppWatch.tsx";
 import { useHolder } from "./parts.tsx";
 import {
@@ -304,13 +311,22 @@ function Setup({
     workspaces,
     harnesses,
     attachments: attached.ids,
-    defaults,
     defaultLevel,
   });
   const task = "task" in built && !attached.adding ? built.task : undefined;
   const trigger = triggerOf(when, githubId);
   const preview = usePreview(existing?.id, task, trigger);
   const setTask = (change: Partial<TaskForm>) => setTaskForm({ ...taskForm, ...change });
+  const modes = modesFor(
+    taskForm.who === "department"
+      ? (departments[taskForm.departmentId ?? ""] ?? "assistant")
+      : taskForm.who,
+    defaults,
+  );
+  const pickOption = (key: TaskOption, on: boolean | undefined) => {
+    const { [key]: _, ...rest } = taskForm.options;
+    setTask({ options: on === undefined ? rest : { ...rest, [key]: on } });
+  };
   const setWhenPart = (change: Partial<WhenForm>) => setWhen({ ...when, ...change });
 
   // Check now's answer stands only for the app, the words and who looked.
@@ -684,11 +700,14 @@ function Setup({
                     />
                     <div className={styles.promptBar}>
                       <AttachButton files={attached} className={fileStyles.attach} />
+                      <ModeChips base={modes} picked={taskForm.options} onPick={pickOption} />
                       <OptionsChip
-                        value={startingOptions(defaults, taskForm.options)}
-                        onChange={(key, on) =>
-                          setTask({ options: { ...taskForm.options, [key]: on } })
-                        }
+                        updates={{
+                          on:
+                            taskForm.options.updates ??
+                            startsUpdates(defaults, taskForm.options.efficient ?? modes.efficient),
+                          onChange: (on) => pickOption("updates", on),
+                        }}
                       />
                       <span className={styles.promptGap} />
                       {improve}
