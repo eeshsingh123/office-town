@@ -1,4 +1,3 @@
-import type { SessionOptions } from "@office-town/contract";
 import { FileText, GripVertical, MousePointerClick, Plus } from "lucide-react";
 import { Tooltip } from "radix-ui";
 import {
@@ -14,7 +13,7 @@ import {
   useState,
 } from "react";
 import { lastCatalog } from "../../api/catalogs.ts";
-import type { Agent } from "../../store/agents.ts";
+import { type Agent, type RunsOn, runsOn } from "../../store/agents.ts";
 import { focusAgent, navigate, useApp } from "../../store/app-store.ts";
 import type { AgentState } from "../../trace/progress.ts";
 import { ContextMenu, type MenuAction, type MenuContent } from "../../ui/ActionMenu.tsx";
@@ -286,7 +285,7 @@ function roomMenuOf(rooms: readonly Room[], seated: Seated[], onSelect: (ids: st
 }
 
 // "Haiku 5.5", then "Claude Code": a model by its display name (D-66), each on its own line.
-function detailOf(harness: string, options: SessionOptions): string[] {
+function detailOf(harness: string, options: RunsOn): string[] {
   if (options.model === undefined) return [harness];
   const models = lastCatalog(options.harness, options.environment)?.models;
   const name = modelName(models, options.model);
@@ -327,7 +326,7 @@ function seatedOf(
       ...(asleep === undefined ? {} : { asleep: true }),
       position: shift(position),
       sessionId: agent.latest.id,
-      detail: detailOf(harness, agent.latest.options),
+      detail: detailOf(harness, runsOn(agent)),
       ...(bubble === undefined ? {} : { bubble }),
       ...(posted === undefined ? {} : { posted }),
       ...(part === undefined ? {} : { part }),

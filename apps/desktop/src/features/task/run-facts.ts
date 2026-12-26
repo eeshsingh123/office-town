@@ -1,7 +1,6 @@
 import type { SessionRecord } from "@office-town/contract";
 import { useShallow } from "zustand/react/shallow";
-import type { Agent } from "../../store/agents.ts";
-import { useLevel } from "../../store/agents.ts";
+import { type Agent, runsOn, useLevel } from "../../store/agents.ts";
 import { useApp, useHarnessName } from "../../store/app-store.ts";
 import { useTraces } from "../../store/live.ts";
 import { isOpen } from "../../store/records.ts";
@@ -11,8 +10,8 @@ import { AUTONOMY } from "../../ui/autonomy.ts";
 import { compactCount, elapsed, environmentName } from "../../ui/format.ts";
 import { useNow } from "../../ui/use-now.ts";
 import { sumUsage } from "../departments/usage.ts";
-import { useModelName } from "../profiles/model-line.ts";
-import { effortName } from "../profiles/model-name.ts";
+import { useModelsFor } from "../profiles/model-line.ts";
+import { effortName, modelName } from "../profiles/model-name.ts";
 
 export interface RunFacts {
   harness: string;
@@ -44,16 +43,21 @@ function endOf(latest: SessionRecord, traces: readonly Trace[]): string {
   return times.reduce((last, time) => (time > last ? time : last), latest.createdAt);
 }
 
-const modelIn = (traces: readonly Trace[]) =>
-  traces.findLast((trace) => trace.model !== undefined)?.model;
-
 // The model alone, from the traces already in: a name is no reason to load every run.
 export function useRunModel(agent: Agent): string {
-  const { options } = agent.latest;
-  const model = useApp((state) =>
-    modelIn(agent.sessions.flatMap((session) => state.traces[session.id] ?? [])),
+  const on = runsOn(agent);
+  const models = useModelsFor(on);
+  // The model a run said it was on, from the last one started on this same pick.
+  const reported = useApp((state) =>
+    agent.sessions
+      .filter(({ options }) => options.harness === on.harness && options.model === on.model)
+      .map((session) => state.traces[session.id]?.model)
+      .findLast((model) => model !== undefined),
   );
-  return useModelName(options, model ?? options.model);
+  const picked = modelName(models, on.model);
+  const ran = reported === undefined ? undefined : modelName(models, reported);
+  // At work, what it runs on; stopped, the pick, as the model picker names it.
+  return (isOpen(agent.latest) ? (ran ?? picked) : (picked ?? ran)) ?? "Default model";
 }
 
 // What an agent runs on, for the side panel and the task page's run card. Counting its tokens
@@ -62,6 +66,7 @@ export function useRunFacts(agent: Agent, counting = true): RunFacts {
   const { latest } = agent;
   const first = agent.sessions[0] ?? latest;
   const { options } = latest;
+  const on = runsOn(agent);
   const working = isOpen(latest);
   // A working agent's time counts up every second, not only when its trace changes.
   useNow(1000, working);
@@ -70,7 +75,7 @@ export function useRunFacts(agent: Agent, counting = true): RunFacts {
   const traces = useApp(
     useShallow((state) => agent.sessions.flatMap((session) => state.traces[session.id] ?? [])),
   );
-  const harness = useHarnessName(options.harness);
+  const harness = useHarnessName(on.harness);
   const level = useLevel(agent.record);
   const model = useRunModel(agent);
   // A department shares one Scratch folder, so it goes by the department's name.
@@ -83,7 +88,7 @@ export function useRunFacts(agent: Agent, counting = true): RunFacts {
   return {
     harness,
     model,
-    ...(options.effort === undefined ? {} : { effort: effortName(options.effort) }),
+    ...(on.effort === undefined ? {} : { effort: effortName(on.effort) }),
     permissions: AUTONOMY[level],
     machine: environmentName(options.environment),
     ...(options.workspacePath === undefined

@@ -10,7 +10,7 @@ import {
 } from "react";
 import { api } from "../../api/client.ts";
 import { nameAndKind } from "../../store/agent-names.ts";
-import type { Agent } from "../../store/agents.ts";
+import { type Agent, runsOn } from "../../store/agents.ts";
 import { useApp } from "../../store/app-store.ts";
 import { useDraft } from "../../store/drafts.ts";
 import { useKept, writeKept } from "../../store/kept.ts";
@@ -51,7 +51,7 @@ export function MessageBox({ agent, className, actions, above }: MessageBoxProps
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string>();
   const attached = useAttachments(`message.${agent.id}.files`);
-  const { harness, environment, model } = agent.latest.options;
+  const { harness, environment, model } = runsOn(agent);
   const seesImages = useSeesImages({ harness, environment, ...(model ? { model } : {}) });
   const library = useLibrary(agent.task.workspaceId);
   const picker = useLibraryPicker({

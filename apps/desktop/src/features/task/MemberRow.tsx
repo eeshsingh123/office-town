@@ -1,13 +1,13 @@
 import { Check } from "lucide-react";
-import type { Agent } from "../../store/agents.ts";
+import { type Agent, runsOn } from "../../store/agents.ts";
 import { useApp, useHarnessName } from "../../store/app-store.ts";
 import { useParts } from "../../store/milestones.ts";
 import { type AgentState, progressOf, stageOf } from "../../trace/progress.ts";
 import { Avatar } from "../../ui/Avatar.tsx";
 import { chipRole, RoleChip } from "../../ui/RoleChip.tsx";
 import { StatusIcon, stateLabel } from "../../ui/StatusIcon.tsx";
-import { useModelName } from "../profiles/model-line.ts";
 import { ProviderLogo } from "../providers/ProviderLogo.tsx";
+import { useRunModel } from "./run-facts.ts";
 import team from "./TeamTaskView.module.css";
 
 export function MemberRow({
@@ -32,9 +32,10 @@ export function MemberRow({
   onChoose: () => void;
 }) {
   const traces = useApp((state) => state.traces);
-  const harness = useHarnessName(agent.latest.options.harness);
+  const on = runsOn(agent);
+  const harness = useHarnessName(on.harness);
   const trace = traces[agent.latest.id];
-  const model = useModelName(agent.latest.options, trace?.model ?? agent.latest.options.model);
+  const model = useRunModel(agent);
   const progress = trace === undefined ? undefined : progressOf(trace);
   const step = progress?.step;
   // Once free, a worker shows the part it finished; a lead's own state is the task's, above.
@@ -87,7 +88,7 @@ export function MemberRow({
           </span>
         )}
         <span className={team.model} title={`${model} on ${harness}`}>
-          <ProviderLogo harness={agent.latest.options.harness} size="sm" />
+          <ProviderLogo harness={on.harness} size="sm" />
           <span className={team.ellipsis}>{model}</span>
         </span>
       </span>

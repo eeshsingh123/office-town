@@ -5,10 +5,10 @@ import { useState } from "react";
 import { api } from "../../api/client.ts";
 import { shell } from "../../shell.ts";
 import { nameAndKind } from "../../store/agent-names.ts";
-import { type Agent, stateOf, useWaitingSessions } from "../../store/agents.ts";
+import { type Agent, runsOn, stateOf, useWaitingSessions } from "../../store/agents.ts";
 import { navigate, useApp, useHarnessName } from "../../store/app-store.ts";
+import { isOpen } from "../../store/records.ts";
 import { useWorkspaces } from "../../store/workspaces.ts";
-import { isBusy } from "../../trace/progress.ts";
 import { Avatar } from "../../ui/Avatar.tsx";
 import { Button } from "../../ui/Button.tsx";
 import { compactCount, sinceTime } from "../../ui/format.ts";
@@ -64,9 +64,9 @@ export function RunDetailsButton({ agent, open, onOpenChange }: RunDetailsButton
 
 // What the shown chat runs on, beside its permissions under the message box; Details has the rest.
 export function ModelLine({ agent, onOpen }: { agent: Agent; onOpen: () => void }) {
-  const { options } = agent.latest;
+  const on = runsOn(agent);
   const model = useRunModel(agent);
-  const harness = useHarnessName(options.harness);
+  const harness = useHarnessName(on.harness);
   return (
     <button
       type="button"
@@ -74,19 +74,19 @@ export function ModelLine({ agent, onOpen }: { agent: Agent; onOpen: () => void 
       title={`${model} on ${harness}`}
       onClick={onOpen}
     >
-      <ProviderLogo harness={options.harness} size="sm" />
+      <ProviderLogo harness={on.harness} size="sm" />
       <span className={styles.modelLineText}>{model}</span>
-      {options.effort === undefined ? null : (
-        <span className={styles.muted}>{effortLabel(options.effort)}</span>
+      {on.effort === undefined ? null : (
+        <span className={styles.muted}>{effortLabel(on.effort)}</span>
       )}
     </button>
   );
 }
 
-// Saved on this agent only; a department's people change together on its People tab. A session
-// at work takes it at its next start. The picks wait for Apply, as a change closes the agent
+// Saved on this agent only; a department's people change together on its People tab. An agent
+// at work takes it once its turn ends. The picks wait for Apply, as a change closes the agent
 // between its turns.
-function ModelRow({ agent, working }: { agent: Agent; working: boolean }) {
+function ModelRow({ agent }: { agent: Agent }) {
   const { record, latest } = agent;
   const [draft, setDraft] = useState<RoleSettings>();
   const [error, setError] = useState<string>();
@@ -111,7 +111,7 @@ function ModelRow({ agent, working }: { agent: Agent; working: boolean }) {
   const gone = useGoneWords(useGoneModel([record.settings]));
   const { options } = latest;
   const later =
-    working &&
+    isOpen(latest) &&
     (harness !== options.harness || model !== options.model || effort !== options.effort);
   return (
     <li title="Provider, model and thinking" className={styles.modelRow}>
@@ -184,9 +184,14 @@ function RunDetails({ agent, facts }: { agent: Agent; facts: RunFacts }) {
   const traces = useApp((state) => state.traces);
   const waiting = useWaitingSessions().has(agent.latest.id);
   // The account it runs on, when it has a name to show: a nickname or the login's email.
-  const accountId = sessionAccountId(agent.latest.options);
+  const on = runsOn(agent);
+  // Moved to another AI app with no account picked, the core picks one when it starts.
+  const undecided = on.harness !== agent.latest.options.harness && on.accountId === undefined;
+  const accountId = undecided ? undefined : sessionAccountId(on);
   const account = useApp((app) => app.accounts.find((one) => one.id === accountId));
-  const identity = useIdentities((known) => known[accountId]);
+  const identity = useIdentities((known) =>
+    accountId === undefined ? undefined : known[accountId],
+  );
   const accountName =
     account?.folder !== undefined || identity?.email !== undefined
       ? accountLabel(account, identity)
@@ -211,7 +216,7 @@ function RunDetails({ agent, facts }: { agent: Agent; facts: RunFacts }) {
         </span>
       </div>
       <ul className={styles.facts}>
-        <ModelRow agent={agent} working={isBusy(state)} />
+        <ModelRow agent={agent} />
         <li title="Provider and where it runs">
           <AppWindow size={14} aria-hidden />
           <Parts

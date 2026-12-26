@@ -1,7 +1,7 @@
 import type { DepartmentRecord } from "@office-town/contract";
 import { User } from "lucide-react";
 import { nameOf } from "../../store/agent-names.ts";
-import { stateOf, useAgent, useWaitingSessions } from "../../store/agents.ts";
+import { runsOn, stateOf, useAgent, useWaitingSessions } from "../../store/agents.ts";
 import { useApp, useHarnessName } from "../../store/app-store.ts";
 import { Avatar } from "../../ui/Avatar.tsx";
 import { Button } from "../../ui/Button.tsx";
@@ -55,7 +55,7 @@ function useMember(agentId: string, onFloor: FloorAgent | undefined): FloorAgent
   const agent = useAgent(agentId);
   const traces = useApp((state) => state.traces);
   const waiting = useWaitingSessions();
-  const harness = useHarnessName(agent?.latest.options.harness ?? "");
+  const harness = useHarnessName(agent === undefined ? "" : runsOn(agent).harness);
   if (onFloor !== undefined || agent === undefined) return onFloor;
   const state = stateOf(agent, traces, waiting.has(agent.latest.id));
   return { agent, state, harness, position: { x: 0, y: 0 }, group: "" };

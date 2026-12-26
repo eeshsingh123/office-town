@@ -558,7 +558,7 @@ Tests pass.`,
     expect(lastSent(2)).toMatchObject({ text: expect.stringContaining("Write the menu") });
   });
 
-  it("stops a worker only once the user approves its lead's ask, and resumes it in the same conversation", async () => {
+  it("stops a worker only once the user approves its lead's ask, resumes it in the same conversation, and moves it to a model picked mid-turn once that turn ends", async () => {
     const { writer } = await teamAtWork();
     const lead = core.sessions[0];
     await core.callTool(lead, "delegate", { agent: writer, brief: "Write the menu" });
@@ -608,6 +608,30 @@ Testing again.`),
     const next = core.sessions.at(-1);
     expect(core.store.getSession(next?.id ?? "")?.resumedFrom).toBe(worker?.id);
     expect(next?.sent.at(-1)).toMatchObject({ text: expect.stringContaining("Write the menu") });
+
+    // Picked while it works: the turn is left alone, its result still reaches the lead, and the
+    // next message starts it on the new model.
+    const agent = core.store.getAgent(core.store.getSession(next?.id ?? "")?.agentId ?? "");
+    next?.emit({ type: "turn.started", payload: { turnId: "turn" } });
+    await core.call("PUT", `/agents/${agent?.id}`, {
+      colour: agent?.colour,
+      purpose: "",
+      settings: { ...claude, model: "haiku" },
+    });
+    expect(next?.sent.at(-1)?.type).toBe("prompt");
+    playTurn(next, "The menu is written.");
+    await settle();
+    expect(core.sessions[0]?.sent).toContainEqual(
+      expect.objectContaining({ origin: expect.objectContaining({ outcome: "done" }) }),
+    );
+    expect(next?.sent.at(-1)).toEqual({ type: "stop", idle: true });
+    await core.call("POST", `/agents/${agent?.id}/messages`, { text: "Add desserts" });
+    const moved = core.sessions.at(-1);
+    expect(moved?.sent.at(-1)).toMatchObject({ text: "Add desserts" });
+    expect(core.store.getSession(moved?.id ?? "")).toMatchObject({
+      resumedFrom: next?.id,
+      options: { model: "haiku" },
+    });
   });
 
   it("tells the lead at once when a worker cannot start, tries a failed worker once, then tells the lead the real error, and resume_work carries it on", async () => {
