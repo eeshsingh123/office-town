@@ -540,6 +540,9 @@ h1 {
   border-bottom: 1px solid var(--line);
   background: var(--surface);
 }
+.ob-t {
+  font-size: 15px;
+}
 .seg2 {
   display: flex;
   gap: 2px;
@@ -2974,9 +2977,6 @@ details p {
 }
 .sd-f.sq {
   border-radius: 5px;
-}
-.sd-chief {
-  margin-top: 8px;
 }
 .side .spin {
   margin-left: auto;
