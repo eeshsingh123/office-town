@@ -1,0 +1,119 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 420 640" width="420" height="640" role="img" aria-label="River tile">
+  <defs>
+    <linearGradient id="riverShadeL" x1="15" y1="0" x2="105" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#2F8FC2" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#2F8FC2" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="riverShadeR" x1="405" y1="0" x2="315" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#2F8FC2" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#2F8FC2" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="riverMid" x1="120" y1="0" x2="300" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#63C7EF" stop-opacity="0"/>
+      <stop offset="0.5" stop-color="#63C7EF" stop-opacity="0.85"/>
+      <stop offset="1" stop-color="#63C7EF" stop-opacity="0"/>
+    </linearGradient>
+
+    <!-- grass tufts, fanned blades seen from above -->
+    <g id="tuftA" fill="none" stroke-width="2.6" stroke-linecap="round">
+      <path d="M0 0 Q-6 -7 -11 -13"/>
+      <path d="M0 0 Q-7 -3 -13 -4"/>
+      <path d="M0 0 Q-5 5 -9 11"/>
+      <path d="M0 0 Q3 -8 5 -15"/>
+    </g>
+    <g id="tuftB" fill="none" stroke-width="2.6" stroke-linecap="round">
+      <path d="M0 0 Q-5 -8 -8 -15"/>
+      <path d="M0 0 Q-7 -2 -14 -1"/>
+      <path d="M0 0 Q-4 6 -7 12"/>
+      <path d="M0 0 Q4 -6 8 -11"/>
+    </g>
+  </defs>
+
+  <!-- ============ water ============ -->
+  <rect width="420" height="640" fill="#4FB6E5"/>
+  <rect x="120" width="180" height="640" fill="url(#riverMid)"/>
+  <rect x="15" width="90" height="640" fill="url(#riverShadeL)"/>
+  <rect x="315" width="90" height="640" fill="url(#riverShadeR)"/>
+
+  <!-- ============ wave streaks ============ -->
+  <g fill="none" stroke-linecap="round">
+    <g stroke="#A8E3FA" stroke-width="4">
+      <path d="M62 46 Q116 37 170 48"/>
+      <path d="M300 166 Q342 159 372 168"/>
+      <path d="M232 118 Q286 110 338 120"/>
+      <path d="M276 244 Q322 237 366 246"/>
+      <path d="M176 300 Q232 292 288 302"/>
+      <path d="M46 336 Q92 328 136 338"/>
+      <path d="M150 404 Q204 396 256 406"/>
+      <path d="M96 512 Q152 504 208 514"/>
+      <path d="M298 534 Q344 527 376 536"/>
+      <path d="M244 596 Q296 589 344 598"/>
+    </g>
+    <g stroke="#7FD2F2" stroke-width="4.4">
+      <path d="M54 108 Q100 100 142 110"/>
+      <path d="M120 226 Q176 217 234 228"/>
+      <path d="M262 356 Q316 348 368 358"/>
+      <path d="M62 452 Q110 444 154 454"/>
+      <path d="M74 578 Q128 570 182 580"/>
+    </g>
+    <g stroke="#C9F0FD" stroke-width="3">
+      <path d="M266 34 Q314 27 358 36"/>
+      <path d="M214 74 Q242 70 266 75"/>
+      <path d="M74 178 Q112 171 148 180"/>
+      <path d="M52 268 Q84 262 112 270"/>
+      <path d="M316 424 Q354 418 376 425"/>
+      <path d="M196 476 Q238 470 276 478"/>
+      <path d="M126 620 Q166 614 202 622"/>
+      <circle cx="186" cy="150" r="2.2" stroke="none"/>
+      <circle cx="104" cy="392" r="2.2" stroke="none"/>
+      <circle cx="336" cy="468" r="2.2" stroke="none"/>
+    </g>
+
+    <!-- seam streak: crosses the bottom edge and re-enters at the top -->
+    <g stroke="#A8E3FA" stroke-width="5">
+      <path d="M74 633 Q166 653 254 641 Q314 632 372 637"/>
+      <path d="M74 -7 Q166 13 254 1 Q314 -8 372 -3"/>
+    </g>
+  </g>
+
+  <!-- ============ banks ============ -->
+  <!-- Edge meanders inside x<=30 (right: x>=390) so the game's boat/rock margins clear it. -->
+  <!-- left: dark inner strip first, lighter outer grass on top -->
+  <path fill="#3B7A49" d="M0 -160 L26 -160 C40 -125 12 -35 26 0 C40 35 12 125 26 160 C40 195 12 285 26 320 C40 355 12 445 26 480 C40 515 12 605 26 640 C40 675 12 765 26 800 L0 800 Z"/>
+  <path fill="#4C9157" d="M0 -160 L18 -160 C32 -125 4 -35 18 0 C32 35 4 125 18 160 C32 195 4 285 18 320 C32 355 4 445 18 480 C32 515 4 605 18 640 C32 675 4 765 18 800 L0 800 Z"/>
+  <!-- right -->
+  <path fill="#3B7A49" d="M420 -160 L394 -160 C380 -125 408 -35 394 0 C380 35 408 125 394 160 C380 195 408 285 394 320 C380 355 408 445 394 480 C380 515 408 605 394 640 C380 675 408 765 394 800 L420 800 Z"/>
+  <path fill="#4C9157" d="M420 -160 L402 -160 C388 -125 416 -35 402 0 C388 35 416 125 402 160 C388 195 416 285 402 320 C388 355 416 445 402 480 C388 515 416 605 402 640 C388 675 416 765 402 800 L420 800 Z"/>
+
+  <!-- wet soil line at the water's edge -->
+  <g fill="none" stroke="#7C6247" stroke-width="5">
+    <path d="M26 -160 C40 -125 12 -35 26 0 C40 35 12 125 26 160 C40 195 12 285 26 320 C40 355 12 445 26 480 C40 515 12 605 26 640 C40 675 12 765 26 800"/>
+    <path d="M394 -160 C380 -125 408 -35 394 0 C380 35 408 125 394 160 C380 195 408 285 394 320 C380 355 408 445 394 480 C380 515 408 605 394 640 C380 675 408 765 394 800"/>
+  </g>
+
+  <!-- ============ grass tufts ============ -->
+  <g>
+    <use xlink:href="#tuftA" href="#tuftA" transform="translate(16,64)" stroke="#37764A"/>
+    <use xlink:href="#tuftB" href="#tuftB" transform="translate(14,148)" stroke="#74BE7A"/>
+    <use xlink:href="#tuftA" href="#tuftA" transform="translate(17,236)" stroke="#37764A"/>
+    <use xlink:href="#tuftB" href="#tuftB" transform="translate(15,332)" stroke="#74BE7A"/>
+    <use xlink:href="#tuftA" href="#tuftA" transform="translate(16,428)" stroke="#37764A"/>
+    <use xlink:href="#tuftB" href="#tuftB" transform="translate(13,524)" stroke="#74BE7A"/>
+    <use xlink:href="#tuftA" href="#tuftA" transform="translate(16,604)" stroke="#37764A"/>
+
+    <use xlink:href="#tuftB" href="#tuftB" transform="translate(404,100) scale(-1,1)" stroke="#37764A"/>
+    <use xlink:href="#tuftA" href="#tuftA" transform="translate(406,194) scale(-1,1)" stroke="#74BE7A"/>
+    <use xlink:href="#tuftB" href="#tuftB" transform="translate(403,296) scale(-1,1)" stroke="#37764A"/>
+    <use xlink:href="#tuftA" href="#tuftA" transform="translate(405,388) scale(-1,1)" stroke="#74BE7A"/>
+    <use xlink:href="#tuftB" href="#tuftB" transform="translate(404,476) scale(-1,1)" stroke="#37764A"/>
+    <use xlink:href="#tuftA" href="#tuftA" transform="translate(406,566) scale(-1,1)" stroke="#74BE7A"/>
+  </g>
+
+  <!-- ============ bank pebbles ============ -->
+  <g stroke="#5F5646" stroke-width="0.8" stroke-opacity="0.5">
+    <ellipse cx="8" cy="112" rx="3.4" ry="2.2" fill="#A2957C" transform="rotate(-18 8 112)"/>
+    <ellipse cx="12" cy="300" rx="2.4" ry="1.7" fill="#B8AC94" transform="rotate(14 12 300)"/>
+    <ellipse cx="411" cy="252" rx="3" ry="2.1" fill="#A2957C" transform="rotate(22 411 252)"/>
+    <ellipse cx="407" cy="540" rx="2.2" ry="1.6" fill="#B8AC94" transform="rotate(-10 407 540)"/>
+  </g>
+</svg>

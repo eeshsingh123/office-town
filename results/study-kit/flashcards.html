@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flashcards — System Design Study Kit</title>
+<meta name="description" content="Flip-through system design flashcards with a topic filter, shuffle, and next/previous controls.">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<a class="skip-link" href="#deck">Skip to the flashcards</a>
+
+<header class="site-header">
+  <div class="container site-header__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__mark" aria-hidden="true">SD</span>
+      <span>System Design <span class="brand__sub">Study Kit</span></span>
+    </a>
+    <nav class="nav" aria-label="Main">
+      <a href="index.html">Cheat sheet</a>
+      <a href="flashcards.html" aria-current="page">Flashcards</a>
+      <a href="quiz.html">Quiz</a>
+      <a href="url-shortener.html">URL shortener</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <section class="container page-head">
+    <span class="eyebrow">Active recall</span>
+    <h1>Flashcards</h1>
+    <p>Say the answer out loud before you flip. Filter to one topic when you’re drilling a weak spot, or shuffle the whole deck for a mixed round.</p>
+  </section>
+
+  <section class="container flash-layout">
+    <div class="flash-stage" id="deck">
+      <div class="offline-note" id="offline-note" hidden></div>
+      <div class="flash-toolbar">
+        <div class="select-wrap">
+          <label for="topic-filter">Topic</label>
+          <select id="topic-filter" disabled>
+            <option value="all">All topics</option>
+          </select>
+        </div>
+        <span class="spacer"></span>
+        <button class="btn btn--sm" type="button" id="shuffle-btn">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 4h2.5c3 0 3.5 8 6.5 8H14"/><path d="M11.5 9.5 14 12l-2.5 2.5"/><path d="M2 12h2.5c1.2 0 2-.9 2.7-2.2"/><path d="M9.5 5.5C10.2 4.6 10.8 4 11 4h3"/><path d="M11.5 1.5 14 4l-2.5 2.5"/></svg>
+          Shuffle
+        </button>
+      </div>
+
+      <div class="flash-progress" role="progressbar" aria-label="Deck progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+        <div class="flash-progress__bar" id="progress-bar"></div>
+      </div>
+
+      <div class="flash-card" id="card" role="button" tabindex="0" aria-label="Flashcard. Activate to reveal the answer.">
+        <div class="flash-card__inner">
+          <div class="flash-face flash-face--front" id="face-front">
+            <div class="flash-face__top">
+              <span class="flash-face__label">Question</span>
+              <span class="topic-badge" id="badge-front">Topic</span>
+            </div>
+            <p class="flash-face__text" id="front-text">Loading the deck…</p>
+            <p class="flash-face__hint"><kbd>Space</kbd> or click to flip</p>
+          </div>
+          <div class="flash-face flash-face--back" id="face-back" aria-hidden="true">
+            <div class="flash-face__top">
+              <span class="flash-face__label">Answer</span>
+              <span class="topic-badge" id="badge-back">Topic</span>
+            </div>
+            <p class="flash-face__text" id="back-text"></p>
+            <p class="flash-face__hint"><kbd>Space</kbd> or click to flip back</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="flash-nav">
+        <button class="btn" type="button" id="prev-btn">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3 5 8l5 5"/></svg>
+          Previous
+        </button>
+        <button class="btn" type="button" id="flip-btn">Flip card</button>
+        <button class="btn btn--primary" type="button" id="next-btn">
+          Next
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 3 5 5-5 5"/></svg>
+        </button>
+        <span class="flash-count" id="counter" aria-live="polite">— / —</span>
+      </div>
+    </div>
+
+    <aside class="flash-side" aria-label="How to use the deck">
+      <div class="panel">
+        <h3>This deck</h3>
+        <div class="deck-meter"><strong id="deck-total">—</strong><span>cards</span></div>
+        <div class="deck-meter"><strong id="deck-topic-count">—</strong><span>topics covered</span></div>
+        <p class="deck-note" id="deck-note">Loading flashcards from <code>data/flashcards.json</code>…</p>
+      </div>
+      <div class="panel">
+        <h3>How to drill</h3>
+        <ol>
+          <li>Read the question and answer it <em>before</em> flipping.</li>
+          <li>Say the answer out loud — recall beats rereading.</li>
+          <li>Mark the ones you miss and filter to those topics.</li>
+          <li>Come back to the full shuffled deck tomorrow.</li>
+        </ol>
+      </div>
+      <div class="panel">
+        <h3>Keyboard</h3>
+        <ul>
+          <li><kbd>Space</kbd> / <kbd>Enter</kbd> — flip</li>
+          <li><kbd>←</kbd> — previous card</li>
+          <li><kbd>→</kbd> — next card</li>
+          <li><kbd>S</kbd> — shuffle</li>
+        </ul>
+      </div>
+    </aside>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="container site-footer__inner">
+    <span>System Design Study Kit</span>
+    <span><a href="index.html">Cheat sheet</a> · <a href="quiz.html">Quiz</a> · <a href="url-shortener.html">URL shortener walkthrough</a></span>
+  </div>
+</footer>
+
+<noscript>
+  <div class="container"><div class="load-note"><strong>JavaScript is off.</strong> This deck loads from <code>data/flashcards.json</code> and needs JavaScript enabled.</div></div>
+</noscript>
+
+<script>
+(function () {
+  "use strict";
+
+  var card = document.getElementById("card");
+  var frontText = document.getElementById("front-text");
+  var backText = document.getElementById("back-text");
+  var badgeFront = document.getElementById("badge-front");
+  var badgeBack = document.getElementById("badge-back");
+  var counter = document.getElementById("counter");
+  var progressBar = document.getElementById("progress-bar");
+  var progressWrap = progressBar.parentElement;
+  var filter = document.getElementById("topic-filter");
+  var prevBtn = document.getElementById("prev-btn");
+  var nextBtn = document.getElementById("next-btn");
+  var flipBtn = document.getElementById("flip-btn");
+  var shuffleBtn = document.getElementById("shuffle-btn");
+  var deckTotal = document.getElementById("deck-total");
+  var deckTopicCount = document.getElementById("deck-topic-count");
+  var deckNote = document.getElementById("deck-note");
+  var offlineNote = document.getElementById("offline-note");
+
+  var allCards = [];
+  var topicTitles = {};
+  var deck = [];
+  var index = 0;
+  var flipped = false;
+
+  function el(tag, className, text) {
+    var node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text != null) node.textContent = text;
+    return node;
+  }
+
+  function prettyId(id) {
+    return String(id || "")
+      .split("-")
+      .map(function (word) { return word ? word[0].toUpperCase() + word.slice(1) : word; })
+      .join(" ");
+  }
+
+  function topicName(id) { return topicTitles[id] || prettyId(id); }
+
+  function setFlipped(value) {
+    flipped = value;
+    card.classList.toggle("is-flipped", flipped);
+    card.setAttribute("aria-label", flipped
+      ? "Flashcard showing the answer. Activate to see the question."
+      : "Flashcard showing the question. Activate to reveal the answer.");
+    document.getElementById("face-front").setAttribute("aria-hidden", String(flipped));
+    document.getElementById("face-back").setAttribute("aria-hidden", String(!flipped));
+  }
+
+  function renderCard() {
+    if (!deck.length) {
+      frontText.textContent = "No cards for this filter.";
+      backText.textContent = "";
+      counter.textContent = "0 / 0";
+      progressBar.style.width = "0%";
+      progressWrap.setAttribute("aria-valuenow", "0");
+      prevBtn.disabled = true;
+      nextBtn.disabled = true;
+      flipBtn.disabled = true;
+      return;
+    }
+
+    if (index >= deck.length) index = 0;
+    if (index < 0) index = deck.length - 1;
+
+    var item = deck[index];
+    setFlipped(false);
+    frontText.textContent = item.front;
+    backText.textContent = item.back;
+    badgeFront.textContent = topicName(item.topic);
+    badgeBack.textContent = topicName(item.topic);
+    counter.textContent = (index + 1) + " / " + deck.length;
+    counter.setAttribute("aria-label", "Card " + (index + 1) + " of " + deck.length);
+
+    var pct = Math.round(((index + 1) / deck.length) * 100);
+    progressBar.style.width = pct + "%";
+    progressWrap.setAttribute("aria-valuenow", String(pct));
+    progressWrap.setAttribute("aria-valuetext", "Card " + (index + 1) + " of " + deck.length);
+
+    var onlyOne = deck.length < 2;
+    prevBtn.disabled = onlyOne;
+    nextBtn.disabled = onlyOne;
+    flipBtn.disabled = false;
+  }
+
+  function step(delta) {
+    if (deck.length < 2) return;
+    index = (index + delta + deck.length) % deck.length;
+    renderCard();
+  }
+
+  function buildDeck() {
+    var value = filter.value;
+    deck = value === "all" ? allCards.slice() : allCards.filter(function (item) {
+      return item.topic === value;
+    });
+    index = 0;
+    renderCard();
+  }
+
+  function buildFilter() {
+    var present = [];
+    allCards.forEach(function (item) {
+      if (present.indexOf(item.topic) === -1) present.push(item.topic);
+    });
+    filter.replaceChildren();
+    var all = document.createElement("option");
+    all.value = "all";
+    all.textContent = "All topics (" + allCards.length + ")";
+    filter.appendChild(all);
+    present.forEach(function (id) {
+      var option = document.createElement("option");
+      option.value = id;
+      option.textContent = topicName(id);
+      filter.appendChild(option);
+    });
+    filter.disabled = false;
+  }
+
+  function shuffle() {
+    if (deck.length < 2) return;
+    for (var i = deck.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var tmp = deck[i];
+      deck[i] = deck[j];
+      deck[j] = tmp;
+    }
+    index = 0;
+    renderCard();
+  }
+
+  function loadOfflineData() {
+    return new Promise(function (resolve, reject) {
+      if (window.STUDY_KIT_OFFLINE) { resolve(window.STUDY_KIT_OFFLINE); return; }
+      var script = document.createElement("script");
+      script.src = "offline-data.js";
+      script.onload = function () { resolve(window.STUDY_KIT_OFFLINE); };
+      script.onerror = function () { reject(new Error("offline snapshot missing")); };
+      document.head.appendChild(script);
+    });
+  }
+
+  function showOfflineNote() {
+    offlineNote.hidden = false;
+    offlineNote.innerHTML = "";
+    offlineNote.appendChild(el("b", null, "Offline copy. "));
+    offlineNote.appendChild(document.createTextNode(location.protocol === "file:"
+      ? "Browsers block reading data/flashcards.json from disk, so the bundled snapshot is shown. Open the folder through a local server to use the live files."
+      : "data/flashcards.json couldn’t be loaded, so the bundled snapshot is shown. Check the data file and reload."));
+  }
+
+  function applyData(cards, topics, isOffline) {
+    if (!Array.isArray(cards) || !cards.length) {
+      throw new Error("The deck is empty. Check data/flashcards.json.");
+    }
+    if (Array.isArray(topics)) {
+      topics.forEach(function (topic) {
+        if (topic && topic.id) topicTitles[topic.id] = topic.title;
+      });
+    }
+    allCards = cards.filter(function (item) {
+      return item && item.front && item.back;
+    });
+    if (!allCards.length) throw new Error("No usable cards in data/flashcards.json.");
+
+    buildFilter();
+    buildDeck();
+
+    var topicCount = Object.keys(allCards.reduce(function (acc, item) {
+      acc[item.topic] = true;
+      return acc;
+    }, {})).length;
+    deckTotal.textContent = String(allCards.length);
+    deckTopicCount.textContent = String(topicCount);
+    deckNote.textContent = "One deck, filtered by topic. " + allCards.length +
+      " cards across " + topicCount + " topics.";
+    if (isOffline) showOfflineNote();
+    else offlineNote.hidden = true;
+  }
+
+  function showLoadError(error) {
+    deckTotal.textContent = "—";
+    deckTopicCount.textContent = "—";
+    var text = error && error.message ? error.message : "Unknown error.";
+    frontText.textContent = "Couldn’t load the deck.";
+    backText.textContent = "";
+    counter.textContent = "— / —";
+    deckNote.textContent = text + " Check that data/flashcards.json exists, then reload.";
+    prevBtn.disabled = true;
+    nextBtn.disabled = true;
+    flipBtn.disabled = true;
+    shuffleBtn.disabled = true;
+    filter.disabled = true;
+  }
+
+  function load() {
+    var cardRequest = fetch("data/flashcards.json", { cache: "no-store" }).then(function (response) {
+      if (!response.ok) throw new Error("HTTP " + response.status + " for data/flashcards.json");
+      return response.json();
+    });
+
+    // Topic titles are a nicety: if topics.json is missing, fall back to readable ids.
+    var topicRequest = fetch("data/topics.json", { cache: "no-store" })
+      .then(function (response) { return response.ok ? response.json() : []; })
+      .catch(function () { return []; });
+
+    Promise.all([cardRequest, topicRequest])
+      .then(function (results) {
+        applyData(results[0], results[1], false);
+      })
+      .catch(function (error) {
+        loadOfflineData()
+          .then(function (data) {
+            if (!data) throw new Error("offline snapshot missing");
+            applyData(data.flashcards, data.topics, true);
+          })
+          .catch(function () { showLoadError(error); });
+      });
+  }
+
+  card.addEventListener("click", function () { setFlipped(!flipped); });
+  card.addEventListener("keydown", function (event) {
+    if (event.key === " " || event.key === "Enter" || event.key === "Spacebar") {
+      event.preventDefault();
+      setFlipped(!flipped);
+    }
+  });
+
+  prevBtn.addEventListener("click", function () { step(-1); });
+  nextBtn.addEventListener("click", function () { step(1); });
+  flipBtn.addEventListener("click", function () { setFlipped(!flipped); });
+  shuffleBtn.addEventListener("click", shuffle);
+  filter.addEventListener("change", buildDeck);
+
+  document.addEventListener("keydown", function (event) {
+    var tag = (event.target && event.target.tagName) || "";
+    if (/^(INPUT|SELECT|TEXTAREA|BUTTON|A)$/.test(tag)) return;
+    if (event.key === "ArrowLeft") { event.preventDefault(); step(-1); }
+    else if (event.key === "ArrowRight") { event.preventDefault(); step(1); }
+    else if (event.key === " " || event.key === "Spacebar") {
+      if (document.activeElement === card) return;
+      event.preventDefault();
+      setFlipped(!flipped);
+    } else if (event.key === "s" || event.key === "S") {
+      shuffle();
+    }
+  });
+
+  load();
+})();
+</script>
+</body>
+</html>

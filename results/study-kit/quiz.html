@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quiz — System Design Study Kit</title>
+<meta name="description" content="A 15-question system design quiz that marks your answers, highlights the correct option and explains every question.">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<a class="skip-link" href="#quiz">Skip to the questions</a>
+
+<header class="site-header">
+  <div class="container site-header__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__mark" aria-hidden="true">SD</span>
+      <span>System Design <span class="brand__sub">Study Kit</span></span>
+    </a>
+    <nav class="nav" aria-label="Main">
+      <a href="index.html">Cheat sheet</a>
+      <a href="flashcards.html">Flashcards</a>
+      <a href="quiz.html" aria-current="page">Quiz</a>
+      <a href="url-shortener.html">URL shortener</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <section class="container page-head">
+    <span class="eyebrow">15 questions · self-marking</span>
+    <h1>Quiz yourself</h1>
+    <p>Pick one answer per question, then press <strong>Submit answers</strong>. Every question is marked, the correct option turns green, your wrong pick turns red, and an explanation appears underneath. You can retry as often as you like.</p>
+  </section>
+
+  <section class="container quiz-wrap" id="quiz">
+    <div class="offline-note" id="offline-note" hidden></div>
+    <div class="quiz-statusbar">
+      <span class="quiz-statusbar__text" id="status-text" aria-live="polite">Loading questions…</span>
+      <span class="spacer"></span>
+      <button class="btn btn--primary" type="button" id="submit-top" disabled>Submit answers</button>
+      <button class="btn" type="button" id="retry-top" hidden>Retry</button>
+    </div>
+
+    <div class="score-banner" id="score-banner" role="status" aria-live="polite">
+      <div>
+        <div class="score-banner__label">Your score</div>
+        <div class="score-banner__number" id="score-number">0 / 15</div>
+      </div>
+      <p class="score-banner__msg" id="score-message"></p>
+    </div>
+
+    <form id="quiz-form" novalidate>
+      <div id="questions">
+        <div class="load-note" id="loading">
+          <strong>Loading the quiz…</strong>
+          Fetching <code>data/quiz.json</code>.
+        </div>
+      </div>
+
+      <div class="quiz-actions" id="bottom-actions" hidden>
+        <button class="btn btn--primary" type="submit" id="submit-bottom">Submit answers</button>
+        <button class="btn" type="button" id="retry-bottom" hidden>Retry</button>
+        <span class="hint" id="action-hint">Unanswered questions are marked wrong.</span>
+      </div>
+    </form>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="container site-footer__inner">
+    <span>System Design Study Kit</span>
+    <span><a href="index.html">Cheat sheet</a> · <a href="flashcards.html">Flashcards</a> · <a href="url-shortener.html">URL shortener walkthrough</a></span>
+  </div>
+</footer>
+
+<noscript>
+  <div class="container"><div class="load-note"><strong>JavaScript is off.</strong> This quiz loads from <code>data/quiz.json</code> and needs JavaScript enabled.</div></div>
+</noscript>
+
+<script>
+(function () {
+  "use strict";
+
+  var form = document.getElementById("quiz-form");
+  var container = document.getElementById("questions");
+  var statusText = document.getElementById("status-text");
+  var offlineNote = document.getElementById("offline-note");
+  var submitTop = document.getElementById("submit-top");
+  var retryTop = document.getElementById("retry-top");
+  var submitBottom = document.getElementById("submit-bottom");
+  var retryBottom = document.getElementById("retry-bottom");
+  var bottomActions = document.getElementById("bottom-actions");
+  var banner = document.getElementById("score-banner");
+  var scoreNumber = document.getElementById("score-number");
+  var scoreMessage = document.getElementById("score-message");
+  var actionHint = document.getElementById("action-hint");
+
+  var questions = [];
+  var marked = false;
+
+  function el(tag, className, text) {
+    var node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text != null) node.textContent = text;
+    return node;
+  }
+
+  function letter(i) { return String.fromCharCode(65 + i); }
+
+  function updateAnswered() {
+    if (!questions.length) return;
+    var answered = 0;
+    questions.forEach(function (q) {
+      if (form.querySelector('input[name="q-' + q.id + '"]:checked')) answered++;
+    });
+    statusText.innerHTML = "";
+    var strong = el("strong", null, answered + " of " + questions.length);
+    statusText.appendChild(strong);
+    statusText.appendChild(document.createTextNode(marked ? " answered · marked" : " answered"));
+    return answered;
+  }
+
+  function buildQuestion(q, i) {
+    var article = el("article", "question");
+    article.id = "question-" + q.id;
+    article.dataset.id = q.id;
+
+    var head = el("div", "question__head");
+    head.appendChild(el("span", "question__num", String(i + 1).padStart(2, "0")));
+    var h2 = el("h2", "question__title", q.question);
+    h2.id = "title-" + q.id;
+    head.appendChild(h2);
+    var mark = el("span", "question__mark", "");
+    mark.setAttribute("aria-live", "polite");
+    head.appendChild(mark);
+    article.appendChild(head);
+
+    var fieldset = document.createElement("fieldset");
+    fieldset.className = "options";
+    var legend = document.createElement("legend");
+    legend.className = "sr-only";
+    legend.textContent = "Answer choices for question " + (i + 1);
+    fieldset.appendChild(legend);
+    fieldset.setAttribute("aria-labelledby", h2.id);
+
+    q.options.forEach(function (optionText, optIndex) {
+      var label = el("label", "option");
+      var input = document.createElement("input");
+      input.type = "radio";
+      input.name = "q-" + q.id;
+      input.value = String(optIndex);
+      input.setAttribute("aria-label", letter(optIndex) + ": " + optionText);
+      label.appendChild(input);
+      label.appendChild(el("span", "option__key", letter(optIndex)));
+      label.appendChild(el("span", "option__text", optionText));
+      fieldset.appendChild(label);
+    });
+    article.appendChild(fieldset);
+
+    var explanation = el("div", "explanation");
+    explanation.appendChild(el("b", null, "Why"));
+    explanation.appendChild(document.createTextNode(q.explanation));
+    article.appendChild(explanation);
+
+    return article;
+  }
+
+  function render(list) {
+    container.replaceChildren();
+    list.forEach(function (q, i) { container.appendChild(buildQuestion(q, i)); });
+    bottomActions.hidden = false;
+    submitTop.disabled = false;
+    actionHint.textContent = "Unanswered questions are marked wrong.";
+  }
+
+  function mark() {
+    if (marked) return;
+    var score = 0;
+    var answered = 0;
+
+    questions.forEach(function (q, i) {
+      var article = document.getElementById("question-" + q.id);
+      var options = article.querySelectorAll(".option");
+      var picked = form.querySelector('input[name="q-' + q.id + '"]:checked');
+      var pickedIndex = picked ? Number(picked.value) : -1;
+      var isCorrect = pickedIndex === q.correctIndex;
+      if (picked) answered++;
+      if (isCorrect) score++;
+
+      article.classList.add("is-marked", isCorrect ? "is-correct" : "is-wrong");
+      options[q.correctIndex].classList.add("option--correct");
+      if (pickedIndex >= 0 && !isCorrect) options[pickedIndex].classList.add("option--wrong");
+
+      var markEl = article.querySelector(".question__mark");
+      markEl.textContent = isCorrect ? "✓" : "✗";
+      markEl.setAttribute("aria-label", isCorrect ? "Correct" : "Incorrect");
+      markEl.setAttribute("title", isCorrect ? "Correct" : "Incorrect");
+
+      article.querySelectorAll("input").forEach(function (input) { input.disabled = true; });
+    });
+
+    marked = true;
+    var total = questions.length;
+    var pct = Math.round((score / total) * 100);
+
+    scoreNumber.textContent = score + " / " + total;
+    banner.classList.remove("is-mixed", "is-low");
+    if (pct >= 80) {
+      scoreMessage.innerHTML = "<strong>Strong pass.</strong> " + pct + "% — you can explain these under pressure. Skim the explanations for the ones you missed and move on to the URL shortener walkthrough.";
+    } else if (pct >= 60) {
+      banner.classList.add("is-mixed");
+      scoreMessage.innerHTML = "<strong>Getting there.</strong> " + pct + "% — the shape is right, but a few definitions are loose. Read the explanations below, then retry just those topics on the cheat sheet.";
+    } else {
+      banner.classList.add("is-low");
+      scoreMessage.innerHTML = "<strong>Worth another pass.</strong> " + pct + "% — start with the cheat sheet, then retry. Focus on the explanations more than the score.";
+    }
+    banner.classList.add("is-visible");
+
+    statusText.innerHTML = "";
+    var strong = el("strong", null, score + " / " + total + " correct");
+    statusText.appendChild(strong);
+    statusText.appendChild(document.createTextNode(" · " + pct + "%" + (answered < total ? " · " + (total - answered) + " left blank" : "")));
+
+    submitTop.disabled = true;
+    submitBottom.disabled = true;
+    retryTop.hidden = false;
+    retryBottom.hidden = false;
+    actionHint.textContent = "Marked. Check the green answer and the explanation for each question.";
+
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function retry() {
+    marked = false;
+    form.reset();
+    banner.classList.remove("is-visible", "is-mixed", "is-low");
+    questions.forEach(function (q) {
+      var article = document.getElementById("question-" + q.id);
+      article.classList.remove("is-marked", "is-correct", "is-wrong");
+      article.querySelectorAll(".option").forEach(function (option) {
+        option.classList.remove("option--correct", "option--wrong");
+      });
+      article.querySelectorAll("input").forEach(function (input) { input.disabled = false; });
+      var markEl = article.querySelector(".question__mark");
+      markEl.textContent = "";
+      markEl.removeAttribute("aria-label");
+      markEl.removeAttribute("title");
+    });
+    submitTop.disabled = false;
+    submitBottom.disabled = false;
+    retryTop.hidden = true;
+    retryBottom.hidden = true;
+    actionHint.textContent = "Unanswered questions are marked wrong.";
+    updateAnswered();
+    statusText.lastChild.textContent = " answered";
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function showError(message) {
+    offlineNote.hidden = true;
+    container.replaceChildren();
+    var box = el("div", "load-note");
+    box.appendChild(el("strong", null, "Couldn’t load the quiz"));
+    box.appendChild(document.createTextNode(message));
+    var p = el("p", null, "");
+    p.style.margin = ".8rem 0 0";
+    var retryBtn = el("button", "btn btn--sm", "Try again");
+    retryBtn.type = "button";
+    retryBtn.addEventListener("click", load);
+    p.appendChild(retryBtn);
+    box.appendChild(p);
+    container.appendChild(box);
+    statusText.textContent = "Quiz unavailable.";
+    submitTop.disabled = true;
+  }
+
+  function loadOfflineData() {
+    return new Promise(function (resolve, reject) {
+      if (window.STUDY_KIT_OFFLINE) { resolve(window.STUDY_KIT_OFFLINE); return; }
+      var script = document.createElement("script");
+      script.src = "offline-data.js";
+      script.onload = function () { resolve(window.STUDY_KIT_OFFLINE); };
+      script.onerror = function () { reject(new Error("offline snapshot missing")); };
+      document.head.appendChild(script);
+    });
+  }
+
+  function showOfflineNote() {
+    offlineNote.hidden = false;
+    offlineNote.innerHTML = "";
+    offlineNote.appendChild(el("b", null, "Offline copy. "));
+    offlineNote.appendChild(document.createTextNode(location.protocol === "file:"
+      ? "Browsers block reading data/quiz.json from disk, so the bundled snapshot is shown. Open the folder through a local server to use the live files."
+      : "data/quiz.json couldn’t be loaded, so the bundled snapshot is shown. Check the data file and reload."));
+  }
+
+  function applyData(list, isOffline) {
+    if (!Array.isArray(list) || !list.length) {
+      throw new Error("The quiz file is empty. Check data/quiz.json.");
+    }
+    var usable = list.filter(function (q) {
+      return q && q.question && Array.isArray(q.options) && q.options.length >= 2 &&
+        Number.isInteger(q.correctIndex) && q.correctIndex >= 0 && q.correctIndex < q.options.length;
+    });
+    if (!usable.length) throw new Error("No usable questions in data/quiz.json.");
+    questions = usable;
+    render(questions);
+    updateAnswered();
+    if (isOffline) showOfflineNote();
+    else offlineNote.hidden = true;
+  }
+
+  function load() {
+    container.replaceChildren();
+    var note = el("div", "load-note");
+    note.appendChild(el("strong", null, "Loading the quiz…"));
+    note.appendChild(document.createTextNode("Fetching data/quiz.json."));
+    container.appendChild(note);
+    statusText.textContent = "Loading questions…";
+
+    fetch("data/quiz.json", { cache: "no-store" })
+      .then(function (response) {
+        if (!response.ok) throw new Error("HTTP " + response.status + " for data/quiz.json");
+        return response.json();
+      })
+      .then(function (list) { applyData(list, false); })
+      .catch(function (error) {
+        loadOfflineData()
+          .then(function (data) {
+            if (!data) throw new Error("offline snapshot missing");
+            applyData(data.quiz, true);
+          })
+          .catch(function () {
+            var text = error && error.message ? error.message : "Unknown error.";
+            showError(text + " Check that data/quiz.json exists, then reload.");
+          });
+      });
+  }
+
+  form.addEventListener("change", function () {
+    if (!marked) updateAnswered();
+  });
+
+  form.addEventListener("submit", function (event) {
+    event.preventDefault();
+    mark();
+  });
+
+  retryTop.addEventListener("click", retry);
+  retryBottom.addEventListener("click", retry);
+  submitTop.addEventListener("click", mark);
+
+  load();
+})();
+</script>
+</body>
+</html>

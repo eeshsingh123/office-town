@@ -1,0 +1,123 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 640" font-family="system-ui, sans-serif" fill="#1f2937">
+  <defs>
+    <marker id="mw" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 Z" fill="#4f46e5"/>
+    </marker>
+    <marker id="mr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 Z" fill="#f59e0b"/>
+    </marker>
+    <marker id="ma" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 Z" fill="#1f2937"/>
+    </marker>
+  </defs>
+  <rect width="960" height="640" fill="#ffffff"/>
+
+  <text x="920" y="45" font-size="16" font-weight="bold" text-anchor="end">URL shortener design</text>
+
+  <!-- legend -->
+  <rect x="40" y="45" width="310" height="120" rx="8" fill="#eef2ff" stroke="#4f46e5" stroke-width="1.5"/>
+  <text x="56" y="70" font-size="13" font-weight="bold">Paths</text>
+  <line x1="56" y1="92" x2="100" y2="92" stroke="#4f46e5" stroke-width="2.5" marker-end="url(#mw)"/>
+  <text x="110" y="96" font-size="12">Write path · steps 1–5</text>
+  <line x1="56" y1="120" x2="100" y2="120" stroke="#f59e0b" stroke-width="2.5" stroke-dasharray="8 6" marker-end="url(#mr)"/>
+  <text x="110" y="124" font-size="12">Read path · steps 6–7</text>
+  <line x1="56" y1="148" x2="100" y2="148" stroke="#1f2937" stroke-width="2.5" stroke-dasharray="3 5" marker-end="url(#ma)"/>
+  <text x="110" y="152" font-size="12">Async events · step 8</text>
+
+  <!-- boxes -->
+  <rect x="40" y="260" width="130" height="80" rx="8" fill="#eef2ff" stroke="#4f46e5" stroke-width="1.5"/>
+  <text x="105" y="294" font-size="14" font-weight="bold" text-anchor="middle">Client</text>
+  <text x="105" y="316" font-size="12" text-anchor="middle">browser</text>
+
+  <rect x="240" y="260" width="120" height="80" rx="8" fill="#eef2ff" stroke="#4f46e5" stroke-width="1.5"/>
+  <text x="300" y="294" font-size="14" font-weight="bold" text-anchor="middle">Load</text>
+  <text x="300" y="316" font-size="12" text-anchor="middle">balancer</text>
+
+  <rect x="430" y="50" width="130" height="55" rx="8" fill="#eef2ff" stroke="#4f46e5" stroke-width="1.5"/>
+  <text x="495" y="82" font-size="13" font-weight="bold" text-anchor="middle">ID service</text>
+
+  <rect x="430" y="175" width="140" height="75" rx="8" fill="#eef2ff" stroke="#4f46e5" stroke-width="1.5"/>
+  <text x="500" y="207" font-size="14" font-weight="bold" text-anchor="middle">App server 1</text>
+  <text x="500" y="230" font-size="12" text-anchor="middle">POST /shorten</text>
+
+  <rect x="430" y="355" width="140" height="75" rx="8" fill="#eef2ff" stroke="#4f46e5" stroke-width="1.5"/>
+  <text x="500" y="387" font-size="14" font-weight="bold" text-anchor="middle">App server 2</text>
+  <text x="500" y="410" font-size="12" text-anchor="middle">GET /:code</text>
+
+  <rect x="670" y="175" width="130" height="75" rx="8" fill="#eef2ff" stroke="#4f46e5" stroke-width="1.5"/>
+  <text x="735" y="207" font-size="14" font-weight="bold" text-anchor="middle">Cache</text>
+  <text x="735" y="230" font-size="12" text-anchor="middle">(Redis, TTL)</text>
+
+  <rect x="670" y="355" width="130" height="75" rx="8" fill="#eef2ff" stroke="#4f46e5" stroke-width="1.5"/>
+  <text x="735" y="387" font-size="14" font-weight="bold" text-anchor="middle">Database</text>
+  <text x="735" y="410" font-size="12" text-anchor="middle">(SQL / KV)</text>
+
+  <rect x="430" y="520" width="140" height="70" rx="8" fill="#eef2ff" stroke="#4f46e5" stroke-width="1.5"/>
+  <text x="500" y="549" font-size="14" font-weight="bold" text-anchor="middle">Message</text>
+  <text x="500" y="571" font-size="12" text-anchor="middle">queue</text>
+
+  <rect x="680" y="520" width="150" height="70" rx="8" fill="#eef2ff" stroke="#4f46e5" stroke-width="1.5"/>
+  <text x="755" y="549" font-size="14" font-weight="bold" text-anchor="middle">Analytics</text>
+  <text x="755" y="571" font-size="12" text-anchor="middle">service</text>
+
+  <!-- write path (solid indigo) -->
+  <path d="M170,288 H238" fill="none" stroke="#4f46e5" stroke-width="2.5" marker-end="url(#mw)"/>
+  <path d="M360,275 H400 V212 H430" fill="none" stroke="#4f46e5" stroke-width="2.5" marker-end="url(#mw)"/>
+  <path d="M495,105 V175" fill="none" stroke="#4f46e5" stroke-width="2.5" marker-end="url(#mw)"/>
+  <path d="M570,240 L668,380" fill="none" stroke="#4f46e5" stroke-width="2.5" marker-end="url(#mw)"/>
+  <path d="M570,212 H668" fill="none" stroke="#4f46e5" stroke-width="2.5" marker-end="url(#mw)"/>
+
+  <!-- read path (dashed orange) -->
+  <path d="M240,318 H172" fill="none" stroke="#f59e0b" stroke-width="2.5" stroke-dasharray="8 6" marker-end="url(#mr)"/>
+  <path d="M360,318 H400 V392 H430" fill="none" stroke="#f59e0b" stroke-width="2.5" stroke-dasharray="8 6" marker-end="url(#mr)"/>
+  <path d="M500,355 V300 H735 V250" fill="none" stroke="#f59e0b" stroke-width="2.5" stroke-dasharray="8 6" marker-start="url(#mr)" marker-end="url(#mr)"/>
+  <path d="M570,405 H668" fill="none" stroke="#f59e0b" stroke-width="2.5" stroke-dasharray="8 6" marker-end="url(#mr)"/>
+  <path d="M500,430 V470 H105 V342" fill="none" stroke="#f59e0b" stroke-width="2.5" stroke-dasharray="8 6" marker-end="url(#mr)"/>
+
+  <!-- async path (dotted dark) -->
+  <path d="M520,430 V518" fill="none" stroke="#1f2937" stroke-width="2.5" stroke-dasharray="3 5" marker-end="url(#ma)"/>
+  <path d="M570,555 H678" fill="none" stroke="#1f2937" stroke-width="2.5" stroke-dasharray="3 5" marker-end="url(#ma)"/>
+
+  <!-- arrow labels -->
+  <text x="205" y="238" font-size="13" text-anchor="middle">1 · POST long URL</text>
+  <text x="400" y="300" font-size="13" text-anchor="middle">2 · forward</text>
+  <text x="515" y="140" font-size="13">3 · get ID → Base62</text>
+  <text x="620" y="240" font-size="12" text-anchor="middle">4 · code + URL</text>
+  <text x="620" y="256" font-size="12" text-anchor="middle">(TTL)</text>
+  <text x="620" y="192" font-size="13" text-anchor="middle">5 · fill cache</text>
+  <text x="205" y="372" font-size="13" text-anchor="middle">6 · GET short.io/abc123 (DNS)</text>
+  <text x="394" y="388" font-size="13" text-anchor="end">forward read</text>
+  <text x="700" y="290" font-size="13" text-anchor="middle">7 · cache lookup</text>
+  <text x="700" y="318" font-size="13" text-anchor="middle">hit → long URL</text>
+  <text x="540" y="448" font-size="13">7 · miss → read DB, fill cache</text>
+  <text x="300" y="462" font-size="13" text-anchor="middle">7 · 302 → long URL</text>
+  <text x="540" y="470" font-size="13">8 · click event</text>
+  <text x="640" y="510" font-size="13" text-anchor="middle">8 · process events (async)</text>
+  <text x="200" y="545" font-size="12" text-anchor="middle">read-heavy: ~30× more reads than writes</text>
+
+  <!-- numbered badges -->
+  <g stroke="#1f2937" stroke-width="1.5" fill="#f59e0b" font-size="13" font-weight="bold" text-anchor="middle">
+    <circle cx="205" cy="262" r="14"/>
+    <text x="205" y="267" font-size="13" stroke="none">1</text>
+    <circle cx="400" cy="245" r="14"/>
+    <text x="400" y="250" font-size="13" stroke="none">2</text>
+    <circle cx="470" cy="140" r="14"/>
+    <text x="470" y="145" font-size="13" stroke="none">3</text>
+    <circle cx="639" cy="340" r="14"/>
+    <text x="639" y="345" font-size="13" stroke="none">4</text>
+    <circle cx="595" cy="212" r="14"/>
+    <text x="595" y="217" font-size="13" stroke="none">5</text>
+    <circle cx="205" cy="341" r="14"/>
+    <text x="205" y="346" font-size="13" stroke="none">6</text>
+    <circle cx="400" cy="355" r="14"/>
+    <text x="400" y="360" font-size="13" stroke="none">6</text>
+    <circle cx="555" cy="300" r="14"/>
+    <text x="555" y="305" font-size="13" stroke="none">7</text>
+    <circle cx="618" cy="405" r="14"/>
+    <text x="618" y="410" font-size="13" stroke="none">7</text>
+    <circle cx="520" cy="490" r="14"/>
+    <text x="520" y="495" font-size="13" stroke="none">8</text>
+    <circle cx="625" cy="555" r="14"/>
+    <text x="625" y="560" font-size="13" stroke="none">8</text>
+  </g>
+</svg>

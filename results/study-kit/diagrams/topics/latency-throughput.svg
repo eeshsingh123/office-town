@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 260" font-family="system-ui, sans-serif" fill="#1f2937">
+  <defs>
+    <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 Z" fill="#1f2937"/>
+    </marker>
+  </defs>
+  <rect width="400" height="260" fill="#ffffff"/>
+  <text x="200" y="26" font-size="15" font-weight="bold" text-anchor="middle">Latency vs throughput</text>
+  <rect x="30" y="45" width="90" height="40" rx="6" fill="#eef2ff" stroke="#4f46e5" stroke-width="1.5"/>
+  <text x="75" y="70" font-size="13" text-anchor="middle">Client</text>
+  <rect x="280" y="45" width="90" height="40" rx="6" fill="#eef2ff" stroke="#4f46e5" stroke-width="1.5"/>
+  <text x="325" y="70" font-size="13" text-anchor="middle">Server</text>
+  <line x1="122" y1="58" x2="276" y2="58" stroke="#1f2937" stroke-width="2" marker-end="url(#ah)"/>
+  <text x="199" y="52" font-size="12" text-anchor="middle">request</text>
+  <line x1="278" y1="74" x2="124" y2="74" stroke="#1f2937" stroke-width="2" marker-end="url(#ah)"/>
+  <text x="201" y="90" font-size="12" text-anchor="middle">response</text>
+  <line x1="125" y1="108" x2="275" y2="108" stroke="#f59e0b" stroke-width="3"/>
+  <line x1="125" y1="103" x2="125" y2="113" stroke="#f59e0b" stroke-width="2"/>
+  <line x1="275" y1="103" x2="275" y2="113" stroke="#f59e0b" stroke-width="2"/>
+  <text x="200" y="128" font-size="12" text-anchor="middle">latency = round-trip time</text>
+  <text x="200" y="158" font-size="13" font-weight="bold" text-anchor="middle">throughput = requests per second</text>
+  <g fill="#f59e0b">
+    <rect x="45" y="190" width="16" height="30"/>
+    <rect x="71" y="175" width="16" height="45"/>
+    <rect x="97" y="182" width="16" height="38"/>
+    <rect x="123" y="168" width="16" height="52"/>
+    <rect x="149" y="180" width="16" height="40"/>
+    <rect x="175" y="162" width="16" height="58"/>
+    <rect x="201" y="176" width="16" height="44"/>
+    <rect x="227" y="170" width="16" height="50"/>
+    <rect x="253" y="184" width="16" height="36"/>
+    <rect x="279" y="166" width="16" height="54"/>
+    <rect x="305" y="178" width="16" height="42"/>
+    <rect x="331" y="172" width="16" height="48"/>
+  </g>
+  <line x1="40" y1="220" x2="352" y2="220" stroke="#1f2937" stroke-width="1.5"/>
+</svg>
