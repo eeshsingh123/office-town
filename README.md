@@ -17,7 +17,7 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="media/office-dark.png">
-  <img src="media/office-light.png" alt="Office Town's office floor during a bakery launch: the chief on top, Research and Finance finished below it, and Marketing at work">
+  <img src="media/office-light.png" alt="Describe a task. A team of AI agents gets it done. Below it, the Office page with a chief and three departments at work">
 </picture>
 
 ## What it is
@@ -27,6 +27,8 @@
 - **Mix providers in one team.** A lead on Claude Code can hand work to workers on OpenCode or Codex. You pick the model for each job, free ones included.
 - **You always know what's going on.** Every agent shows what it's working on, which step it's on, and what it's waiting for.
 - **You make the calls that matter.** Plans, new departments and risky steps wait for your yes in Needs you.
+- **Your apps and files.** Sign in to GitHub, Notion, Linear and others once, and agents on every provider can use them. Add files to the Library, and agents find them when a task needs them.
+- **Work that runs by itself.** Set a task to run on a schedule, or when something happens, and get the result.
 - **It runs on your computer.** No account and no server of ours. No terminal windows either: the app drives each provider's own tool and shows the work as it happens.
 
 ## Works with
